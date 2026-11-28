@@ -28,7 +28,9 @@ import { Rule34Client } from "@/adapters/rule34/client/rule34_client";
 import { Rule34RemoteFavorites } from "@/adapters/rule34/ports/remote_favorites/rule34_remote_favorites";
 import { Rule34RemotePages } from "@/adapters/rule34/ports/remote_pages/rule34_remote_pages";
 import { Rule34RemotePosts } from "@/adapters/rule34/ports/remote_posts/rule34_remote_posts";
+import { WorkerImageDecoder } from "@/adapters/browser/image/worker_image_decoder";
 import { claimBodyContent } from "@/adapters/browser/document/body_content_claimer";
+import { startBlobWorker } from "@/adapters/browser/worker/worker_utilities";
 
 declare const USE_LOCAL_SERVER: boolean;
 declare const FAVORITES_OWNER_ID: string;
@@ -49,7 +51,8 @@ function createFavoritesAppDependencies(): FavoritesAppDependencies {
   const scheduler = new BrowserScheduler();
   const randomSource = new BrowserRandomSource();
   const boundFetch = fetch.bind(globalThis);
-  const rule34CdnClient = new Rule34CdnClient({ fetch: boundFetch, scheduler, loadImage, decodeBitmap });
+  const workerImageDecoder = new WorkerImageDecoder({ startBlobWorker });
+  const rule34CdnClient = new Rule34CdnClient({ fetch: boundFetch, scheduler, loadImage, decodeBitmap, workerImageDecoder });
   const mintMedia: MediaMinter = file => rule34CdnClient.mintMediaFromUrl(file);
   const rule34Document = {
     isFirstFavoritesPage: (): boolean => false,

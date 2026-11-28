@@ -39,6 +39,7 @@ import { Rule34RemotePosts } from "@/adapters/rule34/ports/remote_posts/rule34_r
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { UnavailableRemotePosts } from "@/core/boundary/ports/remote_posts/unavailable_remote_posts";
 import { V1Storage } from "@/adapters/browser/v1_storage/v1_storage";
+import { WorkerImageDecoder } from "@/adapters/browser/image/worker_image_decoder";
 import { claimBodyContent } from "@/adapters/browser/document/body_content_claimer";
 import { composeFavoritesApp } from "@/core/app/favorites/favorites_app_composer";
 import { composePostListApp } from "@/core/app/post_list/post_list_app_composer";
@@ -46,6 +47,7 @@ import { createAppStorage } from "@/core/app/storage/app_storage";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { migrateV1Preferences } from "@/core/app/storage/v1_preferences_migrator";
 import { readBrowserEnvironment } from "@/adapters/browser/environment/browser_environment_reader";
+import { startBlobWorker } from "@/adapters/browser/worker/worker_utilities";
 
 declare const SCRIPT_VERSION: string;
 declare const USE_LOCAL_SERVER: boolean;
@@ -111,7 +113,8 @@ function createRule34Dependencies(appMode: AppMode, rule34Document: Rule34Docume
   const scheduler = new BrowserScheduler();
   const randomSource = new BrowserRandomSource();
   const boundFetch = fetch.bind(globalThis);
-  const rule34CdnClient = new Rule34CdnClient({ fetch: boundFetch, scheduler, loadImage, decodeBitmap });
+  const workerImageDecoder = new WorkerImageDecoder({ startBlobWorker });
+  const rule34CdnClient = new Rule34CdnClient({ fetch: boundFetch, scheduler, loadImage, decodeBitmap, workerImageDecoder });
   const mintMedia: MediaMinter = file => rule34CdnClient.mintMediaFromUrl(file);
   const rule34Client = new Rule34Client({ fetch: boundFetch, scheduler, mintMedia, rule34Document });
   const hostPage = new Rule34HostPage({ appMode }, { rule34Document, claimBodyContent });

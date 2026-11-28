@@ -1,9 +1,11 @@
 import { RULE34_CDN_URLS } from "@/adapters/rule34_cdn/client/rule34_cdn_urls";
+import { WorkerImageDecoder } from "@/adapters/browser/image/worker_image_decoder";
 
 export interface Rule34CdnImageDecoderDependencies {
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
   loadImage: (url: string, signal?: AbortSignal) => Promise<HTMLImageElement>;
   decodeBitmap: (source: ImageBitmapSource, options?: ImageBitmapOptions) => Promise<ImageBitmap>;
+  workerImageDecoder: Pick<WorkerImageDecoder, "decode">;
 }
 
 export class Rule34CdnImageDecoder {
@@ -12,14 +14,21 @@ export class Rule34CdnImageDecoder {
   constructor(private readonly dependencies: Rule34CdnImageDecoderDependencies) { }
 
   public async decode(url: string, signal?: AbortSignal, options?: ImageBitmapOptions): Promise<ImageBitmap> {
-    return this.dependencies.decodeBitmap(await this.load(url, signal), options);
+    if (this.elementOnlyUrls.has(url)) {
+      return this.decodeOnMainThread(await this.loadElement(url, signal), options);
+    }
+    const workerBitmap = await this.dependencies.workerImageDecoder.decode(url, signal, options).catch(async(error: unknown) => {
+      if (signal?.aborted === true) {
+        throw error;
+      }
+      return this.decodeOnMainThread(await this.loadElement(url, signal), options);
+    });
+    return workerBitmap ?? this.decodeOnMainThread(await this.loadBlob(url, signal), options);
   }
 
-  private load(url: string, signal?: AbortSignal): Promise<ImageBitmapSource> {
-    if (this.elementOnlyUrls.has(url)) {
-      return this.loadElement(url, signal);
-    }
-    return this.loadBlob(url, signal);
+  private decodeOnMainThread(source: ImageBitmapSource, options?: ImageBitmapOptions): Promise<ImageBitmap> {
+    const downgradedOptions: ImageBitmapOptions | undefined = options?.resizeWidth === undefined ? options : { ...options, resizeQuality: "low" };
+    return this.dependencies.decodeBitmap(source, downgradedOptions);
   }
 
   private async loadBlob(url: string, signal?: AbortSignal): Promise<ImageBitmapSource> {

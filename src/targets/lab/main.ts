@@ -23,6 +23,7 @@ import { Rule34Client } from "@/adapters/rule34/client/rule34_client";
 import { Rule34Document } from "@/adapters/rule34/document/rule34_document";
 import { Rule34RemotePages } from "@/adapters/rule34/ports/remote_pages/rule34_remote_pages";
 import { UnavailableRemotePosts } from "@/core/boundary/ports/remote_posts/unavailable_remote_posts";
+import { WorkerImageDecoder } from "@/adapters/browser/image/worker_image_decoder";
 import { claimBodyContent } from "@/adapters/browser/document/body_content_claimer";
 import { composeBenchmarksPanel } from "@/targets/lab/benchmarks/benchmarks_panel_composer";
 import { composeFavoritesApp } from "@/core/app/favorites/favorites_app_composer";
@@ -30,6 +31,7 @@ import { composeFavoritesPanel } from "@/targets/lab/favorites/favorites_panel_c
 import { composeLab } from "@/targets/lab/lab_composer";
 import { composeStoragePanel } from "@/targets/lab/storage/storage_panel_composer";
 import { createBranchStoredValueStorage } from "@/core/utils/storage/branch_stored_value_storage";
+import { startBlobWorker } from "@/adapters/browser/worker/worker_utilities";
 
 declare const SCRIPT_VERSION: string;
 
@@ -37,7 +39,8 @@ function startFavoritesApp(container: HTMLElement, indexedDbClient: IndexedDbCli
   const scheduler = new BrowserScheduler();
   const randomSource = new BrowserRandomSource();
   const boundFetch = fetch.bind(globalThis);
-  const rule34CdnClient = new Rule34CdnClient({ fetch: boundFetch, scheduler, loadImage, decodeBitmap });
+  const workerImageDecoder = new WorkerImageDecoder({ startBlobWorker });
+  const rule34CdnClient = new Rule34CdnClient({ fetch: boundFetch, scheduler, loadImage, decodeBitmap, workerImageDecoder });
   const mintMedia: MediaMinter = file => rule34CdnClient.mintMediaFromUrl(file);
   const rule34Client = new Rule34Client({ fetch: boundFetch, scheduler, mintMedia, rule34Document });
 

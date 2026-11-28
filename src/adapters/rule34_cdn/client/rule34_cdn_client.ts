@@ -23,11 +23,11 @@ export class Rule34CdnClient {
   private readonly imageDecoder: Rule34CdnImageDecoder;
 
   constructor(private readonly dependencies: Rule34CdnClientDependencies) {
-    const { fetch, scheduler, loadImage, decodeBitmap } = dependencies;
+    const { fetch, scheduler, loadImage, decodeBitmap, workerImageDecoder } = dependencies;
 
     this.extensionProber = new Rule34CdnExtensionProber({ fetch, scheduler });
     this.videoDurationProber = new Rule34CdnVideoDurationProber({ scheduler });
-    this.imageDecoder = new Rule34CdnImageDecoder({ fetch, loadImage, decodeBitmap });
+    this.imageDecoder = new Rule34CdnImageDecoder({ fetch, loadImage, decodeBitmap, workerImageDecoder });
   }
 
   public mintMediaFromUrl({ url, tags }: { url: string; tags: string }): Media | null {

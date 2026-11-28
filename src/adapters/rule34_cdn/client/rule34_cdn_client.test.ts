@@ -9,6 +9,7 @@ type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 type FetchMock = ReturnType<typeof vi.fn<Fetch>>;
 type DecodeBitmap = (source: ImageBitmapSource, options?: ImageBitmapOptions) => Promise<ImageBitmap>;
 type LoadImage = (url: string, signal?: AbortSignal) => Promise<HTMLImageElement>;
+type DecodeInWorker = (url: string, signal?: AbortSignal, options?: ImageBitmapOptions) => Promise<ImageBitmap | undefined>;
 
 const BITMAP = { close: (): void => undefined } as ImageBitmap;
 const GIF_ORIGINAL = "https://rule34.xxx/images//1234/a1b2c3.gif";
@@ -28,6 +29,7 @@ interface Setup {
   scheduler: MemoryScheduler;
   decodeBitmap: ReturnType<typeof vi.fn<DecodeBitmap>>;
   loadImage: ReturnType<typeof vi.fn<LoadImage>>;
+  decodeInWorker: ReturnType<typeof vi.fn<DecodeInWorker>>;
 }
 
 function setup(respond: Fetch = respondWithBytes, load: LoadImage = rejectEveryImage): Setup {
@@ -35,8 +37,9 @@ function setup(respond: Fetch = respondWithBytes, load: LoadImage = rejectEveryI
   const scheduler = new MemoryScheduler();
   const decodeBitmap = vi.fn<DecodeBitmap>(() => Promise.resolve(BITMAP));
   const loadImage = vi.fn<LoadImage>(load);
-  const rule34CdnClient = new Rule34CdnClient({ fetch, scheduler, loadImage, decodeBitmap });
-  return { rule34CdnClient, fetch, scheduler, decodeBitmap, loadImage };
+  const decodeInWorker = vi.fn<DecodeInWorker>(() => Promise.resolve(undefined));
+  const rule34CdnClient = new Rule34CdnClient({ fetch, scheduler, loadImage, decodeBitmap, workerImageDecoder: { decode: decodeInWorker } });
+  return { rule34CdnClient, fetch, scheduler, decodeBitmap, loadImage, decodeInWorker };
 }
 
 function createDecodableImage(): HTMLImageElement {
@@ -194,10 +197,10 @@ describe("Rule34CdnClient", () => {
   });
 
   test("decodes a still already scaled to the width asked for", async() => {
-    const { rule34CdnClient, decodeBitmap } = setup();
+    const { rule34CdnClient, decodeInWorker } = setup();
 
     await rule34CdnClient.decodeStill(media("image", "1234/a1b2c3.png"), undefined, 500);
-    expect(decodeBitmap).toHaveBeenCalledExactlyOnceWith(expect.any(Blob), { resizeWidth: 500, resizeQuality: "high" });
+    expect(decodeInWorker).toHaveBeenCalledExactlyOnceWith("https://rule34.xxx/images//1234/a1b2c3.png", undefined, { resizeWidth: 500, resizeQuality: "high" });
   });
 
   test("loads an original from its host, decoded", async() => {
