@@ -83,6 +83,10 @@ export class FavoritesSession {
     this.search.shuffle();
   }
 
+  public countMatchedFavoritesWithTag(tag: string): number {
+    return this.search.countMatchedFavoritesWithTag(tag);
+  }
+
   public updateSearchOptions(partialFavoritesSearchOptions: Partial<FavoritesSearchOptions>): void {
     this.search.updateOptions(partialFavoritesSearchOptions);
   }

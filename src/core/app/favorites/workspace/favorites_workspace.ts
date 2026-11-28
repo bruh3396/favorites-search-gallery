@@ -66,6 +66,10 @@ export class FavoritesWorkspace {
     return this.activeTab.peek().tileLocator.locate(favorite);
   }
 
+  public countMatchedFavoritesWithTag(tag: string): number {
+    return this.activeTab.peek().session.countMatchedFavoritesWithTag(tag);
+  }
+
   public turnToPageContaining(favorite: Favorite): void {
     this.activeTab.peek().session.goToPageContaining(favorite);
   }

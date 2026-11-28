@@ -1,0 +1,45 @@
+.fsg-Toast {
+  inset: auto 0 24px;
+  box-sizing: border-box;
+  inline-size: fit-content;
+  max-inline-size: calc(100vw - 32px);
+  margin: 0 auto;
+  padding: 6px 16px;
+  overflow: visible;
+  border: 1px solid var(--fsg-color-outline);
+  border-radius: var(--fsg-shape-corner-full);
+  background: var(--fsg-color-surface-container-high);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 28%), 0 2px 6px rgb(0 0 0 / 18%);
+  color: var(--fsg-color-on-surface);
+  font-size: var(--fsg-typescale-label-large-size);
+}
+
+.fsg-Toast:popover-open {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fsg-Toast-message {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fsg-Toast-action {
+  flex: none;
+  margin-inline-end: -10px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: var(--fsg-shape-corner-full);
+  background: transparent;
+  color: var(--fsg-color-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fsg-Toast-action:hover {
+  background: color-mix(in srgb, currentColor var(--fsg-state-hover-state-layer-opacity), transparent);
+}

@@ -1,4 +1,4 @@
-import { ContextMenu, ContextMenuClass } from "@/core/ui/components/context_menu/context_menu";
+import { ContextMenu, ContextMenuClass, ContextMenuProps } from "@/core/ui/components/context_menu/context_menu";
 import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import CONTEXT_MENU_CSS from "@/core/ui/components/context_menu/context_menu.css?inline";
@@ -16,15 +16,13 @@ function buildContextMenuItem(partialContextMenuItem: Partial<ContextMenuItem> =
 
 function setup(
   contextMenuItems: readonly ContextMenuItem[],
-  opensOn: "contextmenu" | "click" = "contextmenu",
-  onOpenChange?: (isOpen: boolean) => void
+  partialContextMenuProps: Partial<Omit<ContextMenuProps, "target" | "listItems">> = {}
 ): Setup {
   const { result: target, dispose } = render(document, () => (
     <ContextMenu
-      target={opensOn === "click" ? <button type="button" /> : <div />}
-      opensOn={opensOn}
+      target={partialContextMenuProps.opensOn === "click" ? <button type="button" /> : <div />}
       listItems={() => contextMenuItems}
-      onOpenChange={onOpenChange}
+      {...partialContextMenuProps}
     />
   ));
 
@@ -98,6 +96,31 @@ describe("ContextMenu", () => {
 
     expect([event.defaultPrevented, queryItems().map(item => [item.textContent, item.dataset.startsGroup])])
       .toEqual([true, [["Close", "false"], ["Close All", "true"]]]);
+  });
+
+  test("shows the heading it reads above its items", () => {
+    const { target } = setup([buildContextMenuItem({ label: "Search" })], { opensOn: "click", readHeading: () => "3 Favorites" });
+
+    clickTarget(target);
+    expect([queryMenu()!.firstElementChild!.textContent, queryItems().map(item => item.textContent)]).toEqual(["3 Favorites", ["Search"]]);
+  });
+
+  test("moves with the arrow keys over its items only, below the heading", () => {
+    const { target } = setup([buildContextMenuItem(), buildContextMenuItem()], { opensOn: "click", readHeading: () => "Heading" });
+
+    clickTarget(target);
+    press("Home");
+    const firstIndex = readActiveIndex();
+
+    press("ArrowUp");
+    expect([firstIndex, readActiveIndex()]).toEqual([0, 1]);
+  });
+
+  test("shows no heading when it reads none", () => {
+    const { target } = setup([buildContextMenuItem()], { opensOn: "click" });
+
+    clickTarget(target);
+    expect(queryMenu()!.children.length).toBe(1);
   });
 
   test("leaves a right click with no items to the browser", () => {
@@ -243,7 +266,7 @@ describe("ContextMenu", () => {
 
   test("reports opening and closing", () => {
     const onOpenChange: Mock<(isOpen: boolean) => void> = vi.fn();
-    const { target } = setup([buildContextMenuItem()], "contextmenu", onOpenChange);
+    const { target } = setup([buildContextMenuItem()], { onOpenChange });
 
     rightClick(target);
     press("Escape");
@@ -316,7 +339,7 @@ describe("ContextMenu", () => {
   });
 
   test("toggles from its button, marking the button expanded", () => {
-    const { target } = setup([buildContextMenuItem()], "click");
+    const { target } = setup([buildContextMenuItem()], { opensOn: "click" });
     const states: [boolean, string | null][] = [];
     const read = (): void => {
       states.push([queryMenu() !== null, target.getAttribute("aria-expanded")]);
@@ -334,13 +357,13 @@ describe("ContextMenu", () => {
   });
 
   test("leaves a right click to the browser when it opens on a click", () => {
-    const { target } = setup([buildContextMenuItem()], "click");
+    const { target } = setup([buildContextMenuItem()], { opensOn: "click" });
 
     expect([rightClick(target).defaultPrevented, queryMenu()]).toEqual([false, null]);
   });
 
   test("activates the first enabled item when its button is pressed from the keyboard, none when clicked", () => {
-    const { target } = setup([buildContextMenuItem({ disabled: true }), buildContextMenuItem()], "click");
+    const { target } = setup([buildContextMenuItem({ disabled: true }), buildContextMenuItem()], { opensOn: "click" });
 
     clickTarget(target, 0);
     const fromKeyboard = readActiveIndex();
@@ -351,7 +374,7 @@ describe("ContextMenu", () => {
   });
 
   test("returns focus to its button when it closes", () => {
-    const { target } = setup([buildContextMenuItem()], "click");
+    const { target } = setup([buildContextMenuItem()], { opensOn: "click" });
 
     clickTarget(target);
     press("Escape");
@@ -363,7 +386,7 @@ describe("ContextMenu", () => {
     ["above a button near the bottom", { left: 760, top: 750, right: 800, bottom: 790 }, ["600px", "646px"]],
     ["start-aligned to a button near the start", { left: 10, top: 750, right: 50, bottom: 790 }, ["10px", "646px"]]
   ])("opens from its button %s", (_case, anchorRect, expected) => {
-    const { target } = setup([buildContextMenuItem()], "click");
+    const { target } = setup([buildContextMenuItem()], { opensOn: "click" });
 
     mockLayout(anchorRect);
     clickTarget(target);
@@ -371,7 +394,7 @@ describe("ContextMenu", () => {
   });
 
   test("follows its button when the window resizes", () => {
-    const { target } = setup([buildContextMenuItem()], "click");
+    const { target } = setup([buildContextMenuItem()], { opensOn: "click" });
 
     mockLayout({ left: 760, top: 10, right: 800, bottom: 50 });
     clickTarget(target);

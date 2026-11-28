@@ -216,6 +216,20 @@ describe("FavoritesWorkspace", () => {
     });
   });
 
+  describe("countMatchedFavoritesWithTag", () => {
+    test("counts the tag in the active tab's results", () => {
+      const favoritesWorkspace = createWorkspace(new MemoryLocalKeyedValues(), [
+        createPost({ id: "1", tags: "solo" }),
+        createPost({ id: "2", tags: "solo smile" }),
+        createPost({ id: "3", tags: "smile" })
+      ]);
+      const allCount = favoritesWorkspace.countMatchedFavoritesWithTag("solo");
+
+      favoritesWorkspace.searchInNewTab("smile -solo");
+      expect([allCount, favoritesWorkspace.countMatchedFavoritesWithTag("solo")]).toEqual([2, 0]);
+    });
+  });
+
   describe("turnToPageContaining", () => {
     test("turns the active tab to the item's page", () => {
       const favoritesWorkspace = createWorkspaceWithFavorites(3);

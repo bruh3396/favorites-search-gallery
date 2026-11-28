@@ -174,6 +174,61 @@ describe("FavoritesSearch", () => {
     });
   });
 
+  describe("countMatchedFavoritesWithTag", () => {
+    test("counts the matched favorites carrying the tag", () => {
+      const { favoritesSearch } = setup(createTaggedPosts("apple solo", "banana solo", "apple", "cherry solo"));
+
+      favoritesSearch.submit("( apple ~ banana )");
+      expect(favoritesSearch.countMatchedFavoritesWithTag("solo")).toBe(2);
+    });
+
+    test("follows the inversion", () => {
+      const { favoritesSearch } = setup(createTaggedPosts("apple solo", "banana solo", "cherry"));
+
+      favoritesSearch.submit("apple");
+      favoritesSearch.invert();
+      expect(favoritesSearch.countMatchedFavoritesWithTag("solo")).toBe(1);
+    });
+
+    test("leaves out blacklisted favorites", () => {
+      const { favoritesSearch } = setup(
+        createTaggedPosts("apple solo", "banana solo"),
+        { blacklistedTags: ["apple"], partialFavoritesSearchOptions: { isBlacklistEnabled: true } }
+      );
+
+      expect(favoritesSearch.countMatchedFavoritesWithTag("solo")).toBe(1);
+    });
+
+    test("leaves out favorites of filtered-out ratings", () => {
+      const { favoritesSearch } = setup([
+        createPost({ id: "1", tags: "solo", rating: "safe" }),
+        createPost({ id: "2", tags: "solo", rating: "explicit" })
+      ]);
+
+      favoritesSearch.updateOptions({ allowedRatings: toRatingMask("safe") });
+      expect(favoritesSearch.countMatchedFavoritesWithTag("solo")).toBe(1);
+    });
+
+    test("counts a tag written like query syntax as the tag itself", () => {
+      const { favoritesSearch } = setup(createTaggedPosts("rem_(re:zero)", "-solo", "solo"));
+
+      expect([favoritesSearch.countMatchedFavoritesWithTag("rem_(re:zero)"), favoritesSearch.countMatchedFavoritesWithTag("-solo")]).toEqual([1, 1]);
+    });
+
+    test("counts nothing before the search starts", () => {
+      const { favoritesSearch } = setup(createTaggedPosts("solo"), { isStarted: false });
+
+      expect(favoritesSearch.countMatchedFavoritesWithTag("solo")).toBe(0);
+    });
+
+    test("counts nothing for an invalid query", () => {
+      const { favoritesSearch } = setup(createTaggedPosts("solo"));
+
+      favoritesSearch.submit("( solo");
+      expect(favoritesSearch.countMatchedFavoritesWithTag("solo")).toBe(0);
+    });
+  });
+
   describe("updateOptions", () => {
     test("writes the given options and leaves the rest alone", () => {
       const { favoritesSearch } = setup();

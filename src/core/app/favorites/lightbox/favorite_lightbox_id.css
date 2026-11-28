@@ -1,0 +1,44 @@
+.fsg-FavoriteLightboxId {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  margin: 0;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  line-height: 40px;
+}
+
+.fsg-FavoriteLightboxId::before,
+.fsg-FavoriteLightboxId::after {
+  flex: 1;
+  min-inline-size: 12px;
+  block-size: 1px;
+  content: "";
+}
+
+.fsg-FavoriteLightboxId::before {
+  background: linear-gradient(to right, transparent, rgb(255 255 255 / 0.22));
+}
+
+.fsg-FavoriteLightboxId::after {
+  background: linear-gradient(to left, transparent, rgb(255 255 255 / 0.22));
+}
+
+.fsg-FavoriteLightboxId-button {
+  padding: 2px 0.14em 2px 0.3em;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: copy;
+}
+
+.fsg-FavoriteLightboxId-button:hover {
+  background: rgb(255 255 255 / 0.08);
+}

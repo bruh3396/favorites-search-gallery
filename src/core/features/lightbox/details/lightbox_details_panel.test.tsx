@@ -31,18 +31,8 @@ describe("LightboxDetailsPanel", () => {
     expect(setup().panel.textContent).toContain("content");
   });
 
-  test("shows its title and its trailing slot", () => {
-    const trailingChild = document.createElement("button");
-    const { panel } = setup({ titleChild: "#12", trailingChild });
-
-    expect([panel.textContent!.includes("#12"), panel.contains(trailingChild)]).toEqual([true, true]);
-  });
-
-  test("keeps its controls outside the scrolling content", () => {
-    const { panel } = setup({ controlsChild: "controls" });
-
-    expect(panel.querySelector(`.${LightboxDetailsPanelClass.content}`)!.textContent).not.toContain("controls");
-    expect(panel.textContent).toContain("controls");
+  test("shows its title", () => {
+    expect(setup({ titleChild: "#12" }).panel.textContent).toContain("#12");
   });
 
   test("stays inert while closed and turns interactive while open", () => {

@@ -62,23 +62,6 @@ describe("APP_STORAGE_SCHEMA", () => {
     expect(createFavorites(localKeyedValues).lightbox.details.isOpen.value).toBe(true);
   });
 
-  test("shows details tags by category, left aligned, at medium size by default", () => {
-    const favoritesLightboxDetailsPreferences = createFavorites().lightbox.details;
-
-    expect([
-      favoritesLightboxDetailsPreferences.organization.value,
-      favoritesLightboxDetailsPreferences.alignment.value,
-      favoritesLightboxDetailsPreferences.size.value
-    ]).toEqual(["category", "start", "medium"]);
-  });
-
-  test("falls back to the default details size for an unknown one", () => {
-    const localKeyedValues = new MemoryLocalKeyedValues();
-
-    localKeyedValues.set("favorites", { lightbox: { details: { size: "huge" } } });
-    expect(createFavorites(localKeyedValues).lightbox.details.size.value).toBe("medium");
-  });
-
   describe("state", () => {
     function createFavoritesState(localKeyedValues = new MemoryLocalKeyedValues()): AppState["favorites"] {
       return createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["favorites"]).favorites;

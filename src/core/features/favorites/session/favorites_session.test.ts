@@ -133,6 +133,15 @@ describe("FavoritesSession", () => {
     });
   });
 
+  describe("countMatchedFavoritesWithTag", () => {
+    test("counts the favorites its search matches that carry the tag", () => {
+      const { favoritesSession } = setup(createTaggedPosts("a solo", "b solo", "a"));
+
+      favoritesSession.submit("a");
+      expect(favoritesSession.countMatchedFavoritesWithTag("solo")).toBe(1);
+    });
+  });
+
   describe("updateSearchOptions", () => {
     test("searches with the changed options", () => {
       const { favoritesSession } = setup([createPost({ id: "1", score: 1 }), createPost({ id: "2", score: 2 })]);

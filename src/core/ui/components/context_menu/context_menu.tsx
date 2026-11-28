@@ -7,6 +7,7 @@ import { onCleanup } from "@/core/utils/reactive/scope";
 export const ContextMenuClass = {
   root: "fsg-ContextMenu",
   scrim: "fsg-ContextMenu-scrim",
+  heading: "fsg-ContextMenu-heading",
   item: "fsg-ContextMenu-item",
   icon: "fsg-ContextMenu-icon",
   shortcut: "fsg-ContextMenu-shortcut"
@@ -15,6 +16,7 @@ export const ContextMenuClass = {
 export interface ContextMenuProps {
   target: HTMLElement;
   opensOn?: "contextmenu" | "click";
+  readHeading?: (event: MouseEvent) => string;
   listItems: (event: MouseEvent) => readonly ContextMenuItem[];
   onOpenChange?: (isOpen: boolean) => void;
 }
@@ -24,7 +26,7 @@ const ANCHOR_GAP = 4;
 const CONTAINED_EVENT_TYPES = ["pointerdown", "mousedown", "wheel"] as const;
 const DISMISSING_EVENT_TYPES = ["click", "auxclick", "contextmenu"] as const;
 
-export function ContextMenu({ target, opensOn = "contextmenu", listItems, onOpenChange }: ContextMenuProps): HTMLElement {
+export function ContextMenu({ target, opensOn = "contextmenu", readHeading, listItems, onOpenChange }: ContextMenuProps): HTMLElement {
   const isClickTriggered = opensOn === "click";
   const ownerWindow = target.ownerDocument.defaultView;
   let contextMenuItems: readonly ContextMenuItem[] = [];
@@ -102,6 +104,15 @@ export function ContextMenu({ target, opensOn = "contextmenu", listItems, onOpen
     return itemElement;
   }
 
+  function createHeadingElement(heading: string): HTMLElement {
+    const headingElement = target.ownerDocument.createElement("li");
+
+    headingElement.className = ContextMenuClass.heading;
+    headingElement.setAttribute("role", "presentation");
+    headingElement.textContent = heading;
+    return headingElement;
+  }
+
   function placePopup(): void {
     if (isClickTriggered) {
       placeUnderAnchor(popup, target);
@@ -121,6 +132,10 @@ export function ContextMenu({ target, opensOn = "contextmenu", listItems, onOpen
     focusedElement = isClickTriggered ? target : (target.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement | null;
     ({ result: itemElements, dispose: disposeItemElements } = render(target.ownerDocument, () => contextMenuItems.map(createItemElement)));
     popup.replaceChildren(...itemElements);
+
+    if (readHeading !== undefined) {
+      popup.prepend(createHeadingElement(readHeading(event)));
+    }
 
     if (isClickTriggered) {
       target.after(scrim, popup);

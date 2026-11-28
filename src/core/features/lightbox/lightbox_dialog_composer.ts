@@ -126,9 +126,7 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
         h(LightboxZoomChip, { pixelScale: lightboxZoom.pixelScale }),
         h(LightboxMinimap, { previewUrl: lightboxStage.previewUrl, lightboxZoom }),
         lightboxDetails === undefined || lightboxDetailsContent === undefined ? undefined : h(LightboxDetailsPanel, {
-          isOpen: lightboxDetails.isOpen, titleChild: lightboxDetailsContent.titleChild, controlsChild: lightboxDetailsContent.controlsChild,
-          trailingChild: createLightboxCommandButton("toggleDetails", { icon: "closeLarge", label: "Hide Details" }),
-          contentChild: lightboxDetailsContent.bodyChild,
+          isOpen: lightboxDetails.isOpen, titleChild: lightboxDetailsContent.titleChild, contentChild: lightboxDetailsContent.bodyChild,
           onPointerenter: () => lightboxOverlayVisibility.hold(), onPointerleave: () => lightboxOverlayVisibility.release()
         })
       ]

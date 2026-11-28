@@ -11,6 +11,14 @@
   outline: none;
 }
 
+.fsg-ContextMenu-heading {
+  padding: 6px 8px 4px;
+  color: var(--fsg-color-on-surface-variant);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
 .fsg-ContextMenu-item[data-active="true"] {
   background: color-mix(in srgb, currentColor var(--fsg-state-hover-state-layer-opacity), transparent);
 }

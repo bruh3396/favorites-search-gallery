@@ -333,7 +333,7 @@ describe("composeLightboxDialog", () => {
     expect(lightboxDetails.isOpen.value).toBe(true);
   });
 
-  test("shows details as pressed while open, and hides them from the panel", () => {
+  test("shows details as pressed while open, and hides them from the details button", () => {
     const lightboxDetails = createDetails();
     const { view } = setup("full", { lightboxDetails });
     const detailsButton = findButton(view, "Details")!;
@@ -341,8 +341,14 @@ describe("composeLightboxDialog", () => {
     lightboxDetails.isOpen.set(true);
     const pressedWhileOpen = detailsButton.getAttribute("aria-pressed");
 
-    findButton(view, "Hide Details")!.click();
+    detailsButton.click();
     expect([pressedWhileOpen, lightboxDetails.isOpen.value, detailsButton.getAttribute("aria-pressed")]).toEqual(["true", false, "false"]);
+  });
+
+  test("gives the details panel no close button of its own", () => {
+    const { view } = setup("full", { lightboxDetails: createDetails() });
+
+    expect(findDetailsPanel(view)!.querySelector("button")).toBeNull();
   });
 
   test("keeps the overlay awake while the pointer is over the details panel", () => {

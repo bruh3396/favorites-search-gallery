@@ -6,7 +6,7 @@
   flex-direction: column;
   inline-size: var(--fsg-lightbox-details-width);
   border-inline-end: 1px solid rgb(255 255 255 / 0.08);
-  background: #16181d;
+  background: #1b1e24;
   color: white;
   translate: -100% 0;
   transition: translate var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard);
@@ -17,20 +17,7 @@
 }
 
 .fsg-LightboxDetailsPanel-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 12px 12px 16px;
-}
-
-.fsg-LightboxDetailsPanel-title {
-  flex: 1;
-  min-inline-size: 0;
-}
-
-.fsg-LightboxDetailsPanel-controls {
-  flex: none;
-  padding-inline: 16px;
+  padding: 14px 16px 10px;
 }
 
 .fsg-LightboxDetailsPanel-content {

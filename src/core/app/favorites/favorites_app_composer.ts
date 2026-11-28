@@ -7,7 +7,6 @@ import { h, render } from "@/core/ui/h/h";
 import APP_CSS from "@/core/app/favorites/favorites_app.css?inline";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { AppRoot } from "@/core/ui/app_root/app_root";
-import COPY_ID_BUTTON_CSS from "@/core/app/favorites/lightbox/copy_id_button.css?inline";
 import { Clipboard } from "@/core/boundary/ports/clipboard/clipboard";
 import { ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { Confirmer } from "@/core/boundary/ports/confirmer/confirmer";
@@ -16,6 +15,7 @@ import { DEFAULT_FAVORITES_KEY_BINDINGS } from "@/core/app/favorites/commands/de
 import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands/default_lightbox_key_bindings";
 import { FAVORITES_COMMAND_DEFINITIONS } from "@/core/app/favorites/commands/favorites_command";
 import FAVORITES_SEARCH_OPTIONS_ROW_CSS from "@/core/app/favorites/search_options/favorites_search_options_row.css?inline";
+import FAVORITE_LIGHTBOX_ID_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_id.css?inline";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoriteSizeRecorder } from "@/core/app/favorites/search_panel/favorite_size_recorder";
 import { FavoritesApp } from "@/core/app/favorites/favorites_app";
@@ -24,7 +24,6 @@ import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_wor
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
 import { HostPage } from "@/core/boundary/ports/host_page/host_page";
 import LIGHTBOX_CSS from "@/core/features/lightbox/styles.css?inline";
-import LIGHTBOX_DETAILS_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_details.css?inline";
 import LIGHTBOX_TAGS_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_tags.css?inline";
 import { ListSequence } from "@/core/features/lightbox/navigation/list_sequence";
 import { LocalPosts } from "@/core/boundary/ports/local_posts/local_posts";
@@ -51,6 +50,8 @@ import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TabStrip } from "@/core/ui/components/tabs/tab_strip";
 import { TagCategoryResolver } from "@/core/features/tag_categories/tag_category_resolver";
 import { Theme } from "@/core/ui/theme/theme";
+import { Toast } from "@/core/ui/components/toast/toast";
+import { ToastNotice } from "@/core/ui/components/toast/toast_notice";
 import UI_CSS from "@/core/ui/styles.css?inline";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
@@ -129,9 +130,18 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const tagCategoryResolver = new TagCategoryResolver({ localTagCategories });
   const postActions = new PostActions({ remoteMedia, remotePages, navigator, fileSaver });
   const lightboxKeyBindings = computed(() => applyKeyBindingOverrides(DEFAULT_LIGHTBOX_KEY_BINDINGS, sharedPreferences.lightboxKeyBindingOverrides.value));
+  const toastNotice = new Signal<ToastNotice | undefined>(undefined);
   const lightbox = createFavoritesLightbox({
     scheduler, sizeObserver, viewport, remoteMedia, actions: postActions, preferences: favoritesPreferences.lightbox, lightboxKeyBindings,
-    clipboard, tagCategoryResolver, favoritesService, favoritesWorkspace
+    clipboard, tagCategoryResolver, favoritesService, favoritesWorkspace,
+    searchInNewTab: (query, favorite): void => {
+      favoritesWorkspace.searchInNewTab(query);
+      openLightbox(favoritesWorkspace.activeTab.peek().session, favorite);
+    },
+    openSearchPage: query => navigator.open(remotePages.searchUrl(query)),
+    onIdCopy: (postId): void => {
+      toastNotice.value = { message: `Copied ID ${postId}` };
+    }
   });
   const openLightbox = (favoritesSession: FavoritesSession, favorite: Favorite): boolean => lightbox.open(
     new ListSequence({ wraps: !favoritesPreferences.pagination.infiniteScroll.peek() }, favoritesSession.matchedFavorites),
@@ -184,7 +194,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         colorScheme: sharedPreferences.colorScheme.peek(), themeDefinition: THEME_DEFINITIONS[sharedPreferences.theme.peek()], appFont: DEFAULT_APP_FONT,
         styles: [
           UI_CSS, APP_CSS, SEARCH_PANEL_CSS, FAVORITES_SEARCH_OPTIONS_ROW_CSS, SNIPPETS_CSS,
-          LIGHTBOX_CSS, LIGHTBOX_DETAILS_CSS, LIGHTBOX_TAGS_CSS, COPY_ID_BUTTON_CSS, TAG_SUGGESTER_CSS
+          LIGHTBOX_CSS, FAVORITE_LIGHTBOX_ID_CSS, LIGHTBOX_TAGS_CSS, TAG_SUGGESTER_CSS
         ]
       }, container.ownerDocument);
 
@@ -211,7 +221,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
           visibilityObserver, sizeObserver, imageLoaderService, remotePages, navigator, postActions, snippetLibrary, tagCategoryResolver,
           openLightbox: favorite => openLightbox(favoritesTab.session, favorite)
         })
-      })).result);
+      })).result, render(container.ownerDocument, () => h(Toast, { toastNotice, scheduler, shownDuration: 3_000 })).result);
       const windowFill = fillWindow(appRoot.element, sizeObserver);
 
       bindHostAppearance(appRoot.element, { sharedPreferences, hostPage, previewedTheme });

@@ -50,11 +50,15 @@ function setup(): Setup {
     lightboxKeyBindings: new Signal({ ...DEFAULT_LIGHTBOX_KEY_BINDINGS, addFavorite: ["e"] }),
     clipboard: new MemoryClipboard(),
     tagCategoryResolver: { resolve: () => Promise.resolve(new Map()) },
+    onIdCopy: vi.fn(),
+    searchInNewTab: vi.fn(),
+    openSearchPage: vi.fn(),
     favoritesService: {
       isFavorited: () => false,
+      countFavoritesWithTag: () => 1,
       actions: { add, remove: (): Promise<boolean> => Promise.resolve(true) }
     },
-    favoritesWorkspace: { locate: () => undefined, turnToPageContaining, reveal }
+    favoritesWorkspace: { countMatchedFavoritesWithTag: () => 0, locate: () => undefined, turnToPageContaining, reveal }
   });
   return { lightbox, favorite, scheduler, turnToPageContaining, reveal, add };
 }
