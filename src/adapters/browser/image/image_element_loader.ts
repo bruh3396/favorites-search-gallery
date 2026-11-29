@@ -1,4 +1,4 @@
-export function loadImage(url: string, signal?: AbortSignal): Promise<HTMLImageElement> {
+export function loadImageElement(url: string, signal?: AbortSignal): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     const cleanup = (): void => {
@@ -29,8 +29,4 @@ export function loadImage(url: string, signal?: AbortSignal): Promise<HTMLImageE
     signal?.addEventListener("abort", onAbort, { once: true });
     image.src = url;
   });
-}
-
-export function decodeBitmap(source: ImageBitmapSource, options?: ImageBitmapOptions): Promise<ImageBitmap> {
-  return createImageBitmap(source, options);
 }

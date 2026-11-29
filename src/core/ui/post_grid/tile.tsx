@@ -2,6 +2,7 @@ import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { GridSizing } from "@/core/ui/post_grid/layout/grid_sizing";
 import { ImageLoaderService } from "@/core/ui/post_grid/image_loading/image_loader_service";
 import { MediaItem } from "@/core/domain/media/media_item";
+import { ObjectFit } from "@/core/utils/geometry/object_fit";
 import { PlainPress } from "@/core/ui/post_grid/plain_press";
 import { Size } from "@/core/utils/geometry/size";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
@@ -71,8 +72,9 @@ export function Tile(props: TileProps): HTMLElement {
   if (hasMedia(mediaItem.media)) {
     showPreview({ root, preview }, props.imageLoaderService.resolvePreviewUrl(mediaItem.media));
     const targetWidth = computed(() => pickDecodeWidth(sizing.value, size));
+    const objectFit = computed((): ObjectFit => (sizing.value.layout === "square" ? "cover" : "contain"));
 
-    onCleanup(props.imageLoaderService.createLoader(canvas, mediaItem.media, targetWidth).trackVisibility(visible));
+    onCleanup(props.imageLoaderService.createLoader(canvas, mediaItem.media, { targetWidth, objectFit }).trackVisibility(visible));
   }
   return root;
 }

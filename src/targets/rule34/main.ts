@@ -1,7 +1,6 @@
 import { BrowserVisibilityObserver, DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION } from "@/adapters/browser/ports/visibility_observer/browser_visibility_observer";
 import { DEFAULT_FROZEN_COBALT_REMOTE_TAG_DICTIONARY_CONFIGURATION, FrozenCobaltRemoteTagDictionary } from "@/adapters/frozen_cobalt/ports/remote_tag_dictionary/frozen_cobalt_remote_tag_dictionary";
 import { DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION, IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
-import { decodeBitmap, loadImage } from "@/adapters/browser/image/image_utilities";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { AppMode } from "@/core/boundary/environment/app_mode";
 import { BrowserClipboard } from "@/adapters/browser/ports/clipboard/browser_clipboard";
@@ -13,6 +12,7 @@ import { BrowserRandomSource } from "@/adapters/browser/ports/random_source/brow
 import { BrowserScheduler } from "@/adapters/browser/ports/scheduler/browser_scheduler";
 import { BrowserSizeObserver } from "@/adapters/browser/ports/size_observer/browser_size_observer";
 import { BrowserViewport } from "@/adapters/browser/ports/viewport/browser_viewport";
+import DECODING_WORKER_SCRIPT from "@/adapters/browser/image/decoding_worker.ts?inline";
 import { Environment } from "@/core/boundary/environment/environment";
 import { FallbackRemotePosts } from "@/core/boundary/ports/remote_posts/fallback_remote_posts";
 import { FrozenCobaltClient } from "@/adapters/frozen_cobalt/client/frozen_cobalt_client";
@@ -45,12 +45,18 @@ import { composeFavoritesApp } from "@/core/app/favorites/favorites_app_composer
 import { composePostListApp } from "@/core/app/post_list/post_list_app_composer";
 import { createAppStorage } from "@/core/app/storage/app_storage";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
+import { decodeBitmap } from "@/adapters/browser/image/bitmap_decoder";
+import { loadImageElement } from "@/adapters/browser/image/image_element_loader";
 import { migrateV1Preferences } from "@/core/app/storage/v1_preferences_migrator";
 import { readBrowserEnvironment } from "@/adapters/browser/environment/browser_environment_reader";
 import { startBlobWorker } from "@/adapters/browser/worker/worker_utilities";
+import { tampermonkeyFetch } from "@/adapters/tampermonkey/tampermonkey_fetch";
 
 declare const SCRIPT_VERSION: string;
 declare const USE_LOCAL_SERVER: boolean;
+declare const unsafeWindow: Window & typeof globalThis;
+
+const PAGE_WINDOW = typeof unsafeWindow === "undefined" ? window : unsafeWindow;
 
 interface Rule34Dependencies {
   fetch: typeof fetch;
@@ -112,9 +118,11 @@ function readUserId(appMode: AppMode, { rule34Document, rule34Client }: Pick<Rul
 function createRule34Dependencies(appMode: AppMode, rule34Document: Rule34Document): Rule34Dependencies {
   const scheduler = new BrowserScheduler();
   const randomSource = new BrowserRandomSource();
-  const boundFetch = fetch.bind(globalThis);
-  const workerImageDecoder = new WorkerImageDecoder({ startBlobWorker });
-  const rule34CdnClient = new Rule34CdnClient({ fetch: boundFetch, scheduler, loadImage, decodeBitmap, workerImageDecoder });
+  const boundFetch = PAGE_WINDOW.fetch.bind(PAGE_WINDOW);
+  const workerImageDecoder = new WorkerImageDecoder({ startDecodingWorker: (): Worker => startBlobWorker(DECODING_WORKER_SCRIPT) });
+  const rule34CdnClient = new Rule34CdnClient({
+    fetch: boundFetch, fetchCrossOrigin: tampermonkeyFetch, scheduler, loadImageElement, decodeBitmap, workerImageDecoder
+  });
   const mintMedia: MediaMinter = file => rule34CdnClient.mintMediaFromUrl(file);
   const rule34Client = new Rule34Client({ fetch: boundFetch, scheduler, mintMedia, rule34Document });
   const hostPage = new Rule34HostPage({ appMode }, { rule34Document, claimBodyContent });
@@ -228,7 +236,7 @@ function startPostListApp(environment: Environment, {
 }
 
 async function main(): Promise<void> {
-  const rule34Document = new Rule34Document();
+  const rule34Document = new Rule34Document({ pageWindow: PAGE_WINDOW });
   const appMode = readAppMode(rule34Document);
   const rule34Dependencies = createRule34Dependencies(appMode, rule34Document);
 

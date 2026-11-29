@@ -26,7 +26,7 @@ const RETENTION_CAPACITY = 8;
 export interface LightboxDependencies<T extends MediaItem> {
   scheduler: Pick<Scheduler, "schedule" | "requestFrame">;
   sizeObserver: SizeObserver;
-  viewport: Pick<Viewport, "readDevicePixelRatio">;
+  viewport: Pick<Viewport, "readDevicePixelRatio" | "readSize">;
   remoteMedia: Pick<RemoteMedia, "resolveMedia" | "resolvePreviewUrl" | "resolveOriginalUrl" | "decodeStill" | "loadOriginal">;
   actions: LightboxActions;
   preferences: LightboxPreferences;

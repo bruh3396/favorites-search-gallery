@@ -14,7 +14,7 @@ export function pickDecodeWidth({ layout, columnCount, gridWidth }: GridSizing, 
   const columnWidth = gridWidth / columnCount;
   const shownWidth = {
     row: columnWidth * aspectRatio,
-    square: columnWidth * Math.max(1, aspectRatio),
+    square: columnWidth,
     grid: columnWidth,
     column: columnWidth
   }[layout];

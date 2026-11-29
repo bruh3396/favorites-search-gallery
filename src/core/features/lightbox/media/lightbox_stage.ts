@@ -8,6 +8,7 @@ import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { Resource } from "@/core/utils/reactive/resource";
 import { Size } from "@/core/utils/geometry/size";
 import { StoredValue } from "@/core/utils/storage/stored_value";
+import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { currentDocument } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";
 import { playVideo } from "@/core/features/lightbox/media/video_utilities";
@@ -18,12 +19,18 @@ export interface LightboxStageConfiguration {
 }
 
 export interface LightboxStageDependencies<T extends MediaItem> {
+  viewport: Pick<Viewport, "readSize" | "readDevicePixelRatio">;
   remoteMedia: Pick<RemoteMedia, "resolvePreviewUrl" | "resolveOriginalUrl" | "decodeStill" | "loadOriginal">;
   lightboxMediaResolver: LightboxMediaResolver;
   currentItem: Readable<T | undefined>;
   retainedItems: Readable<readonly T[]>;
   volume: StoredValue<number>;
   muted: StoredValue<boolean>;
+}
+
+interface DecodedLightboxImage {
+  readonly canvas: HTMLCanvasElement;
+  readonly intrinsicSize: Size;
 }
 
 export class LightboxStage<T extends MediaItem> {
@@ -39,18 +46,21 @@ export class LightboxStage<T extends MediaItem> {
   private readonly muted: StoredValue<boolean>;
 
   constructor(configuration: LightboxStageConfiguration, dependencies: LightboxStageDependencies<T>) {
-    const { remoteMedia, lightboxMediaResolver, currentItem, retainedItems, volume, muted } = dependencies;
+    const { viewport, remoteMedia, lightboxMediaResolver, currentItem, retainedItems, volume, muted } = dependencies;
     const ownerDocument = currentDocument();
     const resolvedItems = computed(() => lightboxMediaResolver.readResolved(retainedItems.value));
-    const imageLightboxMediaCache = new LightboxMediaCache<HTMLCanvasElement>({ kind: "image" }, {
-      load: async(media, signal): Promise<HTMLCanvasElement> => {
-        const bitmap = await remoteMedia.decodeStill(media, signal);
+    const imageLightboxMediaCache = new LightboxMediaCache<DecodedLightboxImage>({ kind: "image" }, {
+      load: async(media, signal): Promise<DecodedLightboxImage> => {
+        const { width, height } = viewport.readSize();
+        const devicePixelRatio = viewport.readDevicePixelRatio();
+        const size = { width: Math.round(width * devicePixelRatio), height: Math.round(height * devicePixelRatio) };
+        const { bitmap, intrinsicSize } = await remoteMedia.decodeStill(media, signal, { size, objectFit: "contain" });
         const canvas = drawBitmap(ownerDocument, bitmap);
 
         bitmap.close();
-        return canvas;
+        return { canvas, intrinsicSize };
       },
-      release: (canvas): void => {
+      release: ({ canvas }): void => {
         canvas.width = 0;
         canvas.height = 0;
       }
@@ -72,7 +82,9 @@ export class LightboxStage<T extends MediaItem> {
     this.volume = volume;
     this.muted = muted;
     this.videoPool = new LightboxVideoPool({ capacity: configuration.videoCapacity }, () => this.createVideo(ownerDocument));
-    this.image = showCurrent(imageLightboxMediaCache, currentItem);
+    const decodedLightboxImage = showCurrent(imageLightboxMediaCache, currentItem);
+
+    this.image = computed(() => decodedLightboxImage.value?.canvas);
     this.gif = showCurrent(gifLightboxMediaCache, currentItem);
     this.video = showCurrent(videoLightboxMediaCache, currentItem);
     this.previewUrl = new Resource({
@@ -86,11 +98,11 @@ export class LightboxStage<T extends MediaItem> {
     });
     this.shownMedia = computed(() => this.image.value ?? this.gif.value ?? this.video.value);
     this.mediaSize = computed(() => {
-      const image = this.image.value;
+      const currentDecodedLightboxImage = decodedLightboxImage.value;
       const gif = this.gif.value;
 
-      if (image !== undefined) {
-        return { width: image.width, height: image.height };
+      if (currentDecodedLightboxImage !== undefined) {
+        return currentDecodedLightboxImage.intrinsicSize;
       }
       return gif === undefined ? undefined : { width: gif.naturalWidth, height: gif.naturalHeight };
     });

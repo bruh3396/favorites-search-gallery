@@ -1,3 +1,4 @@
+import { DecodedStill } from "@/core/boundary/ports/remote_media/decoded_still";
 import { Media } from "@/core/domain/media/media";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 
@@ -14,8 +15,8 @@ export class MemoryRemoteMedia implements RemoteMedia {
     return Promise.resolve(media.locator);
   }
 
-  public decodeStill(): Promise<ImageBitmap> {
-    return Promise.resolve({ width: 1, height: 1, close: (): void => undefined } as ImageBitmap);
+  public decodeStill(): Promise<DecodedStill> {
+    return Promise.resolve({ bitmap: { width: 1, height: 1, close: (): void => undefined } as ImageBitmap, intrinsicSize: { width: 1, height: 1 } });
   }
 
   public loadOriginal(media: Media): Promise<HTMLImageElement> {

@@ -1,6 +1,8 @@
+import { ImageLoader, ImageLoaderDependencies } from "@/core/ui/post_grid/image_loading/image_loader";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
-import { ImageLoader } from "@/core/ui/post_grid/image_loading/image_loader";
+import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
 import { Media } from "@/core/domain/media/media";
+import { ObjectFit } from "@/core/utils/geometry/object_fit";
 import { Signal } from "@/core/utils/reactive/signal";
 import { doNothing } from "@/core/utils/function/function_utilities";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
@@ -15,7 +17,7 @@ interface FakeBitmap {
   close: () => void;
 }
 
-type DecodeForDraw = (media: Media, signal: AbortSignal, width: number) => Promise<ImageBitmap>;
+type DecodeForDraw = ImageLoaderDependencies["decodeForDraw"];
 
 interface Setup {
   imageLoader: ImageLoader;
@@ -23,6 +25,7 @@ interface Setup {
   decodeForDraw: ReturnType<typeof vi.fn<DecodeForDraw>>;
   drawImage: ReturnType<typeof vi.fn>;
   targetWidth: Signal<number>;
+  objectFit: Signal<ObjectFit>;
   enabled: Signal<boolean>;
   paused: Signal<boolean>;
 }
@@ -44,14 +47,19 @@ function setup(decode: DecodeForDraw = () => Promise.resolve(createBitmap() as u
     .mockReturnValue({ drawImage } as unknown as CanvasRenderingContext2D);
   const decodeForDraw = vi.fn(decode);
   const targetWidth = new Signal(WIDTH);
+  const objectFit = new Signal<ObjectFit>("contain");
   const enabled = new Signal(true);
   const paused = new Signal(false);
   const imageLoader = new ImageLoader({ maxCanvasHeight: MAX_CANVAS_HEIGHT }, {
-    canvas, media: MEDIA, targetWidth, decodeForDraw, enabled, paused
+    canvas, media: MEDIA, targetWidth, objectFit, decodeForDraw, enabled, paused
   });
 
   onTestFinished(() => getContext.mockRestore());
-  return { imageLoader, canvas, decodeForDraw, drawImage, targetWidth, enabled, paused };
+  return { imageLoader, canvas, decodeForDraw, drawImage, targetWidth, objectFit, enabled, paused };
+}
+
+function containDecodeTarget(width: number): DecodeTarget {
+  return { size: { width, height: MAX_CANVAS_HEIGHT }, objectFit: "contain" };
 }
 
 function createBitmap(width = WIDTH / 2, height = WIDTH / 4): FakeBitmap {
@@ -68,13 +76,22 @@ async function drawnSize(fakeBitmap: FakeBitmap): Promise<number[]> {
 }
 
 describe("ImageLoader", () => {
+  test("decodes a square crop to cover a square tile", async() => {
+    const { imageLoader, decodeForDraw, objectFit } = setup();
+
+    objectFit.value = "cover";
+    imageLoader.show();
+    await flushMicrotasks();
+    expect(decodeForDraw).toHaveBeenCalledExactlyOnceWith(MEDIA, expect.any(AbortSignal), { size: { width: WIDTH, height: WIDTH }, objectFit: "cover" });
+  });
+
   test("decodes the image at the target width and draws it when shown", async() => {
     const pendingDecode = deferred<ImageBitmap>();
     const fakeBitmap = createBitmap();
     const { imageLoader, canvas, decodeForDraw, drawImage } = setup(() => pendingDecode.promise);
 
     imageLoader.show();
-    expect(decodeForDraw).toHaveBeenCalledExactlyOnceWith(MEDIA, expect.any(AbortSignal), WIDTH);
+    expect(decodeForDraw).toHaveBeenCalledExactlyOnceWith(MEDIA, expect.any(AbortSignal), containDecodeTarget(WIDTH));
     expect(canvas.hidden).toBe(true);
 
     pendingDecode.resolve(fakeBitmap as unknown as ImageBitmap);
@@ -121,7 +138,7 @@ describe("ImageLoader", () => {
     imageLoader.show();
 
     expect(canvas.hidden).toBe(false);
-    expect(decodeForDraw).toHaveBeenLastCalledWith(MEDIA, expect.any(AbortSignal), WIDTH * 2);
+    expect(decodeForDraw).toHaveBeenLastCalledWith(MEDIA, expect.any(AbortSignal), containDecodeTarget(WIDTH * 2));
     await vi.waitFor(() => expect(drawImage).toHaveBeenCalledTimes(2));
   });
 
@@ -144,7 +161,7 @@ describe("ImageLoader", () => {
     targetWidth.value = WIDTH * 2;
     imageLoader.show();
     expect(narrowSignal.aborted).toBe(true);
-    expect(decodeForDraw).toHaveBeenLastCalledWith(MEDIA, expect.any(AbortSignal), WIDTH * 2);
+    expect(decodeForDraw).toHaveBeenLastCalledWith(MEDIA, expect.any(AbortSignal), containDecodeTarget(WIDTH * 2));
   });
 
   test("hides and shows a completed image without decoding it again", async() => {
@@ -259,7 +276,7 @@ describe("ImageLoader", () => {
       imageLoader.trackVisibility(new Signal(true));
       await vi.waitFor(() => expect(drawImage).toHaveBeenCalledOnce());
       targetWidth.value = WIDTH * 2;
-      expect(decodeForDraw).toHaveBeenLastCalledWith(MEDIA, expect.any(AbortSignal), WIDTH * 2);
+      expect(decodeForDraw).toHaveBeenLastCalledWith(MEDIA, expect.any(AbortSignal), containDecodeTarget(WIDTH * 2));
     });
 
     test("cancels and stops following once stopped", () => {

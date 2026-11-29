@@ -1,5 +1,7 @@
 import { Readable, effect } from "@/core/utils/reactive/signal";
+import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
 import { Media } from "@/core/domain/media/media";
+import { ObjectFit } from "@/core/utils/geometry/object_fit";
 
 export interface ImageLoaderConfiguration {
   readonly maxCanvasHeight: number;
@@ -9,7 +11,8 @@ export interface ImageLoaderDependencies {
   canvas: HTMLCanvasElement;
   media: Media;
   targetWidth: Readable<number>;
-  decodeForDraw: (media: Media, signal: AbortSignal, width: number) => Promise<ImageBitmap>;
+  objectFit: Readable<ObjectFit>;
+  decodeForDraw: (media: Media, signal: AbortSignal, decodeTarget: DecodeTarget) => Promise<ImageBitmap>;
   enabled: Readable<boolean>;
   paused: Readable<boolean>;
 }
@@ -91,7 +94,10 @@ export class ImageLoader {
 
     this.abortController = controller;
     this.requestedWidth = width;
-    this.dependencies.decodeForDraw(this.dependencies.media, controller.signal, width)
+    const objectFit = this.dependencies.objectFit.peek();
+    const decodeTarget = { size: { width, height: objectFit === "cover" ? width : this.configuration.maxCanvasHeight }, objectFit };
+
+    this.dependencies.decodeForDraw(this.dependencies.media, controller.signal, decodeTarget)
       .then(bitmap => {
         if (!isCurrent()) {
           bitmap.close();

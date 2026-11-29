@@ -1,33 +1,49 @@
 import { Mock, describe, expect, test, vi } from "vitest";
 import { Rule34CdnImageDecoder, Rule34CdnImageDecoderDependencies } from "@/adapters/rule34_cdn/client/rule34_cdn_image_decoder";
+import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
+import { DecodedStill } from "@/core/boundary/ports/remote_media/decoded_still";
+import { Rule34CdnFetch } from "@/adapters/rule34_cdn/client/rule34_cdn_fetch";
+import { createDecodedStill } from "@/testing/decoded_still";
 
 const FILE_URL = "https://rule34.xxx/images//1234/a1b2c3.png";
 const WIMG_URL = "https://wimg.rule34.xxx/images//1234/a1b2c3.png";
-const IMAGE = { tagName: "IMG" } as HTMLImageElement;
-const BITMAP = { close: (): void => undefined } as ImageBitmap;
-const WORKER_BITMAP = { close: (): void => undefined } as ImageBitmap;
+const DECODE_TARGET: DecodeTarget = { size: { width: 100, height: 200 }, objectFit: "contain" };
+const MAIN_THREAD_STILL = createDecodedStill();
+const WORKER_STILL = createDecodedStill();
 
 type DecodeInWorker = Rule34CdnImageDecoderDependencies["workerImageDecoder"]["decode"];
 
+interface SetupOptions {
+  respond?: Rule34CdnFetch;
+  decodeWithWorker?: DecodeInWorker;
+  fetchCrossOrigin?: Rule34CdnFetch;
+}
+
 interface Setup {
   rule34CdnImageDecoder: Rule34CdnImageDecoder;
-  fetch: Mock<Rule34CdnImageDecoderDependencies["fetch"]>;
-  loadImage: Mock<Rule34CdnImageDecoderDependencies["loadImage"]>;
+  fetch: Mock<Rule34CdnFetch>;
   decodeBitmap: Mock<Rule34CdnImageDecoderDependencies["decodeBitmap"]>;
   decodeInWorker: Mock<DecodeInWorker>;
 }
 
-function setup(
-  respond: Rule34CdnImageDecoderDependencies["fetch"] = () => Promise.resolve(new Response("bytes")),
-  load: Rule34CdnImageDecoderDependencies["loadImage"] = () => Promise.resolve(IMAGE),
-  decodeWithWorker: DecodeInWorker = withoutWorker
-): Setup {
+function setup({ respond = respondWithBytes, decodeWithWorker = withoutWorker, fetchCrossOrigin = refuseFetch }: SetupOptions = {}): Setup {
   const fetch = vi.fn(respond);
-  const loadImage = vi.fn(load);
-  const decodeBitmap = vi.fn<Rule34CdnImageDecoderDependencies["decodeBitmap"]>(() => Promise.resolve(BITMAP));
+  const decodeBitmap = vi.fn<Rule34CdnImageDecoderDependencies["decodeBitmap"]>(() => Promise.resolve(MAIN_THREAD_STILL));
   const decodeInWorker = vi.fn(decodeWithWorker);
-  const rule34CdnImageDecoder = new Rule34CdnImageDecoder({ fetch, loadImage, decodeBitmap, workerImageDecoder: { decode: decodeInWorker } });
-  return { rule34CdnImageDecoder, fetch, loadImage, decodeBitmap, decodeInWorker };
+  const rule34CdnImageDecoder = new Rule34CdnImageDecoder({ fetch, fetchCrossOrigin, decodeBitmap, workerImageDecoder: { decode: decodeInWorker } });
+  return { rule34CdnImageDecoder, fetch, decodeBitmap, decodeInWorker };
+}
+
+function decode(rule34CdnImageDecoder: Rule34CdnImageDecoder, signal = new AbortController().signal): Promise<DecodedStill> {
+  return rule34CdnImageDecoder.decode(FILE_URL, signal, DECODE_TARGET);
+}
+
+function respondWithBytes(): Promise<Response> {
+  return Promise.resolve(new Response("bytes"));
+}
+
+function respondWithWimgBytes(): Promise<Response> {
+  return Promise.resolve(new Response("wimg bytes"));
 }
 
 function refuseFetch(): Promise<Response> {
@@ -38,125 +54,94 @@ function withoutWorker(): Promise<undefined> {
   return Promise.resolve(undefined);
 }
 
-function refuseInWorker(): Promise<ImageBitmap> {
-  return Promise.reject(new Error(`${FILE_URL} answered 302`));
+function decodeInWorkerWhenReachable(source: string | Blob): Promise<DecodedStill> {
+  return typeof source === "string" ? Promise.reject(new Error(`${FILE_URL} answered 302`)) : Promise.resolve(WORKER_STILL);
+}
+
+function abortWith(controller: AbortController): () => Promise<never> {
+  return () => {
+    controller.abort();
+    return Promise.reject(new DOMException("Aborted", "AbortError"));
+  };
 }
 
 describe("Rule34CdnImageDecoder", () => {
-  test("decodes in the worker when it can", async() => {
-    const { rule34CdnImageDecoder, fetch, decodeBitmap, decodeInWorker } = setup(undefined, undefined, () => Promise.resolve(WORKER_BITMAP));
+  test("decodes the host's file in the worker, to the target asked for", async() => {
+    const { rule34CdnImageDecoder, fetch, decodeBitmap, decodeInWorker } = setup({ decodeWithWorker: () => Promise.resolve(WORKER_STILL) });
     const signal = new AbortController().signal;
-    const options: ImageBitmapOptions = { resizeWidth: 100, resizeQuality: "high" };
 
-    expect(await rule34CdnImageDecoder.decode(FILE_URL, signal, options)).toBe(WORKER_BITMAP);
-    expect(decodeInWorker).toHaveBeenCalledExactlyOnceWith(FILE_URL, signal, options);
+    expect(await decode(rule34CdnImageDecoder, signal)).toBe(WORKER_STILL);
+    expect(decodeInWorker).toHaveBeenCalledExactlyOnceWith(FILE_URL, signal, DECODE_TARGET);
     expect(fetch).not.toHaveBeenCalled();
     expect(decodeBitmap).not.toHaveBeenCalled();
   });
 
-  test("fetches on the main thread when there is no worker", async() => {
-    const { rule34CdnImageDecoder, fetch } = setup();
-
-    expect(await rule34CdnImageDecoder.decode(FILE_URL)).toBe(BITMAP);
-    expect(fetch).toHaveBeenCalledOnce();
-  });
-
-  test("goes straight to WIMG when the host refuses the worker", async() => {
-    const { rule34CdnImageDecoder, fetch, loadImage, decodeBitmap } = setup(undefined, undefined, refuseInWorker);
+  test("fetches and decodes at low quality on the main thread when there is no worker", async() => {
+    const { rule34CdnImageDecoder, fetch, decodeBitmap } = setup();
     const signal = new AbortController().signal;
 
-    expect(await rule34CdnImageDecoder.decode(FILE_URL, signal, { resizeWidth: 100, resizeQuality: "high" })).toBe(BITMAP);
-    expect(fetch).not.toHaveBeenCalled();
-    expect(loadImage).toHaveBeenCalledExactlyOnceWith(WIMG_URL, signal);
-    expect(decodeBitmap).toHaveBeenCalledExactlyOnceWith(IMAGE, { resizeWidth: 100, resizeQuality: "low" });
-  });
-
-  test("rejects a cancelled worker decode without falling back", async() => {
-    const controller = new AbortController();
-    const { rule34CdnImageDecoder, fetch } = setup(undefined, undefined, () => {
-      controller.abort();
-      return Promise.reject(new DOMException("Aborted", "AbortError"));
-    });
-
-    await expect(rule34CdnImageDecoder.decode(FILE_URL, controller.signal)).rejects.toThrow("Aborted");
-    expect(fetch).not.toHaveBeenCalled();
-  });
-
-  test("skips the worker for a file that needed WIMG before", async() => {
-    const { rule34CdnImageDecoder, decodeInWorker, loadImage } = setup(undefined, undefined, refuseInWorker);
-
-    await rule34CdnImageDecoder.decode(FILE_URL);
-    await rule34CdnImageDecoder.decode(FILE_URL);
-    expect(decodeInWorker).toHaveBeenCalledOnce();
-    expect(loadImage).toHaveBeenCalledTimes(2);
-  });
-
-  test("tries the worker again when the WIMG image failed too", async() => {
-    const { rule34CdnImageDecoder, decodeInWorker } = setup(undefined, () => Promise.reject(new Error("Could not load image")), refuseInWorker);
-
-    await expect(rule34CdnImageDecoder.decode(FILE_URL)).rejects.toThrow("Could not load image");
-    await expect(rule34CdnImageDecoder.decode(FILE_URL)).rejects.toThrow("Could not load image");
-    expect(decodeInWorker).toHaveBeenCalledTimes(2);
-  });
-
-  test("decodes the fetched bytes", async() => {
-    const { rule34CdnImageDecoder, fetch, loadImage, decodeBitmap } = setup();
-    const signal = new AbortController().signal;
-
-    expect(await rule34CdnImageDecoder.decode(FILE_URL, signal)).toBe(BITMAP);
+    expect(await decode(rule34CdnImageDecoder, signal)).toBe(MAIN_THREAD_STILL);
     expect(fetch).toHaveBeenCalledExactlyOnceWith(FILE_URL, { signal });
     expect(await (decodeBitmap.mock.calls[0][0] as Blob).text()).toBe("bytes");
-    expect(loadImage).not.toHaveBeenCalled();
+    expect(decodeBitmap.mock.calls[0].slice(1)).toEqual([DECODE_TARGET, "low"]);
   });
 
-  test("decodes the WIMG image element when the fetch fails", async() => {
-    const { rule34CdnImageDecoder, loadImage, decodeBitmap } = setup(refuseFetch);
+  test("rejects the host's refusal when WIMG can't be read either", async() => {
+    const { rule34CdnImageDecoder } = setup({ respond: refuseFetch });
+
+    await expect(decode(rule34CdnImageDecoder)).rejects.toThrow("Failed to fetch");
+  });
+
+  test("decodes WIMG's bytes in the worker when the host refuses", async() => {
+    const fetchCrossOrigin = vi.fn(respondWithWimgBytes);
+    const { rule34CdnImageDecoder, decodeInWorker } = setup({ decodeWithWorker: decodeInWorkerWhenReachable, fetchCrossOrigin });
     const signal = new AbortController().signal;
 
-    expect(await rule34CdnImageDecoder.decode(FILE_URL, signal)).toBe(BITMAP);
-    expect(loadImage).toHaveBeenCalledExactlyOnceWith(WIMG_URL, signal);
-    expect(decodeBitmap).toHaveBeenCalledExactlyOnceWith(IMAGE, undefined);
+    expect(await decode(rule34CdnImageDecoder, signal)).toBe(WORKER_STILL);
+    expect(fetchCrossOrigin).toHaveBeenCalledExactlyOnceWith(WIMG_URL, { signal });
+    expect(await (decodeInWorker.mock.calls[1][0] as Blob).text()).toBe("wimg bytes");
+    expect(decodeInWorker.mock.calls[1].slice(1)).toEqual([signal, DECODE_TARGET]);
   });
 
-  test("resizes at low quality on the main thread", async() => {
-    const { rule34CdnImageDecoder, decodeBitmap } = setup();
+  test("decodes WIMG's bytes on the main thread when there is no worker", async() => {
+    const { rule34CdnImageDecoder, decodeBitmap } = setup({ respond: refuseFetch, fetchCrossOrigin: respondWithWimgBytes });
 
-    await rule34CdnImageDecoder.decode(FILE_URL, undefined, { resizeWidth: 100, resizeQuality: "high" });
-    expect(decodeBitmap).toHaveBeenCalledExactlyOnceWith(expect.any(Blob), { resizeWidth: 100, resizeQuality: "low" });
+    expect(await decode(rule34CdnImageDecoder)).toBe(MAIN_THREAD_STILL);
+    expect(await (decodeBitmap.mock.calls[0][0] as Blob).text()).toBe("wimg bytes");
   });
 
-  test("falls back to WIMG when the host answers with an error", async() => {
-    const { rule34CdnImageDecoder, loadImage } = setup(() => Promise.resolve(new Response(null, { status: 404 })));
+  test("goes straight to WIMG for a file the host refused before", async() => {
+    const fetchCrossOrigin = vi.fn(respondWithWimgBytes);
+    const { rule34CdnImageDecoder, decodeInWorker } = setup({ decodeWithWorker: decodeInWorkerWhenReachable, fetchCrossOrigin });
 
-    await rule34CdnImageDecoder.decode(FILE_URL);
-    expect(loadImage).toHaveBeenCalledExactlyOnceWith(WIMG_URL, undefined);
+    await decode(rule34CdnImageDecoder);
+    await decode(rule34CdnImageDecoder);
+    expect(decodeInWorker.mock.calls.filter(([source]) => source === FILE_URL)).toHaveLength(1);
+    expect(fetchCrossOrigin).toHaveBeenCalledTimes(2);
   });
 
-  test("goes straight to WIMG for a file that needed it before", async() => {
-    const { rule34CdnImageDecoder, fetch, loadImage } = setup(refuseFetch);
+  test("tries the host again when WIMG failed too", async() => {
+    const { rule34CdnImageDecoder, fetch } = setup({ respond: refuseFetch, fetchCrossOrigin: () => Promise.resolve(new Response(null, { status: 403 })) });
 
-    await rule34CdnImageDecoder.decode(FILE_URL);
-    await rule34CdnImageDecoder.decode(FILE_URL);
-    expect(fetch).toHaveBeenCalledOnce();
-    expect(loadImage).toHaveBeenCalledTimes(2);
-  });
-
-  test("tries the fetch again when the WIMG image failed too", async() => {
-    const { rule34CdnImageDecoder, fetch } = setup(refuseFetch, () => Promise.reject(new Error("Could not load image")));
-
-    await expect(rule34CdnImageDecoder.decode(FILE_URL)).rejects.toThrow("Could not load image");
-    await expect(rule34CdnImageDecoder.decode(FILE_URL)).rejects.toThrow("Could not load image");
+    await expect(decode(rule34CdnImageDecoder)).rejects.toThrow(`${WIMG_URL} answered 403`);
+    await expect(decode(rule34CdnImageDecoder)).rejects.toThrow(`${WIMG_URL} answered 403`);
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  test("rejects a cancelled fetch without falling back", async() => {
+  test("rejects a cancelled host decode without trying WIMG", async() => {
     const controller = new AbortController();
-    const { rule34CdnImageDecoder, loadImage } = setup(() => {
-      controller.abort();
-      return Promise.reject(new DOMException("Aborted", "AbortError"));
-    });
+    const fetchCrossOrigin = vi.fn(respondWithWimgBytes);
+    const { rule34CdnImageDecoder } = setup({ decodeWithWorker: abortWith(controller), fetchCrossOrigin });
 
-    await expect(rule34CdnImageDecoder.decode(FILE_URL, controller.signal)).rejects.toThrow("Aborted");
-    expect(loadImage).not.toHaveBeenCalled();
+    await expect(decode(rule34CdnImageDecoder, controller.signal)).rejects.toThrow("Aborted");
+    expect(fetchCrossOrigin).not.toHaveBeenCalled();
+  });
+
+  test("rejects a cancelled WIMG read", async() => {
+    const controller = new AbortController();
+    const { rule34CdnImageDecoder, decodeBitmap } = setup({ decodeWithWorker: decodeInWorkerWhenReachable, fetchCrossOrigin: abortWith(controller) });
+
+    await expect(decode(rule34CdnImageDecoder, controller.signal)).rejects.toThrow("Aborted");
+    expect(decodeBitmap).not.toHaveBeenCalled();
   });
 });

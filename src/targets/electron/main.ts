@@ -2,7 +2,6 @@ import { BrowserVisibilityObserver, DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGUR
 import { DEFAULT_FROZEN_COBALT_REMOTE_TAG_DICTIONARY_CONFIGURATION, FrozenCobaltRemoteTagDictionary } from "@/adapters/frozen_cobalt/ports/remote_tag_dictionary/frozen_cobalt_remote_tag_dictionary";
 import { DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION, IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
 import { FavoritesAppDependencies, composeFavoritesApp } from "@/core/app/favorites/favorites_app_composer";
-import { decodeBitmap, loadImage } from "@/adapters/browser/image/image_utilities";
 import { BrowserClipboard } from "@/adapters/browser/ports/clipboard/browser_clipboard";
 import { BrowserConfirmer } from "@/adapters/browser/ports/confirmer/browser_confirmer";
 import { BrowserFileSaver } from "@/adapters/browser/ports/file_saver/browser_file_saver";
@@ -12,6 +11,7 @@ import { BrowserRandomSource } from "@/adapters/browser/ports/random_source/brow
 import { BrowserScheduler } from "@/adapters/browser/ports/scheduler/browser_scheduler";
 import { BrowserSizeObserver } from "@/adapters/browser/ports/size_observer/browser_size_observer";
 import { BrowserViewport } from "@/adapters/browser/ports/viewport/browser_viewport";
+import DECODING_WORKER_SCRIPT from "@/adapters/browser/image/decoding_worker.ts?inline";
 import { Environment } from "@/core/boundary/environment/environment";
 import { FallbackRemotePosts } from "@/core/boundary/ports/remote_posts/fallback_remote_posts";
 import { FrozenCobaltClient } from "@/adapters/frozen_cobalt/client/frozen_cobalt_client";
@@ -30,6 +30,9 @@ import { Rule34RemotePages } from "@/adapters/rule34/ports/remote_pages/rule34_r
 import { Rule34RemotePosts } from "@/adapters/rule34/ports/remote_posts/rule34_remote_posts";
 import { WorkerImageDecoder } from "@/adapters/browser/image/worker_image_decoder";
 import { claimBodyContent } from "@/adapters/browser/document/body_content_claimer";
+import { decodeBitmap } from "@/adapters/browser/image/bitmap_decoder";
+import { loadImageElement } from "@/adapters/browser/image/image_element_loader";
+import { refuseCrossOriginFetch } from "@/adapters/browser/fetch/cross_origin_fetch_refuser";
 import { startBlobWorker } from "@/adapters/browser/worker/worker_utilities";
 
 declare const USE_LOCAL_SERVER: boolean;
@@ -51,8 +54,10 @@ function createFavoritesAppDependencies(): FavoritesAppDependencies {
   const scheduler = new BrowserScheduler();
   const randomSource = new BrowserRandomSource();
   const boundFetch = fetch.bind(globalThis);
-  const workerImageDecoder = new WorkerImageDecoder({ startBlobWorker });
-  const rule34CdnClient = new Rule34CdnClient({ fetch: boundFetch, scheduler, loadImage, decodeBitmap, workerImageDecoder });
+  const workerImageDecoder = new WorkerImageDecoder({ startDecodingWorker: (): Worker => startBlobWorker(DECODING_WORKER_SCRIPT) });
+  const rule34CdnClient = new Rule34CdnClient({
+    fetch: boundFetch, fetchCrossOrigin: refuseCrossOriginFetch, scheduler, loadImageElement, decodeBitmap, workerImageDecoder
+  });
   const mintMedia: MediaMinter = file => rule34CdnClient.mintMediaFromUrl(file);
   const rule34Document = {
     isFirstFavoritesPage: (): boolean => false,

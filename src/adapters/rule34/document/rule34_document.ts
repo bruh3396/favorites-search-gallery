@@ -31,10 +31,16 @@ const UNUSED_GLOBALS = [
   "captchaResponseFormKey", "captchaCSSClass"
 ];
 
+export interface Rule34DocumentDependencies {
+  pageWindow: Window;
+}
+
 export class Rule34Document {
   private readonly postListPaginators = new Map<number, HTMLElement>();
   private themeDefinition: ThemeDefinition | null = null;
   private pageThemeStyle: HTMLStyleElement | null = null;
+
+  constructor(private readonly dependencies: Rule34DocumentDependencies) { }
 
   public readPageName(): Rule34PageName | null {
     const page = readQueryParam("page");
@@ -134,7 +140,7 @@ export class Rule34Document {
     removeNativeContent();
     removeHeaderMargin();
     removeUnusedScripts();
-    releaseUnusedGlobals();
+    releaseUnusedGlobals(this.dependencies.pageWindow);
   }
 
   public claimPostListContent(): HTMLElement | null {
@@ -282,10 +288,10 @@ function removeUnusedScripts(): void {
   }
 }
 
-function releaseUnusedGlobals(): void {
+function releaseUnusedGlobals(pageWindow: Window): void {
   for (const global of UNUSED_GLOBALS) {
     try {
-      delete (window as unknown as Record<string, unknown>)[global];
+      delete (pageWindow as unknown as Record<string, unknown>)[global];
     } catch (error) {
       console.error(error);
     }

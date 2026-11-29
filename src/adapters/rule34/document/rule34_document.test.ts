@@ -117,6 +117,10 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+function createRule34Document(): Rule34Document {
+  return new Rule34Document({ pageWindow: window });
+}
+
 describe("Rule34Document", () => {
   describe("readPageName", () => {
     test.each([
@@ -126,17 +130,17 @@ describe("Rule34Document", () => {
     ])("names the page %s", (query, name) => {
       visit(query);
 
-      expect(new Rule34Document().readPageName()).toBe(name);
+      expect(createRule34Document().readPageName()).toBe(name);
     });
   });
 
   describe("readFavoritesOwnerId", () => {
     test("reads the viewed favorites page id, empty when absent", () => {
       visit("page=favorites&id=123");
-      expect(new Rule34Document().readFavoritesOwnerId()).toBe("123");
+      expect(createRule34Document().readFavoritesOwnerId()).toBe("123");
 
       visit("page=favorites");
-      expect(new Rule34Document().readFavoritesOwnerId()).toBe("");
+      expect(createRule34Document().readFavoritesOwnerId()).toBe("");
     });
   });
 
@@ -149,17 +153,17 @@ describe("Rule34Document", () => {
     ])("tells whether the browser opened the first favorites page (%s)", (query, first) => {
       visit(query);
 
-      expect(new Rule34Document().isFirstFavoritesPage()).toBe(first);
+      expect(createRule34Document().isFirstFavoritesPage()).toBe(first);
     });
   });
 
   describe("readSearchQuery", () => {
     test("reads the decoded search query, empty when absent", () => {
       visit("page=post&s=list&tags=apple+banana%3A");
-      expect(new Rule34Document().readSearchQuery()).toBe("apple banana:");
+      expect(createRule34Document().readSearchQuery()).toBe("apple banana:");
 
       visit("page=post&s=list");
-      expect(new Rule34Document().readSearchQuery()).toBe("");
+      expect(createRule34Document().readSearchQuery()).toBe("");
     });
   });
 
@@ -172,13 +176,13 @@ describe("Rule34Document", () => {
     ])("reads the opened page of a search, 0 when the offset is absent or invalid (%s)", (query, pageIndex) => {
       visit(query);
 
-      expect(new Rule34Document().readPostListPageIndex()).toBe(pageIndex);
+      expect(createRule34Document().readPostListPageIndex()).toBe(pageIndex);
     });
   });
 
   describe("readMyFavoritesUserId", () => {
     test("reads the logged-in user from the post list's My Favorites link, or nothing when logged out", () => {
-      const rule34Document = new Rule34Document();
+      const rule34Document = createRule34Document();
 
       expect(rule34Document.readMyFavoritesUserId()).toBe("");
 
@@ -189,7 +193,7 @@ describe("Rule34Document", () => {
 
   describe("hasRemoveButtons", () => {
     test("tells the viewer's own favorites page, which has remove buttons, from anyone else's", () => {
-      const rule34Document = new Rule34Document();
+      const rule34Document = createRule34Document();
       const removeUrl = "index.php?page=favorites&amp;s=delete&amp;id=1&amp;return_pid=0";
 
       addContent("1");
@@ -204,13 +208,13 @@ describe("Rule34Document", () => {
     test("reads the color scheme from the site's theme cookie", () => {
       visit("page=favorites&id=1", "theme=dark");
 
-      expect(new Rule34Document().readColorScheme()).toBe("dark");
+      expect(createRule34Document().readColorScheme()).toBe("dark");
     });
 
     test("reads light without a dark theme cookie", () => {
       visit("page=favorites&id=1");
 
-      expect(new Rule34Document().readColorScheme()).toBe("light");
+      expect(createRule34Document().readColorScheme()).toBe("light");
     });
   });
 
@@ -222,13 +226,13 @@ describe("Rule34Document", () => {
     ])("splits decoded blacklist %s into tags", (cookie, expected) => {
       visit("page=favorites&id=1", `tag_blacklist=${cookie}`);
 
-      expect(new Rule34Document().readTagBlacklist()).toEqual(expected);
+      expect(createRule34Document().readTagBlacklist()).toEqual(expected);
     });
 
     test("reads the decoded tag blacklist from the site's cookie", () => {
       visit("page=favorites&id=1", "tag_blacklist=apple%2520banana");
 
-      expect(new Rule34Document().readTagBlacklist()).toEqual(["apple", "banana"]);
+      expect(createRule34Document().readTagBlacklist()).toEqual(["apple", "banana"]);
     });
   });
 
@@ -241,7 +245,7 @@ describe("Rule34Document", () => {
       ["dark", "theme=dark"],
       ["light", "theme=light"]
     ])("remembers the color scheme in the site's cookie (%s)", (colorScheme, cookie) => {
-      new Rule34Document().setColorScheme(colorScheme);
+      createRule34Document().setColorScheme(colorScheme);
       expect(document.cookie).toContain(cookie);
     });
 
@@ -252,7 +256,7 @@ describe("Rule34Document", () => {
     ])("swaps the site's stylesheet %s to %s", (href, colorScheme, swappedHref) => {
       const stylesheet = addStylesheet(href);
 
-      new Rule34Document().setColorScheme(colorScheme);
+      createRule34Document().setColorScheme(colorScheme);
       expect(stylesheet.getAttribute("href")).toBe(swappedHref);
     });
 
@@ -261,14 +265,14 @@ describe("Rule34Document", () => {
       const observer = new MutationObserver(() => { });
 
       observer.observe(stylesheet, { attributes: true });
-      new Rule34Document().setColorScheme("dark");
+      createRule34Document().setColorScheme("dark");
       expect(observer.takeRecords()).toEqual([]);
       observer.disconnect();
     });
 
     test("recolors the site's header for the new color scheme", () => {
       const header = addHeader();
-      const rule34Document = new Rule34Document();
+      const rule34Document = createRule34Document();
 
       rule34Document.setTheme(THEME_DEFINITIONS.cherry);
       rule34Document.setColorScheme("dark");
@@ -285,7 +289,7 @@ describe("Rule34Document", () => {
       const header = addHeader();
 
       document.cookie = "theme=dark; path=/";
-      new Rule34Document().setTheme(THEME_DEFINITIONS.frost);
+      createRule34Document().setTheme(THEME_DEFINITIONS.frost);
       expect(readHeaderColors(header)).toEqual(readExpectedColors(THEME_DEFINITIONS.frost.darkColors));
     });
 
@@ -294,13 +298,13 @@ describe("Rule34Document", () => {
       const { text, accent } = THEME_DEFINITIONS.frost.lightColors;
 
       document.body.append(sidebar);
-      new Rule34Document().setTheme(THEME_DEFINITIONS.frost);
+      createRule34Document().setTheme(THEME_DEFINITIONS.frost);
       expect([readSiteColor(sidebar, "--c-text"), readSiteColor(sidebar, "--c-link")]).toEqual([text, accent]);
     });
 
     test("replaces the previous theme instead of stacking another", () => {
       const header = addHeader();
-      const rule34Document = new Rule34Document();
+      const rule34Document = createRule34Document();
 
       rule34Document.setTheme(THEME_DEFINITIONS.frost);
       rule34Document.setTheme(THEME_DEFINITIONS.cherry);
@@ -310,7 +314,7 @@ describe("Rule34Document", () => {
 
     test("leaves the site's own look alone for the rule34 theme", () => {
       const sidebar = document.createElement("div");
-      const rule34Document = new Rule34Document();
+      const rule34Document = createRule34Document();
 
       document.body.append(sidebar);
       rule34Document.setTheme(THEME_DEFINITIONS.frost);
@@ -322,7 +326,7 @@ describe("Rule34Document", () => {
   describe("setHeaderVisible", () => {
     test("hides the site's header, then shows it again", () => {
       const header = addHeader();
-      const rule34Document = new Rule34Document();
+      const rule34Document = createRule34Document();
 
       rule34Document.setHeaderVisible(false);
       expect(header.style.display).toBe("none");
@@ -331,14 +335,14 @@ describe("Rule34Document", () => {
     });
 
     test("does nothing when the page has no header", () => {
-      expect(() => new Rule34Document().setHeaderVisible(false)).not.toThrow();
+      expect(() => createRule34Document().setHeaderVisible(false)).not.toThrow();
     });
   });
 
   describe("setPaginatorVisible", () => {
     test("hides the paginator, then shows it again", () => {
       const paginator = addPaginator("1");
-      const rule34Document = new Rule34Document();
+      const rule34Document = createRule34Document();
 
       rule34Document.setPaginatorVisible(false);
       expect(paginator.style.display).toBe("none");
@@ -347,13 +351,13 @@ describe("Rule34Document", () => {
     });
 
     test("skips a page without a paginator", () => {
-      expect(() => new Rule34Document().setPaginatorVisible(false)).not.toThrow();
+      expect(() => createRule34Document().setPaginatorVisible(false)).not.toThrow();
     });
   });
 
   describe("reflectPostListPage", () => {
     test("reflects a kept page on the paginator and address, then the opened page again", () => {
-      const rule34Document = new Rule34Document();
+      const rule34Document = createRule34Document();
 
       openSearch();
       rule34Document.keepPaginator(0, addPaginator("landing"));
@@ -365,7 +369,7 @@ describe("Rule34Document", () => {
     });
 
     test("keeps the paginator hidden when it swaps one in", () => {
-      const rule34Document = new Rule34Document();
+      const rule34Document = createRule34Document();
       const fetched = createPaginator("fetched");
 
       openSearch();
@@ -377,7 +381,7 @@ describe("Rule34Document", () => {
     });
 
     test("still rewrites the address for a page whose paginator it never kept", () => {
-      const rule34Document = new Rule34Document();
+      const rule34Document = createRule34Document();
 
       openSearch();
       addPaginator("landing");
@@ -387,7 +391,7 @@ describe("Rule34Document", () => {
     });
 
     test("leaves the page alone when it has no paginator", () => {
-      const rule34Document = new Rule34Document();
+      const rule34Document = createRule34Document();
 
       openSearch();
       rule34Document.keepPaginator(2, createPaginator("fetched"));
@@ -400,7 +404,7 @@ describe("Rule34Document", () => {
     test("removes the page's favorites and strips their attributes", () => {
       const content = addContent("1", "2");
 
-      new Rule34Document().clearNativePage();
+      createRule34Document().clearNativePage();
       expect(content.isConnected).toBe(false);
       expect(content.attributes).toHaveLength(0);
     });
@@ -408,12 +412,12 @@ describe("Rule34Document", () => {
     test("removes the margin below the site's header", () => {
       const header = addHeader();
 
-      new Rule34Document().clearNativePage();
+      createRule34Document().clearNativePage();
       expect(header.style.marginBottom).toBe("0px");
     });
 
     test("does nothing to content when the page has none", () => {
-      expect(() => new Rule34Document().clearNativePage()).not.toThrow();
+      expect(() => createRule34Document().clearNativePage()).not.toThrow();
     });
 
     test("removes the site's player and autocomplete scripts, keeping the rest", () => {
@@ -421,7 +425,7 @@ describe("Rule34Document", () => {
       const autocomplete = addScript("https://example.com/awesomplete.js");
       const other = addScript("https://example.com/cherry.js");
 
-      new Rule34Document().clearNativePage();
+      createRule34Document().clearNativePage();
       expect([player, autocomplete, other].map(script => script.isConnected)).toEqual([false, false, true]);
     });
 
@@ -429,7 +433,7 @@ describe("Rule34Document", () => {
       globals.fluidPlayer = {};
       globals.Awesomplete = {};
 
-      new Rule34Document().clearNativePage();
+      createRule34Document().clearNativePage();
       expect(["fluidPlayer", "Awesomplete"].filter(name => name in globals)).toEqual([]);
     });
 
@@ -438,7 +442,7 @@ describe("Rule34Document", () => {
 
       Object.defineProperty(window, "dashjs", { value: {}, configurable: false });
       globals.captchaProvider = {};
-      new Rule34Document().clearNativePage();
+      createRule34Document().clearNativePage();
       expect(logged).toHaveBeenCalledOnce();
       expect("captchaProvider" in globals).toBe(false);
     });
@@ -448,7 +452,7 @@ describe("Rule34Document", () => {
     test("replaces everything in the post list but the sidebar and paginator with an empty element", () => {
       const postList = addPostList("1", "2");
       const [sidebar, native, paginator] = [...postList.children];
-      const claimed = new Rule34Document().claimPostListContent();
+      const claimed = createRule34Document().claimPostListContent();
       const content = claimed?.parentElement;
 
       expect([...postList.children]).toEqual([sidebar, content]);
@@ -464,13 +468,13 @@ describe("Rule34Document", () => {
       const paginator = postList.querySelector("#paginator");
 
       postList.querySelector(".content")?.append(paginator as HTMLElement);
-      const claimed = new Rule34Document().claimPostListContent();
+      const claimed = createRule34Document().claimPostListContent();
 
       expect(claimed?.nextElementSibling).toBe(paginator);
     });
 
     test("claims nothing when the page has no post list", () => {
-      expect(new Rule34Document().claimPostListContent()).toBeNull();
+      expect(createRule34Document().claimPostListContent()).toBeNull();
     });
   });
 });

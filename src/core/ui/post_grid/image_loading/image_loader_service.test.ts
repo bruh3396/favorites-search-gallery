@@ -1,16 +1,22 @@
 import { describe, expect, test, vi } from "vitest";
+import { DecodedStill } from "@/core/boundary/ports/remote_media/decoded_still";
 import { ImageLoader } from "@/core/ui/post_grid/image_loading/image_loader";
 import { ImageLoaderService } from "@/core/ui/post_grid/image_loading/image_loader_service";
 import { Media } from "@/core/domain/media/media";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
+import { ObjectFit } from "@/core/utils/geometry/object_fit";
 import { Signal } from "@/core/utils/reactive/signal";
+import { createDecodedStill } from "@/testing/decoded_still";
 import { createImageLoaderService } from "@/testing/image_loader_service";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 const MEDIA: Media = { kind: "image", locator: "images/123" };
 
 function createLoaders(imageLoaderService: ImageLoaderService, count: number): ImageLoader[] {
-  return Array.from({ length: count }, () => imageLoaderService.createLoader(document.createElement("canvas"), MEDIA, new Signal(500)));
+  return Array.from({ length: count }, () => imageLoaderService.createLoader(document.createElement("canvas"), MEDIA, {
+    targetWidth: new Signal(500),
+    objectFit: new Signal<ObjectFit>("contain")
+  }));
 }
 
 describe("ImageLoaderService", () => {
@@ -23,7 +29,7 @@ describe("ImageLoaderService", () => {
   describe("createLoader", () => {
     test("limits how many loaders decode at once", async() => {
       const remoteMedia = new MemoryRemoteMedia();
-      const decodeStill = vi.spyOn(remoteMedia, "decodeStill").mockReturnValue(new Promise<ImageBitmap>(() => undefined));
+      const decodeStill = vi.spyOn(remoteMedia, "decodeStill").mockReturnValue(new Promise<DecodedStill>(() => undefined));
       const imageLoaderService = createImageLoaderService({ remoteMedia }, { decodeConcurrency: 2 });
 
       createLoaders(imageLoaderService, 3).forEach(imageLoader => imageLoader.show());
@@ -33,7 +39,7 @@ describe("ImageLoaderService", () => {
 
     test("never decodes for a loader cancelled while it waits for a turn", async() => {
       const remoteMedia = new MemoryRemoteMedia();
-      const pendingDecodes: ((bitmap: ImageBitmap) => void)[] = [];
+      const pendingDecodes: ((decodedStill: DecodedStill) => void)[] = [];
       const decodeStill = vi.spyOn(remoteMedia, "decodeStill").mockImplementation(() => new Promise(resolve => {
         pendingDecodes.push(resolve);
       }));
@@ -44,7 +50,7 @@ describe("ImageLoaderService", () => {
       await flushMicrotasks();
       waitingImageLoader.cancel();
       decodingImageLoader.cancel();
-      pendingDecodes[0]({ width: 1, height: 1, close: vi.fn() } as unknown as ImageBitmap);
+      pendingDecodes[0](createDecodedStill());
       await flushMicrotasks();
       expect(decodeStill).toHaveBeenCalledOnce();
     });

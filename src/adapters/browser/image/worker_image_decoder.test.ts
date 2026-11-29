@@ -1,28 +1,29 @@
-import { describe, expect, test, vi } from "vitest";
+import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
+import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
 import { WorkerImageDecoder } from "@/adapters/browser/image/worker_image_decoder";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
-import { runInNewContext } from "node:vm";
+import { listenForDecodeRequests } from "@/adapters/browser/image/decode_request_listener";
 
 const FILE_URL = "https://rule34.xxx/images//1234/a1b2c3.png";
 const BLOB = new Blob(["bytes"]);
+const TARGET_SIZE = { width: 100, height: 100 };
+const CONTAIN_DECODE_TARGET: DecodeTarget = { size: TARGET_SIZE, objectFit: "contain" };
 
 type Listener = (event: { data?: unknown }) => void;
 type WorkerFetch = (url: string, init: RequestInit) => Promise<Pick<Response, "ok" | "status" | "blob">>;
-type WorkerCreateImageBitmap = (blob: Blob, options?: ImageBitmapOptions) => Promise<ImageBitmap>;
+type WorkerCreateImageBitmap = (...args: unknown[]) => Promise<ImageBitmap>;
 
 class FakeWorker {
   private readonly pageListeners = new Map<string, Listener[]>();
   private readonly workerListeners: Listener[] = [];
 
-  constructor(script: string, fetch: WorkerFetch, createImageBitmap: WorkerCreateImageBitmap) {
-    const self = {
+  constructor() {
+    listenForDecodeRequests({
       addEventListener: (_type: string, listener: Listener): void => {
         this.workerListeners.push(listener);
       },
       postMessage: (data: unknown): void => this.emit("message", { data })
-    };
-
-    runInNewContext(script, { self, fetch, createImageBitmap, AbortController, Map, Error, String });
+    } as unknown as Parameters<typeof listenForDecodeRequests>[0]);
   }
 
   public postMessage(data: unknown): void {
@@ -38,8 +39,8 @@ class FakeWorker {
   }
 }
 
-function createBitmap(): ImageBitmap {
-  return { close: vi.fn() } as unknown as ImageBitmap;
+function createBitmap(width = 100, height = 100): ImageBitmap {
+  return { width, height, close: vi.fn() } as unknown as ImageBitmap;
 }
 
 function respond(status = 200): ReturnType<WorkerFetch> {
@@ -48,69 +49,88 @@ function respond(status = 200): ReturnType<WorkerFetch> {
 
 interface Setup {
   workerImageDecoder: WorkerImageDecoder;
-  startBlobWorker: ReturnType<typeof vi.fn<(script: string) => FakeWorker>>;
-  fetch: ReturnType<typeof vi.fn<WorkerFetch>>;
-  createImageBitmap: ReturnType<typeof vi.fn<WorkerCreateImageBitmap>>;
+  startDecodingWorker: Mock<() => FakeWorker>;
+  fetch: Mock<WorkerFetch>;
+  createImageBitmap: Mock<WorkerCreateImageBitmap>;
   fakeWorkers: FakeWorker[];
 }
 
-function setup({ fetch = (): ReturnType<WorkerFetch> => respond(), bitmap = createBitmap() }: { fetch?: WorkerFetch; bitmap?: ImageBitmap } = {}): Setup {
+function setup({ fetch = (): ReturnType<WorkerFetch> => respond(), bitmaps = [createBitmap()] }: { fetch?: WorkerFetch; bitmaps?: ImageBitmap[] } = {}): Setup {
   const fakeWorkers: FakeWorker[] = [];
   const fetchMock = vi.fn<WorkerFetch>(fetch);
-  const createImageBitmap = vi.fn<WorkerCreateImageBitmap>(() => Promise.resolve(bitmap));
-  const startBlobWorker = vi.fn((script: string) => {
-    const fakeWorker = new FakeWorker(script, fetchMock, createImageBitmap);
+  const createImageBitmap: Mock<WorkerCreateImageBitmap> = vi.fn(() => Promise.resolve(bitmaps[createImageBitmap.mock.calls.length - 1]!));
+  const startDecodingWorker = vi.fn(() => {
+    const fakeWorker = new FakeWorker();
 
     fakeWorkers.push(fakeWorker);
     return fakeWorker;
   });
-  const workerImageDecoder = new WorkerImageDecoder({ startBlobWorker: (script): Worker => startBlobWorker(script) as unknown as Worker });
-  return { workerImageDecoder, startBlobWorker, fetch: fetchMock, createImageBitmap, fakeWorkers };
+
+  vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("createImageBitmap", createImageBitmap);
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  const workerImageDecoder = new WorkerImageDecoder({ startDecodingWorker: (): Worker => startDecodingWorker() as unknown as Worker });
+  return { workerImageDecoder, startDecodingWorker, fetch: fetchMock, createImageBitmap, fakeWorkers };
+}
+
+function decode(workerImageDecoder: WorkerImageDecoder, signal = new AbortController().signal): ReturnType<WorkerImageDecoder["decode"]> {
+  return workerImageDecoder.decode(FILE_URL, signal, CONTAIN_DECODE_TARGET);
 }
 
 describe("WorkerImageDecoder", () => {
   test("starts no worker until the first decode", () => {
-    const { startBlobWorker } = setup();
+    const { startDecodingWorker } = setup();
 
-    expect(startBlobWorker).not.toHaveBeenCalled();
+    expect(startDecodingWorker).not.toHaveBeenCalled();
   });
 
-  test("decodes the fetched image with the options asked for", async() => {
-    const bitmap = createBitmap();
-    const { workerImageDecoder, fetch, createImageBitmap } = setup({ bitmap });
-    const options: ImageBitmapOptions = { resizeWidth: 500, resizeQuality: "high" };
+  test("decodes the fetched image to the size asked for, at high quality", async() => {
+    const fullBitmap = createBitmap(1_000, 2_000);
+    const fittedBitmap = createBitmap(50, 100);
+    const { workerImageDecoder, fetch, createImageBitmap } = setup({ bitmaps: [fullBitmap, fittedBitmap] });
 
-    expect(await workerImageDecoder.decode(FILE_URL, undefined, options)).toBe(bitmap);
+    expect(await decode(workerImageDecoder)).toEqual({ bitmap: fittedBitmap, intrinsicSize: { width: 1_000, height: 2_000 } });
     expect(fetch).toHaveBeenCalledExactlyOnceWith(FILE_URL, { signal: expect.any(AbortSignal) });
-    expect(createImageBitmap).toHaveBeenCalledExactlyOnceWith(BLOB, options);
+    expect(createImageBitmap).toHaveBeenLastCalledWith(fullBitmap, 0, 0, 1_000, 2_000, { resizeWidth: 50, resizeHeight: 100, resizeQuality: "high" });
+  });
+
+  test("decodes bytes it is handed without fetching", async() => {
+    const { workerImageDecoder, fetch, createImageBitmap } = setup();
+    const handedBlob = new Blob(["handed"]);
+
+    await workerImageDecoder.decode(handedBlob, new AbortController().signal, CONTAIN_DECODE_TARGET);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(createImageBitmap).toHaveBeenCalledExactlyOnceWith(handedBlob);
   });
 
   test("shares one worker across decodes", async() => {
-    const { workerImageDecoder, startBlobWorker } = setup();
+    const { workerImageDecoder, startDecodingWorker } = setup({ bitmaps: [createBitmap(), createBitmap()] });
 
-    await Promise.all([workerImageDecoder.decode(FILE_URL), workerImageDecoder.decode(FILE_URL)]);
-    expect(startBlobWorker).toHaveBeenCalledOnce();
+    await Promise.all([decode(workerImageDecoder), decode(workerImageDecoder)]);
+    expect(startDecodingWorker).toHaveBeenCalledOnce();
   });
 
   test("rejects an image the host won't serve", async() => {
     const { workerImageDecoder } = setup({ fetch: () => respond(404) });
 
-    await expect(workerImageDecoder.decode(FILE_URL)).rejects.toThrow(`${FILE_URL} answered 404`);
+    await expect(decode(workerImageDecoder)).rejects.toThrow(`${FILE_URL} answered 404`);
   });
 
   test("rejects an already cancelled decode without starting the worker", async() => {
     const controller = new AbortController();
-    const { workerImageDecoder, startBlobWorker } = setup();
+    const { workerImageDecoder, startDecodingWorker } = setup();
 
     controller.abort(new DOMException("Aborted", "AbortError"));
-    await expect(workerImageDecoder.decode(FILE_URL, controller.signal)).rejects.toThrow("Aborted");
-    expect(startBlobWorker).not.toHaveBeenCalled();
+    await expect(decode(workerImageDecoder, controller.signal)).rejects.toThrow("Aborted");
+    expect(startDecodingWorker).not.toHaveBeenCalled();
   });
 
   test("cancels the worker's fetch when the decode is cancelled", async() => {
     const controller = new AbortController();
     const { workerImageDecoder, fetch } = setup({ fetch: () => new Promise(() => undefined) });
-    const decoding = workerImageDecoder.decode(FILE_URL, controller.signal);
+    const decoding = decode(workerImageDecoder, controller.signal);
 
     await flushMicrotasks();
     controller.abort(new DOMException("Aborted", "AbortError"));
@@ -127,7 +147,7 @@ describe("WorkerImageDecoder", () => {
     createImageBitmap.mockImplementation(() => new Promise(resolve => {
       finishDecode = resolve;
     }));
-    const decoding = workerImageDecoder.decode(FILE_URL, controller.signal);
+    const decoding = decode(workerImageDecoder, controller.signal);
 
     await flushMicrotasks();
     controller.abort(new DOMException("Aborted", "AbortError"));
@@ -144,7 +164,7 @@ describe("WorkerImageDecoder", () => {
         signal?.addEventListener("abort", () => reject(new Error("fetch aborted")));
       })
     });
-    const decoding = workerImageDecoder.decode(FILE_URL, controller.signal);
+    const decoding = decode(workerImageDecoder, controller.signal);
 
     await flushMicrotasks();
     controller.abort(new DOMException("Aborted", "AbortError"));
@@ -153,22 +173,22 @@ describe("WorkerImageDecoder", () => {
   });
 
   test("answers nothing when the worker can't start, without trying again", async() => {
-    const { workerImageDecoder, startBlobWorker } = setup();
+    const { workerImageDecoder, startDecodingWorker } = setup();
 
-    startBlobWorker.mockImplementation(() => {
+    startDecodingWorker.mockImplementation(() => {
       throw new Error("Blocked by Content Security Policy");
     });
-    expect(await workerImageDecoder.decode(FILE_URL)).toBeUndefined();
-    expect(await workerImageDecoder.decode(FILE_URL)).toBeUndefined();
-    expect(startBlobWorker).toHaveBeenCalledOnce();
+    expect(await decode(workerImageDecoder)).toBeUndefined();
+    expect(await decode(workerImageDecoder)).toBeUndefined();
+    expect(startDecodingWorker).toHaveBeenCalledOnce();
   });
 
   test("answers nothing to pending and later decodes once the worker stops", async() => {
     const { workerImageDecoder, fakeWorkers } = setup({ fetch: () => new Promise(() => undefined) });
-    const decoding = workerImageDecoder.decode(FILE_URL);
+    const decoding = decode(workerImageDecoder);
 
     fakeWorkers[0].emit("error", {});
     expect(await decoding).toBeUndefined();
-    expect(await workerImageDecoder.decode(FILE_URL)).toBeUndefined();
+    expect(await decode(workerImageDecoder)).toBeUndefined();
   });
 });

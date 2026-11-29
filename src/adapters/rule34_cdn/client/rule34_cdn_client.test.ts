@@ -1,22 +1,32 @@
+import { Rule34CdnClient, Rule34CdnClientDependencies } from "@/adapters/rule34_cdn/client/rule34_cdn_client";
 import { describe, expect, test, vi } from "vitest";
+import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
 import { Media } from "@/core/domain/media/media";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
-import { Rule34CdnClient } from "@/adapters/rule34_cdn/client/rule34_cdn_client";
+import { Rule34CdnFetch } from "@/adapters/rule34_cdn/client/rule34_cdn_fetch";
 import { Rule34CdnVideoDurationProber } from "@/adapters/rule34_cdn/client/rule34_cdn_video_duration_prober";
 import { advanceAndSettle } from "@/testing/microtask_utilities";
+import { createDecodedStill } from "@/testing/decoded_still";
 
-type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
+type Fetch = Rule34CdnFetch;
 type FetchMock = ReturnType<typeof vi.fn<Fetch>>;
-type DecodeBitmap = (source: ImageBitmapSource, options?: ImageBitmapOptions) => Promise<ImageBitmap>;
-type LoadImage = (url: string, signal?: AbortSignal) => Promise<HTMLImageElement>;
-type DecodeInWorker = (url: string, signal?: AbortSignal, options?: ImageBitmapOptions) => Promise<ImageBitmap | undefined>;
+type DecodeBitmap = Rule34CdnClientDependencies["decodeBitmap"];
+type LoadImageElement = (url: string, signal?: AbortSignal) => Promise<HTMLImageElement>;
+type DecodeInWorker = Rule34CdnClientDependencies["workerImageDecoder"]["decode"];
 
-const BITMAP = { close: (): void => undefined } as ImageBitmap;
+const DECODED_STILL = createDecodedStill();
+const TARGET_SIZE = { width: 500, height: 400 };
+const CONTAIN_DECODE_TARGET: DecodeTarget = { size: TARGET_SIZE, objectFit: "contain" };
+const COVER_DECODE_TARGET: DecodeTarget = { size: TARGET_SIZE, objectFit: "cover" };
 const GIF_ORIGINAL = "https://rule34.xxx/images//1234/a1b2c3.gif";
 const GIF_ON_WIMG = "https://wimg.rule34.xxx/images//1234/a1b2c3.gif";
 
 function respondWithBytes(): Promise<Response> {
   return Promise.resolve(new Response("bytes"));
+}
+
+function refuseFetch(): Promise<Response> {
+  return Promise.reject(new TypeError("Failed to fetch"));
 }
 
 function rejectEveryImage(): Promise<HTMLImageElement> {
@@ -28,25 +38,27 @@ interface Setup {
   fetch: FetchMock;
   scheduler: MemoryScheduler;
   decodeBitmap: ReturnType<typeof vi.fn<DecodeBitmap>>;
-  loadImage: ReturnType<typeof vi.fn<LoadImage>>;
+  loadImageElement: ReturnType<typeof vi.fn<LoadImageElement>>;
   decodeInWorker: ReturnType<typeof vi.fn<DecodeInWorker>>;
 }
 
-function setup(respond: Fetch = respondWithBytes, load: LoadImage = rejectEveryImage): Setup {
+function setup(respond: Fetch = respondWithBytes, load: LoadImageElement = rejectEveryImage, fetchCrossOrigin: Fetch = refuseFetch): Setup {
   const fetch = vi.fn<Fetch>(respond);
   const scheduler = new MemoryScheduler();
-  const decodeBitmap = vi.fn<DecodeBitmap>(() => Promise.resolve(BITMAP));
-  const loadImage = vi.fn<LoadImage>(load);
+  const decodeBitmap = vi.fn<DecodeBitmap>(() => Promise.resolve(DECODED_STILL));
+  const loadImageElement = vi.fn<LoadImageElement>(load);
   const decodeInWorker = vi.fn<DecodeInWorker>(() => Promise.resolve(undefined));
-  const rule34CdnClient = new Rule34CdnClient({ fetch, scheduler, loadImage, decodeBitmap, workerImageDecoder: { decode: decodeInWorker } });
-  return { rule34CdnClient, fetch, scheduler, decodeBitmap, loadImage, decodeInWorker };
+  const rule34CdnClient = new Rule34CdnClient({
+    fetch, fetchCrossOrigin, scheduler, loadImageElement, decodeBitmap, workerImageDecoder: { decode: decodeInWorker }
+  });
+  return { rule34CdnClient, fetch, scheduler, decodeBitmap, loadImageElement, decodeInWorker };
 }
 
 function createDecodableImage(): HTMLImageElement {
   return Object.assign(document.createElement("img"), { decode: vi.fn(() => Promise.resolve()) });
 }
 
-function createLoadFindingOnly(okUrl: string, image: HTMLImageElement): LoadImage {
+function createLoadFindingOnly(okUrl: string, image: HTMLImageElement): LoadImageElement {
   return (url: string): Promise<HTMLImageElement> => (url === okUrl ? Promise.resolve(image) : rejectEveryImage());
 }
 
@@ -158,26 +170,33 @@ describe("Rule34CdnClient", () => {
       .toBe("https://rule34.xxx/images//1234/a1b2c3.jpg");
   });
 
-  test("decodes a still at full size without a width", async() => {
-    const { rule34CdnClient, fetch, decodeBitmap } = setup();
+  test("decodes a still from its original", async() => {
+    const { rule34CdnClient, fetch } = setup();
     const signal = new AbortController().signal;
 
-    expect(await rule34CdnClient.decodeStill(media("image", "1234/a1b2c3.png"), signal)).toBe(BITMAP);
+    expect(await rule34CdnClient.decodeStill(media("image", "1234/a1b2c3.png"), signal, CONTAIN_DECODE_TARGET)).toBe(DECODED_STILL);
     expect(fetch).toHaveBeenCalledExactlyOnceWith("https://rule34.xxx/images//1234/a1b2c3.png", { signal });
-    expect(decodeBitmap).toHaveBeenCalledExactlyOnceWith(expect.any(Blob), undefined);
   });
 
   test("fetches an original's file", async() => {
     const { rule34CdnClient, fetch } = setup();
 
     expect(await (await rule34CdnClient.fetchOriginal(media("video", "1234/a1b2c3"))).text()).toBe("bytes");
-    expect(fetch).toHaveBeenCalledExactlyOnceWith("https://ahrimp4.rule34.xxx/images//1234/a1b2c3.mp4");
+    expect(fetch).toHaveBeenCalledExactlyOnceWith("https://ahrimp4.rule34.xxx/images//1234/a1b2c3.mp4", undefined);
   });
 
-  test("rejects an original the host won't serve", async() => {
-    const { rule34CdnClient } = setup(createFetchFindingOnly(""));
+  test("fetches an original from WIMG when its host refuses", async() => {
+    const fetchCrossOrigin = vi.fn<Fetch>(() => Promise.resolve(new Response("wimg bytes")));
+    const { rule34CdnClient } = setup(refuseFetch, rejectEveryImage, fetchCrossOrigin);
 
-    await expect(rule34CdnClient.fetchOriginal(media("video", "1234/a1b2c3"))).rejects.toThrow("https://ahrimp4.rule34.xxx/images//1234/a1b2c3.mp4 answered 404");
+    expect(await (await rule34CdnClient.fetchOriginal(media("gif", "1234/a1b2c3"))).text()).toBe("wimg bytes");
+    expect(fetchCrossOrigin).toHaveBeenCalledExactlyOnceWith(GIF_ON_WIMG, undefined);
+  });
+
+  test("rejects an original neither host will serve", async() => {
+    const { rule34CdnClient } = setup(createFetchFindingOnly(""), rejectEveryImage, () => Promise.resolve(new Response(null, { status: 404 })));
+
+    await expect(rule34CdnClient.fetchOriginal(media("video", "1234/a1b2c3"))).rejects.toThrow("https://wimg.rule34.xxx/images//1234/a1b2c3.mp4 answered 404");
   });
 
   test("probes a video's duration at its original", async() => {
@@ -191,44 +210,46 @@ describe("Rule34CdnClient", () => {
 
   test("decodes a video's still from the jpg beside it", async() => {
     const { rule34CdnClient, fetch } = setup();
+    const signal = new AbortController().signal;
 
-    expect(await rule34CdnClient.decodeStill(media("video", "1234/a1b2c3"), undefined, 500)).toBe(BITMAP);
-    expect(fetch).toHaveBeenCalledExactlyOnceWith("https://rule34.xxx/images//1234/a1b2c3.jpg", { signal: undefined });
+    expect(await rule34CdnClient.decodeStill(media("video", "1234/a1b2c3"), signal, CONTAIN_DECODE_TARGET)).toBe(DECODED_STILL);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith("https://rule34.xxx/images//1234/a1b2c3.jpg", { signal });
   });
 
-  test("decodes a still already scaled to the width asked for", async() => {
+  test("decodes a still to the size and fit asked for", async() => {
     const { rule34CdnClient, decodeInWorker } = setup();
+    const signal = new AbortController().signal;
 
-    await rule34CdnClient.decodeStill(media("image", "1234/a1b2c3.png"), undefined, 500);
-    expect(decodeInWorker).toHaveBeenCalledExactlyOnceWith("https://rule34.xxx/images//1234/a1b2c3.png", undefined, { resizeWidth: 500, resizeQuality: "high" });
+    await rule34CdnClient.decodeStill(media("image", "1234/a1b2c3.png"), signal, COVER_DECODE_TARGET);
+    expect(decodeInWorker).toHaveBeenCalledExactlyOnceWith("https://rule34.xxx/images//1234/a1b2c3.png", signal, COVER_DECODE_TARGET);
   });
 
   test("loads an original from its host, decoded", async() => {
     const image = createDecodableImage();
-    const { rule34CdnClient, loadImage } = setup(respondWithBytes, createLoadFindingOnly(GIF_ORIGINAL, image));
+    const { rule34CdnClient, loadImageElement } = setup(respondWithBytes, createLoadFindingOnly(GIF_ORIGINAL, image));
     const signal = new AbortController().signal;
 
     expect(await rule34CdnClient.loadOriginal(media("gif", "1234/a1b2c3"), signal)).toBe(image);
-    expect(loadImage).toHaveBeenCalledExactlyOnceWith(GIF_ORIGINAL, signal);
+    expect(loadImageElement).toHaveBeenCalledExactlyOnceWith(GIF_ORIGINAL, signal);
     expect(image.decode).toHaveBeenCalledOnce();
   });
 
   test("loads an original from WIMG when its host fails", async() => {
     const image = createDecodableImage();
-    const { rule34CdnClient, loadImage } = setup(respondWithBytes, createLoadFindingOnly(GIF_ON_WIMG, image));
+    const { rule34CdnClient, loadImageElement } = setup(respondWithBytes, createLoadFindingOnly(GIF_ON_WIMG, image));
 
     expect(await rule34CdnClient.loadOriginal(media("gif", "1234/a1b2c3"))).toBe(image);
-    expect(loadImage.mock.calls.map(([url]) => url)).toEqual([GIF_ORIGINAL, GIF_ON_WIMG]);
+    expect(loadImageElement.mock.calls.map(([url]) => url)).toEqual([GIF_ORIGINAL, GIF_ON_WIMG]);
   });
 
   test("rejects an aborted original without trying WIMG", async() => {
     const controller = new AbortController();
-    const { rule34CdnClient, loadImage } = setup(respondWithBytes, () => {
+    const { rule34CdnClient, loadImageElement } = setup(respondWithBytes, () => {
       controller.abort();
       return rejectEveryImage();
     });
 
     await expect(rule34CdnClient.loadOriginal(media("gif", "1234/a1b2c3"), controller.signal)).rejects.toThrow("Could not load image");
-    expect(loadImage).toHaveBeenCalledOnce();
+    expect(loadImageElement).toHaveBeenCalledOnce();
   });
 });

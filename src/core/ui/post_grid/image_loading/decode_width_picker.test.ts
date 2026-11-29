@@ -10,7 +10,7 @@ describe("pickDecodeWidth", () => {
     { layout: "column", gridWidth: 2_000, size: LARGE, expected: 512 },
     { layout: "grid", gridWidth: 2_000, size: LARGE, expected: 512 },
     { layout: "square", gridWidth: 2_000, size: LARGE, expected: 512 },
-    { layout: "square", gridWidth: 2_000, size: WIDE, expected: 1_024 },
+    { layout: "square", gridWidth: 2_000, size: WIDE, expected: 512 },
     { layout: "row", gridWidth: 2_000, size: WIDE, expected: 1_024 }
   ] as const)("returns the width a $layout tile shows in a $gridWidth px grid", ({ layout, gridWidth, size, expected }) => {
     expect(pickDecodeWidth({ layout, columnCount: 4, gridWidth }, size, NO_OVERSAMPLE)).toBe(expected);

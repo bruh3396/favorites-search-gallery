@@ -1,17 +1,21 @@
 import { Rule34CdnFileExtension, isRule34CdnFileExtension } from "@/adapters/rule34_cdn/client/rule34_cdn_file_extension";
 import { Rule34CdnImageDecoder, Rule34CdnImageDecoderDependencies } from "@/adapters/rule34_cdn/client/rule34_cdn_image_decoder";
+import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
+import { DecodedStill } from "@/core/boundary/ports/remote_media/decoded_still";
 import { Media } from "@/core/domain/media/media";
 import { MediaKind } from "@/core/domain/media/media_kind";
 import { RULE34_CDN_URLS } from "@/adapters/rule34_cdn/client/rule34_cdn_urls";
 import { Rule34CdnExtensionProber } from "@/adapters/rule34_cdn/client/rule34_cdn_extension_prober";
 import { Rule34CdnVideoDurationProber } from "@/adapters/rule34_cdn/client/rule34_cdn_video_duration_prober";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { fetchRule34CdnBlob } from "@/adapters/rule34_cdn/client/rule34_cdn_blob_fetcher";
 import { mintRule34CdnMedia } from "@/adapters/rule34_cdn/client/rule34_cdn_media_minter";
 import { parseRule34CdnFileUrl } from "@/adapters/rule34_cdn/client/rule34_cdn_file_url_parser";
 import { readRule34CdnLocator } from "@/adapters/rule34_cdn/client/rule34_cdn_locator";
 
 export interface Rule34CdnClientDependencies extends Rule34CdnImageDecoderDependencies {
   scheduler: Scheduler;
+  loadImageElement: (url: string, signal?: AbortSignal) => Promise<HTMLImageElement>;
 }
 
 const KIND_EXTENSIONS: Record<MediaKind, Rule34CdnFileExtension | null> = { image: null, video: "mp4", gif: "gif" };
@@ -23,11 +27,11 @@ export class Rule34CdnClient {
   private readonly imageDecoder: Rule34CdnImageDecoder;
 
   constructor(private readonly dependencies: Rule34CdnClientDependencies) {
-    const { fetch, scheduler, loadImage, decodeBitmap, workerImageDecoder } = dependencies;
+    const { fetch, fetchCrossOrigin, scheduler, decodeBitmap, workerImageDecoder } = dependencies;
 
     this.extensionProber = new Rule34CdnExtensionProber({ fetch, scheduler });
     this.videoDurationProber = new Rule34CdnVideoDurationProber({ scheduler });
-    this.imageDecoder = new Rule34CdnImageDecoder({ fetch, loadImage, decodeBitmap, workerImageDecoder });
+    this.imageDecoder = new Rule34CdnImageDecoder({ fetch, fetchCrossOrigin, decodeBitmap, workerImageDecoder });
   }
 
   public mintMediaFromUrl({ url, tags }: { url: string; tags: string }): Media | null {
@@ -57,9 +61,8 @@ export class Rule34CdnClient {
     return media.kind === "video" ? Promise.resolve(RULE34_CDN_URLS.file(media.locator, "jpg")) : this.originalUrl(media);
   }
 
-  public async decodeStill(media: Media, signal?: AbortSignal, width?: number): Promise<ImageBitmap> {
-    const options: ImageBitmapOptions | undefined = width === undefined ? undefined : { resizeWidth: width, resizeQuality: "high" };
-    return this.imageDecoder.decode(await this.stillUrl(media), signal, options);
+  public async decodeStill(media: Media, signal: AbortSignal, decodeTarget: DecodeTarget): Promise<DecodedStill> {
+    return this.imageDecoder.decode(await this.stillUrl(media), signal, decodeTarget);
   }
 
   public async loadOriginal(media: Media, signal?: AbortSignal): Promise<HTMLImageElement> {
@@ -71,12 +74,13 @@ export class Rule34CdnClient {
 
   public async fetchOriginal(media: Media): Promise<Blob> {
     const url = await this.originalUrl(media);
-    const response = await this.dependencies.fetch(url);
+    const { fetch, fetchCrossOrigin } = this.dependencies;
 
-    if (!response.ok) {
-      throw new Error(`${url} answered ${response.status}`);
+    try {
+      return await fetchRule34CdnBlob(fetch, url);
+    } catch {
+      return fetchRule34CdnBlob(fetchCrossOrigin, RULE34_CDN_URLS.wimg(url));
     }
-    return response.blob();
   }
 
   public async probeDurationSeconds(media: Media): Promise<number> {
@@ -85,12 +89,12 @@ export class Rule34CdnClient {
 
   private async loadImageFromEitherHost(url: string, signal?: AbortSignal): Promise<HTMLImageElement> {
     try {
-      return await this.dependencies.loadImage(url, signal);
+      return await this.dependencies.loadImageElement(url, signal);
     } catch (error) {
       if (signal?.aborted === true) {
         throw error;
       }
-      return this.dependencies.loadImage(RULE34_CDN_URLS.wimg(url), signal);
+      return this.dependencies.loadImageElement(RULE34_CDN_URLS.wimg(url), signal);
     }
   }
 

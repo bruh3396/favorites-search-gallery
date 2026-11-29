@@ -100,8 +100,8 @@ describe("createLightbox", () => {
     lightbox.open(mediaSequence, IMAGE);
     scheduler.advance(LONGER_THAN_ANY_DELAY);
     await flushMicrotasks();
-    expect(decodeStill).toHaveBeenNthCalledWith(1, IMAGE.media, expect.any(AbortSignal));
-    expect(decodeStill).toHaveBeenNthCalledWith(2, NEIGHBOR.media, expect.any(AbortSignal));
+    expect(decodeStill).toHaveBeenNthCalledWith(1, IMAGE.media, expect.any(AbortSignal), { size: { width: 1_024, height: 768 }, objectFit: "contain" });
+    expect(decodeStill).toHaveBeenNthCalledWith(2, NEIGHBOR.media, expect.any(AbortSignal), { size: { width: 1_024, height: 768 }, objectFit: "contain" });
   });
 
   test("closes from its view and reports the item it closed on", () => {

@@ -61,4 +61,14 @@ describe("BrowserViewport", () => {
 
     expect(new BrowserViewport().readDevicePixelRatio()).toBe(2);
   });
+
+  test("reads the window's size in CSS pixels", () => {
+    vi.stubGlobal("innerWidth", 1_280);
+    vi.stubGlobal("innerHeight", 720);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+
+    expect(new BrowserViewport().readSize()).toEqual({ width: 1_280, height: 720 });
+  });
 });

@@ -2,6 +2,7 @@ import { LightboxStage, LightboxStageDependencies } from "@/core/features/lightb
 import { Mock, afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { LightboxMediaResolver } from "@/core/features/lightbox/media/lightbox_media_resolver";
 import { Media } from "@/core/domain/media/media";
+import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { Post } from "@/core/domain/post/post";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StoredValue } from "@/core/utils/storage/stored_value";
@@ -41,28 +42,36 @@ function setup(
   volume: StoredValue<number>;
   muted: StoredValue<boolean>;
   closeBitmap: Mock<() => void>;
+  decodeStill: Mock<RemoteMedia["decodeStill"]>;
   resolveStill: () => void;
 } {
   const closeBitmap = vi.fn<() => void>();
   let resolveStill = (): void => undefined;
   const lightboxMediaResolver = new LightboxMediaResolver(resolveMedia);
+  const viewport = new MemoryViewport();
+  const decodeStill = vi.fn<RemoteMedia["decodeStill"]>(() => new Promise(resolve => {
+    const bitmap = { width: 40, height: 30, close: closeBitmap } as unknown as ImageBitmap;
+
+    resolveStill = (): void => resolve({ bitmap, intrinsicSize: { width: 400, height: 300 } });
+  }));
   const remoteMedia: RemoteMedia = {
     resolvePreviewUrl: media => `preview/${media.locator}`,
     resolveOriginalUrl: media => Promise.resolve(`https://example.com/${media.locator}`),
-    decodeStill: () => new Promise(resolve => {
-      resolveStill = (): void => resolve({ width: 40, height: 30, close: closeBitmap } as unknown as ImageBitmap);
-    }),
+    decodeStill,
     loadOriginal: media => Promise.resolve(createGif(media))
   };
+
+  viewport.size = { width: 800, height: 600 };
+  viewport.devicePixelRatio = 2;
   const currentItem = new Signal<Post | undefined>(currentPost);
   const retainedItems = new Signal<readonly Post[]>(retainedPosts);
   const volume = createStoredValue(0.5);
   const muted = createStoredValue(true);
   const { result: lightboxStage, dispose } = render(document, () => new LightboxStage(
     { gifCapacity: 2, videoCapacity: 2 },
-    { remoteMedia, lightboxMediaResolver, currentItem, retainedItems, volume, muted }
+    { viewport, remoteMedia, lightboxMediaResolver, currentItem, retainedItems, volume, muted }
   ));
-  return { lightboxStage, dispose, currentItem, retainedItems, volume, muted, closeBitmap, resolveStill: () => resolveStill() };
+  return { lightboxStage, dispose, currentItem, retainedItems, volume, muted, closeBitmap, decodeStill, resolveStill: () => resolveStill() };
 }
 
 async function setupLoaded(currentPost: Post, retainedPosts?: readonly Post[]): Promise<ReturnType<typeof setup>> {
@@ -90,13 +99,14 @@ describe("LightboxStage", () => {
     expect([lightboxStage.shownMedia.value, lightboxStage.mediaSize.value, lightboxStage.previewUrl.value]).toEqual([undefined, undefined, undefined]);
   });
 
-  test("shows the current image once decoded, at the bitmap's size", async() => {
-    const { lightboxStage, closeBitmap } = await setupLoaded(IMAGE);
+  test("shows the current image decoded to contain the viewport in device pixels, sized as its original", async() => {
+    const { lightboxStage, closeBitmap, decodeStill } = await setupLoaded(IMAGE);
     const image = lightboxStage.image.value!;
 
+    expect(decodeStill).toHaveBeenCalledExactlyOnceWith(IMAGE.media, expect.any(AbortSignal), { size: { width: 1_600, height: 1_200 }, objectFit: "contain" });
     expect([image.width, image.height]).toEqual([40, 30]);
     expect(lightboxStage.shownMedia.value).toBe(image);
-    expect(lightboxStage.mediaSize.value).toEqual({ width: 40, height: 30 });
+    expect(lightboxStage.mediaSize.value).toEqual({ width: 400, height: 300 });
     expect(closeBitmap).toHaveBeenCalledOnce();
   });
 

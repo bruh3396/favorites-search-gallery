@@ -1,3 +1,5 @@
+import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
+import { DecodedStill } from "@/core/boundary/ports/remote_media/decoded_still";
 import { Media } from "@/core/domain/media/media";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { Rule34CdnClient } from "@/adapters/rule34_cdn/client/rule34_cdn_client";
@@ -18,8 +20,8 @@ export class Rule34CdnRemoteMedia implements RemoteMedia {
     return this.rule34CdnClient.originalUrl(media);
   }
 
-  public decodeStill(media: Media, signal?: AbortSignal, width?: number): Promise<ImageBitmap> {
-    return this.rule34CdnClient.decodeStill(media, signal, width);
+  public decodeStill(media: Media, signal: AbortSignal, decodeTarget: DecodeTarget): Promise<DecodedStill> {
+    return this.rule34CdnClient.decodeStill(media, signal, decodeTarget);
   }
 
   public loadOriginal(media: Media, signal?: AbortSignal): Promise<HTMLImageElement> {

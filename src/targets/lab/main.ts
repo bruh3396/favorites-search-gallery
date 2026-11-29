@@ -1,5 +1,4 @@
 import { BrowserVisibilityObserver, DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION } from "@/adapters/browser/ports/visibility_observer/browser_visibility_observer";
-import { decodeBitmap, loadImage } from "@/adapters/browser/image/image_utilities";
 import { BrowserClipboard } from "@/adapters/browser/ports/clipboard/browser_clipboard";
 import { BrowserConfirmer } from "@/adapters/browser/ports/confirmer/browser_confirmer";
 import { BrowserFileSaver } from "@/adapters/browser/ports/file_saver/browser_file_saver";
@@ -10,6 +9,7 @@ import { BrowserScheduler } from "@/adapters/browser/ports/scheduler/browser_sch
 import { BrowserSizeObserver } from "@/adapters/browser/ports/size_observer/browser_size_observer";
 import { BrowserViewport } from "@/adapters/browser/ports/viewport/browser_viewport";
 import { CorpusFile } from "@/targets/lab/storage/corpus_file";
+import DECODING_WORKER_SCRIPT from "@/adapters/browser/image/decoding_worker.ts?inline";
 import { IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
 import { IndexedDbLocalFavorites } from "@/adapters/browser/ports/local_favorites/indexed_db_local_favorites";
 import { IndexedDbLocalPosts } from "@/adapters/browser/ports/local_posts/indexed_db_local_posts";
@@ -31,6 +31,9 @@ import { composeFavoritesPanel } from "@/targets/lab/favorites/favorites_panel_c
 import { composeLab } from "@/targets/lab/lab_composer";
 import { composeStoragePanel } from "@/targets/lab/storage/storage_panel_composer";
 import { createBranchStoredValueStorage } from "@/core/utils/storage/branch_stored_value_storage";
+import { decodeBitmap } from "@/adapters/browser/image/bitmap_decoder";
+import { loadImageElement } from "@/adapters/browser/image/image_element_loader";
+import { refuseCrossOriginFetch } from "@/adapters/browser/fetch/cross_origin_fetch_refuser";
 import { startBlobWorker } from "@/adapters/browser/worker/worker_utilities";
 
 declare const SCRIPT_VERSION: string;
@@ -39,8 +42,10 @@ function startFavoritesApp(container: HTMLElement, indexedDbClient: IndexedDbCli
   const scheduler = new BrowserScheduler();
   const randomSource = new BrowserRandomSource();
   const boundFetch = fetch.bind(globalThis);
-  const workerImageDecoder = new WorkerImageDecoder({ startBlobWorker });
-  const rule34CdnClient = new Rule34CdnClient({ fetch: boundFetch, scheduler, loadImage, decodeBitmap, workerImageDecoder });
+  const workerImageDecoder = new WorkerImageDecoder({ startDecodingWorker: (): Worker => startBlobWorker(DECODING_WORKER_SCRIPT) });
+  const rule34CdnClient = new Rule34CdnClient({
+    fetch: boundFetch, fetchCrossOrigin: refuseCrossOriginFetch, scheduler, loadImageElement, decodeBitmap, workerImageDecoder
+  });
   const mintMedia: MediaMinter = file => rule34CdnClient.mintMediaFromUrl(file);
   const rule34Client = new Rule34Client({ fetch: boundFetch, scheduler, mintMedia, rule34Document });
 
@@ -83,7 +88,7 @@ function startFavoritesApp(container: HTMLElement, indexedDbClient: IndexedDbCli
 }
 
 function main(): void {
-  const rule34Document = new Rule34Document();
+  const rule34Document = new Rule34Document({ pageWindow: window });
   const indexedDbClient = new IndexedDbClient({ databaseName: "fsg-lab" });
   const corpusLocalFavorites = new IndexedDbLocalFavorites({ ownerId: "corpus" }, indexedDbClient);
   const labLocalFavorites = new IndexedDbLocalFavorites({ ownerId: "lab" }, indexedDbClient);

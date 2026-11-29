@@ -1,7 +1,7 @@
 import { BuildOptions } from "esbuild";
 import { buildDefine } from "./define";
 import { buildHeader } from "./header";
-import { inlineCssPlugin } from "./inline_css_plugin";
+import { inlinePlugin } from "./inline_plugin";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import { resolveScriptVersion } from "./version";
@@ -31,7 +31,7 @@ const BROWSER_BUILD_OPTIONS: BuildOptions = {
   alias: {
     "@": resolve("src")
   },
-  plugins: [inlineCssPlugin],
+  plugins: [inlinePlugin],
   loader: {
     ".svg": "text",
     ".css": "text",

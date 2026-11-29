@@ -1,4 +1,4 @@
-import { ImageLoader } from "@/core/ui/post_grid/image_loading/image_loader";
+import { ImageLoader, ImageLoaderDependencies } from "@/core/ui/post_grid/image_loading/image_loader";
 import { Media } from "@/core/domain/media/media";
 import { RateLimiter } from "@/core/utils/async/rate_limiter";
 import { Readable } from "@/core/utils/reactive/signal";
@@ -33,12 +33,19 @@ export class ImageLoaderService {
     return this.dependencies.remoteMedia.resolvePreviewUrl(media);
   }
 
-  public createLoader(canvas: HTMLCanvasElement, media: Media, targetWidth: Readable<number>): ImageLoader {
+  public createLoader(
+    canvas: HTMLCanvasElement,
+    media: Media,
+    { targetWidth, objectFit }: Pick<ImageLoaderDependencies, "targetWidth" | "objectFit">
+  ): ImageLoader {
     const { maxCanvasHeight } = this.configuration;
     const { enabled, paused, remoteMedia } = this.dependencies;
     return new ImageLoader({ maxCanvasHeight }, {
-      canvas, media, targetWidth, enabled, paused,
-      decodeForDraw: (targetMedia, signal, width) => this.decodeRateLimiter.run(() => remoteMedia.decodeStill(targetMedia, signal, width), signal)
+      canvas, media, targetWidth, objectFit, enabled, paused,
+      decodeForDraw: async(targetMedia, signal, decodeTarget): Promise<ImageBitmap> => {
+        const { bitmap } = await this.decodeRateLimiter.run(() => remoteMedia.decodeStill(targetMedia, signal, decodeTarget), signal);
+        return bitmap;
+      }
     });
   }
 }

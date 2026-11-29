@@ -276,11 +276,26 @@ describe("Tile", () => {
       vi.restoreAllMocks();
     });
     drawTile({ mediaItem: IMAGE, size: PORTRAIT, actions: [], sizing });
-    const targetWidth = createLoader.mock.calls[0][2];
+    const { targetWidth } = createLoader.mock.calls[0][2];
 
     expect(targetWidth.value).toBe(pickDecodeWidth(sizing.value, PORTRAIT));
     sizing.value = { layout: "row", columnCount: 1, gridWidth: 1_000 };
     expect(targetWidth.value).toBe(pickDecodeWidth(sizing.value, PORTRAIT));
+  });
+
+  test("covers a square tile with a crop, and fits every other layout", () => {
+    const createLoader = vi.spyOn(ImageLoaderService.prototype, "createLoader");
+    const sizing = new Signal<GridSizing>({ layout: "square", columnCount: 4, gridWidth: 1_000 });
+
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+    });
+    drawTile({ mediaItem: IMAGE, size: PORTRAIT, actions: [], sizing });
+    const { objectFit } = createLoader.mock.calls[0][2];
+
+    expect(objectFit.value).toBe("cover");
+    sizing.value = { layout: "grid", columnCount: 4, gridWidth: 1_000 };
+    expect(objectFit.value).toBe("contain");
   });
 
   test("leaves a placeholder's preview without an address", () => {

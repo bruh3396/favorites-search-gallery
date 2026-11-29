@@ -12,7 +12,9 @@ export function buildHeader(scriptVersion: string): string {
 // @compatible   Opera
 // @match        https://rule34.xxx/index.php?page=favorites&s=view&id=*
 // @match        https://rule34.xxx/index.php?page=post&s=list*
-// @grant        none
+// @grant        GM_xmlhttpRequest
+// @connect      wimg.rule34.xxx
+// @sandbox      raw
 
 // ==/UserScript==`;
 }

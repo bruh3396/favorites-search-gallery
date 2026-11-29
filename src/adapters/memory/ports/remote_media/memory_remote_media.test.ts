@@ -17,9 +17,9 @@ describe("MemoryRemoteMedia", () => {
   });
 
   test("decodes every still as a one-pixel bitmap", async() => {
-    const bitmap = await new MemoryRemoteMedia().decodeStill();
+    const { bitmap, intrinsicSize } = await new MemoryRemoteMedia().decodeStill();
 
-    expect(bitmap).toMatchObject({ width: 1, height: 1 });
+    expect([bitmap, intrinsicSize]).toMatchObject([{ width: 1, height: 1 }, { width: 1, height: 1 }]);
     bitmap.close();
   });
 

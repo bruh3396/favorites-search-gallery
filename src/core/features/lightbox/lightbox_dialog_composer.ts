@@ -51,7 +51,7 @@ const MORPH_DURATION = 250;
 export interface LightboxDialogDependencies<T extends MediaItem> {
   scheduler: Pick<Scheduler, "schedule" | "requestFrame">;
   sizeObserver: SizeObserver;
-  viewport: Pick<Viewport, "readDevicePixelRatio">;
+  viewport: Pick<Viewport, "readDevicePixelRatio" | "readSize">;
   remoteMedia: Pick<RemoteMedia, "resolvePreviewUrl" | "resolveOriginalUrl" | "decodeStill" | "loadOriginal">;
   lightboxMediaResolver: LightboxMediaResolver;
   lightboxActions: LightboxActions;
@@ -72,7 +72,7 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
   const simple = computed(() => mode.value === "simple");
   const lightboxStage = new LightboxStage<T>(
     { gifCapacity: GIF_CAPACITY, videoCapacity: VIDEO_CAPACITY },
-    { remoteMedia, lightboxMediaResolver, currentItem: lightboxNavigation.currentItem, retainedItems, volume, muted }
+    { viewport, remoteMedia, lightboxMediaResolver, currentItem: lightboxNavigation.currentItem, retainedItems, volume, muted }
   );
   const lightboxOverlayVisibility = new LightboxOverlayVisibility({ idleDelay: OVERLAY_IDLE_DELAY, leaveDelay: OVERLAY_LEAVE_DELAY }, scheduler);
   let frame: HTMLElement | undefined;

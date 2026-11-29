@@ -27,4 +27,11 @@ describe("MemoryViewport", () => {
     viewport.devicePixelRatio = 2;
     expect(viewport.readDevicePixelRatio()).toBe(2);
   });
+
+  test("reads back the size it was given", () => {
+    const viewport = new MemoryViewport();
+
+    viewport.size = { width: 800, height: 600 };
+    expect(viewport.readSize()).toEqual({ width: 800, height: 600 });
+  });
 });

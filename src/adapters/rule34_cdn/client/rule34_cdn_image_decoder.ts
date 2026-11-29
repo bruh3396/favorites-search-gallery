@@ -1,60 +1,50 @@
+import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
+import { DecodedStill } from "@/core/boundary/ports/remote_media/decoded_still";
 import { RULE34_CDN_URLS } from "@/adapters/rule34_cdn/client/rule34_cdn_urls";
+import { Rule34CdnFetch } from "@/adapters/rule34_cdn/client/rule34_cdn_fetch";
 import { WorkerImageDecoder } from "@/adapters/browser/image/worker_image_decoder";
+import { fetchRule34CdnBlob } from "@/adapters/rule34_cdn/client/rule34_cdn_blob_fetcher";
 
 export interface Rule34CdnImageDecoderDependencies {
-  fetch: (url: string, init?: RequestInit) => Promise<Response>;
-  loadImage: (url: string, signal?: AbortSignal) => Promise<HTMLImageElement>;
-  decodeBitmap: (source: ImageBitmapSource, options?: ImageBitmapOptions) => Promise<ImageBitmap>;
+  fetch: Rule34CdnFetch;
+  fetchCrossOrigin: Rule34CdnFetch;
+  decodeBitmap: (source: ImageBitmapSource, decodeTarget: DecodeTarget, resizeQuality: ResizeQuality) => Promise<DecodedStill>;
   workerImageDecoder: Pick<WorkerImageDecoder, "decode">;
 }
 
 export class Rule34CdnImageDecoder {
-  private readonly elementOnlyUrls = new Set<string>();
+  private readonly hotlinkedUrls = new Set<string>();
 
   constructor(private readonly dependencies: Rule34CdnImageDecoderDependencies) { }
 
-  public async decode(url: string, signal?: AbortSignal, options?: ImageBitmapOptions): Promise<ImageBitmap> {
-    if (this.elementOnlyUrls.has(url)) {
-      return this.decodeOnMainThread(await this.loadElement(url, signal), options);
+  public async decode(url: string, signal: AbortSignal, decodeTarget: DecodeTarget): Promise<DecodedStill> {
+    if (this.hotlinkedUrls.has(url)) {
+      return this.decodeFromWimg(url, signal, decodeTarget);
     }
-    const workerBitmap = await this.dependencies.workerImageDecoder.decode(url, signal, options).catch(async(error: unknown) => {
-      if (signal?.aborted === true) {
-        throw error;
-      }
-      return this.decodeOnMainThread(await this.loadElement(url, signal), options);
-    });
-    return workerBitmap ?? this.decodeOnMainThread(await this.loadBlob(url, signal), options);
-  }
 
-  private decodeOnMainThread(source: ImageBitmapSource, options?: ImageBitmapOptions): Promise<ImageBitmap> {
-    const downgradedOptions: ImageBitmapOptions | undefined = options?.resizeWidth === undefined ? options : { ...options, resizeQuality: "low" };
-    return this.dependencies.decodeBitmap(source, downgradedOptions);
-  }
-
-  private async loadBlob(url: string, signal?: AbortSignal): Promise<ImageBitmapSource> {
     try {
-      return await this.fetchBlob(url, signal);
+      return await this.decodeFromHost(url, signal, decodeTarget);
     } catch (error) {
-      if (signal?.aborted === true) {
+      if (signal.aborted) {
         throw error;
       }
-      return this.loadElement(url, signal);
     }
+    const decodedStill = await this.decodeFromWimg(url, signal, decodeTarget);
+
+    this.hotlinkedUrls.add(url);
+    return decodedStill;
   }
 
-  private async loadElement(url: string, signal?: AbortSignal): Promise<HTMLImageElement> {
-    const image = await this.dependencies.loadImage(RULE34_CDN_URLS.wimg(url), signal);
-
-    this.elementOnlyUrls.add(url);
-    return image;
+  private async decodeFromHost(url: string, signal: AbortSignal, decodeTarget: DecodeTarget): Promise<DecodedStill> {
+    const { fetch, decodeBitmap, workerImageDecoder } = this.dependencies;
+    const decodedStill = await workerImageDecoder.decode(url, signal, decodeTarget);
+    return decodedStill ?? decodeBitmap(await fetchRule34CdnBlob(fetch, url, { signal }), decodeTarget, "low");
   }
 
-  private async fetchBlob(url: string, signal?: AbortSignal): Promise<Blob> {
-    const response = await this.dependencies.fetch(url, { signal });
-
-    if (!response.ok) {
-      throw new Error(`${url} answered ${response.status}`);
-    }
-    return response.blob();
+  private async decodeFromWimg(url: string, signal: AbortSignal, decodeTarget: DecodeTarget): Promise<DecodedStill> {
+    const { fetchCrossOrigin, decodeBitmap, workerImageDecoder } = this.dependencies;
+    const blob = await fetchRule34CdnBlob(fetchCrossOrigin, RULE34_CDN_URLS.wimg(url), { signal });
+    const decodedStill = await workerImageDecoder.decode(blob, signal, decodeTarget);
+    return decodedStill ?? decodeBitmap(blob, decodeTarget, "low");
   }
 }
