@@ -12,6 +12,7 @@ import { ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { Confirmer } from "@/core/boundary/ports/confirmer/confirmer";
 import { DEFAULT_APP_FONT } from "@/core/ui/fonts/default_app_font";
 import { DEFAULT_FAVORITES_KEY_BINDINGS } from "@/core/app/favorites/commands/default_favorites_key_bindings";
+import { DEFAULT_FAVORITES_SEARCH_OPTIONS } from "@/core/features/favorites/search/favorites_search_options";
 import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands/default_lightbox_key_bindings";
 import { FAVORITES_COMMAND_DEFINITIONS } from "@/core/app/favorites/commands/favorites_command";
 import FAVORITES_SEARCH_OPTIONS_ROW_CSS from "@/core/app/favorites/search_options/favorites_search_options_row.css?inline";
@@ -139,6 +140,10 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
       openLightbox(favoritesWorkspace.activeTab.peek().session, favorite);
     },
     openSearchPage: query => navigator.open(remotePages.searchUrl(query)),
+    findInAll: (): void => {
+      favoritesWorkspace.searchInMatchingTab(DEFAULT_FAVORITES_SEARCH_OPTIONS.query);
+      lightbox.close();
+    },
     onIdCopy: (postId): void => {
       toastNotice.value = { message: `Copied ID ${postId}` };
     }

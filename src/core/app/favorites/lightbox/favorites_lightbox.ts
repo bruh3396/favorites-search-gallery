@@ -19,12 +19,13 @@ export interface FavoritesLightboxDependencies extends Omit<LightboxDependencies
   favoritesWorkspace: Pick<FavoritesWorkspace, "countMatchedFavoritesWithTag" | "locate" | "turnToPageContaining" | "reveal">;
   search: (query: string, favorite: Favorite) => void;
   openSearchPage: (query: string) => void;
+  findInAll: () => void;
 }
 
 export function createFavoritesLightbox(dependencies: FavoritesLightboxDependencies): Lightbox<Favorite> {
   const {
     scheduler, sizeObserver, viewport, remoteMedia, actions: lightboxActions, lightboxKeyBindings, preferences: favoritesLightboxPreferences,
-    clipboard, tagCategoryResolver, onIdCopy, favoritesService, favoritesWorkspace, search, openSearchPage
+    clipboard, tagCategoryResolver, onIdCopy, favoritesService, favoritesWorkspace, search, openSearchPage, findInAll
   } = dependencies;
   const lightbox = createLightbox<Favorite>({
     scheduler, sizeObserver, viewport, remoteMedia, actions: lightboxActions, preferences: favoritesLightboxPreferences, lightboxKeyBindings,
@@ -32,10 +33,7 @@ export function createFavoritesLightbox(dependencies: FavoritesLightboxDependenc
     details: {
       isOpen: favoritesLightboxPreferences.details.isOpen,
       createContent: favorite => ({
-        titleChild: h(FavoriteLightboxId, {
-          postId: computed(() => favorite.value?.id), clipboard,
-          onCopy: onIdCopy
-        }),
+        titleChild: h(FavoriteLightboxId, { postId: computed(() => favorite.value?.id), clipboard, onCopy: onIdCopy, findInAll }),
         bodyChild: h(FavoriteLightboxTags<Favorite>, {
           favorite, tagCategoryResolver,
           countFavoritesWithTag: favoritesService.countFavoritesWithTag,

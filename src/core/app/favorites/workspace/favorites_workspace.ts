@@ -48,15 +48,24 @@ export class FavoritesWorkspace {
     this.tabManager.activate(this.openTab(this.createSearchOptions(query)).id);
   }
 
-  public searchInScratchTab(query: string): void {
-    const tabs = this.tabManager.tabs.peek();
-    const existingTab = tabs.find(tab => tab.value.session.query.peek() === query && tab.value.session.changedSearchOptionCount.peek() === 0);
+  public searchInMatchingTab(query: string): void {
+    const matchingTab = this.findMatchingTab(query);
 
-    if (existingTab !== undefined) {
-      this.tabManager.activate(existingTab.id);
+    if (matchingTab === undefined) {
+      this.searchInNewTab(query);
+    } else {
+      this.tabManager.activate(matchingTab.id);
+    }
+  }
+
+  public searchInScratchTab(query: string): void {
+    const matchingTab = this.findMatchingTab(query);
+
+    if (matchingTab !== undefined) {
+      this.tabManager.activate(matchingTab.id);
       return;
     }
-    const scratchTab = tabs.find(tab => tab.id === this.scratchTabId);
+    const scratchTab = this.tabManager.tabs.peek().find(tab => tab.id === this.scratchTabId);
 
     if (scratchTab !== undefined) {
       scratchTab.value.session.submit(query);
@@ -129,6 +138,10 @@ export class FavoritesWorkspace {
   private findActiveTab(): Tab<FavoritesTab> {
     const tabs = this.tabManager.tabs.value;
     return tabs.find(tab => tab.id === this.tabManager.activeTabId.value) ?? tabs[0];
+  }
+
+  private findMatchingTab(query: string): Tab<FavoritesTab> | undefined {
+    return this.tabManager.tabs.peek().find(tab => tab.value.session.query.peek() === query && tab.value.session.changedSearchOptionCount.peek() === 0);
   }
 
   private createSearchOptions(query: string): FavoritesSearchOptions {

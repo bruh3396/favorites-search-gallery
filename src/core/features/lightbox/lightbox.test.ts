@@ -116,6 +116,41 @@ describe("createLightbox", () => {
     expect(closed).toHaveBeenCalledWith(IMAGE);
   });
 
+  describe("close", () => {
+    test("closes through its view, as the close command does", () => {
+      const { lightbox, mediaSequence } = setup();
+      const closed = vi.fn();
+
+      createView(lightbox);
+      lightbox.closed.on(closed);
+      lightbox.open(mediaSequence, IMAGE);
+      lightbox.close();
+      expect(lightbox.isOpen.value).toBe(false);
+      expect(closed).toHaveBeenCalledWith(IMAGE);
+    });
+
+    test("closes without a view", () => {
+      const { lightbox, mediaSequence } = setup();
+      const closed = vi.fn();
+
+      lightbox.closed.on(closed);
+      lightbox.open(mediaSequence, IMAGE);
+      lightbox.close();
+      expect(lightbox.isOpen.value).toBe(false);
+      expect(closed).toHaveBeenCalledWith(IMAGE);
+    });
+
+    test("closes after its view is disposed", () => {
+      const { lightbox, mediaSequence } = setup();
+      const { dispose } = render(document, () => lightbox.createView());
+
+      dispose();
+      lightbox.open(mediaSequence, IMAGE);
+      lightbox.close();
+      expect(lightbox.isOpen.value).toBe(false);
+    });
+  });
+
   describe("dispose", () => {
     test("closes, drops the pending settle, and stops loading neighbours", () => {
       const { lightbox, scheduler, mediaSequence, getNeighbors } = setup();

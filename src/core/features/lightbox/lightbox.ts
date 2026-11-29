@@ -1,3 +1,4 @@
+import { Emitter } from "@/core/utils/reactive/emitter";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { LightboxActions } from "@/core/features/lightbox/lightbox_actions";
 import { LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";
@@ -17,6 +18,7 @@ import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer"
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { composeLightboxDialog } from "@/core/features/lightbox/lightbox_dialog_composer";
 import { hasMedia } from "@/core/domain/media/media";
+import { onCleanup } from "@/core/utils/reactive/scope";
 
 const SETTLE_DELAY = 75;
 const RETENTION_CAPACITY = 8;
@@ -40,6 +42,7 @@ export interface Lightbox<T extends MediaItem> {
   readonly closed: Occurrence<T>;
   readonly mediaCorrected: Occurrence<MediaItem>;
   open(mediaSequence: MediaSequence<T>, item: T): boolean;
+  close(): void;
   createView(): HTMLElement;
   dispose(): void;
 }
@@ -52,6 +55,8 @@ export function createLightbox<T extends MediaItem>(dependencies: LightboxDepend
   const lightboxNavigation = new LightboxNavigation<T>({ settleDelay: SETTLE_DELAY }, scheduler);
   const lightboxRetentionList = new LightboxRetentionList<T>({ capacity: RETENTION_CAPACITY }, lightboxNavigation);
   const lightboxMediaResolver = new LightboxMediaResolver(media => remoteMedia.resolveMedia(media));
+  const closeRequested = new Emitter<void>();
+  let viewCount = 0;
   return {
     isOpen: lightboxNavigation.isOpen,
     settled: lightboxNavigation.settled,
@@ -64,11 +69,24 @@ export function createLightbox<T extends MediaItem>(dependencies: LightboxDepend
       lightboxNavigation.open(mediaSequence, item);
       return true;
     },
-    createView: (): HTMLElement => composeLightboxDialog({
-      scheduler, sizeObserver, viewport, remoteMedia, locateItem, lightboxActions, lightboxDetails, lightboxFavorite, lightboxPreferences,
-      lightboxKeyBindings, lightboxMediaResolver, lightboxNavigation,
-      retainedItems: lightboxRetentionList.items
-    }),
+    close: (): void => {
+      if (viewCount > 0) {
+        closeRequested.emit();
+      } else {
+        lightboxNavigation.close();
+      }
+    },
+    createView: (): HTMLElement => {
+      viewCount += 1;
+      onCleanup(() => {
+        viewCount -= 1;
+      });
+      return composeLightboxDialog({
+        scheduler, sizeObserver, viewport, remoteMedia, locateItem, closeRequested, lightboxActions, lightboxDetails, lightboxFavorite,
+        lightboxPreferences, lightboxKeyBindings, lightboxMediaResolver, lightboxNavigation,
+        retainedItems: lightboxRetentionList.items
+      });
+    },
     dispose: (): void => {
       lightboxRetentionList.dispose();
       lightboxNavigation.dispose();

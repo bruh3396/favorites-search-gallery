@@ -36,6 +36,7 @@ interface Setup {
   reveal: Mock<(favorite: Favorite) => HTMLElement | undefined>;
   add: Mock<(favoriteId: string) => Promise<FavoriteAddResult>>;
   search: Mock<(query: string, favorite: Favorite) => void>;
+  findInAll: Mock<() => void>;
 }
 
 function setup(): Setup {
@@ -46,6 +47,7 @@ function setup(): Setup {
   const reveal = vi.fn<(favorite: Favorite) => HTMLElement | undefined>();
   const add = vi.fn<(favoriteId: string) => Promise<FavoriteAddResult>>(() => Promise.resolve("added"));
   const search = vi.fn<(query: string, favorite: Favorite) => void>();
+  const findInAll = vi.fn<() => void>();
   const favoritesLightboxPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites.lightbox;
 
   favoritesLightboxPreferences.details.isOpen.set(true);
@@ -59,6 +61,7 @@ function setup(): Setup {
     onIdCopy: vi.fn(),
     search,
     openSearchPage: vi.fn(),
+    findInAll,
     favoritesService: {
       isFavorited: () => false,
       countFavoritesWithTag: () => 1,
@@ -66,7 +69,7 @@ function setup(): Setup {
     },
     favoritesWorkspace: { countMatchedFavoritesWithTag: () => 3, locate: () => undefined, turnToPageContaining, reveal }
   });
-  return { lightbox, favorite, scheduler, turnToPageContaining, reveal, add, search };
+  return { lightbox, favorite, scheduler, turnToPageContaining, reveal, add, search, findInAll };
 }
 
 function clickByText(view: HTMLElement, selector: string, text: string): void {
@@ -108,6 +111,17 @@ describe("createFavoritesLightbox", () => {
 
     clickByText(view, "[role^=menuitem]", "Search Favorites");
     expect([heading, search.mock.calls]).toEqual(["1 Favorites · 3 Here", [["solo", favorite]]]);
+  });
+
+  test("asks to find the favorite in all favorites from the ID menu", () => {
+    const { lightbox, favorite, findInAll } = setup();
+    const { result: view } = render(document, () => lightbox.createView());
+
+    document.body.append(view);
+    lightbox.open(MEDIA_SEQUENCE, favorite);
+    clickByText(view, "button", favorite.id);
+    clickByText(view, "[role^=menuitem]", "Find in All");
+    expect(findInAll).toHaveBeenCalledOnce();
   });
 
   test("reveals the favorite it closes on", () => {

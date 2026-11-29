@@ -1,5 +1,5 @@
 import { FavoriteLightboxId, FavoriteLightboxIdClass } from "@/core/app/favorites/lightbox/favorite_lightbox_id";
-import { Mock, describe, expect, test, vi } from "vitest";
+import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import FAVORITE_LIGHTBOX_ID_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_id.css?inline";
 import { MemoryClipboard } from "@/adapters/memory/ports/clipboard/memory_clipboard";
@@ -11,15 +11,34 @@ interface Setup {
   postId: Signal<string | undefined>;
   clipboard: MemoryClipboard;
   onCopy: Mock<(postId: string) => void>;
+  findInAll: Mock<() => void>;
   button: HTMLButtonElement;
+  readMenu: () => string[] | undefined;
+  chooseItem: (label: string) => void;
 }
 
-function setup(initial: string | undefined): Setup {
-  const postId = new Signal<string | undefined>(initial);
+function setup(shownPostId: string | undefined): Setup {
+  const postId = new Signal<string | undefined>(shownPostId);
   const clipboard = new MemoryClipboard();
   const onCopy = vi.fn<(postId: string) => void>();
-  const { result: heading } = render(document, () => <FavoriteLightboxId postId={postId} clipboard={clipboard} onCopy={onCopy} /> as HTMLElement);
-  return { postId, clipboard, onCopy, button: heading.querySelector("button")! };
+  const findInAll = vi.fn<() => void>();
+  const { result: heading, dispose } = render(document, () => (
+    <FavoriteLightboxId postId={postId} clipboard={clipboard} onCopy={onCopy} findInAll={findInAll} />
+  ) as HTMLElement);
+
+  document.body.append(heading);
+  onTestFinished(() => {
+    dispose();
+    heading.remove();
+  });
+  const readMenu = (): string[] | undefined => {
+    const menu = heading.querySelector("[role=menu]");
+    return menu === null ? undefined : [...menu.querySelectorAll("[role^=menuitem]")].map(item => item.textContent ?? "");
+  };
+  const chooseItem = (label: string): void => {
+    [...heading.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent === label)!.click();
+  };
+  return { postId, clipboard, onCopy, findInAll, button: heading.querySelector("button")!, readMenu, chooseItem };
 }
 
 describe("FavoriteLightboxId", () => {
@@ -35,10 +54,18 @@ describe("FavoriteLightboxId", () => {
     expect(button.textContent).toBe("34");
   });
 
-  test("copies the id and reports it once copied", async() => {
-    const { clipboard, onCopy, button } = setup("12");
+  test("opens a menu on click", () => {
+    const { button, readMenu } = setup("12");
 
     button.click();
+    expect(readMenu()).toEqual(["Copy", "Find in All"]);
+  });
+
+  test("copies the id and reports it once copied", async() => {
+    const { clipboard, onCopy, button, chooseItem } = setup("12");
+
+    button.click();
+    chooseItem("Copy");
     expect(onCopy).not.toHaveBeenCalled();
     await flushMicrotasks();
     expect(clipboard.text).toBe("12");
@@ -46,20 +73,28 @@ describe("FavoriteLightboxId", () => {
   });
 
   test("reports nothing when the copy fails", async() => {
-    const { clipboard, onCopy, button } = setup("12");
+    const { clipboard, onCopy, button, chooseItem } = setup("12");
 
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.spyOn(clipboard, "write").mockRejectedValueOnce(new Error("denied"));
     button.click();
+    chooseItem("Copy");
     await flushMicrotasks();
     expect(onCopy).not.toHaveBeenCalled();
   });
 
-  test("copies nothing without an id", async() => {
-    const { clipboard, onCopy, button } = setup(undefined);
+  test("asks to find it in all favorites", () => {
+    const { findInAll, button, chooseItem } = setup("12");
 
     button.click();
-    await flushMicrotasks();
-    expect([button.textContent, clipboard.text, onCopy.mock.calls.length]).toEqual(["", "", 0]);
+    chooseItem("Find in All");
+    expect(findInAll).toHaveBeenCalledOnce();
+  });
+
+  test("opens no menu without an id", () => {
+    const { button, readMenu } = setup(undefined);
+
+    button.click();
+    expect([button.textContent, readMenu()]).toEqual(["", undefined]);
   });
 });

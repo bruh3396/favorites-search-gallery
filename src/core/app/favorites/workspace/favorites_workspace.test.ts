@@ -169,6 +169,23 @@ describe("FavoritesWorkspace", () => {
     });
   });
 
+  describe("searchInMatchingTab", () => {
+    test("activates a tab searching the query with default options, whatever its seed", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["", "apple"]));
+
+      favoritesWorkspace.searchInMatchingTab("");
+      expect([readQueries(favoritesWorkspace), readActiveIndex(favoritesWorkspace)]).toEqual([["", "apple"], 0]);
+    });
+
+    test("opens an active tab when no tab searches the query with default options", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["", "apple"]));
+
+      favoritesWorkspace.tabManager.tabs.peek()[0].value.session.updateSearchOptions({ isSortAscending: true });
+      favoritesWorkspace.searchInMatchingTab("");
+      expect([readQueries(favoritesWorkspace), readActiveIndex(favoritesWorkspace)]).toEqual([["", "apple", ""], 2]);
+    });
+  });
+
   describe("searchInScratchTab", () => {
     test("opens an active tab searching the query, keeping the other tabs", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));

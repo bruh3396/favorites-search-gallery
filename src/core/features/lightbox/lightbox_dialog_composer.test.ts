@@ -1,6 +1,7 @@
 import { Icon, createIcon } from "@/core/ui/components/icon/icon";
 import { Readable, Signal } from "@/core/utils/reactive/signal";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { Emitter } from "@/core/utils/reactive/emitter";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
 import { LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";
@@ -91,6 +92,7 @@ function setup(mode: LightboxMode = "full", { locateItem = (): undefined => unde
     },
     lightboxKeyBindings,
     locateItem,
+    closeRequested: new Emitter<void>(),
     lightboxDetails,
     lightboxFavorite
   }));

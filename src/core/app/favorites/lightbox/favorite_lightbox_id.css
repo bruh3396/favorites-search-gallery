@@ -4,12 +4,7 @@
   gap: 10px;
   min-inline-size: 0;
   margin: 0;
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: 20px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  line-height: 40px;
+  font: inherit;
 }
 
 .fsg-FavoriteLightboxId::before,
@@ -34,11 +29,16 @@
   border-radius: 6px;
   background: none;
   color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  cursor: copy;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  line-height: 40px;
+  cursor: pointer;
 }
 
-.fsg-FavoriteLightboxId-button:hover {
+.fsg-FavoriteLightboxId-button:hover,
+.fsg-FavoriteLightboxId-button[aria-expanded="true"] {
   background: rgb(255 255 255 / 0.08);
 }

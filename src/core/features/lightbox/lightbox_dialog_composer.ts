@@ -27,6 +27,7 @@ import { LightboxViewport } from "@/core/features/lightbox/zoom/lightbox_viewpor
 import { LightboxZoom } from "@/core/features/lightbox/zoom/lightbox_zoom";
 import { LightboxZoomChip } from "@/core/features/lightbox/zoom/lightbox_zoom_chip";
 import { MediaItem } from "@/core/domain/media/media_item";
+import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
@@ -59,13 +60,14 @@ export interface LightboxDialogDependencies<T extends MediaItem> {
   lightboxPreferences: LightboxPreferences;
   lightboxKeyBindings: Readable<KeyBindings<LightboxCommand>>;
   locateItem: (item: T) => Element | undefined;
+  closeRequested: Occurrence<void>;
   lightboxDetails?: LightboxDetails<T>;
   lightboxFavorite?: LightboxFavorite<T>;
 }
 
 export function composeLightboxDialog<T extends MediaItem>(dependencies: LightboxDialogDependencies<T>): HTMLElement {
   const { scheduler, sizeObserver, viewport, remoteMedia, lightboxMediaResolver, lightboxActions, lightboxNavigation, retainedItems } = dependencies;
-  const { lightboxPreferences, lightboxKeyBindings, locateItem, lightboxDetails, lightboxFavorite } = dependencies;
+  const { lightboxPreferences, lightboxKeyBindings, locateItem, closeRequested, lightboxDetails, lightboxFavorite } = dependencies;
   const { mode, volume, muted } = lightboxPreferences;
   const simple = computed(() => mode.value === "simple");
   const lightboxStage = new LightboxStage<T>(
@@ -133,6 +135,7 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
     }))
   });
 
+  onCleanup(closeRequested.on(() => lightboxCloser.close()));
   onCleanup(listenForKeyBindings(
     { keyBindings: lightboxKeyBindings, commandDefinitionByCommand: LIGHTBOX_COMMAND_DEFINITIONS },
     { target: lightboxDialog, handlers }
