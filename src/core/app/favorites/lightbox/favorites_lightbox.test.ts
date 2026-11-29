@@ -51,7 +51,7 @@ function setup(): Setup {
     clipboard: new MemoryClipboard(),
     tagCategoryResolver: { resolve: () => Promise.resolve(new Map()) },
     onIdCopy: vi.fn(),
-    searchInNewTab: vi.fn(),
+    search: vi.fn(),
     openSearchPage: vi.fn(),
     favoritesService: {
       isFavorited: () => false,

@@ -17,14 +17,14 @@ export interface FavoritesLightboxDependencies extends Omit<LightboxDependencies
   onIdCopy: (postId: string) => void;
   favoritesService: Pick<FavoritesService, "isFavorited" | "actions" | "countFavoritesWithTag">;
   favoritesWorkspace: Pick<FavoritesWorkspace, "countMatchedFavoritesWithTag" | "locate" | "turnToPageContaining" | "reveal">;
-  searchInNewTab: (query: string, favorite: Favorite) => void;
+  search: (query: string, favorite: Favorite) => void;
   openSearchPage: (query: string) => void;
 }
 
 export function createFavoritesLightbox(dependencies: FavoritesLightboxDependencies): Lightbox<Favorite> {
   const {
     scheduler, sizeObserver, viewport, remoteMedia, actions: lightboxActions, lightboxKeyBindings, preferences: favoritesLightboxPreferences,
-    clipboard, tagCategoryResolver, onIdCopy, favoritesService, favoritesWorkspace, searchInNewTab, openSearchPage
+    clipboard, tagCategoryResolver, onIdCopy, favoritesService, favoritesWorkspace, search, openSearchPage
   } = dependencies;
   const lightbox = createLightbox<Favorite>({
     scheduler, sizeObserver, viewport, remoteMedia, actions: lightboxActions, preferences: favoritesLightboxPreferences, lightboxKeyBindings,
@@ -40,11 +40,11 @@ export function createFavoritesLightbox(dependencies: FavoritesLightboxDependenc
           favorite, tagCategoryResolver,
           countFavoritesWithTag: favoritesService.countFavoritesWithTag,
           countMatchedFavoritesWithTag: tag => favoritesWorkspace.countMatchedFavoritesWithTag(tag),
-          searchInNewTab: (query): void => {
+          search: (query): void => {
             const currentFavorite = favorite.peek();
 
             if (currentFavorite !== undefined) {
-              searchInNewTab(query, currentFavorite);
+              search(query, currentFavorite);
             }
           },
           openSearchPage

@@ -19,7 +19,7 @@ interface Setup {
   resolve: Mock<(names: readonly string[]) => Promise<Map<string, TagCategory>>>;
   readGroups: () => string[][];
   readCategories: () => string[];
-  searchInNewTab: Mock<(query: string) => void>;
+  search: Mock<(query: string) => void>;
   openSearchPage: Mock<(query: string) => void>;
   clickTag: (tag: string) => void;
   readMenu: () => [string, string[]];
@@ -36,7 +36,7 @@ function setup(
     const category = categories.get(name);
     return category === undefined ? [] : [[name, category] as const];
   }))));
-  const searchInNewTab: Mock<(query: string) => void> = vi.fn();
+  const search: Mock<(query: string) => void> = vi.fn();
   const openSearchPage: Mock<(query: string) => void> = vi.fn();
   const { result: element, dispose } = render(document, () => (
     <FavoriteLightboxTags
@@ -44,7 +44,7 @@ function setup(
       tagCategoryResolver={{ resolve }}
       countFavoritesWithTag={tag => favoriteCountByTag.get(tag) ?? 1}
       countMatchedFavoritesWithTag={() => 2}
-      searchInNewTab={searchInNewTab}
+      search={search}
       openSearchPage={openSearchPage}
     />
   ));
@@ -67,7 +67,7 @@ function setup(
   const chooseItem = (label: string): void => {
     [...element.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent === label)!.click();
   };
-  return { favorite, resolve, searchInNewTab, openSearchPage, readGroups, readCategories, clickTag, readMenu, chooseItem };
+  return { favorite, resolve, search, openSearchPage, readGroups, readCategories, clickTag, readMenu, chooseItem };
 }
 
 describe("FavoriteLightboxTags", () => {
@@ -144,16 +144,16 @@ describe("FavoriteLightboxTags", () => {
 
     await flushMicrotasks();
     clickTag("smile");
-    expect(readMenu()).toEqual(["900 Favorites · 2 Here", ["Search", "Search Rule34"]]);
+    expect(readMenu()).toEqual(["900 Favorites · 2 Here", ["Search Favorites", "Search Rule34"]]);
   });
 
-  test("searches a tag in a new tab", async() => {
-    const { clickTag, chooseItem, searchInNewTab } = setup(createFavorite(["solo"]));
+  test("searches a tag", async() => {
+    const { clickTag, chooseItem, search } = setup(createFavorite(["solo"]));
 
     await flushMicrotasks();
     clickTag("solo");
-    chooseItem("Search");
-    expect(searchInNewTab.mock.calls).toEqual([["solo"]]);
+    chooseItem("Search Favorites");
+    expect(search.mock.calls).toEqual([["solo"]]);
   });
 
   test("searches a tag on the site", async() => {

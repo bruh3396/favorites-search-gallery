@@ -20,12 +20,14 @@ export class FavoritesWorkspace {
   public readonly tabManager: TabManager<FavoritesTab>;
   public readonly activeTab: Readable<FavoritesTab>;
   private tabCount: number;
+  private scratchTabId: string | null;
   private readonly stopStartingActiveTab: () => void;
   private readonly stopPersisting: () => void;
 
   constructor(private readonly dependencies: FavoritesWorkspaceDependencies) {
     this.tabManager = new TabManager<FavoritesTab>({ dispose: (favoritesTab): void => favoritesTab.session.dispose() });
     this.tabCount = 0;
+    this.scratchTabId = null;
     const tabGroup = dependencies.favoritesWorkspaceSnapshot.peek().tabGroups[0];
     const restoredTabs = tabGroup.favoritesSearchOptions.map(favoritesSearchOptions => this.openTab(favoritesSearchOptions));
 
@@ -44,6 +46,31 @@ export class FavoritesWorkspace {
 
   public searchInNewTab(query: string): void {
     this.tabManager.activate(this.openTab(this.createSearchOptions(query)).id);
+  }
+
+  public searchInScratchTab(query: string): void {
+    const tabs = this.tabManager.tabs.peek();
+    const existingTab = tabs.find(tab => tab.value.session.query.peek() === query && tab.value.session.changedSearchOptionCount.peek() === 0);
+
+    if (existingTab !== undefined) {
+      this.tabManager.activate(existingTab.id);
+      return;
+    }
+    const scratchTab = tabs.find(tab => tab.id === this.scratchTabId);
+
+    if (scratchTab !== undefined) {
+      scratchTab.value.session.submit(query);
+      this.tabManager.activate(scratchTab.id);
+      return;
+    }
+    const tab = this.openTab(this.createSearchOptions(query));
+
+    this.scratchTabId = tab.id;
+    this.tabManager.activate(tab.id);
+  }
+
+  public releaseScratchTab(): void {
+    this.scratchTabId = null;
   }
 
   public duplicateTab(tabId: string): void {

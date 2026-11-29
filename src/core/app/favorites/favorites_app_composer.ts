@@ -134,8 +134,8 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const lightbox = createFavoritesLightbox({
     scheduler, sizeObserver, viewport, remoteMedia, actions: postActions, preferences: favoritesPreferences.lightbox, lightboxKeyBindings,
     clipboard, tagCategoryResolver, favoritesService, favoritesWorkspace,
-    searchInNewTab: (query, favorite): void => {
-      favoritesWorkspace.searchInNewTab(query);
+    search: (query, favorite): void => {
+      favoritesWorkspace.searchInScratchTab(query);
       openLightbox(favoritesWorkspace.activeTab.peek().session, favorite);
     },
     openSearchPage: query => navigator.open(remotePages.searchUrl(query)),
@@ -147,6 +147,8 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
     new ListSequence({ wraps: !favoritesPreferences.pagination.infiniteScroll.peek() }, favoritesSession.matchedFavorites),
     favorite
   );
+
+  lightbox.closed.on(() => favoritesWorkspace.releaseScratchTab());
   const imageLoaderService = new ImageLoaderService(DEFAULT_IMAGE_LOADER_SERVICE_CONFIGURATION, {
     remoteMedia, scheduler, enabled: favoritesPreferences.grid.hdTilesEnabled, paused: lightbox.isOpen
   });

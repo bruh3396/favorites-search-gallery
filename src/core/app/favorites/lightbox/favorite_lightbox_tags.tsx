@@ -29,12 +29,12 @@ export interface FavoriteLightboxTagsProps {
   tagCategoryResolver: Pick<TagCategoryResolver, "resolve">;
   countFavoritesWithTag: FavoritesService["countFavoritesWithTag"];
   countMatchedFavoritesWithTag: FavoritesSession["countMatchedFavoritesWithTag"];
-  searchInNewTab: (query: string) => void;
+  search: (query: string) => void;
   openSearchPage: (query: string) => void;
 }
 
 export function FavoriteLightboxTags({
-  favorite, tagCategoryResolver, countFavoritesWithTag, countMatchedFavoritesWithTag, searchInNewTab, openSearchPage
+  favorite, tagCategoryResolver, countFavoritesWithTag, countMatchedFavoritesWithTag, search, openSearchPage
 }: FavoriteLightboxTagsProps): HTMLElement {
   const groups = new Signal<readonly TagGroup[]>([]);
   const root = <div className={FavoriteLightboxTagsClass.root} /> as HTMLElement;
@@ -71,7 +71,7 @@ export function FavoriteLightboxTags({
               opensOn: "click",
               readHeading: () => `${countFavoritesWithTag(tag)} Favorites · ${countMatchedFavoritesWithTag(tag)} Here`,
               listItems: (): readonly ContextMenuItem[] => [
-                { label: "Search", icon: "search", onChoose: () => searchInNewTab(tag) },
+                { label: "Search Favorites", icon: "search", onChoose: () => search(tag) },
                 { label: "Search Rule34", icon: "search", startsGroup: true, onChoose: () => openSearchPage(tag) }
               ]
             })}

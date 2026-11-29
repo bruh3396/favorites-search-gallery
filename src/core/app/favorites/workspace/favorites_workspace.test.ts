@@ -169,6 +169,56 @@ describe("FavoritesWorkspace", () => {
     });
   });
 
+  describe("searchInScratchTab", () => {
+    test("opens an active tab searching the query, keeping the other tabs", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+
+      favoritesWorkspace.searchInScratchTab("banana");
+      expect([readQueries(favoritesWorkspace), readActiveIndex(favoritesWorkspace)]).toEqual([["apple", "banana"], 1]);
+    });
+
+    test("searches later queries in the tab it opened", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+
+      favoritesWorkspace.searchInScratchTab("banana");
+      favoritesWorkspace.searchInScratchTab("cherry");
+      expect([readQueries(favoritesWorkspace), readActiveIndex(favoritesWorkspace)]).toEqual([["apple", "cherry"], 1]);
+    });
+
+    test("activates a tab searching the query with default options, whatever its seed", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
+
+      favoritesWorkspace.searchInScratchTab("banana");
+      expect([readQueries(favoritesWorkspace), readActiveIndex(favoritesWorkspace)]).toEqual([["apple", "banana"], 1]);
+    });
+
+    test("opens a tab when the tab searching the query has changed options", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+
+      favoritesWorkspace.activeTab.peek().session.updateSearchOptions({ isSortAscending: true });
+      favoritesWorkspace.searchInScratchTab("apple");
+      expect([readQueries(favoritesWorkspace), readActiveIndex(favoritesWorkspace)]).toEqual([["apple", "apple"], 1]);
+    });
+
+    test("opens a new tab once the scratch tab is released", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+
+      favoritesWorkspace.searchInScratchTab("banana");
+      favoritesWorkspace.releaseScratchTab();
+      favoritesWorkspace.searchInScratchTab("cherry");
+      expect(readQueries(favoritesWorkspace)).toEqual(["apple", "banana", "cherry"]);
+    });
+
+    test("opens a new tab once the scratch tab is closed", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+
+      favoritesWorkspace.searchInScratchTab("banana");
+      favoritesWorkspace.closeTabs([favoritesWorkspace.tabManager.tabs.peek()[1].id]);
+      favoritesWorkspace.searchInScratchTab("cherry");
+      expect(readQueries(favoritesWorkspace)).toEqual(["apple", "cherry"]);
+    });
+  });
+
   describe("duplicateTab", () => {
     test("opens an active copy of the tab's search right after it", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
