@@ -25,6 +25,7 @@ export interface TileProps {
   sizing: Readable<GridSizing>;
   actions: readonly Node[];
   visibilityObserver: VisibilityObserver;
+  scrollContainer: Element | null;
   imageLoaderService: Pick<ImageLoaderService, "resolvePreviewUrl" | "createLoader">;
   href?: string;
   onPlainClick: () => boolean;
@@ -59,7 +60,7 @@ export function Tile(props: TileProps): HTMLElement {
   );
 
   setTileAspectRatio(root, size);
-  onCleanup(props.visibilityObserver.observe(root, isVisible => {
+  onCleanup(props.visibilityObserver.observe(root, props.scrollContainer, isVisible => {
     visible.value = isVisible;
   }));
 

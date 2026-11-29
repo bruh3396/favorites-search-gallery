@@ -36,18 +36,11 @@ export function createFavoritesLightbox(dependencies: FavoritesLightboxDependenc
           postId: computed(() => favorite.value?.id), clipboard,
           onCopy: onIdCopy
         }),
-        bodyChild: h(FavoriteLightboxTags, {
+        bodyChild: h(FavoriteLightboxTags<Favorite>, {
           favorite, tagCategoryResolver,
           countFavoritesWithTag: favoritesService.countFavoritesWithTag,
           countMatchedFavoritesWithTag: tag => favoritesWorkspace.countMatchedFavoritesWithTag(tag),
-          search: (query): void => {
-            const currentFavorite = favorite.peek();
-
-            if (currentFavorite !== undefined) {
-              search(query, currentFavorite);
-            }
-          },
-          openSearchPage
+          search, openSearchPage
         })
       })
     },

@@ -107,7 +107,7 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
         size: { width: post.width, height: post.height },
         sizing,
         actions: [],
-        visibilityObserver, imageLoaderService,
+        visibilityObserver, scrollContainer: null, imageLoaderService,
         href: remotePages.postUrl(post.id),
         onPlainClick: () => lightbox.open(listSequence, post)
       })

@@ -137,6 +137,21 @@ describe("WorkerImageDecoder", () => {
     expect(bitmap.close).toHaveBeenCalledOnce();
   });
 
+  test("rejects a cancelled decode with its cancel reason, not the failure of its fetch", async() => {
+    const controller = new AbortController();
+    const { workerImageDecoder } = setup({
+      fetch: (_url, { signal }) => new Promise((_, reject) => {
+        signal?.addEventListener("abort", () => reject(new Error("fetch aborted")));
+      })
+    });
+    const decoding = workerImageDecoder.decode(FILE_URL, controller.signal);
+
+    await flushMicrotasks();
+    controller.abort(new DOMException("Aborted", "AbortError"));
+    await flushMicrotasks();
+    await expect(decoding).rejects.toThrow("Aborted");
+  });
+
   test("answers nothing when the worker can't start, without trying again", async() => {
     const { workerImageDecoder, startBlobWorker } = setup();
 

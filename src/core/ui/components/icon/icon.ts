@@ -18,6 +18,7 @@ const ICON_PATHS = {
   chevronRightLarge: "M9 5l7 7-7 7",
   close: "M7 7l10 10M17 7L7 17",
   closeLarge: "M6 6l12 12M18 6L6 18",
+  copy: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2",
   download: "M12 4v11M7 10l5 5l5-5M5 20h14",
   exitFullscreen: "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5",
   external: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",

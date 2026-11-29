@@ -17,6 +17,7 @@ import { StringInterner } from "@/core/utils/string/string_interner";
 import { createFavoritesLightbox } from "@/core/app/favorites/lightbox/favorites_lightbox";
 import { createPost } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
+import { flushMicrotasks } from "@/testing/microtask_utilities";
 import { render } from "@/core/ui/h/h";
 
 const LONGER_THAN_ANY_DELAY = 60_000;
@@ -34,33 +35,42 @@ interface Setup {
   turnToPageContaining: Mock<(favorite: Favorite) => void>;
   reveal: Mock<(favorite: Favorite) => HTMLElement | undefined>;
   add: Mock<(favoriteId: string) => Promise<FavoriteAddResult>>;
+  search: Mock<(query: string, favorite: Favorite) => void>;
 }
 
 function setup(): Setup {
-  const post = createPost({ id: "1", media: { kind: "image", locator: "image.jpg" } });
+  const post = createPost({ id: "1", tags: "solo", media: { kind: "image", locator: "image.jpg" } });
   const favorite: Favorite = new FavoritesCollection(new StringInterner()).append([post])[0]!;
   const scheduler = new MemoryScheduler();
   const turnToPageContaining = vi.fn<(favorite: Favorite) => void>();
   const reveal = vi.fn<(favorite: Favorite) => HTMLElement | undefined>();
   const add = vi.fn<(favoriteId: string) => Promise<FavoriteAddResult>>(() => Promise.resolve("added"));
+  const search = vi.fn<(query: string, favorite: Favorite) => void>();
+  const favoritesLightboxPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites.lightbox;
+
+  favoritesLightboxPreferences.details.isOpen.set(true);
   const lightbox = createFavoritesLightbox({
     scheduler, sizeObserver: new MemorySizeObserver(), viewport: new MemoryViewport(), remoteMedia: new MemoryRemoteMedia(),
     actions: { openPostPage: vi.fn(), openOriginal: vi.fn(), download: vi.fn() },
-    preferences: createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites.lightbox,
+    preferences: favoritesLightboxPreferences,
     lightboxKeyBindings: new Signal({ ...DEFAULT_LIGHTBOX_KEY_BINDINGS, addFavorite: ["e"] }),
     clipboard: new MemoryClipboard(),
     tagCategoryResolver: { resolve: () => Promise.resolve(new Map()) },
     onIdCopy: vi.fn(),
-    search: vi.fn(),
+    search,
     openSearchPage: vi.fn(),
     favoritesService: {
       isFavorited: () => false,
       countFavoritesWithTag: () => 1,
       actions: { add, remove: (): Promise<boolean> => Promise.resolve(true) }
     },
-    favoritesWorkspace: { countMatchedFavoritesWithTag: () => 0, locate: () => undefined, turnToPageContaining, reveal }
+    favoritesWorkspace: { countMatchedFavoritesWithTag: () => 3, locate: () => undefined, turnToPageContaining, reveal }
   });
-  return { lightbox, favorite, scheduler, turnToPageContaining, reveal, add };
+  return { lightbox, favorite, scheduler, turnToPageContaining, reveal, add, search };
+}
+
+function clickByText(view: HTMLElement, selector: string, text: string): void {
+  [...view.querySelectorAll<HTMLElement>(selector)].find(element => element.textContent === text)!.click();
 }
 
 afterEach(() => {
@@ -84,6 +94,20 @@ describe("createFavoritesLightbox", () => {
     lightbox.open(MEDIA_SEQUENCE, favorite);
     view.dispatchEvent(new KeyboardEvent("keydown", { key: "e" }));
     expect(add).toHaveBeenCalledWith(favorite.id);
+  });
+
+  test("searches a tag of the favorite it shows, counting the tag in the workspace's results", async() => {
+    const { lightbox, favorite, search } = setup();
+    const { result: view } = render(document, () => lightbox.createView());
+
+    document.body.append(view);
+    lightbox.open(MEDIA_SEQUENCE, favorite);
+    await flushMicrotasks();
+    clickByText(view, "button", "solo");
+    const heading = view.querySelector("[role=menu]")!.firstElementChild!.textContent;
+
+    clickByText(view, "[role^=menuitem]", "Search Favorites");
+    expect([heading, search.mock.calls]).toEqual(["1 Favorites · 3 Here", [["solo", favorite]]]);
   });
 
   test("reveals the favorite it closes on", () => {

@@ -1,5 +1,4 @@
 import { Readable, effect } from "@/core/utils/reactive/signal";
-import { BatchDebouncer } from "@/core/utils/async/batch_debouncer";
 import { Media } from "@/core/domain/media/media";
 
 export interface ImageLoaderConfiguration {
@@ -11,7 +10,6 @@ export interface ImageLoaderDependencies {
   media: Media;
   targetWidth: Readable<number>;
   decodeForDraw: (media: Media, signal: AbortSignal, width: number) => Promise<ImageBitmap>;
-  batchDebouncer: Pick<BatchDebouncer, "add">;
   enabled: Readable<boolean>;
   paused: Readable<boolean>;
 }
@@ -19,14 +17,12 @@ export interface ImageLoaderDependencies {
 export class ImageLoader {
   private requestVersion: number;
   private abortController: AbortController | undefined;
-  private cancelHeldDecode: (() => void) | undefined;
   private requestedWidth: number;
   private drawnWidth: number;
 
   constructor(private readonly configuration: ImageLoaderConfiguration, private readonly dependencies: ImageLoaderDependencies) {
     this.requestVersion = 0;
     this.abortController = undefined;
-    this.cancelHeldDecode = undefined;
     this.requestedWidth = 0;
     this.drawnWidth = 0;
   }
@@ -53,7 +49,7 @@ export class ImageLoader {
       this.dependencies.canvas.hidden = false;
     }
 
-    if (width <= this.drawnWidth || this.cancelHeldDecode !== undefined) {
+    if (width <= this.drawnWidth) {
       return;
     }
 
@@ -63,16 +59,10 @@ export class ImageLoader {
       }
       this.cancel();
     }
-    this.cancelHeldDecode = this.dependencies.batchDebouncer.add(() => {
-      this.cancelHeldDecode = undefined;
-      this.decode();
-    });
+    this.decode(width);
   }
 
   public cancel(): void {
-    this.cancelHeldDecode?.();
-    this.cancelHeldDecode = undefined;
-
     if (this.abortController === undefined) {
       return;
     }
@@ -93,12 +83,7 @@ export class ImageLoader {
     }
   }
 
-  private decode(): void {
-    const width = this.dependencies.targetWidth.value;
-
-    if (width <= this.drawnWidth) {
-      return;
-    }
+  private decode(width: number): void {
     this.requestVersion += 1;
     const version = this.requestVersion;
     const controller = new AbortController();

@@ -19,7 +19,7 @@ interface Setup {
   resolve: Mock<(names: readonly string[]) => Promise<Map<string, TagCategory>>>;
   readGroups: () => string[][];
   readCategories: () => string[];
-  search: Mock<(query: string) => void>;
+  search: Mock<(query: string, favorite: Pick<Favorite, "tags">) => void>;
   openSearchPage: Mock<(query: string) => void>;
   clickTag: (tag: string) => void;
   readMenu: () => [string, string[]];
@@ -36,7 +36,7 @@ function setup(
     const category = categories.get(name);
     return category === undefined ? [] : [[name, category] as const];
   }))));
-  const search: Mock<(query: string) => void> = vi.fn();
+  const search: Mock<(query: string, favorite: Pick<Favorite, "tags">) => void> = vi.fn();
   const openSearchPage: Mock<(query: string) => void> = vi.fn();
   const { result: element, dispose } = render(document, () => (
     <FavoriteLightboxTags
@@ -147,13 +147,14 @@ describe("FavoriteLightboxTags", () => {
     expect(readMenu()).toEqual(["900 Favorites · 2 Here", ["Search Favorites", "Search Rule34"]]);
   });
 
-  test("searches a tag", async() => {
-    const { clickTag, chooseItem, search } = setup(createFavorite(["solo"]));
+  test("searches a tag from the favorite it shows", async() => {
+    const shownFavorite = createFavorite(["solo"]);
+    const { clickTag, chooseItem, search } = setup(shownFavorite);
 
     await flushMicrotasks();
     clickTag("solo");
     chooseItem("Search Favorites");
-    expect(search.mock.calls).toEqual([["solo"]]);
+    expect(search.mock.calls).toEqual([["solo", shownFavorite]]);
   });
 
   test("searches a tag on the site", async() => {

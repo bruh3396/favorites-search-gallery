@@ -1,3 +1,3 @@
 export interface VisibilityObserver {
-  observe: (element: Element, onVisibilityChange: (visible: boolean) => void) => () => void;
+  observe: (element: Element, scrollContainer: Element | null, onVisibilityChange: (visible: boolean) => void) => () => void;
 }

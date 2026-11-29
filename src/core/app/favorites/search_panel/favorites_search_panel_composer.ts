@@ -119,7 +119,7 @@ export function composeFavoritesSearchPanel(
       columnCount: favoritesPreferences.grid.columnCount,
       count: favoritesPreferences.pagination.pageSize.peek()
     }),
-    grid: h(PostGrid<Favorite>, {
+    createGrid: scrollContainer => h(PostGrid<Favorite>, {
       posts: favoritesTab.session.pageFavorites,
       changed: favoritesService.hydrated,
       tileLocator: favoritesTab.tileLocator,
@@ -130,7 +130,7 @@ export function composeFavoritesSearchPanel(
         size: { width: favorite.getMetric("width"), height: favorite.getMetric("height") },
         sizing,
         actions: [],
-        visibilityObserver, imageLoaderService,
+        visibilityObserver, scrollContainer, imageLoaderService,
         href: remotePages.postUrl(favorite.id),
         onPlainClick: () => openLightbox(favorite),
         onCtrlClick: () => postActions.openOriginal(favorite)

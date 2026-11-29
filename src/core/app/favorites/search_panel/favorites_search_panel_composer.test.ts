@@ -9,6 +9,7 @@ import { FavoritesCollection } from "@/core/features/favorites/collection/favori
 import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
 import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
+import { FavoritesSearchPanelClass } from "@/core/app/favorites/search_panel/favorites_search_panel";
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
@@ -42,6 +43,7 @@ interface Setup {
   dispose: () => void;
   favoritesSession: FavoritesSession;
   watched: Set<Element>;
+  scrollContainers: (Element | null)[];
   openLightbox: Mock<(favorite: Favorite) => boolean>;
   navigator: MemoryNavigator;
   searchHistory: SearchHistory;
@@ -53,9 +55,11 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [] }: 
   const favoritesPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
   const { favoritesSearchOptionsVisible } = createStoredTree(APP_STORAGE_SCHEMA.state, new MemoryLocalKeyedValues(), ["favoritesSearchOptionsVisible"]);
   const watched = new Set<Element>();
+  const scrollContainers: (Element | null)[] = [];
   const visibilityObserver: VisibilityObserver = {
-    observe: element => {
+    observe: (element, scrollContainer) => {
       watched.add(element);
+      scrollContainers.push(scrollContainer);
       return (): void => {
         watched.delete(element);
       };
@@ -105,7 +109,7 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [] }: 
     snippetLibrary: { snippets: new Signal(snippets), recordUse: vi.fn(() => Promise.resolve()) },
     tagCategoryResolver: { resolveCommon: () => undefined }
   }));
-  return { element, dispose, favoritesSession, watched, openLightbox, navigator, searchHistory, keyBindings };
+  return { element, dispose, favoritesSession, watched, scrollContainers, openLightbox, navigator, searchHistory, keyBindings };
 }
 
 function queryTileLinks(element: HTMLElement): HTMLAnchorElement[] {
@@ -298,6 +302,13 @@ describe("composeFavoritesSearchPanel", () => {
     const hasBlacklist = (element: HTMLElement): boolean => [...element.querySelectorAll("button")].some(button => button.textContent === "Blacklist");
 
     expect([hasBlacklist(setup().element), hasBlacklist(setup([], { userOwnsFavorites: false }).element)]).toEqual([true, false]);
+  });
+
+  test("watches its tiles within the panel's scrolling body", () => {
+    const { element, scrollContainers } = setup([createPost({ id: "1" }), createPost({ id: "2" })]);
+    const body = element.querySelector(`.${FavoritesSearchPanelClass.body}`);
+
+    expect(scrollContainers).toEqual([body, body]);
   });
 
   test("stops watching its tiles once disposed", () => {

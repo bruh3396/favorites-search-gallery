@@ -24,19 +24,24 @@ interface TagGroup {
   readonly tags: readonly string[];
 }
 
-export interface FavoriteLightboxTagsProps {
-  favorite: Readable<Pick<Favorite, "tags"> | undefined>;
+interface ShownTags<T> {
+  readonly favorite: T;
+  readonly tagGroups: readonly TagGroup[];
+}
+
+export interface FavoriteLightboxTagsProps<T extends Pick<Favorite, "tags">> {
+  favorite: Readable<T | undefined>;
   tagCategoryResolver: Pick<TagCategoryResolver, "resolve">;
   countFavoritesWithTag: FavoritesService["countFavoritesWithTag"];
   countMatchedFavoritesWithTag: FavoritesSession["countMatchedFavoritesWithTag"];
-  search: (query: string) => void;
+  search: (query: string, favorite: T) => void;
   openSearchPage: (query: string) => void;
 }
 
-export function FavoriteLightboxTags({
+export function FavoriteLightboxTags<T extends Pick<Favorite, "tags">>({
   favorite, tagCategoryResolver, countFavoritesWithTag, countMatchedFavoritesWithTag, search, openSearchPage
-}: FavoriteLightboxTagsProps): HTMLElement {
-  const groups = new Signal<readonly TagGroup[]>([]);
+}: FavoriteLightboxTagsProps<T>): HTMLElement {
+  const shownTags = new Signal<ShownTags<T> | undefined>(undefined);
   const root = <div className={FavoriteLightboxTagsClass.root} /> as HTMLElement;
   const createGroupsScope = captureScope();
   let shown: Scoped<HTMLElement[]> | undefined;
@@ -45,11 +50,11 @@ export function FavoriteLightboxTags({
     const currentFavorite = favorite.value;
     const showGroups = (categories: ReadonlyMap<string, TagCategory>): void => {
       if (favorite.peek() === currentFavorite && currentFavorite !== undefined) {
-        groups.value = groupTagsByCategory(currentFavorite.tags, categories, countFavoritesWithTag);
+        shownTags.value = { favorite: currentFavorite, tagGroups: groupTagsByCategory(currentFavorite.tags, categories, countFavoritesWithTag) };
       }
     };
 
-    groups.value = [];
+    shownTags.value = undefined;
 
     if (currentFavorite !== undefined) {
       tagCategoryResolver.resolve([...currentFavorite.tags]).then(showGroups, (error: unknown) => {
@@ -59,10 +64,10 @@ export function FavoriteLightboxTags({
     }
   });
   effect(() => {
-    const currentGroups = groups.value;
+    const currentShownTags = shownTags.value;
 
     shown?.dispose();
-    shown = createGroupsScope(() => currentGroups.map(tagGroup => (
+    shown = createGroupsScope(() => (currentShownTags === undefined ? [] : currentShownTags.tagGroups.map(tagGroup => (
       <ul className={FavoriteLightboxTagsClass.group} data-category={tagGroup.category}>
         {tagGroup.tags.map(tag => (
           <li>
@@ -71,14 +76,14 @@ export function FavoriteLightboxTags({
               opensOn: "click",
               readHeading: () => `${countFavoritesWithTag(tag)} Favorites · ${countMatchedFavoritesWithTag(tag)} Here`,
               listItems: (): readonly ContextMenuItem[] => [
-                { label: "Search Favorites", icon: "search", onChoose: () => search(tag) },
+                { label: "Search Favorites", icon: "search", onChoose: () => search(tag, currentShownTags.favorite) },
                 { label: "Search Rule34", icon: "search", startsGroup: true, onChoose: () => openSearchPage(tag) }
               ]
             })}
           </li>
         ))}
       </ul>
-    ) as HTMLElement));
+    ) as HTMLElement)));
     root.replaceChildren(...shown.result);
   });
   onCleanup(() => shown?.dispose());
@@ -88,7 +93,7 @@ export function FavoriteLightboxTags({
 function groupTagsByCategory(
   tags: Iterable<string>,
   categories: ReadonlyMap<string, TagCategory>,
-  countFavoritesWithTag: FavoriteLightboxTagsProps["countFavoritesWithTag"]
+  countFavoritesWithTag: FavoritesService["countFavoritesWithTag"]
 ): TagGroup[] {
   const tagList = [...tags];
   const favoriteCountByTag = new Map(tagList.map(tag => [tag, countFavoritesWithTag(tag)]));

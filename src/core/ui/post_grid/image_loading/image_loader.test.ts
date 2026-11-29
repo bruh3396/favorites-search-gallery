@@ -1,17 +1,12 @@
 import { describe, expect, onTestFinished, test, vi } from "vitest";
-import { BatchDebouncer } from "@/core/utils/async/batch_debouncer";
 import { ImageLoader } from "@/core/ui/post_grid/image_loading/image_loader";
 import { Media } from "@/core/domain/media/media";
-import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { Signal } from "@/core/utils/reactive/signal";
 import { doNothing } from "@/core/utils/function/function_utilities";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 const MEDIA: Media = { kind: "image", locator: "images/123" };
-const DECODE_DEBOUNCE = { delay: 100, burstDelay: 50 };
 const MAX_CANVAS_HEIGHT = 1_000;
-const QUIET_PERIOD = DECODE_DEBOUNCE.delay;
-const BURST_DELAY = DECODE_DEBOUNCE.burstDelay;
 const WIDTH = 500;
 
 interface FakeBitmap {
@@ -24,14 +19,12 @@ type DecodeForDraw = (media: Media, signal: AbortSignal, width: number) => Promi
 
 interface Setup {
   imageLoader: ImageLoader;
-  scheduler: MemoryScheduler;
   canvas: HTMLCanvasElement;
   decodeForDraw: ReturnType<typeof vi.fn<DecodeForDraw>>;
   drawImage: ReturnType<typeof vi.fn>;
   targetWidth: Signal<number>;
   enabled: Signal<boolean>;
   paused: Signal<boolean>;
-  showNow: () => void;
 }
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
@@ -50,21 +43,15 @@ function setup(decode: DecodeForDraw = () => Promise.resolve(createBitmap() as u
   const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext")
     .mockReturnValue({ drawImage } as unknown as CanvasRenderingContext2D);
   const decodeForDraw = vi.fn(decode);
-  const scheduler = new MemoryScheduler();
   const targetWidth = new Signal(WIDTH);
   const enabled = new Signal(true);
   const paused = new Signal(false);
   const imageLoader = new ImageLoader({ maxCanvasHeight: MAX_CANVAS_HEIGHT }, {
-    canvas, media: MEDIA, targetWidth, decodeForDraw, enabled, paused,
-    batchDebouncer: new BatchDebouncer(DECODE_DEBOUNCE, scheduler)
+    canvas, media: MEDIA, targetWidth, decodeForDraw, enabled, paused
   });
-  const showNow = (): void => {
-    imageLoader.show();
-    scheduler.advance(QUIET_PERIOD);
-  };
 
   onTestFinished(() => getContext.mockRestore());
-  return { imageLoader, scheduler, canvas, decodeForDraw, drawImage, targetWidth, enabled, paused, showNow };
+  return { imageLoader, canvas, decodeForDraw, drawImage, targetWidth, enabled, paused };
 }
 
 function createBitmap(width = WIDTH / 2, height = WIDTH / 4): FakeBitmap {
@@ -72,9 +59,9 @@ function createBitmap(width = WIDTH / 2, height = WIDTH / 4): FakeBitmap {
 }
 
 async function drawnSize(fakeBitmap: FakeBitmap): Promise<number[]> {
-  const { canvas, drawImage, showNow } = setup(() => Promise.resolve(fakeBitmap as unknown as ImageBitmap));
+  const { imageLoader, canvas, drawImage } = setup(() => Promise.resolve(fakeBitmap as unknown as ImageBitmap));
 
-  showNow();
+  imageLoader.show();
   await vi.waitFor(() => expect(drawImage).toHaveBeenCalledOnce());
   expect(drawImage).toHaveBeenCalledWith(fakeBitmap, 0, 0, canvas.width, canvas.height);
   return [canvas.width, canvas.height];
@@ -84,9 +71,9 @@ describe("ImageLoader", () => {
   test("decodes the image at the target width and draws it when shown", async() => {
     const pendingDecode = deferred<ImageBitmap>();
     const fakeBitmap = createBitmap();
-    const { canvas, decodeForDraw, drawImage, showNow } = setup(() => pendingDecode.promise);
+    const { imageLoader, canvas, decodeForDraw, drawImage } = setup(() => pendingDecode.promise);
 
-    showNow();
+    imageLoader.show();
     expect(decodeForDraw).toHaveBeenCalledExactlyOnceWith(MEDIA, expect.any(AbortSignal), WIDTH);
     expect(canvas.hidden).toBe(true);
 
@@ -96,38 +83,6 @@ describe("ImageLoader", () => {
     expect(drawImage).toHaveBeenCalledExactlyOnceWith(fakeBitmap as unknown as ImageBitmap, 0, 0, fakeBitmap.width, fakeBitmap.height);
     expect([canvas.width, canvas.height, canvas.hidden]).toEqual([fakeBitmap.width, fakeBitmap.height, false]);
     expect(fakeBitmap.close).toHaveBeenCalledOnce();
-  });
-
-  test("decodes a tile shown after a quiet period without waiting for the delay", () => {
-    const { imageLoader, scheduler, decodeForDraw } = setup();
-
-    imageLoader.show();
-    expect(decodeForDraw).not.toHaveBeenCalled();
-    scheduler.advance(BURST_DELAY);
-    expect(decodeForDraw).toHaveBeenCalledOnce();
-  });
-
-  test("waits for a tile shown soon after another to stay in view before decoding", () => {
-    const { imageLoader, scheduler, decodeForDraw } = setup();
-
-    imageLoader.show();
-    imageLoader.cancel();
-    scheduler.advance(BURST_DELAY);
-    imageLoader.show();
-    imageLoader.show();
-    scheduler.advance(QUIET_PERIOD - 1);
-    expect(decodeForDraw).not.toHaveBeenCalled();
-    scheduler.advance(1);
-    expect(decodeForDraw).toHaveBeenCalledOnce();
-  });
-
-  test("never decodes a tile left before its decode starts", () => {
-    const { imageLoader, scheduler, decodeForDraw } = setup();
-
-    imageLoader.show();
-    imageLoader.cancel();
-    scheduler.advance(QUIET_PERIOD);
-    expect(decodeForDraw).not.toHaveBeenCalled();
   });
 
   test("scales a wide image down to the target width", async() => {
@@ -141,29 +96,29 @@ describe("ImageLoader", () => {
   });
 
   test("does not start another request while one is in flight", () => {
-    const { decodeForDraw, showNow } = setup(() => deferred<ImageBitmap>().promise);
+    const { imageLoader, decodeForDraw } = setup(() => deferred<ImageBitmap>().promise);
 
-    showNow();
-    showNow();
+    imageLoader.show();
+    imageLoader.show();
 
     expect(decodeForDraw).toHaveBeenCalledOnce();
   });
 
   test("decodes nothing while the target width is zero", () => {
-    const { decodeForDraw, targetWidth, showNow } = setup();
+    const { imageLoader, decodeForDraw, targetWidth } = setup();
 
     targetWidth.value = 0;
-    showNow();
+    imageLoader.show();
     expect(decodeForDraw).not.toHaveBeenCalled();
   });
 
   test("decodes again at a target width wider than the drawn one, keeping the drawn image shown", async() => {
-    const { canvas, decodeForDraw, drawImage, targetWidth, showNow } = setup();
+    const { imageLoader, canvas, decodeForDraw, drawImage, targetWidth } = setup();
 
-    showNow();
+    imageLoader.show();
     await vi.waitFor(() => expect(drawImage).toHaveBeenCalledOnce());
     targetWidth.value = WIDTH * 2;
-    showNow();
+    imageLoader.show();
 
     expect(canvas.hidden).toBe(false);
     expect(decodeForDraw).toHaveBeenLastCalledWith(MEDIA, expect.any(AbortSignal), WIDTH * 2);
@@ -171,52 +126,31 @@ describe("ImageLoader", () => {
   });
 
   test("keeps the drawn image when the target width shrinks", async() => {
-    const { decodeForDraw, drawImage, targetWidth, showNow } = setup();
+    const { imageLoader, decodeForDraw, drawImage, targetWidth } = setup();
 
-    showNow();
+    imageLoader.show();
     await vi.waitFor(() => expect(drawImage).toHaveBeenCalledOnce());
     targetWidth.value = WIDTH / 2;
-    showNow();
-    expect(decodeForDraw).toHaveBeenCalledOnce();
-  });
-
-  test("drops a held decode once the target width shrinks back to the drawn one", async() => {
-    const { imageLoader, scheduler, decodeForDraw, drawImage, targetWidth, showNow } = setup();
-
-    showNow();
-    await vi.waitFor(() => expect(drawImage).toHaveBeenCalledOnce());
-    targetWidth.value = WIDTH * 2;
     imageLoader.show();
-    targetWidth.value = WIDTH;
-    scheduler.advance(QUIET_PERIOD);
     expect(decodeForDraw).toHaveBeenCalledOnce();
   });
 
   test("replaces an in-flight request with one at a wider target width", () => {
-    const { decodeForDraw, targetWidth, showNow } = setup(() => deferred<ImageBitmap>().promise);
+    const { imageLoader, decodeForDraw, targetWidth } = setup(() => deferred<ImageBitmap>().promise);
 
-    showNow();
+    imageLoader.show();
     const narrowSignal = decodeForDraw.mock.calls[0][1];
 
     targetWidth.value = WIDTH * 2;
-    showNow();
+    imageLoader.show();
     expect(narrowSignal.aborted).toBe(true);
     expect(decodeForDraw).toHaveBeenLastCalledWith(MEDIA, expect.any(AbortSignal), WIDTH * 2);
   });
 
-  test("decodes at the target width when the held decode starts, not when it was held", () => {
-    const { imageLoader, scheduler, decodeForDraw, targetWidth } = setup();
+  test("hides and shows a completed image without decoding it again", async() => {
+    const { imageLoader, canvas, decodeForDraw, drawImage } = setup();
 
     imageLoader.show();
-    targetWidth.value = WIDTH * 2;
-    scheduler.advance(QUIET_PERIOD);
-    expect(decodeForDraw).toHaveBeenCalledExactlyOnceWith(MEDIA, expect.any(AbortSignal), WIDTH * 2);
-  });
-
-  test("hides and shows a completed image without decoding it again", async() => {
-    const { imageLoader, canvas, decodeForDraw, drawImage, showNow } = setup();
-
-    showNow();
     await vi.waitFor(() => expect(drawImage).toHaveBeenCalledOnce());
     imageLoader.hide();
     expect(canvas.hidden).toBe(true);
@@ -230,25 +164,25 @@ describe("ImageLoader", () => {
   test("logs a failed request and tries again on the next request", async() => {
     const error = new Error("offline");
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const { decodeForDraw, drawImage, showNow } = setup(() => Promise.reject(error));
+    const { imageLoader, decodeForDraw, drawImage } = setup(() => Promise.reject(error));
 
     onTestFinished(() => log.mockRestore());
-    showNow();
+    imageLoader.show();
     await vi.waitFor(() => expect(log).toHaveBeenCalledWith(error));
     decodeForDraw.mockResolvedValue(createBitmap() as unknown as ImageBitmap);
-    showNow();
+    imageLoader.show();
     await vi.waitFor(() => expect(drawImage).toHaveBeenCalledOnce());
   });
 
   test("ignores the failure of a request it already aborted", async() => {
     let fail: (error: Error) => void = () => undefined;
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const { imageLoader, showNow } = setup(() => new Promise((_, reject) => {
+    const { imageLoader } = setup(() => new Promise((_, reject) => {
       fail = reject;
     }));
 
     onTestFinished(() => log.mockRestore());
-    showNow();
+    imageLoader.show();
     imageLoader.cancel();
     fail(new Error("aborted"));
     await flushMicrotasks();
@@ -256,9 +190,9 @@ describe("ImageLoader", () => {
   });
 
   test("aborts an in-flight request when hidden", () => {
-    const { imageLoader, decodeForDraw, canvas, showNow } = setup(() => deferred<ImageBitmap>().promise);
+    const { imageLoader, decodeForDraw, canvas } = setup(() => deferred<ImageBitmap>().promise);
 
-    showNow();
+    imageLoader.show();
     const signal = decodeForDraw.mock.calls[0][1];
 
     imageLoader.hide();
@@ -270,9 +204,9 @@ describe("ImageLoader", () => {
   test("aborts a request and closes its bitmap if the result arrives later", async() => {
     const pendingDecode = deferred<ImageBitmap>();
     const fakeBitmap = createBitmap();
-    const { imageLoader, canvas, decodeForDraw, drawImage, showNow } = setup(() => pendingDecode.promise);
+    const { imageLoader, canvas, decodeForDraw, drawImage } = setup(() => pendingDecode.promise);
 
-    showNow();
+    imageLoader.show();
     const signal = decodeForDraw.mock.calls[0][1];
 
     imageLoader.cancel();
@@ -320,13 +254,11 @@ describe("ImageLoader", () => {
     });
 
     test("decodes again when the target width grows while visible", async() => {
-      const { imageLoader, scheduler, decodeForDraw, drawImage, targetWidth } = setup();
+      const { imageLoader, decodeForDraw, drawImage, targetWidth } = setup();
 
       imageLoader.trackVisibility(new Signal(true));
-      scheduler.advance(QUIET_PERIOD);
       await vi.waitFor(() => expect(drawImage).toHaveBeenCalledOnce());
       targetWidth.value = WIDTH * 2;
-      scheduler.advance(QUIET_PERIOD);
       expect(decodeForDraw).toHaveBeenLastCalledWith(MEDIA, expect.any(AbortSignal), WIDTH * 2);
     });
 

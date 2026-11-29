@@ -34,13 +34,13 @@ export interface FavoritesSearchPanelProps {
   activeDescendantElement?: Readable<HTMLElement | null>;
   getSearchBoxTextSpans?: (query: string) => readonly SearchBoxTextSpan[];
   skeleton: Node;
-  grid: Node;
+  createGrid: (scrollContainer: Element) => Node;
   searchElsewhere: (query: string) => void;
 }
 
 export function FavoritesSearchPanel({
   favoritesService, favoritesSession, submittedQueries, submit, focusSearch, fieldTrailingChild, subheaderChild, fieldPopupChild,
-  searchBoxAssist, activeDescendantElement, getSearchBoxTextSpans, skeleton, grid, searchElsewhere
+  searchBoxAssist, activeDescendantElement, getSearchBoxTextSpans, skeleton, createGrid, searchElsewhere
 }: FavoritesSearchPanelProps): HTMLElement {
   const panelBody = computed(() => describeFavoritesSearchPanelBody({
     resultCount: favoritesSession.matchedFavorites.value.length,
@@ -63,9 +63,10 @@ export function FavoritesSearchPanel({
           } : null))}
         />
       </div>
-      {grid}
     </div>
   );
+
+  body.append(createGrid(body));
 
   onCleanup(favoritesSession.searched.on(() => {
     body.scrollTop = 0;

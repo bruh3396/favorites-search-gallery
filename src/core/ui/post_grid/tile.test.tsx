@@ -7,6 +7,7 @@ import { ImageLoaderService } from "@/core/ui/post_grid/image_loading/image_load
 import { MediaItem } from "@/core/domain/media/media_item";
 import { NO_MEDIA } from "@/core/domain/media/media";
 import { Signal } from "@/core/utils/reactive/signal";
+import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { createImageLoaderService } from "@/testing/image_loader_service";
 import { doNothing } from "@/core/utils/function/function_utilities";
 import { pickDecodeWidth } from "@/core/ui/post_grid/image_loading/decode_width_picker";
@@ -23,14 +24,15 @@ function setPreviewCached(complete: boolean): void {
   });
 }
 
-type TileOptions = Omit<TileProps, "onPlainClick" | "visibilityObserver" | "imageLoaderService" | "sizing"> &
-  Partial<Pick<TileProps, "onPlainClick" | "visibilityObserver" | "imageLoaderService" | "sizing">>;
+type TileOptions = Omit<TileProps, "onPlainClick" | "visibilityObserver" | "scrollContainer" | "imageLoaderService" | "sizing"> &
+  Partial<Pick<TileProps, "onPlainClick" | "visibilityObserver" | "scrollContainer" | "imageLoaderService" | "sizing">>;
 
 function drawTile(tileOptions: TileOptions): HTMLElement {
   return render(document, () => (
     <Tile
       sizing={new Signal<GridSizing>({ layout: "column", columnCount: 4, gridWidth: 1_000 })}
       visibilityObserver={{ observe: () => () => { } }}
+      scrollContainer={null}
       imageLoaderService={createImageLoaderService()}
       onPlainClick={() => true}
       {...tileOptions}
@@ -241,7 +243,7 @@ describe("Tile", () => {
     const show = vi.spyOn(ImageLoader.prototype, "show").mockImplementation(doNothing);
     let reportVisibility: (visible: boolean) => void = doNothing;
     const visibilityObserver = {
-      observe: (_element: Element, onVisibility: (visible: boolean) => void): (() => void) => {
+      observe: (_element: Element, _scrollContainer: Element | null, onVisibility: (visible: boolean) => void): (() => void) => {
         reportVisibility = onVisibility;
         return doNothing;
       }
@@ -256,6 +258,14 @@ describe("Tile", () => {
     expect(show).not.toHaveBeenCalled();
     reportVisibility(true);
     expect(show).toHaveBeenCalledOnce();
+  });
+
+  test("watches its visibility within the scroll container it is given", () => {
+    const scrollContainer = document.createElement("div");
+    const observe = vi.fn<VisibilityObserver["observe"]>(() => doNothing);
+    const tile = drawTile({ mediaItem: IMAGE, size: PORTRAIT, actions: [], visibilityObserver: { observe }, scrollContainer });
+
+    expect(observe).toHaveBeenCalledExactlyOnceWith(tile, scrollContainer, expect.any(Function));
   });
 
   test("sizes the HD image from the grid's sizing and the post's size", () => {

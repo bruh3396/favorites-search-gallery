@@ -29,6 +29,7 @@ interface Setup {
   skeleton: HTMLElement;
   emptyState: HTMLElement;
   grid: HTMLElement;
+  createGrid: Mock<(scrollContainer: Element) => Node>;
   fieldTrailingChild: HTMLElement;
   subheaderChild: HTMLElement;
 }
@@ -58,6 +59,7 @@ function setup(): Setup {
   const favoritesSearchOptions = new Signal(DEFAULT_FAVORITES_SEARCH_OPTIONS);
   const skeleton = document.createElement("div");
   const grid = document.createElement("div");
+  const createGrid = vi.fn<(scrollContainer: Element) => Node>(() => grid);
   const fieldTrailingChild = document.createElement("button");
   const subheaderChild = document.createElement("div");
   const favoritesService = { loadState, searchable };
@@ -80,13 +82,13 @@ function setup(): Setup {
     fieldTrailingChild,
     subheaderChild,
     skeleton,
-    grid,
+    createGrid,
     searchElsewhere: vi.fn()
   }));
   const emptyState = element.querySelector<HTMLElement>(`.${EmptyStateClass.root}`)!;
   return {
     element, dispose, searchResults, searched, pageNumber, loadState, searchable, submit, goTo, clearSearch, favoritesSearchOptions, skeleton, emptyState, grid,
-    fieldTrailingChild, subheaderChild
+    createGrid, fieldTrailingChild, subheaderChild
   };
 }
 
@@ -212,6 +214,12 @@ describe("FavoritesSearchPanel", () => {
     const { element, grid } = setup();
 
     expect(grid.parentElement).toBe(element.querySelector(`.${FavoritesSearchPanelClass.body}`));
+  });
+
+  test("builds the grid for its scrolling body", () => {
+    const { element, createGrid } = setup();
+
+    expect(createGrid).toHaveBeenCalledExactlyOnceWith(element.querySelector(`.${FavoritesSearchPanelClass.body}`));
   });
 
   test("goes to the page clicked in the paginator", () => {

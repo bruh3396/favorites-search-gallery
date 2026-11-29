@@ -1,16 +1,16 @@
-import { describe, expect, onTestFinished, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { ImageLoader } from "@/core/ui/post_grid/image_loading/image_loader";
+import { ImageLoaderService } from "@/core/ui/post_grid/image_loading/image_loader_service";
 import { Media } from "@/core/domain/media/media";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
-import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { Signal } from "@/core/utils/reactive/signal";
-import { advanceAndSettle } from "@/testing/microtask_utilities";
 import { createImageLoaderService } from "@/testing/image_loader_service";
+import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 const MEDIA: Media = { kind: "image", locator: "images/123" };
 
-function createBitmap(): ImageBitmap {
-  return { width: 1, height: 1, close: vi.fn() } as unknown as ImageBitmap;
+function createLoaders(imageLoaderService: ImageLoaderService, count: number): ImageLoader[] {
+  return Array.from({ length: count }, () => imageLoaderService.createLoader(document.createElement("canvas"), MEDIA, new Signal(500)));
 }
 
 describe("ImageLoaderService", () => {
@@ -22,44 +22,31 @@ describe("ImageLoaderService", () => {
 
   describe("createLoader", () => {
     test("limits how many loaders decode at once", async() => {
-      const scheduler = new MemoryScheduler();
       const remoteMedia = new MemoryRemoteMedia();
       const decodeStill = vi.spyOn(remoteMedia, "decodeStill").mockReturnValue(new Promise<ImageBitmap>(() => undefined));
-      const imageLoaderService = createImageLoaderService({ remoteMedia, scheduler }, {
-        batchDebouncerConfiguration: { delay: 100, burstDelay: 50 },
-        decodeRateLimiterConfiguration: { concurrency: 2, ratePerSecond: 1_000 }
-      });
-      const imageLoaders = Array.from({ length: 3 }, () => imageLoaderService.createLoader(document.createElement("canvas"), MEDIA, new Signal(500)));
+      const imageLoaderService = createImageLoaderService({ remoteMedia }, { decodeConcurrency: 2 });
 
-      imageLoaders.forEach(imageLoader => imageLoader.show());
-      await advanceAndSettle(scheduler, 1_000);
+      createLoaders(imageLoaderService, 3).forEach(imageLoader => imageLoader.show());
+      await flushMicrotasks();
       expect(decodeStill).toHaveBeenCalledTimes(2);
     });
 
-    test("closes a decoded bitmap without drawing it when cancelled while waiting to draw", async() => {
-      const scheduler = new MemoryScheduler();
+    test("never decodes for a loader cancelled while it waits for a turn", async() => {
       const remoteMedia = new MemoryRemoteMedia();
-      const bitmaps = [createBitmap(), createBitmap()];
-      const decodeStill = vi.spyOn(remoteMedia, "decodeStill");
-      const drawImage = vi.fn();
-      const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext")
-        .mockReturnValue({ drawImage } as unknown as CanvasRenderingContext2D);
-      const imageLoaderService = createImageLoaderService({ remoteMedia, scheduler }, {
-        drawRateLimiterConfiguration: { concurrency: 1, ratePerSecond: 1 }
-      });
-      const createLoader = (): ImageLoader => imageLoaderService.createLoader(document.createElement("canvas"), MEDIA, new Signal(500));
-      const [firstImageLoader, secondImageLoader] = [createLoader(), createLoader()];
+      const pendingDecodes: ((bitmap: ImageBitmap) => void)[] = [];
+      const decodeStill = vi.spyOn(remoteMedia, "decodeStill").mockImplementation(() => new Promise(resolve => {
+        pendingDecodes.push(resolve);
+      }));
+      const [decodingImageLoader, waitingImageLoader] = createLoaders(createImageLoaderService({ remoteMedia }, { decodeConcurrency: 1 }), 2);
 
-      onTestFinished(() => getContext.mockRestore());
-      bitmaps.forEach(bitmap => decodeStill.mockResolvedValueOnce(bitmap));
-      firstImageLoader.show();
-      secondImageLoader.show();
-      await advanceAndSettle(scheduler, 101);
-      expect(drawImage).toHaveBeenCalledOnce();
-      secondImageLoader.cancel();
-      await advanceAndSettle(scheduler, 1_000);
-      expect(bitmaps[1].close).toHaveBeenCalledOnce();
-      expect(drawImage).toHaveBeenCalledOnce();
+      decodingImageLoader.show();
+      waitingImageLoader.show();
+      await flushMicrotasks();
+      waitingImageLoader.cancel();
+      decodingImageLoader.cancel();
+      pendingDecodes[0]({ width: 1, height: 1, close: vi.fn() } as unknown as ImageBitmap);
+      await flushMicrotasks();
+      expect(decodeStill).toHaveBeenCalledOnce();
     });
   });
 });
