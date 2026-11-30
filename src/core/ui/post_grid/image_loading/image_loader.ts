@@ -5,6 +5,7 @@ import { ObjectFit } from "@/core/utils/geometry/object_fit";
 
 export interface ImageLoaderConfiguration {
   readonly maxCanvasHeight: number;
+  readonly resizeQuality: ResizeQuality;
 }
 
 export interface ImageLoaderDependencies {
@@ -95,7 +96,8 @@ export class ImageLoader {
     this.abortController = controller;
     this.requestedWidth = width;
     const objectFit = this.dependencies.objectFit.peek();
-    const decodeTarget = { size: { width, height: objectFit === "cover" ? width : this.configuration.maxCanvasHeight }, objectFit };
+    const { maxCanvasHeight, resizeQuality } = this.configuration;
+    const decodeTarget: DecodeTarget = { size: { width, height: objectFit === "cover" ? width : maxCanvasHeight }, objectFit, resizeQuality };
 
     this.dependencies.decodeForDraw(this.dependencies.media, controller.signal, decodeTarget)
       .then(bitmap => {

@@ -1,12 +1,12 @@
+import { AppDatabaseStoreName } from "@/adapters/browser/indexed_db/app_database_store_name";
 import { IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
-import { IndexedDbStoreName } from "@/adapters/browser/indexed_db/indexed_db_store_name";
 import { LocalSnippets } from "@/core/boundary/ports/local_snippets/local_snippets";
 import { Snippet } from "@/core/domain/snippet/snippet";
 
-const STORE_NAME: IndexedDbStoreName = "snippets";
+const STORE_NAME: AppDatabaseStoreName = "snippets";
 
 export class IndexedDbLocalSnippets implements LocalSnippets {
-  constructor(private readonly indexedDbClient: IndexedDbClient) { }
+  constructor(private readonly indexedDbClient: IndexedDbClient<AppDatabaseStoreName>) { }
 
   public async getAll(): Promise<readonly Readonly<Snippet>[]> {
     const request = await this.indexedDbClient.runTransaction(STORE_NAME, "readonly", store => store.getAll() as IDBRequest<Snippet[]>);

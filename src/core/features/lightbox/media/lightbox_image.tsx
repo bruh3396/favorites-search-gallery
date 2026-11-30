@@ -6,7 +6,7 @@ export const LightboxImageClass = {
 } as const;
 
 export interface LightboxImageProps {
-  element: Readable<HTMLCanvasElement | undefined>;
+  element: Readable<HTMLCanvasElement | HTMLImageElement | undefined>;
 }
 
 export function LightboxImage(props: LightboxImageProps): HTMLElement {

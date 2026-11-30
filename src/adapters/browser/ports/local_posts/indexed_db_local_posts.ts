@@ -1,12 +1,12 @@
+import { AppDatabaseStoreName } from "@/adapters/browser/indexed_db/app_database_store_name";
 import { IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
-import { IndexedDbStoreName } from "@/adapters/browser/indexed_db/indexed_db_store_name";
 import { LocalPosts } from "@/core/boundary/ports/local_posts/local_posts";
 import { Post } from "@/core/domain/post/post";
 
-const STORE_NAME: IndexedDbStoreName = "posts";
+const STORE_NAME: AppDatabaseStoreName = "posts";
 
 export class IndexedDbLocalPosts implements LocalPosts {
-  constructor(private readonly indexedDbClient: IndexedDbClient) { }
+  constructor(private readonly indexedDbClient: IndexedDbClient<AppDatabaseStoreName>) { }
 
   public async getMany(postIds: readonly string[]): Promise<readonly Readonly<Post>[]> {
     const requests = await this.indexedDbClient.runTransaction(

@@ -1,18 +1,10 @@
 import "fake-indexeddb/auto";
-import { DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION, IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { APP_DATABASE_CONFIGURATION } from "@/adapters/browser/indexed_db/app_database_configuration";
+import { AppDatabaseStoreName } from "@/adapters/browser/indexed_db/app_database_store_name";
 import { IDBFactory } from "fake-indexeddb";
-import { V1Storage } from "@/adapters/browser/v1_storage/v1_storage";
-import { V1StorageContents } from "@/adapters/browser/v1_storage/v1_storage_contents";
-import { createPost } from "@/testing/post";
-import { createSnippet } from "@/testing/snippet";
-
-const V1_STORAGE_CONTENTS: V1StorageContents = {
-  posts: [createPost({ id: "1" })],
-  favoriteIdsByOwnerId: new Map([["owner", ["1"]]]),
-  tagCategoryByTagName: new Map([["alice", "artist"]]),
-  snippets: [createSnippet({ name: "cats" })]
-};
+import { IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
+import { IndexedDbUpgrade } from "@/adapters/browser/indexed_db/indexed_db_upgrade";
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
@@ -22,24 +14,21 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function createIndexedDb(): IndexedDbClient {
-  return new IndexedDbClient(DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION);
+function createIndexedDbClient(indexedDbUpgrade?: IndexedDbUpgrade): IndexedDbClient<AppDatabaseStoreName> {
+  return new IndexedDbClient(APP_DATABASE_CONFIGURATION, indexedDbUpgrade);
 }
 
-function createV1Storage(v1StorageContents: V1StorageContents | null = V1_STORAGE_CONTENTS): Pick<V1Storage, "read" | "delete"> {
-  return { read: vi.fn(() => Promise.resolve(v1StorageContents)), delete: vi.fn(() => Promise.resolve()) };
-}
-
-async function readAll(indexedDbClient: IndexedDbClient): Promise<Record<string, unknown>> {
-  const get = async(storeName: "favorites" | "posts" | "snippets" | "tagCategories", key: string): Promise<unknown> => (
-    (await indexedDbClient.runTransaction(storeName, "readonly", store => store.get(key))).result
-  );
+function createUpgrade(): IndexedDbUpgrade {
   return {
-    posts: await get("posts", "1"),
-    favorites: await get("favorites", "owner"),
-    tagCategories: await get("tagCategories", "alice"),
-    snippets: await get("snippets", "cats")
+    prepare: vi.fn(() => Promise.resolve((transaction: IDBTransaction): void => {
+      transaction.objectStore("favorites").put(["1"], "owner");
+    })),
+    finish: vi.fn(() => Promise.resolve())
   };
+}
+
+async function readFavorites(indexedDbClient: IndexedDbClient<AppDatabaseStoreName>): Promise<unknown> {
+  return (await indexedDbClient.runTransaction("favorites", "readonly", store => store.get("owner"))).result;
 }
 
 function openRaw(version: number): Promise<void> {
@@ -65,7 +54,7 @@ function deleteRaw(): Promise<void> {
 
 describe("IndexedDbClient", () => {
   test("returns what the requests read once the transaction commits", async() => {
-    const indexedDbClient = createIndexedDb();
+    const indexedDbClient = createIndexedDbClient();
 
     await indexedDbClient.runTransaction("favorites", "readwrite", store => store.put(["1"], "owner"));
     const request = await indexedDbClient.runTransaction(
@@ -78,7 +67,7 @@ describe("IndexedDbClient", () => {
   });
 
   test("rejects when the transaction aborts", async() => {
-    const indexedDbClient = createIndexedDb();
+    const indexedDbClient = createIndexedDbClient();
 
     await indexedDbClient.runTransaction("posts", "readwrite", store => store.add({ id: "1" }));
 
@@ -86,7 +75,7 @@ describe("IndexedDbClient", () => {
   });
 
   test("undoes every write of an aborted transaction", async() => {
-    const indexedDbClient = createIndexedDb();
+    const indexedDbClient = createIndexedDbClient();
 
     await indexedDbClient.runTransaction("posts", "readwrite", store => store.add({ id: "1" }));
     await indexedDbClient.runTransaction("posts", "readwrite", store => {
@@ -99,7 +88,7 @@ describe("IndexedDbClient", () => {
   });
 
   test("rejects when the database can't open, then opens on a later transaction", async() => {
-    const indexedDbClient = createIndexedDb();
+    const indexedDbClient = createIndexedDbClient();
 
     await openRaw(2);
     await expect(indexedDbClient.runTransaction("posts", "readonly", store => store.count())).rejects.toThrow();
@@ -109,7 +98,7 @@ describe("IndexedDbClient", () => {
   });
 
   test("lets a newer connection upgrade the database, then reopens", async() => {
-    const indexedDbClient = createIndexedDb();
+    const indexedDbClient = createIndexedDbClient();
 
     await indexedDbClient.runTransaction("posts", "readwrite", store => store.add({ id: "1" }));
     await deleteRaw();
@@ -117,67 +106,30 @@ describe("IndexedDbClient", () => {
     expect((await indexedDbClient.runTransaction("posts", "readonly", store => store.count())).result).toBe(0);
   });
 
-  test("writes the 1.x storage contents into a new database, then deletes the 1.x storage", async() => {
-    const v1Storage = createV1Storage();
-    const indexedDbClient = new IndexedDbClient(DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION, v1Storage);
+  test("writes what the upgrade prepares into a new database, then finishes the upgrade", async() => {
+    const indexedDbUpgrade = createUpgrade();
 
-    expect(await readAll(indexedDbClient)).toEqual({
-      posts: createPost({ id: "1" }),
-      favorites: ["1"],
-      tagCategories: "artist",
-      snippets: createSnippet({ name: "cats" })
-    });
-    expect(v1Storage.delete).toHaveBeenCalledOnce();
+    expect(await readFavorites(createIndexedDbClient(indexedDbUpgrade))).toEqual(["1"]);
+    expect(indexedDbUpgrade.finish).toHaveBeenCalledOnce();
   });
 
-  test("deletes the 1.x storage only once the database exists", async() => {
-    const v1Storage = createV1Storage();
+  test("finishes the upgrade only once the database exists", async() => {
+    const indexedDbUpgrade = createUpgrade();
 
-    vi.mocked(v1Storage.delete).mockImplementation(async() => {
+    vi.mocked(indexedDbUpgrade.finish).mockImplementation(async() => {
       expect((await indexedDB.databases()).map(database => database.name)).toEqual(["favorites-search-gallery"]);
     });
 
-    await readAll(new IndexedDbClient(DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION, v1Storage));
+    await readFavorites(createIndexedDbClient(indexedDbUpgrade));
 
-    expect(v1Storage.delete).toHaveBeenCalledOnce();
+    expect(indexedDbUpgrade.finish).toHaveBeenCalledOnce();
   });
 
-  test("leaves an existing database untouched, but still deletes the 1.x storage", async() => {
-    await createIndexedDb().runTransaction("favorites", "readwrite", store => store.put(["new"], "owner"));
-    const v1Storage = createV1Storage();
+  test("leaves an existing database untouched, but still finishes the upgrade", async() => {
+    await createIndexedDbClient().runTransaction("favorites", "readwrite", store => store.put(["new"], "owner"));
+    const indexedDbUpgrade = createUpgrade();
 
-    expect(await readAll(new IndexedDbClient(DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION, v1Storage))).toEqual({
-      posts: undefined,
-      favorites: ["new"],
-      tagCategories: undefined,
-      snippets: undefined
-    });
-    expect(v1Storage.delete).toHaveBeenCalledOnce();
-  });
-
-  test("keeps writing when one write is rejected", async() => {
-    const v1Storage = createV1Storage({
-      ...V1_STORAGE_CONTENTS,
-      posts: [createPost({ id: "1", score: 1 }), createPost({ id: "1", score: 2 })]
-    });
-
-    expect(await readAll(new IndexedDbClient(DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION, v1Storage))).toMatchObject({
-      posts: { score: 1 },
-      favorites: ["1"],
-      tagCategories: "artist",
-      snippets: { name: "cats" }
-    });
-  });
-
-  test("creates an empty database when the 1.x storage holds nothing", async() => {
-    const v1Storage = createV1Storage(null);
-
-    expect(await readAll(new IndexedDbClient(DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION, v1Storage))).toEqual({
-      posts: undefined,
-      favorites: undefined,
-      tagCategories: undefined,
-      snippets: undefined
-    });
-    expect(v1Storage.delete).toHaveBeenCalledOnce();
+    expect(await readFavorites(createIndexedDbClient(indexedDbUpgrade))).toEqual(["new"]);
+    expect(indexedDbUpgrade.finish).toHaveBeenCalledOnce();
   });
 });

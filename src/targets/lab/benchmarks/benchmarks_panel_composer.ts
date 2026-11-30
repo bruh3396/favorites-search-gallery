@@ -1,5 +1,6 @@
 import { Scoped, captureScope, onCleanup } from "@/core/utils/reactive/scope";
 import { Signal, computed, effect, untracked } from "@/core/utils/reactive/signal";
+import { AppDatabaseStoreName } from "@/adapters/browser/indexed_db/app_database_store_name";
 import { BenchmarkRunner } from "@/targets/lab/benchmarks/benchmark_runner";
 import { Button } from "@/core/ui/components/button/button";
 import { IconButton } from "@/core/ui/components/icon_button/icon_button";
@@ -30,7 +31,7 @@ interface SizeResult {
 }
 
 export interface BenchmarksPanelComposerDependencies {
-  indexedDbClient: Pick<IndexedDbClient, "runTransaction">;
+  indexedDbClient: Pick<IndexedDbClient<AppDatabaseStoreName>, "runTransaction">;
 }
 
 const BenchmarksPanelClass = {

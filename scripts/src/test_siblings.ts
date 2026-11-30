@@ -7,7 +7,10 @@ const SKIPPED_FOLDERS = [/\/testing\//, /^src\/targets\//];
 const OPTION_LIST = "an `as const` option list and its type; no behavior to test";
 const FONT = "a font definition object; no behavior to test";
 const COMMAND_LIST = "a command definition table and its union; no behavior to test";
+const DATABASE_CONFIGURATION = "an IndexedDB schema object; covered by the stores that open it";
 const UNTESTED: Readonly<Record<string, string>> = {
+  "src/adapters/browser/hotlinked_urls/hotlinks_database_configuration.ts": DATABASE_CONFIGURATION,
+  "src/adapters/browser/indexed_db/app_database_configuration.ts": DATABASE_CONFIGURATION,
   "src/adapters/rule34/client/rule34_page_size.ts": "two page size constants; no behavior to test",
   "src/core/app/favorites/commands/favorites_command.ts": COMMAND_LIST,
   "src/core/app/favorites/favorites_tool.ts": "a tool definition table and its union; no behavior to test",

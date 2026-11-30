@@ -1,8 +1,14 @@
+const EMPTY_TAG_NAME_MAP: ReadonlyMap<string, string> = new Map();
+
 export class ScrapedTagRepairer {
-  private tagNameByTruncatedFirstTag: ReadonlyMap<string, string> = new Map();
-  private tagNameByTruncatedLastTag: ReadonlyMap<string, string> = new Map();
+  private tagNameByTruncatedFirstTag = EMPTY_TAG_NAME_MAP;
+  private tagNameByTruncatedLastTag = EMPTY_TAG_NAME_MAP;
+  private disposed = false;
 
   public prime(tagNames: ReadonlySet<string>): void {
+    if (this.disposed) {
+      return;
+    }
     this.tagNameByTruncatedFirstTag = mapTruncatedNamesToTagNames(tagNames, removeFirstCharacter);
     this.tagNameByTruncatedLastTag = mapTruncatedNamesToTagNames(tagNames, removeLastCharacter);
   }
@@ -16,6 +22,12 @@ export class ScrapedTagRepairer {
       }
       return index === lastIndex ? this.tagNameByTruncatedLastTag.get(tagName) ?? tagName : tagName;
     }).join(" ");
+  }
+
+  public dispose(): void {
+    this.disposed = true;
+    this.tagNameByTruncatedFirstTag = EMPTY_TAG_NAME_MAP;
+    this.tagNameByTruncatedLastTag = EMPTY_TAG_NAME_MAP;
   }
 }
 

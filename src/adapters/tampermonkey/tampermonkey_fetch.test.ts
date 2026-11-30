@@ -47,6 +47,17 @@ describe("tampermonkeyFetch", () => {
     expect((await pending).ok).toBe(false);
   });
 
+  test("answers a no-content status without a body", async() => {
+    const { gmRequests } = stubGm();
+    const pending = tampermonkeyFetch(URL);
+
+    gmRequests[0].onload({ status: 204, statusText: "No Content", response: new Blob([]) });
+    const response = await pending;
+
+    expect(response.status).toBe(204);
+    expect(response.body).toBeNull();
+  });
+
   test.each(["onerror", "ontimeout"] as const)("rejects like a failed fetch on %s", async callback => {
     const { gmRequests } = stubGm();
     const pending = tampermonkeyFetch(URL);

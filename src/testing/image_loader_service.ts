@@ -11,6 +11,7 @@ export function createImageLoaderService(
     {
       decodeConcurrency: 2,
       maxCanvasHeight: 1_000,
+      resizeQuality: "high",
       ...configuration
     },
     {

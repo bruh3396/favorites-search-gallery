@@ -1,8 +1,8 @@
+import { AppDatabaseStoreName } from "@/adapters/browser/indexed_db/app_database_store_name";
 import { IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
-import { IndexedDbStoreName } from "@/adapters/browser/indexed_db/indexed_db_store_name";
 import { LocalFavorites } from "@/core/boundary/ports/local_favorites/local_favorites";
 
-const STORE_NAME: IndexedDbStoreName = "favorites";
+const STORE_NAME: AppDatabaseStoreName = "favorites";
 
 export interface IndexedDbLocalFavoritesConfiguration {
   readonly ownerId: string;
@@ -11,7 +11,7 @@ export interface IndexedDbLocalFavoritesConfiguration {
 export class IndexedDbLocalFavorites implements LocalFavorites {
   constructor(
     private readonly configuration: IndexedDbLocalFavoritesConfiguration,
-    private readonly indexedDbClient: IndexedDbClient
+    private readonly indexedDbClient: IndexedDbClient<AppDatabaseStoreName>
   ) { }
 
   public async getAll(): Promise<readonly string[]> {

@@ -93,6 +93,7 @@ function setup(mode: LightboxMode = "full", { locateItem = (): undefined => unde
     lightboxKeyBindings,
     locateItem,
     closeRequested: new Emitter<void>(),
+    isMorphing: new Signal(false),
     lightboxDetails,
     lightboxFavorite
   }));

@@ -15,6 +15,8 @@ const IMAGE = createPost({ id: "1", media: { kind: "image", locator: "image.jpg"
 const GIF = createPost({ id: "2", media: { kind: "gif", locator: "animation.gif" } });
 const VIDEO = createPost({ id: "3", media: { kind: "video", locator: "clip.mp4" } });
 const OTHER_VIDEO = createPost({ id: "4", media: { kind: "video", locator: "other.mp4" } });
+const OTHER_IMAGE = createPost({ id: "7", media: { kind: "image", locator: "other.jpg" } });
+const ONE_CANVAS_BYTES = 40 * 30 * 4;
 
 type RemoteMedia = LightboxStageDependencies<Post>["remoteMedia"];
 
@@ -68,7 +70,7 @@ function setup(
   const volume = createStoredValue(0.5);
   const muted = createStoredValue(true);
   const { result: lightboxStage, dispose } = render(document, () => new LightboxStage(
-    { gifCapacity: 2, videoCapacity: 2 },
+    { imageCapacity: 2, imageByteLimit: ONE_CANVAS_BYTES, imageResizeQuality: "low", gifCapacity: 2, videoCapacity: 2 },
     { viewport, remoteMedia, lightboxMediaResolver, currentItem, retainedItems, volume, muted }
   ));
   return { lightboxStage, dispose, currentItem, retainedItems, volume, muted, closeBitmap, decodeStill, resolveStill: () => resolveStill() };
@@ -103,11 +105,23 @@ describe("LightboxStage", () => {
     const { lightboxStage, closeBitmap, decodeStill } = await setupLoaded(IMAGE);
     const image = lightboxStage.image.value!;
 
-    expect(decodeStill).toHaveBeenCalledExactlyOnceWith(IMAGE.media, expect.any(AbortSignal), { size: { width: 1_600, height: 1_200 }, objectFit: "contain" });
+    expect(decodeStill).toHaveBeenCalledExactlyOnceWith(IMAGE.media, expect.any(AbortSignal), {
+      size: { width: 1_600, height: 1_200 }, objectFit: "contain", resizeQuality: "low"
+    });
     expect([image.width, image.height]).toEqual([40, 30]);
     expect(lightboxStage.shownMedia.value).toBe(image);
     expect(lightboxStage.mediaSize.value).toEqual({ width: 400, height: 300 });
     expect(closeBitmap).toHaveBeenCalledOnce();
+  });
+
+  test("decodes the current image before the others it retains", async() => {
+    const { decodeStill, resolveStill } = setup(OTHER_IMAGE, [IMAGE, OTHER_IMAGE]);
+
+    await flushMicrotasks();
+    expect(decodeStill.mock.calls.map(([media]) => media)).toEqual([OTHER_IMAGE.media]);
+    resolveStill();
+    await flushMicrotasks();
+    expect(decodeStill.mock.calls.map(([media]) => media)).toEqual([OTHER_IMAGE.media, IMAGE.media]);
   });
 
   test("shows the current gif at its natural size", async() => {
@@ -195,13 +209,17 @@ describe("LightboxStage", () => {
     expect(lightboxStage.gif.value).toBeUndefined();
   });
 
-  test("releases the media it stops retaining", async() => {
-    const { lightboxStage, retainedItems } = await setupLoaded(IMAGE);
+  test("releases the oldest image once its canvases exceed the byte limit", async() => {
+    const { lightboxStage, currentItem, retainedItems, resolveStill } = await setupLoaded(IMAGE);
     const image = lightboxStage.image.value!;
 
-    retainedItems.value = [];
-    expect(lightboxStage.image.value).toBeUndefined();
+    currentItem.value = OTHER_IMAGE;
+    retainedItems.value = [OTHER_IMAGE];
+    await flushMicrotasks();
+    resolveStill();
+    await flushMicrotasks();
     expect([image.width, image.height]).toEqual([0, 0]);
+    expect(lightboxStage.image.value).toBeDefined();
   });
 
   test("releases everything once its scope is disposed", async() => {

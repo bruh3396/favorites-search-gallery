@@ -7,7 +7,7 @@ import { listenForDecodeRequests } from "@/adapters/browser/image/decode_request
 const FILE_URL = "https://rule34.xxx/images//1234/a1b2c3.png";
 const BLOB = new Blob(["bytes"]);
 const TARGET_SIZE = { width: 100, height: 100 };
-const CONTAIN_DECODE_TARGET: DecodeTarget = { size: TARGET_SIZE, objectFit: "contain" };
+const CONTAIN_DECODE_TARGET: DecodeTarget = { size: TARGET_SIZE, objectFit: "contain", resizeQuality: "high" };
 
 type Listener = (event: { data?: unknown }) => void;
 type WorkerFetch = (url: string, init: RequestInit) => Promise<Pick<Response, "ok" | "status" | "blob">>;

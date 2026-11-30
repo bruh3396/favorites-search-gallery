@@ -1,19 +1,21 @@
 import "fake-indexeddb/auto";
-import { DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION, IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
 import { beforeEach, describe, expect, test } from "vitest";
+import { APP_DATABASE_CONFIGURATION } from "@/adapters/browser/indexed_db/app_database_configuration";
+import { AppDatabaseStoreName } from "@/adapters/browser/indexed_db/app_database_store_name";
 import { IDBFactory } from "fake-indexeddb";
+import { IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
 import { IndexedDbLocalFavorites } from "@/adapters/browser/ports/local_favorites/indexed_db_local_favorites";
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
 });
 
-function createIndexedDb(): IndexedDbClient {
-  return new IndexedDbClient(DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION);
+function createIndexedDbClient(): IndexedDbClient<AppDatabaseStoreName> {
+  return new IndexedDbClient(APP_DATABASE_CONFIGURATION);
 }
 
 function createLocalFavorites(ownerId = "1"): IndexedDbLocalFavorites {
-  return new IndexedDbLocalFavorites({ ownerId }, createIndexedDb());
+  return new IndexedDbLocalFavorites({ ownerId }, createIndexedDbClient());
 }
 
 describe("IndexedDbLocalFavorites", () => {
@@ -66,7 +68,7 @@ describe("IndexedDbLocalFavorites", () => {
   });
 
   test("leaves other owners alone when removing", async() => {
-    const indexedDbClient = createIndexedDb();
+    const indexedDbClient = createIndexedDbClient();
     const firstLocalFavorites = new IndexedDbLocalFavorites({ ownerId: "1" }, indexedDbClient);
     const secondLocalFavorites = new IndexedDbLocalFavorites({ ownerId: "2" }, indexedDbClient);
 
@@ -78,7 +80,7 @@ describe("IndexedDbLocalFavorites", () => {
   });
 
   test("keeps owners in one namespace apart", async() => {
-    const indexedDbClient = createIndexedDb();
+    const indexedDbClient = createIndexedDbClient();
     const firstLocalFavorites = new IndexedDbLocalFavorites({ ownerId: "1" }, indexedDbClient);
     const secondLocalFavorites = new IndexedDbLocalFavorites({ ownerId: "2" }, indexedDbClient);
 

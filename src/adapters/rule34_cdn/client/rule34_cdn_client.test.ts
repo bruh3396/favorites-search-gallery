@@ -7,17 +7,18 @@ import { Rule34CdnFetch } from "@/adapters/rule34_cdn/client/rule34_cdn_fetch";
 import { Rule34CdnVideoDurationProber } from "@/adapters/rule34_cdn/client/rule34_cdn_video_duration_prober";
 import { advanceAndSettle } from "@/testing/microtask_utilities";
 import { createDecodedStill } from "@/testing/decoded_still";
+import { doNothing } from "@/core/utils/function/function_utilities";
 
 type Fetch = Rule34CdnFetch;
 type FetchMock = ReturnType<typeof vi.fn<Fetch>>;
 type DecodeBitmap = Rule34CdnClientDependencies["decodeBitmap"];
 type LoadImageElement = (url: string, signal?: AbortSignal) => Promise<HTMLImageElement>;
-type DecodeInWorker = Rule34CdnClientDependencies["workerImageDecoder"]["decode"];
+type DecodeInWorker = Rule34CdnClientDependencies["decodeInWorker"];
 
 const DECODED_STILL = createDecodedStill();
 const TARGET_SIZE = { width: 500, height: 400 };
-const CONTAIN_DECODE_TARGET: DecodeTarget = { size: TARGET_SIZE, objectFit: "contain" };
-const COVER_DECODE_TARGET: DecodeTarget = { size: TARGET_SIZE, objectFit: "cover" };
+const CONTAIN_DECODE_TARGET: DecodeTarget = { size: TARGET_SIZE, objectFit: "contain", resizeQuality: "high" };
+const COVER_DECODE_TARGET: DecodeTarget = { size: TARGET_SIZE, objectFit: "cover", resizeQuality: "high" };
 const GIF_ORIGINAL = "https://rule34.xxx/images//1234/a1b2c3.gif";
 const GIF_ON_WIMG = "https://wimg.rule34.xxx/images//1234/a1b2c3.gif";
 
@@ -49,7 +50,8 @@ function setup(respond: Fetch = respondWithBytes, load: LoadImageElement = rejec
   const loadImageElement = vi.fn<LoadImageElement>(load);
   const decodeInWorker = vi.fn<DecodeInWorker>(() => Promise.resolve(undefined));
   const rule34CdnClient = new Rule34CdnClient({
-    fetch, fetchCrossOrigin, scheduler, loadImageElement, decodeBitmap, workerImageDecoder: { decode: decodeInWorker }
+    fetch, fetchCrossOrigin, scheduler, loadImageElement, decodeBitmap, decodeInWorker,
+    isHotlinked: (): boolean => false, markHotlinked: doNothing
   });
   return { rule34CdnClient, fetch, scheduler, decodeBitmap, loadImageElement, decodeInWorker };
 }
@@ -116,40 +118,40 @@ describe("Rule34CdnClient", () => {
       .toBe("https://wimg.rule34.xxx/thumbnails//1234/thumbnail_a1b2c3.jpg");
   });
 
-  test("addresses an original by the extension its locator carries", async() => {
+  test("addresses an original's display URL by the extension its locator carries", async() => {
     const { rule34CdnClient, fetch } = setup();
 
-    expect(await rule34CdnClient.originalUrl(media("gif", "1234/a1b2c3.png"))).toBe("https://rule34.xxx/images//1234/a1b2c3.png");
+    expect(await rule34CdnClient.displayUrl(media("gif", "1234/a1b2c3.png"))).toBe("https://wimg.rule34.xxx/images//1234/a1b2c3.png");
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  test("addresses videos and gifs by their kind", async() => {
+  test("addresses a video on its own host and a gif on WIMG", async() => {
     const { rule34CdnClient } = setup();
 
-    expect(await rule34CdnClient.originalUrl(media("video", "1234/a1b2c3"))).toBe("https://ahrimp4.rule34.xxx/images//1234/a1b2c3.mp4");
-    expect(await rule34CdnClient.originalUrl(media("gif", "1234/a1b2c3"))).toBe("https://rule34.xxx/images//1234/a1b2c3.gif");
+    expect(await rule34CdnClient.displayUrl(media("video", "1234/a1b2c3"))).toBe("https://ahrimp4.rule34.xxx/images//1234/a1b2c3.mp4");
+    expect(await rule34CdnClient.displayUrl(media("gif", "1234/a1b2c3"))).toBe(GIF_ON_WIMG);
   });
 
   test("addresses a video's still as the jpg beside it", async() => {
     const { rule34CdnClient, fetch } = setup();
 
-    expect(await rule34CdnClient.stillUrl(media("video", "1234/a1b2c3.mp4"))).toBe("https://rule34.xxx/images//1234/a1b2c3.jpg");
+    expect(await rule34CdnClient.stillFileUrl(media("video", "1234/a1b2c3.mp4"))).toBe("https://rule34.xxx/images//1234/a1b2c3.jpg");
     expect(fetch).not.toHaveBeenCalled();
   });
 
   test("addresses an image's or gif's still as its original", async() => {
     const { rule34CdnClient } = setup();
 
-    expect(await rule34CdnClient.stillUrl(media("image", "1234/a1b2c3.png"))).toBe("https://rule34.xxx/images//1234/a1b2c3.png");
-    expect(await rule34CdnClient.stillUrl(media("gif", "1234/a1b2c3"))).toBe(GIF_ORIGINAL);
+    expect(await rule34CdnClient.stillFileUrl(media("image", "1234/a1b2c3.png"))).toBe("https://rule34.xxx/images//1234/a1b2c3.png");
+    expect(await rule34CdnClient.stillFileUrl(media("gif", "1234/a1b2c3"))).toBe(GIF_ORIGINAL);
   });
 
   test("probes an image's extension once", async() => {
     const { rule34CdnClient, fetch, scheduler } = setup(createFetchFindingOnly("https://rule34.xxx/images//1234/a1b2c3.png"));
-    const original = "https://rule34.xxx/images//1234/a1b2c3.png";
+    const shown = "https://wimg.rule34.xxx/images//1234/a1b2c3.png";
 
-    expect(await settled(scheduler, rule34CdnClient.originalUrl(media("image", "1234/a1b2c3")))).toBe(original);
-    expect(await settled(scheduler, rule34CdnClient.originalUrl(media("image", "1234/a1b2c3")))).toBe(original);
+    expect(await settled(scheduler, rule34CdnClient.displayUrl(media("image", "1234/a1b2c3")))).toBe(shown);
+    expect(await settled(scheduler, rule34CdnClient.displayUrl(media("image", "1234/a1b2c3")))).toBe(shown);
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([
       "https://rule34.xxx/images//1234/a1b2c3.jpeg",
       "https://rule34.xxx/images//1234/a1b2c3.png"
@@ -159,15 +161,15 @@ describe("Rule34CdnClient", () => {
   test("falls back to jpg when no probe finds the image", async() => {
     const { rule34CdnClient, scheduler } = setup(createFetchFindingOnly(""));
 
-    expect(await settled(scheduler, rule34CdnClient.originalUrl(media("image", "1234/a1b2c3"))))
-      .toBe("https://rule34.xxx/images//1234/a1b2c3.jpg");
+    expect(await settled(scheduler, rule34CdnClient.displayUrl(media("image", "1234/a1b2c3"))))
+      .toBe("https://wimg.rule34.xxx/images//1234/a1b2c3.jpg");
   });
 
   test("treats a probe the network fails as a miss", async() => {
     const { rule34CdnClient, scheduler } = setup(() => Promise.reject(new TypeError("offline")));
 
-    expect(await settled(scheduler, rule34CdnClient.originalUrl(media("image", "1234/a1b2c3"))))
-      .toBe("https://rule34.xxx/images//1234/a1b2c3.jpg");
+    expect(await settled(scheduler, rule34CdnClient.displayUrl(media("image", "1234/a1b2c3"))))
+      .toBe("https://wimg.rule34.xxx/images//1234/a1b2c3.jpg");
   });
 
   test("decodes a still from its original", async() => {
@@ -224,32 +226,13 @@ describe("Rule34CdnClient", () => {
     expect(decodeInWorker).toHaveBeenCalledExactlyOnceWith("https://rule34.xxx/images//1234/a1b2c3.png", signal, COVER_DECODE_TARGET);
   });
 
-  test("loads an original from its host, decoded", async() => {
+  test("loads an original from WIMG, decoded", async() => {
     const image = createDecodableImage();
-    const { rule34CdnClient, loadImageElement } = setup(respondWithBytes, createLoadFindingOnly(GIF_ORIGINAL, image));
+    const { rule34CdnClient, loadImageElement } = setup(respondWithBytes, createLoadFindingOnly(GIF_ON_WIMG, image));
     const signal = new AbortController().signal;
 
     expect(await rule34CdnClient.loadOriginal(media("gif", "1234/a1b2c3"), signal)).toBe(image);
-    expect(loadImageElement).toHaveBeenCalledExactlyOnceWith(GIF_ORIGINAL, signal);
+    expect(loadImageElement).toHaveBeenCalledExactlyOnceWith(GIF_ON_WIMG, signal);
     expect(image.decode).toHaveBeenCalledOnce();
-  });
-
-  test("loads an original from WIMG when its host fails", async() => {
-    const image = createDecodableImage();
-    const { rule34CdnClient, loadImageElement } = setup(respondWithBytes, createLoadFindingOnly(GIF_ON_WIMG, image));
-
-    expect(await rule34CdnClient.loadOriginal(media("gif", "1234/a1b2c3"))).toBe(image);
-    expect(loadImageElement.mock.calls.map(([url]) => url)).toEqual([GIF_ORIGINAL, GIF_ON_WIMG]);
-  });
-
-  test("rejects an aborted original without trying WIMG", async() => {
-    const controller = new AbortController();
-    const { rule34CdnClient, loadImageElement } = setup(respondWithBytes, () => {
-      controller.abort();
-      return rejectEveryImage();
-    });
-
-    await expect(rule34CdnClient.loadOriginal(media("gif", "1234/a1b2c3"), controller.signal)).rejects.toThrow("Could not load image");
-    expect(loadImageElement).toHaveBeenCalledOnce();
   });
 });

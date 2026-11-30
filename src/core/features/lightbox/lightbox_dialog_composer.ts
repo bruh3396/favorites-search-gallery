@@ -26,6 +26,7 @@ import { LightboxVideo } from "@/core/features/lightbox/media/lightbox_video";
 import { LightboxViewport } from "@/core/features/lightbox/zoom/lightbox_viewport";
 import { LightboxZoom } from "@/core/features/lightbox/zoom/lightbox_zoom";
 import { LightboxZoomChip } from "@/core/features/lightbox/zoom/lightbox_zoom_chip";
+import { LightboxZoomableImage } from "@/core/features/lightbox/zoom/lightbox_zoomable_image";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
@@ -39,6 +40,9 @@ import { limitLightboxCommandHandlers } from "@/core/features/lightbox/commands/
 import { listenForKeyBindings } from "@/core/ui/key_bindings/key_bindings_listener";
 import { onCleanup } from "@/core/utils/reactive/scope";
 
+const IMAGE_CAPACITY = 16;
+const IMAGE_BYTE_LIMIT = 200 * 1_024 * 1_024;
+const IMAGE_RESIZE_QUALITY: ResizeQuality = "low";
 const GIF_CAPACITY = 3;
 const VIDEO_CAPACITY = 5;
 const OVERLAY_IDLE_DELAY = 750;
@@ -61,17 +65,21 @@ export interface LightboxDialogDependencies<T extends MediaItem> {
   lightboxKeyBindings: Readable<KeyBindings<LightboxCommand>>;
   locateItem: (item: T) => Element | undefined;
   closeRequested: Occurrence<void>;
+  isMorphing: Pick<Signal<boolean>, "value">;
   lightboxDetails?: LightboxDetails<T>;
   lightboxFavorite?: LightboxFavorite<T>;
 }
 
 export function composeLightboxDialog<T extends MediaItem>(dependencies: LightboxDialogDependencies<T>): HTMLElement {
   const { scheduler, sizeObserver, viewport, remoteMedia, lightboxMediaResolver, lightboxActions, lightboxNavigation, retainedItems } = dependencies;
-  const { lightboxPreferences, lightboxKeyBindings, locateItem, closeRequested, lightboxDetails, lightboxFavorite } = dependencies;
+  const { lightboxPreferences, lightboxKeyBindings, locateItem, closeRequested, isMorphing, lightboxDetails, lightboxFavorite } = dependencies;
   const { mode, volume, muted } = lightboxPreferences;
   const simple = computed(() => mode.value === "simple");
   const lightboxStage = new LightboxStage<T>(
-    { gifCapacity: GIF_CAPACITY, videoCapacity: VIDEO_CAPACITY },
+    {
+      imageCapacity: IMAGE_CAPACITY, imageByteLimit: IMAGE_BYTE_LIMIT, imageResizeQuality: IMAGE_RESIZE_QUALITY,
+      gifCapacity: GIF_CAPACITY, videoCapacity: VIDEO_CAPACITY
+    },
     { viewport, remoteMedia, lightboxMediaResolver, currentItem: lightboxNavigation.currentItem, retainedItems, volume, muted }
   );
   const lightboxOverlayVisibility = new LightboxOverlayVisibility({ idleDelay: OVERLAY_IDLE_DELAY, leaveDelay: OVERLAY_LEAVE_DELAY }, scheduler);
@@ -81,13 +89,19 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
     { minimumScale: ZOOM_MINIMUM_SCALE, maximumScale: ZOOM_MAXIMUM_SCALE },
     { currentItem: lightboxNavigation.currentItem, mediaSize: lightboxStage.mediaSize, enabled: computed(() => !simple.value) }
   );
+  const lightboxZoomableImage = new LightboxZoomableImage({
+    remoteMedia, lightboxMediaResolver, currentItem: lightboxNavigation.currentItem,
+    canLoad: computed(() => lightboxStage.image.value !== undefined), shown: lightboxZoom.isZoomed
+  });
   const isMoreMenuOpen = new Signal(false);
   const lightboxAutoplay = new LightboxAutoplay({ interval: AUTOPLAY_INTERVAL }, {
     scheduler, lightboxNavigation, video: lightboxStage.video,
     canCountDown: computed(() => lightboxStage.mediaSize.value !== undefined && !lightboxZoom.isZoomed.value && !isMoreMenuOpen.value)
   });
   const lightboxCloser = new LightboxCloser<T>({
-    scheduler, viewport, lightboxNavigation, shownMedia: lightboxStage.shownMedia, morphDuration: computed(() => MORPH_DURATION), locateItem,
+    scheduler, viewport, lightboxNavigation, locateItem, isMorphing,
+    shownMedia: computed(() => lightboxZoomableImage.element.value ?? lightboxStage.shownMedia.value),
+    morphDuration: computed(() => MORPH_DURATION),
     canMorph: computed(() => !simple.value && !lightboxFullscreen.inFullscreen.value)
   });
   const handlers = limitLightboxCommandHandlers(createLightboxCommandHandlers({
@@ -115,7 +129,7 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
           zoom: lightboxZoom, sizeObserver, handlers, closesOnPress: computed(() => simple.value && lightboxStage.video.value === undefined),
           contentChild: [
             h(LightboxPreview, { src: lightboxStage.shownPreviewUrl }),
-            h(LightboxImage, { element: lightboxStage.image }),
+            h(LightboxImage, { element: computed(() => lightboxZoomableImage.element.value ?? lightboxStage.image.value) }),
             h(LightboxGif, { element: lightboxStage.gif }),
             h(LightboxVideo, { element: lightboxStage.video, onClick: handlers.togglePause, onFocusIn: onMediaFocus })
           ]

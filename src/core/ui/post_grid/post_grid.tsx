@@ -40,6 +40,7 @@ export function PostGrid<T extends MediaItem>(props: PostGridProps<T>): HTMLElem
 
   onCleanup(sizeObserver.observe(root, observedSize => {
     gridWidth.value = observedSize.devicePixelWidth;
+    root.style.setProperty("--fsg-PostGrid-width", `${observedSize.width}px`);
   }));
   effect(() => tileGrid(root, list.reconcile(posts.value), { layout: layout.value, columnCount: columnCount.value }));
   onCleanup(changed.on(post => list.recreate(post)));

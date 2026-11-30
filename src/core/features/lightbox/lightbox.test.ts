@@ -100,8 +100,10 @@ describe("createLightbox", () => {
     lightbox.open(mediaSequence, IMAGE);
     scheduler.advance(LONGER_THAN_ANY_DELAY);
     await flushMicrotasks();
-    expect(decodeStill).toHaveBeenNthCalledWith(1, IMAGE.media, expect.any(AbortSignal), { size: { width: 1_024, height: 768 }, objectFit: "contain" });
-    expect(decodeStill).toHaveBeenNthCalledWith(2, NEIGHBOR.media, expect.any(AbortSignal), { size: { width: 1_024, height: 768 }, objectFit: "contain" });
+    const decodeTarget = { size: { width: 2_048, height: 1_536 }, objectFit: "contain", resizeQuality: "low" };
+
+    expect(decodeStill).toHaveBeenNthCalledWith(1, IMAGE.media, expect.any(AbortSignal), decodeTarget);
+    expect(decodeStill).toHaveBeenNthCalledWith(2, NEIGHBOR.media, expect.any(AbortSignal), decodeTarget);
   });
 
   test("closes from its view and reports the item it closed on", () => {
@@ -114,6 +116,16 @@ describe("createLightbox", () => {
     view.dispatchEvent(new MouseEvent("mousedown", { button: 2, bubbles: true, view: window }));
     expect(lightbox.isOpen.value).toBe(false);
     expect(closed).toHaveBeenCalledWith(IMAGE);
+  });
+
+  test("reports itself present while open", () => {
+    const { lightbox, mediaSequence } = setup();
+
+    createView(lightbox);
+    lightbox.open(mediaSequence, IMAGE);
+    expect(lightbox.isPresent.value).toBe(true);
+    lightbox.close();
+    expect(lightbox.isPresent.value).toBe(false);
   });
 
   describe("close", () => {

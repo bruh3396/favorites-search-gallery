@@ -1,41 +1,28 @@
-import { IndexedDbStoreName } from "@/adapters/browser/indexed_db/indexed_db_store_name";
-import { V1Storage } from "@/adapters/browser/v1_storage/v1_storage";
-import { V1StorageContents } from "@/adapters/browser/v1_storage/v1_storage_contents";
+import { IndexedDbUpgrade } from "@/adapters/browser/indexed_db/indexed_db_upgrade";
 
-const VERSION = 1;
-
-const STORES: Readonly<Record<IndexedDbStoreName, IDBObjectStoreParameters>> = {
-  favorites: {},
-  posts: { keyPath: "id" },
-  snippets: { keyPath: "name" },
-  tagCategories: {}
-};
-
-export interface IndexedDbClientConfiguration {
+export interface IndexedDbClientConfiguration<StoreName extends string> {
   readonly databaseName: string;
+  readonly version: number;
+  readonly stores: Readonly<Record<StoreName, IDBObjectStoreParameters>>;
 }
 
-export const DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION: IndexedDbClientConfiguration = {
-  databaseName: "favorites-search-gallery"
-};
-
-export class IndexedDbClient {
+export class IndexedDbClient<StoreName extends string> {
   private connection: Promise<IDBDatabase> | undefined;
 
   constructor(
-    private readonly configuration: IndexedDbClientConfiguration,
-    private readonly v1Storage?: Pick<V1Storage, "read" | "delete">
+    private readonly configuration: IndexedDbClientConfiguration<StoreName>,
+    private readonly indexedDbUpgrade?: IndexedDbUpgrade
   ) {}
 
   public async runTransaction<T>(
-    indexedDbStoreName: IndexedDbStoreName,
+    storeName: StoreName,
     mode: IDBTransactionMode,
     issueRequests: (store: IDBObjectStore) => T
   ): Promise<T> {
     const database = await this.open();
     return new Promise((resolve, reject) => {
-      const transaction = database.transaction(indexedDbStoreName, mode);
-      const result = issueRequests(transaction.objectStore(indexedDbStoreName));
+      const transaction = database.transaction(storeName, mode);
+      const result = issueRequests(transaction.objectStore(storeName));
 
       transaction.oncomplete = (): void => resolve(result);
       transaction.onabort = (): void => reject(transaction.error);
@@ -51,23 +38,20 @@ export class IndexedDbClient {
   }
 
   private async connect(): Promise<IDBDatabase> {
-    const v1StorageContents = await this.v1Storage?.read() ?? null;
-    const database = await this.openDatabase(v1StorageContents);
+    const writeUpgrade = await this.indexedDbUpgrade?.prepare();
+    const database = await this.openDatabase(writeUpgrade);
 
-    await this.v1Storage?.delete();
+    await this.indexedDbUpgrade?.finish();
     return database;
   }
 
-  private openDatabase(v1StorageContents: V1StorageContents | null): Promise<IDBDatabase> {
+  private openDatabase(writeUpgrade: ((transaction: IDBTransaction) => void) | undefined): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
-      const request = indexedDB.open(this.configuration.databaseName, VERSION);
+      const request = indexedDB.open(this.configuration.databaseName, this.configuration.version);
 
       request.onupgradeneeded = (): void => {
-        createStores(request.result);
-
-        if (v1StorageContents !== null) {
-          addV1StorageContents(request.transaction!, v1StorageContents);
-        }
+        createStores(request.result, this.configuration.stores);
+        writeUpgrade?.(request.transaction!);
       };
       request.onsuccess = (): void => {
         request.result.onversionchange = (): void => {
@@ -81,22 +65,8 @@ export class IndexedDbClient {
   }
 }
 
-function createStores(database: IDBDatabase): void {
-  for (const [name, parameters] of Object.entries(STORES)) {
+function createStores(database: IDBDatabase, stores: Readonly<Record<string, IDBObjectStoreParameters>>): void {
+  for (const [name, parameters] of Object.entries(stores)) {
     database.createObjectStore(name, parameters);
   }
-}
-
-function addV1StorageContents(transaction: IDBTransaction, { posts, favoriteIdsByOwnerId, tagCategoryByTagName, snippets }: V1StorageContents): void {
-  posts.forEach(post => addIfAbsent(transaction.objectStore("posts"), post));
-  favoriteIdsByOwnerId.forEach((favoriteIds, ownerId) => addIfAbsent(transaction.objectStore("favorites"), favoriteIds, ownerId));
-  tagCategoryByTagName.forEach((tagCategory, tagName) => addIfAbsent(transaction.objectStore("tagCategories"), tagCategory, tagName));
-  snippets.forEach(snippet => addIfAbsent(transaction.objectStore("snippets"), snippet));
-}
-
-function addIfAbsent(store: IDBObjectStore, value: unknown, key?: IDBValidKey): void {
-  store.add(value, key).onerror = (event): void => {
-    event.preventDefault();
-    event.stopPropagation();
-  };
 }

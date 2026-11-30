@@ -155,7 +155,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
 
   lightbox.closed.on(() => favoritesWorkspace.releaseScratchTab());
   const imageLoaderService = new ImageLoaderService(DEFAULT_IMAGE_LOADER_SERVICE_CONFIGURATION, {
-    remoteMedia, scheduler, enabled: favoritesPreferences.grid.hdTilesEnabled, paused: lightbox.isOpen
+    remoteMedia, scheduler, enabled: favoritesPreferences.grid.hdTilesEnabled, paused: lightbox.isPresent
   });
   const { tabManager } = favoritesWorkspace;
   const zenEnabled = new Signal(false);
@@ -246,7 +246,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         scrapedTagRepairer.prime(new Set(tagDictionary.keys()));
         tagCategoryResolver.prime(tagDictionary);
       }, console.error);
-      favoritesService.load().catch(console.error);
+      favoritesService.load().catch(console.error).finally(() => scrapedTagRepairer.dispose());
       snippetLibrary.load().catch(console.error);
     }
   };

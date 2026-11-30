@@ -1,10 +1,10 @@
 import { Signal, computed } from "@/core/utils/reactive/signal";
+import { AppDatabaseStoreName } from "@/adapters/browser/indexed_db/app_database_store_name";
 import { Button } from "@/core/ui/components/button/button";
 import { Confirmer } from "@/core/boundary/ports/confirmer/confirmer";
 import { CorpusFile } from "@/targets/lab/storage/corpus_file";
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
 import { IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
-import { IndexedDbStoreName } from "@/adapters/browser/indexed_db/indexed_db_store_name";
 import { LabCard } from "@/targets/lab/components/card/lab_card";
 import { LabRow } from "@/targets/lab/components/row/lab_row";
 import { Progress } from "@/core/ui/components/progress_line/progress";
@@ -15,7 +15,7 @@ export interface StoragePanelComposerDependencies {
   confirmer: Confirmer;
   fileSaver: FileSaver;
   corpusFile: Pick<CorpusFile, "import" | "export">;
-  mainIndexedDbClient: Pick<IndexedDbClient, "runTransaction">;
+  mainIndexedDbClient: Pick<IndexedDbClient<AppDatabaseStoreName>, "runTransaction">;
 }
 
 interface SaveFilePickerWindow {
@@ -25,7 +25,7 @@ interface SaveFilePickerWindow {
 interface DatabaseBackup {
   readonly database: string;
   readonly version: number;
-  readonly stores: Partial<Record<IndexedDbStoreName, StoreBackup>>;
+  readonly stores: Partial<Record<AppDatabaseStoreName, StoreBackup>>;
 }
 
 interface StoreBackup {
@@ -40,7 +40,7 @@ const MAIN_BACKUP_ACCEPT = ".json,application/json";
 const MAIN_BACKUP_FILE_NAME = "favorites-backup.json";
 const MAIN_DATABASE_NAME = "favorites-search-gallery";
 const LEGACY_DATABASE_NAMES = ["FavoritesV2", "Posts", "TagCategories"];
-const MAIN_STORE_NAMES: readonly IndexedDbStoreName[] = ["favorites", "posts", "snippets", "tagCategories"];
+const MAIN_STORE_NAMES: readonly AppDatabaseStoreName[] = ["favorites", "posts", "snippets", "tagCategories"];
 const LAB_NAMESPACE = "fsg-lab";
 
 export function composeStoragePanel({ confirmer, fileSaver, corpusFile, mainIndexedDbClient }: StoragePanelComposerDependencies): () => HTMLElement {
@@ -78,10 +78,10 @@ export function composeStoragePanel({ confirmer, fileSaver, corpusFile, mainInde
     }
   };
   const exportMain = async(onProgress: (fraction: number) => void): Promise<void> => {
-    const storeBackups: Partial<Record<IndexedDbStoreName, StoreBackup>> = {};
+    const storeBackups: Partial<Record<AppDatabaseStoreName, StoreBackup>> = {};
 
-    for (const [index, indexedDbStoreName] of MAIN_STORE_NAMES.entries()) {
-      const { keyPath, isAutoIncrement, keysRequest, valuesRequest } = await mainIndexedDbClient.runTransaction(indexedDbStoreName, "readonly", store => ({
+    for (const [index, appDatabaseStoreName] of MAIN_STORE_NAMES.entries()) {
+      const { keyPath, isAutoIncrement, keysRequest, valuesRequest } = await mainIndexedDbClient.runTransaction(appDatabaseStoreName, "readonly", store => ({
         keyPath: store.keyPath,
         isAutoIncrement: store.autoIncrement,
         keysRequest: store.getAllKeys(),
@@ -90,7 +90,7 @@ export function composeStoragePanel({ confirmer, fileSaver, corpusFile, mainInde
 
       const rows = keysRequest.result.map((key, rowIndex): [IDBValidKey, unknown] => [key, valuesRequest.result[rowIndex]]);
 
-      storeBackups[indexedDbStoreName] = { keyPath, autoIncrement: isAutoIncrement, rows };
+      storeBackups[appDatabaseStoreName] = { keyPath, autoIncrement: isAutoIncrement, rows };
       onProgress((index + 1) / MAIN_STORE_NAMES.length);
     }
     const databaseBackups: DatabaseBackup[] = [{ database: MAIN_DATABASE_NAME, version: 1, stores: storeBackups }];
@@ -107,10 +107,10 @@ export function composeStoragePanel({ confirmer, fileSaver, corpusFile, mainInde
       const databaseBackups = [JSON.parse(await file.text()) as DatabaseBackup | DatabaseBackup[]].flat();
       const foundDatabaseBackup = databaseBackups.find(databaseBackup => databaseBackup.database === MAIN_DATABASE_NAME);
 
-      for (const [index, indexedDbStoreName] of MAIN_STORE_NAMES.entries()) {
-        const rows = foundDatabaseBackup?.stores[indexedDbStoreName]?.rows ?? [];
+      for (const [index, appDatabaseStoreName] of MAIN_STORE_NAMES.entries()) {
+        const rows = foundDatabaseBackup?.stores[appDatabaseStoreName]?.rows ?? [];
 
-        await mainIndexedDbClient.runTransaction(indexedDbStoreName, "readwrite", store => {
+        await mainIndexedDbClient.runTransaction(appDatabaseStoreName, "readwrite", store => {
           store.clear();
           rows.forEach(([key, value]) => store.put(value, store.keyPath === null ? key : undefined));
         });

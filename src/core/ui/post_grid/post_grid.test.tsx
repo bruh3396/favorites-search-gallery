@@ -92,6 +92,13 @@ describe("PostGrid", () => {
     expect(sizing.value).toEqual({ layout: "grid", columnCount: 1, gridWidth: 1_000 });
   });
 
+  test("exposes its measured width so the gap can follow the tile size", () => {
+    const { element, sizeObserver } = setup("1");
+
+    sizeObserver.resize(element, { width: 500, height: 800, devicePixelWidth: 1_000 });
+    expect(element.style.getPropertyValue("--fsg-PostGrid-width")).toBe("500px");
+  });
+
   test("redraws the tile of a post that changed in place, keeping the others", () => {
     const { element, changed } = setup("1", "2");
     const [first, second] = [...element.children];

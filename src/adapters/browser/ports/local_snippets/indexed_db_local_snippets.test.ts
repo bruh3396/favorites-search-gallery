@@ -1,7 +1,8 @@
 import "fake-indexeddb/auto";
-import { DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION, IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
 import { beforeEach, describe, expect, test } from "vitest";
+import { APP_DATABASE_CONFIGURATION } from "@/adapters/browser/indexed_db/app_database_configuration";
 import { IDBFactory } from "fake-indexeddb";
+import { IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
 import { IndexedDbLocalSnippets } from "@/adapters/browser/ports/local_snippets/indexed_db_local_snippets";
 import { createSnippet } from "@/testing/snippet";
 
@@ -10,7 +11,7 @@ beforeEach(() => {
 });
 
 function createLocalSnippets(): IndexedDbLocalSnippets {
-  return new IndexedDbLocalSnippets(new IndexedDbClient(DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION));
+  return new IndexedDbLocalSnippets(new IndexedDbClient(APP_DATABASE_CONFIGURATION));
 }
 
 describe("IndexedDbLocalSnippets", () => {

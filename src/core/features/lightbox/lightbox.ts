@@ -1,3 +1,4 @@
+import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { Emitter } from "@/core/utils/reactive/emitter";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { LightboxActions } from "@/core/features/lightbox/lightbox_actions";
@@ -11,7 +12,6 @@ import { LightboxRetentionList } from "@/core/features/lightbox/media/lightbox_r
 import { MediaItem } from "@/core/domain/media/media_item";
 import { MediaSequence } from "@/core/features/lightbox/navigation/media_sequence";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
-import { Readable } from "@/core/utils/reactive/signal";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
@@ -21,7 +21,7 @@ import { hasMedia } from "@/core/domain/media/media";
 import { onCleanup } from "@/core/utils/reactive/scope";
 
 const SETTLE_DELAY = 75;
-const RETENTION_CAPACITY = 8;
+const RETENTION_CAPACITY = 12;
 
 export interface LightboxDependencies<T extends MediaItem> {
   scheduler: Pick<Scheduler, "schedule" | "requestFrame">;
@@ -38,6 +38,7 @@ export interface LightboxDependencies<T extends MediaItem> {
 
 export interface Lightbox<T extends MediaItem> {
   readonly isOpen: Readable<boolean>;
+  readonly isPresent: Readable<boolean>;
   readonly settled: Occurrence<T>;
   readonly closed: Occurrence<T>;
   readonly mediaCorrected: Occurrence<MediaItem>;
@@ -56,9 +57,11 @@ export function createLightbox<T extends MediaItem>(dependencies: LightboxDepend
   const lightboxRetentionList = new LightboxRetentionList<T>({ capacity: RETENTION_CAPACITY }, lightboxNavigation);
   const lightboxMediaResolver = new LightboxMediaResolver(media => remoteMedia.resolveMedia(media));
   const closeRequested = new Emitter<void>();
+  const isMorphing = new Signal(false);
   let viewCount = 0;
   return {
     isOpen: lightboxNavigation.isOpen,
+    isPresent: computed(() => lightboxNavigation.isOpen.value || isMorphing.value),
     settled: lightboxNavigation.settled,
     closed: lightboxNavigation.closed,
     mediaCorrected: lightboxMediaResolver.corrected,
@@ -84,7 +87,8 @@ export function createLightbox<T extends MediaItem>(dependencies: LightboxDepend
       return composeLightboxDialog({
         scheduler, sizeObserver, viewport, remoteMedia, locateItem, closeRequested, lightboxActions, lightboxDetails, lightboxFavorite,
         lightboxPreferences, lightboxKeyBindings, lightboxMediaResolver, lightboxNavigation,
-        retainedItems: lightboxRetentionList.items
+        retainedItems: lightboxRetentionList.items,
+        isMorphing
       });
     },
     dispose: (): void => {

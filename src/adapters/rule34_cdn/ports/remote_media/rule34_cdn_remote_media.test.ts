@@ -10,14 +10,14 @@ const RESOLVED: Media = { kind: "video", locator: "1234/a1b2c3.mp4" };
 const ORIGINAL = "https://original/1234/a1b2c3.mp4";
 const DECODED_STILL = createDecodedStill();
 const TARGET_SIZE = { width: 500, height: 400 };
-const CONTAIN_DECODE_TARGET: DecodeTarget = { size: TARGET_SIZE, objectFit: "contain" };
+const CONTAIN_DECODE_TARGET: DecodeTarget = { size: TARGET_SIZE, objectFit: "contain", resizeQuality: "high" };
 const IMAGE = document.createElement("img");
 const FILE = new Blob(["video"], { type: "video/mp4" });
 
 interface FakeRule34CdnClient {
   resolveMedia: ReturnType<typeof vi.fn<(media: Media) => Promise<Media>>>;
   previewUrl: ReturnType<typeof vi.fn<(media: Media) => string>>;
-  originalUrl: ReturnType<typeof vi.fn<(media: Media) => Promise<string>>>;
+  displayUrl: ReturnType<typeof vi.fn<(media: Media) => Promise<string>>>;
   decodeStill: ReturnType<typeof vi.fn<RemoteMedia["decodeStill"]>>;
   loadOriginal: ReturnType<typeof vi.fn<(media: Media, signal?: AbortSignal) => Promise<HTMLImageElement>>>;
   fetchOriginal: ReturnType<typeof vi.fn<(media: Media) => Promise<Blob>>>;
@@ -28,7 +28,7 @@ function setup(): { remoteMedia: Rule34CdnRemoteMedia; rule34CdnClient: FakeRule
   const rule34CdnClient: FakeRule34CdnClient = {
     resolveMedia: vi.fn(() => Promise.resolve(RESOLVED)),
     previewUrl: vi.fn((media: Media) => `https://preview/${media.locator}`),
-    originalUrl: vi.fn(() => Promise.resolve(ORIGINAL)),
+    displayUrl: vi.fn(() => Promise.resolve(ORIGINAL)),
     decodeStill: vi.fn(() => Promise.resolve(DECODED_STILL)),
     loadOriginal: vi.fn(() => Promise.resolve(IMAGE)),
     fetchOriginal: vi.fn(() => Promise.resolve(FILE)),
@@ -49,11 +49,11 @@ describe("Rule34CdnRemoteMedia", () => {
     expect(setup().remoteMedia.resolvePreviewUrl(VIDEO)).toBe("https://preview/1234/a1b2c3");
   });
 
-  test("gives an original's URL", async() => {
+  test("gives the URL an original is shown from", async() => {
     const { remoteMedia, rule34CdnClient } = setup();
 
     expect(await remoteMedia.resolveOriginalUrl(VIDEO)).toBe(ORIGINAL);
-    expect(rule34CdnClient.originalUrl).toHaveBeenCalledWith(VIDEO);
+    expect(rule34CdnClient.displayUrl).toHaveBeenCalledWith(VIDEO);
   });
 
   test("decodes the still", async() => {

@@ -1,6 +1,6 @@
 import { BrowserVisibilityObserver, DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION } from "@/adapters/browser/ports/visibility_observer/browser_visibility_observer";
 import { DEFAULT_FROZEN_COBALT_REMOTE_TAG_DICTIONARY_CONFIGURATION, FrozenCobaltRemoteTagDictionary } from "@/adapters/frozen_cobalt/ports/remote_tag_dictionary/frozen_cobalt_remote_tag_dictionary";
-import { DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION, IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
+import { APP_DATABASE_CONFIGURATION } from "@/adapters/browser/indexed_db/app_database_configuration";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { AppMode } from "@/core/boundary/environment/app_mode";
 import { BrowserClipboard } from "@/adapters/browser/ports/clipboard/browser_clipboard";
@@ -17,6 +17,9 @@ import { Environment } from "@/core/boundary/environment/environment";
 import { FallbackRemotePosts } from "@/core/boundary/ports/remote_posts/fallback_remote_posts";
 import { FrozenCobaltClient } from "@/adapters/frozen_cobalt/client/frozen_cobalt_client";
 import { FrozenCobaltRemotePosts } from "@/adapters/frozen_cobalt/ports/remote_posts/frozen_cobalt_remote_posts";
+import { HOTLINKS_DATABASE_CONFIGURATION } from "@/adapters/browser/hotlinked_urls/hotlinks_database_configuration";
+import { IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
+import { IndexedDbHotlinkedUrls } from "@/adapters/browser/hotlinked_urls/indexed_db_hotlinked_urls";
 import { IndexedDbLocalFavorites } from "@/adapters/browser/ports/local_favorites/indexed_db_local_favorites";
 import { IndexedDbLocalPosts } from "@/adapters/browser/ports/local_posts/indexed_db_local_posts";
 import { IndexedDbLocalSnippets } from "@/adapters/browser/ports/local_snippets/indexed_db_local_snippets";
@@ -39,6 +42,7 @@ import { Rule34RemotePosts } from "@/adapters/rule34/ports/remote_posts/rule34_r
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { UnavailableRemotePosts } from "@/core/boundary/ports/remote_posts/unavailable_remote_posts";
 import { V1Storage } from "@/adapters/browser/v1_storage/v1_storage";
+import { V1StorageMigration } from "@/adapters/browser/v1_storage/v1_storage_migration";
 import { WorkerImageDecoder } from "@/adapters/browser/image/worker_image_decoder";
 import { claimBodyContent } from "@/adapters/browser/document/body_content_claimer";
 import { composeFavoritesApp } from "@/core/app/favorites/favorites_app_composer";
@@ -66,6 +70,7 @@ interface Rule34Dependencies {
   rule34Client: Rule34Client;
   rule34Document: Rule34Document;
   rule34CdnClient: Rule34CdnClient;
+  indexedDbHotlinkedUrls: IndexedDbHotlinkedUrls;
   hostPage: Rule34HostPage;
   localKeyedValues: LocalKeyedValues;
   v1Storage: V1Storage;
@@ -120,15 +125,18 @@ function createRule34Dependencies(appMode: AppMode, rule34Document: Rule34Docume
   const randomSource = new BrowserRandomSource();
   const boundFetch = PAGE_WINDOW.fetch.bind(PAGE_WINDOW);
   const workerImageDecoder = new WorkerImageDecoder({ startDecodingWorker: (): Worker => startBlobWorker(DECODING_WORKER_SCRIPT) });
+  const indexedDbHotlinkedUrls = new IndexedDbHotlinkedUrls({ indexedDbClient: new IndexedDbClient(HOTLINKS_DATABASE_CONFIGURATION) });
   const rule34CdnClient = new Rule34CdnClient({
-    fetch: boundFetch, fetchCrossOrigin: tampermonkeyFetch, scheduler, loadImageElement, decodeBitmap, workerImageDecoder
+    fetch: boundFetch, fetchCrossOrigin: tampermonkeyFetch, scheduler, loadImageElement, decodeBitmap,
+    decodeInWorker: workerImageDecoder.decode.bind(workerImageDecoder),
+    isHotlinked: (url): boolean => indexedDbHotlinkedUrls.has(url), markHotlinked: (url): void => indexedDbHotlinkedUrls.add(url)
   });
   const mintMedia: MediaMinter = file => rule34CdnClient.mintMediaFromUrl(file);
   const rule34Client = new Rule34Client({ fetch: boundFetch, scheduler, mintMedia, rule34Document });
   const hostPage = new Rule34HostPage({ appMode }, { rule34Document, claimBodyContent });
   const localKeyedValues = new BrowserLocalKeyedValues();
   return {
-    fetch: boundFetch, scheduler, randomSource, mintMedia, rule34Client, rule34Document, rule34CdnClient,
+    fetch: boundFetch, scheduler, randomSource, mintMedia, rule34Client, rule34Document, rule34CdnClient, indexedDbHotlinkedUrls,
     hostPage, localKeyedValues, v1Storage: new V1Storage({ mintMedia, localKeyedValues })
   };
 }
@@ -168,8 +176,10 @@ function startRemotePosts(
 }
 
 function startFavoritesApp(environment: Environment, rule34Dependencies: Rule34Dependencies, userId: string): void {
-  const { fetch, scheduler, randomSource, rule34Client, rule34Document, rule34CdnClient, hostPage, localKeyedValues, v1Storage } = rule34Dependencies;
-  const indexedDbClient = new IndexedDbClient(DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION, v1Storage);
+  const {
+    fetch, scheduler, randomSource, rule34Client, rule34Document, rule34CdnClient, indexedDbHotlinkedUrls, hostPage, localKeyedValues, v1Storage
+  } = rule34Dependencies;
+  const indexedDbClient = new IndexedDbClient(APP_DATABASE_CONFIGURATION, new V1StorageMigration(v1Storage));
   const remotePosts = startRemotePosts(environment, userId, { fetch, scheduler, randomSource, rule34Client, rule34CdnClient });
 
   composeFavoritesApp({
@@ -202,10 +212,11 @@ function startFavoritesApp(environment: Environment, rule34Dependencies: Rule34D
     remotePages: new Rule34RemotePages({ rule34Client, scheduler, randomSource }),
     visibilityObserver: new BrowserVisibilityObserver(DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION)
   }).mount(hostPage.claimContent());
+  indexedDbHotlinkedUrls.load();
 }
 
 function startPostListApp(environment: Environment, {
-  fetch, hostPage, rule34Client, rule34CdnClient, rule34Document, randomSource, localKeyedValues, scheduler, v1Storage
+  fetch, hostPage, rule34Client, rule34CdnClient, indexedDbHotlinkedUrls, rule34Document, randomSource, localKeyedValues, scheduler, v1Storage
 }: Rule34Dependencies, userId: string): void {
   const { shared: sharedPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, createAppStorage(localKeyedValues).preferences, ["shared"]);
 
@@ -218,7 +229,7 @@ function startPostListApp(environment: Environment, {
     remoteFavorites: new Rule34RemoteFavorites({ rule34Client, rule34Document, fetch, scheduler, randomSource }),
     localFavorites: new IndexedDbLocalFavorites(
       { ownerId: environment.favoritesOwnerId },
-      new IndexedDbClient(DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION, v1Storage)
+      new IndexedDbClient(APP_DATABASE_CONFIGURATION, new V1StorageMigration(v1Storage))
     ),
     scheduler,
     visibilityObserver: new BrowserVisibilityObserver(DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION),
@@ -233,6 +244,7 @@ function startPostListApp(environment: Environment, {
     fileSaver: new BrowserFileSaver(document),
     hostPage
   }).mount(hostPage.claimContent());
+  indexedDbHotlinkedUrls.load();
 }
 
 async function main(): Promise<void> {

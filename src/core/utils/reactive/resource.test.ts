@@ -127,6 +127,39 @@ describe("Resource", () => {
     expect(disposed).toEqual(["after-dispose"]);
   });
 
+  test("aborts a load once its source changes", async() => {
+    const source = new Signal<number | undefined>(1);
+    const signals: AbortSignal[] = [];
+    const scoped = createScope(() => new Resource({
+      source,
+      load: (_value, signal): Promise<number> => {
+        signals.push(signal);
+        return new Promise<number>(() => undefined);
+      }
+    }));
+
+    await settle();
+    source.value = 2;
+    await settle();
+    expect(signals.map(signal => signal.aborted)).toEqual([true, false]);
+    scoped.dispose();
+  });
+
+  test("aborts a load once disposed", async() => {
+    const signals: AbortSignal[] = [];
+    const scoped = createScope(() => new Resource({
+      source: new Signal<number | undefined>(1),
+      load: (_value, signal): Promise<number> => {
+        signals.push(signal);
+        return new Promise<number>(() => undefined);
+      }
+    }));
+
+    await settle();
+    scoped.dispose();
+    expect(signals[0].aborted).toBe(true);
+  });
+
   test("uses the default disposer", async() => {
     const scoped = createScope(() => new Resource({
       source: new Signal<number | undefined>(1),

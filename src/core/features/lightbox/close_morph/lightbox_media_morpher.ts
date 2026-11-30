@@ -24,14 +24,14 @@ export function morphLightboxMedia(
   sourceLightboxMediaElement: LightboxMediaElement,
   { duration, pixelRatio, scheduler }: LightboxMediaMorph,
   update: () => Element | undefined
-): void {
+): Promise<void> {
   const view = sourceLightboxMediaElement.ownerDocument.defaultView;
   const intrinsicSize = measureIntrinsicSize(sourceLightboxMediaElement);
   const startBox = fitInside(sourceLightboxMediaElement.getBoundingClientRect(), intrinsicSize);
 
   if (view === null || isEmpty(intrinsicSize) || isEmpty(startBox)) {
     update();
-    return;
+    return Promise.resolve();
   }
   const standIn = drawStandIn(sourceLightboxMediaElement, { startBox, intrinsicSize, pixelRatio });
 
@@ -40,9 +40,9 @@ export function morphLightboxMedia(
 
   if (target === undefined) {
     standIn.remove();
-    return;
+    return Promise.resolve();
   }
-  fly(view, standIn, { startBox, target, duration, scheduler });
+  return new Promise(resolve => fly(view, standIn, { startBox, target, duration, scheduler, onLand: resolve }));
 }
 
 function isEmpty({ width, height }: Size): boolean {
@@ -84,7 +84,13 @@ function fitInside(box: Box, { width, height }: Size): Box {
 function fly(
   view: Window,
   standIn: HTMLCanvasElement,
-  { startBox, target, duration, scheduler }: { startBox: Box; target: Element; duration: number; scheduler: Pick<Scheduler, "requestFrame"> }
+  { startBox, target, duration, scheduler, onLand }: {
+    startBox: Box;
+    target: Element;
+    duration: number;
+    scheduler: Pick<Scheduler, "requestFrame">;
+    onLand: () => void;
+  }
 ): void {
   const reveal = hide(target);
   const viewport = { left: 0, top: 0, width: view.innerWidth, height: view.innerHeight };
@@ -92,6 +98,7 @@ function fly(
   const land = (): void => {
     standIn.remove();
     reveal();
+    onLand();
   };
   let startTime: number | undefined;
   const step = (time: number): void => {

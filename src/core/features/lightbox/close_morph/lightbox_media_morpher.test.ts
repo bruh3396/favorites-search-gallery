@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
+import { flushMicrotasks } from "@/testing/microtask_utilities";
 import { morphLightboxMedia } from "@/core/features/lightbox/close_morph/lightbox_media_morpher";
 
 const MORPH_DURATION = 250;
@@ -115,6 +116,29 @@ describe("morphLightboxMedia", () => {
     expect(readVisibleBox(standIn)).toEqual([50, 60, 100, 120]);
     runFrame(MORPH_DURATION + 16);
     expect(findStandIn()).toBeNull();
+  });
+
+  test("settles once the stand-in lands", async() => {
+    const { scheduler, runFrame } = createFrames();
+    const landed = vi.fn();
+
+    void morphLightboxMedia(createSource(), createMorph(scheduler), createTarget).then(landed);
+    runFrame(0);
+    runFrame(MORPH_DURATION);
+    await flushMicrotasks();
+    expect(landed).not.toHaveBeenCalled();
+    runFrame(MORPH_DURATION + 16);
+    await flushMicrotasks();
+    expect(landed).toHaveBeenCalledOnce();
+  });
+
+  test("settles at once without a flight", async() => {
+    const { scheduler } = createFrames();
+    const landed = vi.fn();
+
+    void morphLightboxMedia(createSource(), createMorph(scheduler), () => undefined).then(landed);
+    await flushMicrotasks();
+    expect(landed).toHaveBeenCalledOnce();
   });
 
   test("lands on the target after the given duration", () => {

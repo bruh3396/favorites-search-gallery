@@ -1,7 +1,7 @@
 import { Rule34CdnFileExtension } from "@/adapters/rule34_cdn/client/rule34_cdn_file_extension";
 import { readRule34CdnLocator } from "@/adapters/rule34_cdn/client/rule34_cdn_locator";
 
-const ORIGIN = "https://rule34.xxx";
+const BARE_ORIGIN = "https://rule34.xxx";
 const WIMG_ORIGIN = "https://wimg.rule34.xxx";
 const VIDEO_ORIGIN = "https://ahrimp4.rule34.xxx";
 
@@ -12,7 +12,7 @@ export const RULE34_CDN_URLS = {
   },
   file: (locator: string, rule34CdnFileExtension: Rule34CdnFileExtension): string => {
     const { directory, stem } = readRule34CdnLocator(locator);
-    const origin = rule34CdnFileExtension === "mp4" ? VIDEO_ORIGIN : ORIGIN;
+    const origin = rule34CdnFileExtension === "mp4" ? VIDEO_ORIGIN : BARE_ORIGIN;
     return `${origin}/images//${directory}/${stem}.${rule34CdnFileExtension}`;
   },
   wimg: (url: string): string => {

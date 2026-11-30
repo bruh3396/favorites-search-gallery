@@ -3,7 +3,7 @@ import { DecodedStill } from "@/core/boundary/ports/remote_media/decoded_still";
 import { Rect } from "@/core/utils/geometry/rect";
 import { Size } from "@/core/utils/geometry/size";
 
-export async function decodeBitmap(source: ImageBitmapSource, decodeTarget: DecodeTarget, resizeQuality: ResizeQuality): Promise<DecodedStill> {
+export async function decodeBitmap(source: ImageBitmapSource, decodeTarget: DecodeTarget): Promise<DecodedStill> {
   const fullBitmap = await createImageBitmap(source);
   const intrinsicSize = { width: fullBitmap.width, height: fullBitmap.height };
   const { cropRect, resizeSize } = fitSizes(intrinsicSize, decodeTarget);
@@ -16,7 +16,7 @@ export async function decodeBitmap(source: ImageBitmapSource, decodeTarget: Deco
     const bitmap = await createImageBitmap(fullBitmap, cropRect.x, cropRect.y, cropRect.width, cropRect.height, {
       resizeWidth: resizeSize.width,
       resizeHeight: resizeSize.height,
-      resizeQuality
+      resizeQuality: decodeTarget.resizeQuality
     });
     return { bitmap, intrinsicSize };
   } finally {

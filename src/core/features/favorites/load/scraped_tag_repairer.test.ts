@@ -50,4 +50,21 @@ describe("ScrapedTagRepairer", () => {
       expect(new ScrapedTagRepairer().repair("iefling apple")).toBe("iefling apple");
     });
   });
+
+  describe("dispose", () => {
+    test("leaves tags unchanged afterwards", () => {
+      const scrapedTagRepairer = createPrimedScrapedTagRepairer(["tiefling", "apple"]);
+
+      scrapedTagRepairer.dispose();
+      expect(scrapedTagRepairer.repair("iefling apple")).toBe("iefling apple");
+    });
+
+    test("ignores a prime that arrives after it", () => {
+      const scrapedTagRepairer = new ScrapedTagRepairer();
+
+      scrapedTagRepairer.dispose();
+      scrapedTagRepairer.prime(new Set(["tiefling", "apple"]));
+      expect(scrapedTagRepairer.repair("iefling apple")).toBe("iefling apple");
+    });
+  });
 });

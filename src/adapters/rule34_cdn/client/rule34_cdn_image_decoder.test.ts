@@ -7,16 +7,17 @@ import { createDecodedStill } from "@/testing/decoded_still";
 
 const FILE_URL = "https://rule34.xxx/images//1234/a1b2c3.png";
 const WIMG_URL = "https://wimg.rule34.xxx/images//1234/a1b2c3.png";
-const DECODE_TARGET: DecodeTarget = { size: { width: 100, height: 200 }, objectFit: "contain" };
+const DECODE_TARGET: DecodeTarget = { size: { width: 100, height: 200 }, objectFit: "contain", resizeQuality: "high" };
 const MAIN_THREAD_STILL = createDecodedStill();
 const WORKER_STILL = createDecodedStill();
 
-type DecodeInWorker = Rule34CdnImageDecoderDependencies["workerImageDecoder"]["decode"];
+type DecodeInWorker = Rule34CdnImageDecoderDependencies["decodeInWorker"];
 
 interface SetupOptions {
   respond?: Rule34CdnFetch;
   decodeWithWorker?: DecodeInWorker;
   fetchCrossOrigin?: Rule34CdnFetch;
+  hotlinkedUrls?: Set<string>;
 }
 
 interface Setup {
@@ -26,11 +27,19 @@ interface Setup {
   decodeInWorker: Mock<DecodeInWorker>;
 }
 
-function setup({ respond = respondWithBytes, decodeWithWorker = withoutWorker, fetchCrossOrigin = refuseFetch }: SetupOptions = {}): Setup {
+function setup({
+  respond = respondWithBytes, decodeWithWorker = withoutWorker, fetchCrossOrigin = refuseFetch, hotlinkedUrls = new Set()
+}: SetupOptions = {}): Setup {
   const fetch = vi.fn(respond);
   const decodeBitmap = vi.fn<Rule34CdnImageDecoderDependencies["decodeBitmap"]>(() => Promise.resolve(MAIN_THREAD_STILL));
   const decodeInWorker = vi.fn(decodeWithWorker);
-  const rule34CdnImageDecoder = new Rule34CdnImageDecoder({ fetch, fetchCrossOrigin, decodeBitmap, workerImageDecoder: { decode: decodeInWorker } });
+  const rule34CdnImageDecoder = new Rule34CdnImageDecoder({ mainThreadResizeQuality: "low" }, {
+    fetch, fetchCrossOrigin, decodeBitmap, decodeInWorker,
+    isHotlinked: (url): boolean => hotlinkedUrls.has(url),
+    markHotlinked: (url): void => {
+      hotlinkedUrls.add(url);
+    }
+  });
   return { rule34CdnImageDecoder, fetch, decodeBitmap, decodeInWorker };
 }
 
@@ -83,7 +92,7 @@ describe("Rule34CdnImageDecoder", () => {
     expect(await decode(rule34CdnImageDecoder, signal)).toBe(MAIN_THREAD_STILL);
     expect(fetch).toHaveBeenCalledExactlyOnceWith(FILE_URL, { signal });
     expect(await (decodeBitmap.mock.calls[0][0] as Blob).text()).toBe("bytes");
-    expect(decodeBitmap.mock.calls[0].slice(1)).toEqual([DECODE_TARGET, "low"]);
+    expect(decodeBitmap.mock.calls[0].slice(1)).toEqual([{ ...DECODE_TARGET, resizeQuality: "low" }]);
   });
 
   test("rejects the host's refusal when WIMG can't be read either", async() => {
@@ -118,6 +127,23 @@ describe("Rule34CdnImageDecoder", () => {
     await decode(rule34CdnImageDecoder);
     expect(decodeInWorker.mock.calls.filter(([source]) => source === FILE_URL)).toHaveLength(1);
     expect(fetchCrossOrigin).toHaveBeenCalledTimes(2);
+  });
+
+  test("goes straight to WIMG for a file stored as refused", async() => {
+    const fetchCrossOrigin = vi.fn(respondWithWimgBytes);
+    const { rule34CdnImageDecoder, decodeInWorker } = setup({ fetchCrossOrigin, hotlinkedUrls: new Set([FILE_URL]) });
+
+    await decode(rule34CdnImageDecoder);
+    expect(decodeInWorker.mock.calls.filter(([source]) => source === FILE_URL)).toHaveLength(0);
+    expect(fetchCrossOrigin).toHaveBeenCalledOnce();
+  });
+
+  test("stores a file the host refused", async() => {
+    const hotlinkedUrls = new Set<string>();
+    const { rule34CdnImageDecoder } = setup({ decodeWithWorker: decodeInWorkerWhenReachable, fetchCrossOrigin: respondWithWimgBytes, hotlinkedUrls });
+
+    await decode(rule34CdnImageDecoder);
+    expect(hotlinkedUrls).toEqual(new Set([FILE_URL]));
   });
 
   test("tries the host again when WIMG failed too", async() => {

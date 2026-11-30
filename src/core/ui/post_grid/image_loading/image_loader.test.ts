@@ -50,7 +50,7 @@ function setup(decode: DecodeForDraw = () => Promise.resolve(createBitmap() as u
   const objectFit = new Signal<ObjectFit>("contain");
   const enabled = new Signal(true);
   const paused = new Signal(false);
-  const imageLoader = new ImageLoader({ maxCanvasHeight: MAX_CANVAS_HEIGHT }, {
+  const imageLoader = new ImageLoader({ maxCanvasHeight: MAX_CANVAS_HEIGHT, resizeQuality: "high" }, {
     canvas, media: MEDIA, targetWidth, objectFit, decodeForDraw, enabled, paused
   });
 
@@ -59,7 +59,7 @@ function setup(decode: DecodeForDraw = () => Promise.resolve(createBitmap() as u
 }
 
 function containDecodeTarget(width: number): DecodeTarget {
-  return { size: { width, height: MAX_CANVAS_HEIGHT }, objectFit: "contain" };
+  return { size: { width, height: MAX_CANVAS_HEIGHT }, objectFit: "contain", resizeQuality: "high" };
 }
 
 function createBitmap(width = WIDTH / 2, height = WIDTH / 4): FakeBitmap {
@@ -82,7 +82,9 @@ describe("ImageLoader", () => {
     objectFit.value = "cover";
     imageLoader.show();
     await flushMicrotasks();
-    expect(decodeForDraw).toHaveBeenCalledExactlyOnceWith(MEDIA, expect.any(AbortSignal), { size: { width: WIDTH, height: WIDTH }, objectFit: "cover" });
+    expect(decodeForDraw).toHaveBeenCalledExactlyOnceWith(MEDIA, expect.any(AbortSignal), {
+      size: { width: WIDTH, height: WIDTH }, objectFit: "cover", resizeQuality: "high"
+    });
   });
 
   test("decodes the image at the target width and draws it when shown", async() => {

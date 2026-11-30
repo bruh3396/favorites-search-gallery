@@ -1,7 +1,7 @@
 import { BrowserVisibilityObserver, DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION } from "@/adapters/browser/ports/visibility_observer/browser_visibility_observer";
 import { DEFAULT_FROZEN_COBALT_REMOTE_TAG_DICTIONARY_CONFIGURATION, FrozenCobaltRemoteTagDictionary } from "@/adapters/frozen_cobalt/ports/remote_tag_dictionary/frozen_cobalt_remote_tag_dictionary";
-import { DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION, IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
 import { FavoritesAppDependencies, composeFavoritesApp } from "@/core/app/favorites/favorites_app_composer";
+import { APP_DATABASE_CONFIGURATION } from "@/adapters/browser/indexed_db/app_database_configuration";
 import { BrowserClipboard } from "@/adapters/browser/ports/clipboard/browser_clipboard";
 import { BrowserConfirmer } from "@/adapters/browser/ports/confirmer/browser_confirmer";
 import { BrowserFileSaver } from "@/adapters/browser/ports/file_saver/browser_file_saver";
@@ -16,6 +16,9 @@ import { Environment } from "@/core/boundary/environment/environment";
 import { FallbackRemotePosts } from "@/core/boundary/ports/remote_posts/fallback_remote_posts";
 import { FrozenCobaltClient } from "@/adapters/frozen_cobalt/client/frozen_cobalt_client";
 import { FrozenCobaltRemotePosts } from "@/adapters/frozen_cobalt/ports/remote_posts/frozen_cobalt_remote_posts";
+import { HOTLINKS_DATABASE_CONFIGURATION } from "@/adapters/browser/hotlinked_urls/hotlinks_database_configuration";
+import { IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
+import { IndexedDbHotlinkedUrls } from "@/adapters/browser/hotlinked_urls/indexed_db_hotlinked_urls";
 import { IndexedDbLocalFavorites } from "@/adapters/browser/ports/local_favorites/indexed_db_local_favorites";
 import { IndexedDbLocalPosts } from "@/adapters/browser/ports/local_posts/indexed_db_local_posts";
 import { IndexedDbLocalSnippets } from "@/adapters/browser/ports/local_snippets/indexed_db_local_snippets";
@@ -50,13 +53,15 @@ const ENVIRONMENT: Environment = {
   version: "playground"
 };
 
-function createFavoritesAppDependencies(): FavoritesAppDependencies {
+function createFavoritesAppDependencies(indexedDbHotlinkedUrls: IndexedDbHotlinkedUrls): FavoritesAppDependencies {
   const scheduler = new BrowserScheduler();
   const randomSource = new BrowserRandomSource();
   const boundFetch = fetch.bind(globalThis);
   const workerImageDecoder = new WorkerImageDecoder({ startDecodingWorker: (): Worker => startBlobWorker(DECODING_WORKER_SCRIPT) });
   const rule34CdnClient = new Rule34CdnClient({
-    fetch: boundFetch, fetchCrossOrigin: refuseCrossOriginFetch, scheduler, loadImageElement, decodeBitmap, workerImageDecoder
+    fetch: boundFetch, fetchCrossOrigin: refuseCrossOriginFetch, scheduler, loadImageElement, decodeBitmap,
+    decodeInWorker: workerImageDecoder.decode.bind(workerImageDecoder),
+    isHotlinked: (url): boolean => indexedDbHotlinkedUrls.has(url), markHotlinked: (url): void => indexedDbHotlinkedUrls.add(url)
   });
   const mintMedia: MediaMinter = file => rule34CdnClient.mintMediaFromUrl(file);
   const rule34Document = {
@@ -69,7 +74,7 @@ function createFavoritesAppDependencies(): FavoritesAppDependencies {
     origin: USE_LOCAL_SERVER ? "http://localhost:8787" : "https://frozencobalt.stream",
     identity: { userId: ENVIRONMENT.favoritesOwnerId, version: ENVIRONMENT.version, platform: ENVIRONMENT.device }
   }, { scheduler, fetch: boundFetch });
-  const indexedDbClient = new IndexedDbClient(DEFAULT_INDEXED_DB_CLIENT_CONFIGURATION);
+  const indexedDbClient = new IndexedDbClient(APP_DATABASE_CONFIGURATION);
   return {
     localFavorites: new IndexedDbLocalFavorites({ ownerId: ENVIRONMENT.favoritesOwnerId }, indexedDbClient),
     localPosts: new IndexedDbLocalPosts(indexedDbClient),
@@ -103,6 +108,8 @@ function createFavoritesAppDependencies(): FavoritesAppDependencies {
   };
 }
 
+const indexedDbHotlinkedUrls = new IndexedDbHotlinkedUrls({ indexedDbClient: new IndexedDbClient(HOTLINKS_DATABASE_CONFIGURATION) });
+
 composeFavoritesApp({
   userOwnsFavorites: ENVIRONMENT.ownsFavorites,
   userLoggedIn: true,
@@ -110,4 +117,5 @@ composeFavoritesApp({
   favoritesOwnerId: ENVIRONMENT.favoritesOwnerId,
   colorScheme: ENVIRONMENT.colorScheme,
   scriptVersion: ENVIRONMENT.version
-}, createFavoritesAppDependencies()).mount(claimBodyContent());
+}, createFavoritesAppDependencies(indexedDbHotlinkedUrls)).mount(claimBodyContent());
+indexedDbHotlinkedUrls.load();

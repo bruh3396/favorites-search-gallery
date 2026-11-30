@@ -1,5 +1,6 @@
 .fsg-PostGrid {
-  --fsg-PostGrid-gap: 8px;
+  --fsg-PostGrid-tile-size: calc(var(--fsg-PostGrid-width, 100cqi) / var(--fsg-GridTiler-columnCount, 1));
+  --fsg-PostGrid-gap: clamp(2px, var(--fsg-PostGrid-tile-size) * 0.03, 6px);
 
   container-type: inline-size;
   gap: var(--fsg-PostGrid-gap);
@@ -66,7 +67,7 @@
   display: block;
   inline-size: 100%;
   block-size: 100%;
-  cursor: default;
+  cursor: pointer;
 }
 
 .fsg-Tile-link,

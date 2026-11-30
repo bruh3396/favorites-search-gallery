@@ -27,7 +27,7 @@ async function answerDecodeRequest(workerScope: WorkerScope, decodeRequest: Extr
 
   try {
     const blob = typeof source === "string" ? await fetchBlob(source, signal) : source;
-    const decodedStill = await decodeBitmap(blob, decodeRequest.target, "high");
+    const decodedStill = await decodeBitmap(blob, decodeRequest.target);
 
     workerScope.postMessage({ id, decodedStill } satisfies DecodeReply, { transfer: [decodedStill.bitmap] });
   } catch (error) {

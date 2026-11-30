@@ -13,7 +13,12 @@ import { currentDocument } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";
 import { playVideo } from "@/core/features/lightbox/media/video_utilities";
 
+const BYTES_PER_PIXEL = 4;
+
 export interface LightboxStageConfiguration {
+  readonly imageCapacity: number;
+  readonly imageByteLimit: number;
+  readonly imageResizeQuality: ResizeQuality;
   readonly gifCapacity: number;
   readonly videoCapacity: number;
 }
@@ -48,13 +53,17 @@ export class LightboxStage<T extends MediaItem> {
   constructor(configuration: LightboxStageConfiguration, dependencies: LightboxStageDependencies<T>) {
     const { viewport, remoteMedia, lightboxMediaResolver, currentItem, retainedItems, volume, muted } = dependencies;
     const ownerDocument = currentDocument();
-    const resolvedItems = computed(() => lightboxMediaResolver.readResolved(retainedItems.value));
-    const imageLightboxMediaCache = new LightboxMediaCache<DecodedLightboxImage>({ kind: "image" }, {
+    const resolvedItems = computed(() => putCurrentFirst(lightboxMediaResolver.readResolved(retainedItems.value), currentItem.value));
+    const imageLightboxMediaCache = new LightboxMediaCache<DecodedLightboxImage>({
+      kind: "image", capacity: configuration.imageCapacity, costLimit: configuration.imageByteLimit
+    }, {
       load: async(media, signal): Promise<DecodedLightboxImage> => {
         const { width, height } = viewport.readSize();
         const devicePixelRatio = viewport.readDevicePixelRatio();
         const size = { width: Math.round(width * devicePixelRatio), height: Math.round(height * devicePixelRatio) };
-        const { bitmap, intrinsicSize } = await remoteMedia.decodeStill(media, signal, { size, objectFit: "contain" });
+        const { bitmap, intrinsicSize } = await remoteMedia.decodeStill(media, signal, {
+          size, objectFit: "contain", resizeQuality: configuration.imageResizeQuality
+        });
         const canvas = drawBitmap(ownerDocument, bitmap);
 
         bitmap.close();
@@ -63,7 +72,8 @@ export class LightboxStage<T extends MediaItem> {
       release: ({ canvas }): void => {
         canvas.width = 0;
         canvas.height = 0;
-      }
+      },
+      measureCost: ({ canvas }): number => canvas.width * canvas.height * BYTES_PER_PIXEL
     });
     const gifLightboxMediaCache = new LightboxMediaCache<HTMLImageElement>({ kind: "gif", capacity: configuration.gifCapacity }, {
       load: (media, signal): Promise<HTMLImageElement> => remoteMedia.loadOriginal(media, signal),
@@ -111,9 +121,9 @@ export class LightboxStage<T extends MediaItem> {
 
       lightboxMediaResolver.resolve(current === undefined ? retainedItems.value : [current, ...retainedItems.value]);
     });
-    effect(() => imageLightboxMediaCache.retain(resolvedItems.value));
-    effect(() => gifLightboxMediaCache.retain(resolvedItems.value));
-    effect(() => videoLightboxMediaCache.retain(resolvedItems.value));
+    effect(() => imageLightboxMediaCache.pin(resolvedItems.value));
+    effect(() => gifLightboxMediaCache.pin(resolvedItems.value));
+    effect(() => videoLightboxMediaCache.pin(resolvedItems.value));
     effect(() => {
       const video = this.video.value;
 
@@ -183,6 +193,11 @@ async function resolveDecodedUrl(ownerDocument: Document, url: string): Promise<
   image.src = url;
   await image.decode();
   return url;
+}
+
+function putCurrentFirst<T extends MediaItem>(mediaItems: readonly T[], currentMediaItem: MediaItem | undefined): readonly T[] {
+  const current = mediaItems.find(mediaItem => mediaItem.id === currentMediaItem?.id);
+  return current === undefined ? mediaItems : [current, ...mediaItems.filter(mediaItem => mediaItem !== current)];
 }
 
 function showCurrent<V>(lightboxMediaCache: LightboxMediaCache<V>, currentItem: Readable<MediaItem | undefined>): Readable<V | undefined> {

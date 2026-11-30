@@ -6,7 +6,7 @@ import { Rule34CdnClient } from "@/adapters/rule34_cdn/client/rule34_cdn_client"
 
 export class Rule34CdnRemoteMedia implements RemoteMedia {
   constructor(private readonly rule34CdnClient: Pick<Rule34CdnClient,
-    "resolveMedia" | "previewUrl" | "originalUrl" | "decodeStill" | "loadOriginal" | "fetchOriginal" | "probeDurationSeconds">) { }
+    "resolveMedia" | "previewUrl" | "displayUrl" | "decodeStill" | "loadOriginal" | "fetchOriginal" | "probeDurationSeconds">) { }
 
   public resolveMedia(media: Media): Promise<Media> {
     return this.rule34CdnClient.resolveMedia(media);
@@ -17,7 +17,7 @@ export class Rule34CdnRemoteMedia implements RemoteMedia {
   }
 
   public resolveOriginalUrl(media: Media): Promise<string> {
-    return this.rule34CdnClient.originalUrl(media);
+    return this.rule34CdnClient.displayUrl(media);
   }
 
   public decodeStill(media: Media, signal: AbortSignal, decodeTarget: DecodeTarget): Promise<DecodedStill> {

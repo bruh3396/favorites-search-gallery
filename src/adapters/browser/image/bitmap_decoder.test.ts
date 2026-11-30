@@ -3,8 +3,8 @@ import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
 import { decodeBitmap } from "@/adapters/browser/image/bitmap_decoder";
 
 const TARGET_SIZE = { width: 100, height: 100 };
-const CONTAIN_DECODE_TARGET: DecodeTarget = { size: TARGET_SIZE, objectFit: "contain" };
-const COVER_DECODE_TARGET: DecodeTarget = { size: TARGET_SIZE, objectFit: "cover" };
+const CONTAIN_DECODE_TARGET: DecodeTarget = { size: TARGET_SIZE, objectFit: "contain", resizeQuality: "high" };
+const COVER_DECODE_TARGET: DecodeTarget = { size: TARGET_SIZE, objectFit: "cover", resizeQuality: "low" };
 
 function createBitmap(width: number, height: number): ImageBitmap {
   return { width, height, close: vi.fn() } as unknown as ImageBitmap;
@@ -27,7 +27,7 @@ describe("decodeBitmap", () => {
     const source = new Blob(["image bytes"]);
     const createImageBitmap = stubCreateImageBitmap(fullBitmap, fittedBitmap);
 
-    expect(await decodeBitmap(source, CONTAIN_DECODE_TARGET, "high")).toEqual({ bitmap: fittedBitmap, intrinsicSize: { width: 1_000, height: 2_000 } });
+    expect(await decodeBitmap(source, CONTAIN_DECODE_TARGET)).toEqual({ bitmap: fittedBitmap, intrinsicSize: { width: 1_000, height: 2_000 } });
     expect(createImageBitmap.mock.calls).toEqual([[source], [fullBitmap, 0, 0, 1_000, 2_000, { resizeWidth: 50, resizeHeight: 100, resizeQuality: "high" }]]);
     expect(fullBitmap.close).toHaveBeenCalledOnce();
   });
@@ -36,7 +36,7 @@ describe("decodeBitmap", () => {
     const fullBitmap = createBitmap(1_000, 2_000);
     const createImageBitmap = stubCreateImageBitmap(fullBitmap, createBitmap(100, 100));
 
-    await decodeBitmap(new Blob(), COVER_DECODE_TARGET, "low");
+    await decodeBitmap(new Blob(), COVER_DECODE_TARGET);
     expect(createImageBitmap).toHaveBeenLastCalledWith(fullBitmap, 0, 500, 1_000, 1_000, { resizeWidth: 100, resizeHeight: 100, resizeQuality: "low" });
   });
 
@@ -44,7 +44,7 @@ describe("decodeBitmap", () => {
     const fullBitmap = createBitmap(50, 50);
     const createImageBitmap = stubCreateImageBitmap(fullBitmap);
 
-    expect(await decodeBitmap(new Blob(), CONTAIN_DECODE_TARGET, "high")).toEqual({ bitmap: fullBitmap, intrinsicSize: { width: 50, height: 50 } });
+    expect(await decodeBitmap(new Blob(), CONTAIN_DECODE_TARGET)).toEqual({ bitmap: fullBitmap, intrinsicSize: { width: 50, height: 50 } });
     expect(createImageBitmap).toHaveBeenCalledOnce();
   });
 
@@ -53,7 +53,7 @@ describe("decodeBitmap", () => {
     const createImageBitmap = stubCreateImageBitmap(fullBitmap);
 
     createImageBitmap.mockResolvedValueOnce(fullBitmap).mockRejectedValueOnce(new Error("out of memory"));
-    await expect(decodeBitmap(new Blob(), CONTAIN_DECODE_TARGET, "high")).rejects.toThrow("out of memory");
+    await expect(decodeBitmap(new Blob(), CONTAIN_DECODE_TARGET)).rejects.toThrow("out of memory");
     expect(fullBitmap.close).toHaveBeenCalledOnce();
   });
 });

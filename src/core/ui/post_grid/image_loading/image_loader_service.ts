@@ -8,11 +8,13 @@ import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 export interface ImageLoaderServiceConfiguration {
   readonly decodeConcurrency: number;
   readonly maxCanvasHeight: number;
+  readonly resizeQuality: ResizeQuality;
 }
 
 export const DEFAULT_IMAGE_LOADER_SERVICE_CONFIGURATION: ImageLoaderServiceConfiguration = {
   decodeConcurrency: 3,
-  maxCanvasHeight: 16_000
+  maxCanvasHeight: 16_000,
+  resizeQuality: "high"
 };
 
 export interface ImageLoaderServiceDependencies {
@@ -38,9 +40,9 @@ export class ImageLoaderService {
     media: Media,
     { targetWidth, objectFit }: Pick<ImageLoaderDependencies, "targetWidth" | "objectFit">
   ): ImageLoader {
-    const { maxCanvasHeight } = this.configuration;
+    const { maxCanvasHeight, resizeQuality } = this.configuration;
     const { enabled, paused, remoteMedia } = this.dependencies;
-    return new ImageLoader({ maxCanvasHeight }, {
+    return new ImageLoader({ maxCanvasHeight, resizeQuality }, {
       canvas, media, targetWidth, objectFit, enabled, paused,
       decodeForDraw: async(targetMedia, signal, decodeTarget): Promise<ImageBitmap> => {
         const { bitmap } = await this.decodeRateLimiter.run(() => remoteMedia.decodeStill(targetMedia, signal, decodeTarget), signal);

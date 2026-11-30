@@ -1,12 +1,12 @@
+import { AppDatabaseStoreName } from "@/adapters/browser/indexed_db/app_database_store_name";
 import { IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
-import { IndexedDbStoreName } from "@/adapters/browser/indexed_db/indexed_db_store_name";
 import { LocalTagCategories } from "@/core/boundary/ports/local_tag_categories/local_tag_categories";
 import { TagCategory } from "@/core/domain/tag_category/tag_category";
 
-const STORE_NAME: IndexedDbStoreName = "tagCategories";
+const STORE_NAME: AppDatabaseStoreName = "tagCategories";
 
 export class IndexedDbLocalTagCategories implements LocalTagCategories {
-  constructor(private readonly indexedDbClient: IndexedDbClient) { }
+  constructor(private readonly indexedDbClient: IndexedDbClient<AppDatabaseStoreName>) { }
 
   public async getMany(tagNames: readonly string[]): Promise<ReadonlyMap<string, TagCategory>> {
     const lookups = await this.indexedDbClient.runTransaction(
