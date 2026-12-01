@@ -28,6 +28,16 @@
   appearance: none;
 }
 
+.fsg-Slider[data-width="fill"] {
+  inline-size: 100%;
+}
+
+.fsg-Slider[data-width="fill"] .fsg-Slider-input {
+  flex: 1;
+  inline-size: auto;
+  min-inline-size: 0;
+}
+
 .fsg-Slider-input:focus-visible {
   outline: 2px solid var(--fsg-color-primary);
   outline-offset: 2px;

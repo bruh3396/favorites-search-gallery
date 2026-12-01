@@ -26,6 +26,7 @@ import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer"
 import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { Tile } from "@/core/ui/post_grid/tile/tile";
+import { TileHeart } from "@/core/ui/post_grid/tile/tile_heart";
 import { TileLocator } from "@/core/ui/post_grid/tile_locator";
 import UI_CSS from "@/core/ui/styles.css?inline";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
@@ -106,7 +107,16 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
         mediaItem: post,
         size: { width: post.width, height: post.height },
         sizing,
-        actions: [],
+        actions: [
+          h(TileHeart, {
+            favorited: computed(() => favoritesActions.isFavorited(post.id)),
+            tileHeartVisibility: gridPreferences.tileHeartVisibility,
+            marksFavorited: true,
+            onFavoritedChange: favorited => {
+              (favorited ? favoritesActions.add(post.id) : favoritesActions.remove(post.id)).catch(console.error);
+            }
+          })
+        ],
         visibilityObserver, scrollContainer: null, imageLoaderService,
         href: remotePages.postUrl(post.id),
         onPlainClick: () => lightbox.open(listSequence, post)

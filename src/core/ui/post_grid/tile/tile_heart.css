@@ -1,0 +1,148 @@
+.fsg-TileHeart {
+  --fsg-TileHeart-inset: clamp(4.2px, 2.73cqi, 7.8px);
+  --fsg-TileHeart-disc-size: clamp(22.4px, 14.55cqi, 41.6px);
+  --fsg-TileHeart-favorited-color: #ff6b86;
+
+  position: relative;
+}
+
+.fsg-TileHeart-button {
+  display: block;
+  inline-size: clamp(42px, 40cqi, 120px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-end-start-radius: 100%;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.fsg-TileHeart-disc,
+.fsg-TileHeart-mark {
+  position: absolute;
+  inset-block-start: var(--fsg-TileHeart-inset);
+  inset-inline-end: var(--fsg-TileHeart-inset);
+  display: grid;
+  place-items: center;
+  inline-size: var(--fsg-TileHeart-disc-size);
+  aspect-ratio: 1;
+}
+
+.fsg-TileHeart-disc {
+  border-radius: 50%;
+  background: rgb(21 23 28 / 45%);
+  backdrop-filter: blur(16px);
+  transition:
+    transform 140ms var(--fsg-motion-easing-standard),
+    scale 140ms var(--fsg-motion-easing-standard),
+    opacity 140ms var(--fsg-motion-easing-standard),
+    background-color 140ms var(--fsg-motion-easing-standard);
+}
+
+.fsg-TileHeart-button:hover .fsg-TileHeart-disc {
+  background-color: rgb(21 23 28 / 63%);
+}
+
+@media (hover: hover) {
+  .fsg-TileHeart-button:hover .fsg-TileHeart-disc {
+    scale: 1.12;
+  }
+}
+
+.fsg-TileHeart-button:active .fsg-TileHeart-disc {
+  scale: 0.88;
+}
+
+.fsg-App[data-glass] .fsg-TileHeart-disc {
+  background-color: rgb(255 255 255 / 16%);
+  backdrop-filter: blur(12px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 45%),
+    inset 0 0 0 1px rgb(255 255 255 / 20%),
+    0 2px 8px rgb(0 0 0 / 25%);
+}
+
+.fsg-App[data-glass] .fsg-TileHeart-button:hover .fsg-TileHeart-disc {
+  background-color: rgb(255 255 255 / 26%);
+}
+
+.fsg-App[data-glass] .fsg-TileHeart-disc .fsg-TileHeart-icon {
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 45%));
+}
+
+.fsg-TileHeart-button:focus-visible {
+  outline: none;
+}
+
+.fsg-TileHeart-button:focus-visible .fsg-TileHeart-disc {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+.fsg-TileHeart-icon {
+  inline-size: clamp(11.2px, 7.27cqi, 20.8px);
+  block-size: clamp(11.2px, 7.27cqi, 20.8px);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fsg-TileHeart[data-favorited="true"] .fsg-TileHeart-button,
+.fsg-TileHeart-mark {
+  color: var(--fsg-TileHeart-favorited-color);
+}
+
+.fsg-TileHeart-mark {
+  pointer-events: none;
+}
+
+.fsg-TileHeart-mark .fsg-TileHeart-icon {
+  inline-size: clamp(9.1px, 5.91cqi, 16.9px);
+  block-size: clamp(9.1px, 5.91cqi, 16.9px);
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 60%));
+}
+
+/* Off hides the button; On hover shows it while the tile is hovered or the button has keyboard focus */
+.fsg-TileHeart[data-visibility="off"] .fsg-TileHeart-button {
+  display: none;
+}
+
+.fsg-TileHeart[data-visibility="hover"] .fsg-TileHeart-disc {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.fsg-Tile:hover .fsg-TileHeart[data-visibility="hover"] .fsg-TileHeart-disc,
+.fsg-TileHeart[data-visibility="hover"] .fsg-TileHeart-button:focus-visible .fsg-TileHeart-disc {
+  opacity: 1;
+  transform: none;
+}
+
+/* The mark stands in for the button wherever the button isn't showing */
+.fsg-TileHeart[data-favorited="false"] .fsg-TileHeart-mark,
+.fsg-TileHeart[data-visibility="always"] .fsg-TileHeart-mark,
+.fsg-Tile:hover .fsg-TileHeart[data-visibility="hover"] .fsg-TileHeart-mark,
+.fsg-TileHeart[data-visibility="hover"]:focus-within .fsg-TileHeart-mark {
+  display: none;
+}
+
+/* Touch has no hover, so On hover acts as Off */
+@media (hover: none) {
+  .fsg-TileHeart[data-visibility="hover"] .fsg-TileHeart-button {
+    display: none;
+  }
+
+  .fsg-Tile:hover .fsg-TileHeart[data-favorited="true"][data-visibility="hover"] .fsg-TileHeart-mark {
+    display: grid;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fsg-TileHeart-disc {
+    transition: none;
+  }
+}

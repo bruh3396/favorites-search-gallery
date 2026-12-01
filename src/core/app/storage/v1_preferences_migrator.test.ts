@@ -51,8 +51,8 @@ describe("migrateV1Preferences", () => {
       favoritesNativeHeaderVisible: false,
       favoritesLayout: "row",
       postListLayout: "grid",
-      favoritesTileQuality: "low",
-      postListTileQuality: "low"
+      favoritesTileQuality: "high",
+      postListTileQuality: "high"
     });
   });
 
@@ -64,16 +64,6 @@ describe("migrateV1Preferences", () => {
     migrateV1Preferences(localKeyedValues);
 
     expect(readPreferences(localKeyedValues)).toMatchObject({ theme: "rule34" });
-  });
-
-  test("sets 1.x upscaled thumbs as medium tile quality", () => {
-    const localKeyedValues = createLocalKeyedValues({ favoritesUpscaleThumbs: false, postListUpscaleThumbs: false });
-
-    migrateV1Preferences(localKeyedValues);
-    localKeyedValues.set("preferences", { favoritesUpscaleThumbs: true, postListUpscaleThumbs: true });
-    migrateV1Preferences(localKeyedValues);
-
-    expect(readPreferences(localKeyedValues)).toMatchObject({ favoritesTileQuality: "medium", postListTileQuality: "medium" });
   });
 
   test("keeps the 2.0 default for missing and invalid 1.x preferences", () => {

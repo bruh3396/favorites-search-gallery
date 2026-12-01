@@ -40,65 +40,10 @@
   gap: 25px 10px;
 }
 
-.fsg-Tile {
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: var(--fsg-Tile-aspect-ratio, 1);
-  border-radius: var(--fsg-shape-corner-small);
-  background: color-mix(in srgb, currentColor 5%, transparent);
-}
-
 .fsg-PostGrid[data-layout="native"] .fsg-Tile {
   aspect-ratio: auto;
   border-radius: 0;
   background: none;
-}
-
-.fsg-Tile[data-media-kind="video"] {
-  outline: 2px solid blue;
-}
-
-.fsg-Tile[data-media-kind="gif"] {
-  outline: 2px solid hotpink;
-}
-
-.fsg-Tile-link {
-  position: relative;
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  cursor: pointer;
-}
-
-.fsg-Tile-link,
-.fsg-Tile-preview {
-  -webkit-user-drag: none;
-}
-
-.fsg-Tile-preview {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-  animation: fsg-Tile-enter var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard);
-}
-
-.fsg-Tile-preview[data-entered] {
-  animation: none;
-}
-
-@keyframes fsg-Tile-enter {
-  from {
-    opacity: 0;
-  }
-}
-
-.fsg-Tile-image {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
 }
 
 .fsg-SkeletonGrid .fsg-Tile {
@@ -164,26 +109,6 @@
 @media (prefers-reduced-motion: reduce) {
   .fsg-SkeletonGrid .fsg-Tile::after {
     animation: none;
-  }
-}
-
-.fsg-Tile-actions {
-  position: absolute;
-  inset-block-start: 4px;
-  inset-inline-end: 4px;
-  display: flex;
-  gap: 4px;
-  opacity: 0;
-}
-
-.fsg-Tile:hover .fsg-Tile-actions,
-.fsg-Tile-actions:focus-within {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .fsg-Tile-actions {
-    opacity: 1;
   }
 }
 

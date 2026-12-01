@@ -76,6 +76,11 @@ describe("Tile", () => {
     expect(tile.contains(action)).toBe(true);
   });
 
+  test("marks a new post", () => {
+    expect(drawTile({ mediaItem: IMAGE, size: PORTRAIT, actions: [], isNew: true }).querySelector("[aria-label='New']")).not.toBeNull();
+    expect(drawTile({ mediaItem: IMAGE, size: PORTRAIT, actions: [] }).querySelector("[aria-label='New']")).toBeNull();
+  });
+
   test("keeps its link focusable but without an address while idle", () => {
     const link = getLink(drawTile({ mediaItem: IMAGE, size: PORTRAIT, actions: [], href: "https://posts/123" }));
 

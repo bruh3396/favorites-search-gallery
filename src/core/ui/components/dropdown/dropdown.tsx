@@ -1,6 +1,7 @@
 import { Signal, computed } from "@/core/utils/reactive/signal";
 import { ControlChoice } from "@/core/ui/components/control/control_choice";
 import { ControlProps } from "@/core/ui/components/control/control_props";
+import { ControlWidth } from "@/core/ui/components/control/control_width";
 import { OptionMenu } from "@/core/ui/components/option_menu/option_menu";
 import { OptionMenuItem } from "@/core/ui/components/option_menu/option_menu_item";
 import { createIcon } from "@/core/ui/components/icon/icon";
@@ -15,10 +16,13 @@ export const DropdownClass = {
 export interface DropdownProps<Value> extends ControlProps<Value> {
   controlChoices: readonly ControlChoice<Value>[];
   onPreview?: (previewedValue: Value | null) => void;
+  controlWidth?: ControlWidth;
+  trailingOptionMenuItems?: readonly OptionMenuItem[];
 }
 
 export function Dropdown<Value>({
-  controlChoices, value, disabled = new Signal(false), onValueChange, onPreview, size: controlSize = "medium"
+  controlChoices, value, disabled = new Signal(false), onValueChange, onPreview, size: controlSize = "medium", controlWidth = "fit",
+  trailingOptionMenuItems = []
 }: DropdownProps<Value>): HTMLElement {
   const selectedIndex = computed(() => controlChoices.findIndex(controlChoice => controlChoice.value === value.value));
   const optionMenuItems = controlChoices.map(({ label, value: choiceValue }, index): OptionMenuItem => ({
@@ -31,7 +35,7 @@ export function Dropdown<Value>({
     }
   }));
   const trigger = (
-    <button className={DropdownClass.root} type="button" role="combobox" dataset={{ size: controlSize }} disabled={disabled}>
+    <button className={DropdownClass.root} type="button" role="combobox" dataset={{ size: controlSize, width: controlWidth }} disabled={disabled}>
       <span className={DropdownClass.label}>{computed(() => controlChoices[selectedIndex.value]?.label ?? "")}</span>
       {createIcon("chevronDown", DropdownClass.chevron)}
     </button>
@@ -39,9 +43,9 @@ export function Dropdown<Value>({
   return (
     <OptionMenu
       trigger={trigger}
-      items={optionMenuItems}
+      items={[...optionMenuItems, ...trailingOptionMenuItems.map((optionMenuItem, index) => ({ ...optionMenuItem, startsGroup: index === 0 }))]}
       controlSize={controlSize}
-      onActiveChange={activeIndex => onPreview?.(activeIndex === undefined ? null : controlChoices[activeIndex].value)}
+      onActiveChange={activeIndex => onPreview?.(activeIndex === undefined || activeIndex >= controlChoices.length ? null : controlChoices[activeIndex].value)}
     />
   );
 }

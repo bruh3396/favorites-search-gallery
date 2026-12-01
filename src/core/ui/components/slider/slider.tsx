@@ -1,5 +1,6 @@
 import { Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { ControlProps } from "@/core/ui/components/control/control_props";
+import { ControlWidth } from "@/core/ui/components/control/control_width";
 import { doNothing } from "@/core/utils/function/function_utilities";
 import { h } from "@/core/ui/h/h";
 
@@ -14,6 +15,7 @@ export interface SliderProps extends ControlProps<number> {
   max: number;
   step?: number;
   onValueCommit?: (value: number) => void;
+  controlWidth?: ControlWidth;
 }
 
 export function Slider({
@@ -22,13 +24,14 @@ export function Slider({
   max,
   step = 1,
   size: controlSize = "medium",
+  controlWidth = "fit",
   value,
   disabled = new Signal(false),
   onValueChange,
   onValueCommit = doNothing
 }: SliderProps): HTMLElement {
   const root = (
-    <div className={SliderClass.root} dataset={{ size: controlSize }}>
+    <div className={SliderClass.root} dataset={{ size: controlSize, width: controlWidth }}>
       <input
         className={SliderClass.input}
         type="range"

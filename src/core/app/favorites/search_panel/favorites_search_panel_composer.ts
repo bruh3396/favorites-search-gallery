@@ -26,6 +26,7 @@ import { StoredValue } from "@/core/utils/storage/stored_value";
 import { SuggestionList } from "@/core/ui/components/suggestion_list/suggestion_list";
 import { TagCategoryResolver } from "@/core/features/tag_categories/tag_category_resolver";
 import { Tile } from "@/core/ui/post_grid/tile/tile";
+import { TileHeart } from "@/core/ui/post_grid/tile/tile_heart";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { composeFavoritesSearchOptionsRow } from "@/core/app/favorites/search_options/favorites_search_options_row_composer";
 import { formatCommandTitle } from "@/core/ui/key_bindings/command_title_formatter";
@@ -37,7 +38,10 @@ export interface FavoritesSearchPanelConfiguration {
 }
 
 export interface FavoritesSearchPanelDependencies {
-  favoritesService: Pick<FavoritesService, "loadState" | "searchable" | "hydrated" | "getTagsStartingWith" | "countFavoritesWithTag">;
+  favoritesService: Pick<
+    FavoritesService,
+    "loadState" | "searchable" | "hydrated" | "getTagsStartingWith" | "countFavoritesWithTag" | "isFavorited" | "actions"
+  >;
   favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "pagination">;
   favoritesSearchOptionsVisible: StoredValue<boolean>;
   keyBindings: Readable<Pick<KeyBindings<FavoritesCommand>, "toggleSearchOptions">>;
@@ -129,7 +133,17 @@ export function composeFavoritesSearchPanel(
         mediaItem: favorite,
         size: { width: favorite.getMetric("width"), height: favorite.getMetric("height") },
         sizing,
-        actions: [],
+        actions: [
+          h(TileHeart, {
+            favorited: computed(() => favoritesService.isFavorited(favorite.id)),
+            tileHeartVisibility: favoritesPreferences.grid.tileHeartVisibility,
+            marksFavorited: false,
+            onFavoritedChange: favorited => {
+              (favorited ? favoritesService.actions.add(favorite.id) : favoritesService.actions.remove(favorite.id)).catch(console.error);
+            }
+          })
+        ],
+        isNew: favorite.isNew,
         visibilityObserver, scrollContainer, imageLoaderService,
         href: remotePages.postUrl(favorite.id),
         onPlainClick: () => openLightbox(favorite),

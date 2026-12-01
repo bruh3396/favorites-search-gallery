@@ -1,0 +1,67 @@
+import { TileHeart, TileHeartClass, TileHeartProps } from "@/core/ui/post_grid/tile/tile_heart";
+import { describe, expect, test, vi } from "vitest";
+import { h, render } from "@/core/ui/h/h";
+import { Signal } from "@/core/utils/reactive/signal";
+import { TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";
+
+function drawTileHeart(partialTileHeartProps: Partial<TileHeartProps> = {}): HTMLElement {
+  return render(document, () => (
+    <TileHeart
+      favorited={new Signal(false)}
+      tileHeartVisibility={new Signal<TileHeartVisibility>("always")}
+      marksFavorited={false}
+      onFavoritedChange={() => { }}
+      {...partialTileHeartProps}
+    />
+  )).result;
+}
+
+function getButton(tileHeart: HTMLElement): HTMLButtonElement {
+  return tileHeart.querySelector("button")!;
+}
+
+describe("TileHeart", () => {
+  test("flips at once on each click, whatever the source says, and reports each flip", () => {
+    const onFavoritedChange = vi.fn();
+    const button = getButton(drawTileHeart({ favorited: new Signal(true), onFavoritedChange }));
+
+    button.click();
+    const firstPressed = button.getAttribute("aria-pressed");
+
+    button.click();
+    expect([firstPressed, button.getAttribute("aria-pressed"), onFavoritedChange.mock.calls]).toEqual(["false", "true", [[false], [true]]]);
+  });
+
+  test("follows the source when it changes", () => {
+    const favorited = new Signal(true);
+    const button = getButton(drawTileHeart({ favorited }));
+
+    button.click();
+    favorited.value = false;
+    favorited.value = true;
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  test("keeps its Favorite label and shows the favorite as pressed", () => {
+    const favorited = new Signal(false);
+    const button = getButton(drawTileHeart({ favorited }));
+
+    expect([button.getAttribute("aria-label"), button.getAttribute("aria-pressed")]).toEqual(["Favorite", "false"]);
+    favorited.value = true;
+    expect([button.getAttribute("aria-label"), button.getAttribute("aria-pressed")]).toEqual(["Favorite", "true"]);
+  });
+
+  test("follows the visibility setting", () => {
+    const tileHeartVisibility = new Signal<TileHeartVisibility>("off");
+    const tileHeart = drawTileHeart({ tileHeartVisibility });
+
+    expect(tileHeart.dataset.visibility).toBe("off");
+    tileHeartVisibility.value = "hover";
+    expect(tileHeart.dataset.visibility).toBe("hover");
+  });
+
+  test("draws a favorited mark only when asked to", () => {
+    expect(drawTileHeart({ marksFavorited: true }).querySelector(`.${TileHeartClass.mark}`)).not.toBeNull();
+    expect(drawTileHeart().querySelector(`.${TileHeartClass.mark}`)).toBeNull();
+  });
+});

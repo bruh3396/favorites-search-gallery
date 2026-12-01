@@ -1,6 +1,7 @@
 import { Signal, computed } from "@/core/utils/reactive/signal";
 import { ControlChoice } from "@/core/ui/components/control/control_choice";
 import { ControlProps } from "@/core/ui/components/control/control_props";
+import { ControlWidth } from "@/core/ui/components/control/control_width";
 import { createIcon } from "@/core/ui/components/icon/icon";
 import { h } from "@/core/ui/h/h";
 
@@ -12,6 +13,7 @@ export const SegmentedClass = {
 
 export interface SegmentedProps<Value> extends ControlProps<Value> {
   controlChoices: readonly ControlChoice<Value>[];
+  controlWidth?: ControlWidth;
 }
 
 const KEY_STEPS: Readonly<Record<string, (index: number, count: number) => number>> = {
@@ -24,7 +26,7 @@ const KEY_STEPS: Readonly<Record<string, (index: number, count: number) => numbe
 };
 
 export function Segmented<Value>({
-  controlChoices, value, disabled = new Signal(false), onValueChange, size: controlSize = "medium"
+  controlChoices, value, disabled = new Signal(false), onValueChange, size: controlSize = "medium", controlWidth = "fit"
 }: SegmentedProps<Value>): HTMLElement {
   const findCheckedIndex = (checkedValue: Value): number => controlChoices.findIndex(controlChoice => controlChoice.value === checkedValue);
   const checkedIndex = computed(() => findCheckedIndex(value.value));
@@ -63,7 +65,7 @@ export function Segmented<Value>({
     select(to);
   };
   return (
-    <div className={SegmentedClass.root} role="radiogroup" dataset={{ size: controlSize }} onKeydown={moveFocus}>
+    <div className={SegmentedClass.root} role="radiogroup" dataset={{ size: controlSize, width: controlWidth }} onKeydown={moveFocus}>
       {buttons}
     </div>
   );

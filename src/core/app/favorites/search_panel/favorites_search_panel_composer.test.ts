@@ -48,6 +48,7 @@ interface Setup {
   navigator: MemoryNavigator;
   searchHistory: SearchHistory;
   keyBindings: Signal<Pick<KeyBindings<FavoritesCommand>, "toggleSearchOptions">>;
+  favoritesActions: { add: Mock<(postId: string) => Promise<"added">>; remove: Mock<(postId: string) => Promise<boolean>> };
 }
 
 function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [] }: { userOwnsFavorites?: boolean; snippets?: Snippet[] } = {}): Setup {
@@ -86,13 +87,19 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [] }: 
   favoritesSession.start();
   const scheduler = new MemoryScheduler();
   const keyBindings = new Signal<Pick<KeyBindings<FavoritesCommand>, "toggleSearchOptions">>({ toggleSearchOptions: ["o"] });
+  const favoritesActions = {
+    add: vi.fn<(postId: string) => Promise<"added">>(() => Promise.resolve("added")),
+    remove: vi.fn<(postId: string) => Promise<boolean>>(() => Promise.resolve(true))
+  };
   const { result: element, dispose } = render(document, () => composeFavoritesSearchPanel(createFavoritesTab(favoritesSession), { userOwnsFavorites }, {
     favoritesService: {
       loadState: new Signal<FavoritesLoadState>({ phase: "starting" }),
       searchable: new Milestone(),
       hydrated: new Emitter<Favorite>(),
       getTagsStartingWith: prefix => favoritesSearchIndex.getTagsStartingWith(prefix),
-      countFavoritesWithTag: tag => favoritesSearchIndex.countFavoritesWithTag(tag)
+      countFavoritesWithTag: tag => favoritesSearchIndex.countFavoritesWithTag(tag),
+      isFavorited: () => true,
+      actions: favoritesActions
     },
     favoritesPreferences,
     favoritesSearchOptionsVisible,
@@ -109,7 +116,7 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [] }: 
     snippetLibrary: { snippets: new Signal(snippets), recordUse: vi.fn(() => Promise.resolve()) },
     tagCategoryResolver: { resolveCommon: () => undefined }
   }));
-  return { element, dispose, favoritesSession, watched, scrollContainers, openLightbox, navigator, searchHistory, keyBindings };
+  return { element, dispose, favoritesSession, watched, scrollContainers, openLightbox, navigator, searchHistory, keyBindings, favoritesActions };
 }
 
 function queryTileLinks(element: HTMLElement): HTMLAnchorElement[] {
@@ -150,6 +157,15 @@ describe("composeFavoritesSearchPanel", () => {
 
     queryTileLinks(element)[0].click();
     expect(openLightbox.mock.calls.map(([favorite]) => favorite.id)).toEqual(["1"]);
+  });
+
+  test("removes and re-adds a favorite as its tile's heart is clicked", () => {
+    const { element, favoritesActions } = setup([createPost({ id: "1" })]);
+    const heart = element.querySelector<HTMLButtonElement>(`.${TileClass.root} button[aria-label="Favorite"]`)!;
+
+    heart.click();
+    heart.click();
+    expect([favoritesActions.remove.mock.calls, favoritesActions.add.mock.calls]).toEqual([[["1"]], [["1"]]]);
   });
 
   test("suggests metatags for the word in the search box", () => {

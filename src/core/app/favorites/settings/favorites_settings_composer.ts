@@ -13,8 +13,8 @@ type FavoritesSetting = keyof FavoritesSettingsDependencies["favoritesSettingDes
 
 const LAYOUT: SettingsScreenProps<FavoritesSetting>["settingsLayout"] = [
   { title: "General", settingIds: ["lightboxMode", "postListEnabled", "nativeHeaderVisible"] },
-  { title: "Appearance", settingIds: ["theme", "colorScheme", "glassEnabled"] },
-  { title: "Grid", settingIds: ["layout", "tileQuality", "tileSize"] },
+  { title: "Appearance", settingIds: ["theme", "colorScheme"] },
+  { title: "Grid", settingIds: ["layout", "tileSize", "tileQuality", "tileHeartVisibility"] },
   { title: "Pages", settingIds: ["pageSize", "infiniteScroll"] }
 ];
 

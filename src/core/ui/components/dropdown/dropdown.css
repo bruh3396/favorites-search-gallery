@@ -26,6 +26,11 @@
   font-size: var(--fsg-typescale-label-medium-size);
 }
 
+.fsg-Dropdown[data-width="fill"] {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
 .fsg-Dropdown:hover:not(:disabled),
 .fsg-Dropdown[aria-expanded="true"] {
   border-color: var(--fsg-color-on-surface-variant);

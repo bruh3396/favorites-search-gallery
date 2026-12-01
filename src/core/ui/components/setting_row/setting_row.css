@@ -34,6 +34,12 @@
   font-size: var(--fsg-typescale-label-large-size);
 }
 
+.fsg-SettingRow-control {
+  display: flex;
+  flex: none;
+  inline-size: 160px;
+}
+
 .fsg-SettingRow[data-size="small"] .fsg-SettingRow-label {
   font-size: 13px;
 }

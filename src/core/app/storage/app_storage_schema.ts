@@ -4,6 +4,7 @@ import { FAVORITES_TOOL_DEFINITIONS, FavoritesTool } from "@/core/app/favorites/
 import { GRID_LAYOUTS, GridLayout } from "@/core/ui/post_grid/layout/grid_layout";
 import { KeyBindingOverrides, isKeyBindingOverrides } from "@/core/ui/key_bindings/key_binding_overrides";
 import { LIGHTBOX_MODES, LightboxMode } from "@/core/features/lightbox/lightbox_mode";
+import { TILE_HEART_VISIBILITIES, TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";
 import { TILE_QUALITIES, TileQuality } from "@/core/ui/post_grid/tile/image_loading/tile_quality";
 import { isInUnitInterval, isNumber, isString } from "@/core/utils/guard/unknown_utilities";
 import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
@@ -18,7 +19,8 @@ import { createStoredValueDefinition } from "@/core/utils/storage/stored_value_d
 const POST_GRID = {
   layout: createStoredValueDefinition<GridLayout>("column", createOneOfGuard(GRID_LAYOUTS)),
   columnCount: createStoredValueDefinition(4),
-  tileQuality: createStoredValueDefinition<TileQuality>("medium", createOneOfGuard(TILE_QUALITIES))
+  tileQuality: createStoredValueDefinition<TileQuality>("high", createOneOfGuard(TILE_QUALITIES)),
+  tileHeartVisibility: createStoredValueDefinition<TileHeartVisibility>("off", createOneOfGuard(TILE_HEART_VISIBILITIES))
 };
 
 const LIGHTBOX = {

@@ -1,0 +1,97 @@
+.fsg-Tile {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: var(--fsg-Tile-aspect-ratio, 1);
+  border-radius: var(--fsg-shape-corner-small);
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+.fsg-Tile[data-media-kind="video"] {
+  outline: 2px solid blue;
+}
+
+.fsg-Tile[data-media-kind="gif"] {
+  outline: 2px solid hotpink;
+}
+
+.fsg-Tile-link {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  cursor: pointer;
+}
+
+.fsg-Tile-link,
+.fsg-Tile-preview {
+  -webkit-user-drag: none;
+}
+
+.fsg-Tile-preview {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  animation: fsg-Tile-enter var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard);
+}
+
+.fsg-Tile-preview[data-entered] {
+  animation: none;
+}
+
+@keyframes fsg-Tile-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+.fsg-Tile-image {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* Sized to the tile, so what sits on it scales with the tile: its size at a 220px tile, kept within 0.7–1.3× */
+.fsg-Tile-overlay {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.fsg-Tile-newDot {
+  position: absolute;
+  inset-block-start: clamp(4.9px, 3.18cqi, 9.1px);
+  inset-inline-start: clamp(4.9px, 3.18cqi, 9.1px);
+  inline-size: clamp(6.3px, 4.09cqi, 11.7px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 78%);
+  animation: fsg-Tile-newDot-pulse 0.9s ease-out 2;
+}
+
+@keyframes fsg-Tile-newDot-pulse {
+  from {
+    box-shadow: 0 0 0 2px rgb(0 0 0 / 78%), 0 0 0 0 rgb(255 255 255 / 70%);
+  }
+
+  to {
+    box-shadow: 0 0 0 2px rgb(0 0 0 / 78%), 0 0 0 clamp(6px, 4cqi, 10px) rgb(255 255 255 / 0%);
+  }
+}
+
+.fsg-Tile-actions {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: flex;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fsg-Tile-newDot {
+    animation: none;
+  }
+}

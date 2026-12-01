@@ -1,6 +1,7 @@
 import { COLOR_SCHEMES, ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { LIGHTBOX_MODES, LightboxMode } from "@/core/features/lightbox/lightbox_mode";
 import { THEMES, Theme } from "@/core/ui/theme/theme";
+import { TILE_HEART_VISIBILITIES, TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";
 import { TILE_QUALITIES, TileQuality } from "@/core/ui/post_grid/tile/image_loading/tile_quality";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { FAVORITES_GRID_LAYOUTS } from "@/core/app/favorites/settings/favorites_grid_layouts";
@@ -20,8 +21,8 @@ interface FavoritesSettingDescriptorsDependencies {
 }
 
 type FavoritesSetting =
-  | "postListEnabled" | "lightboxMode" | "theme" | "glassEnabled" | "colorScheme" | "nativeHeaderVisible"
-  | "tileQuality" | "layout" | "tileSize" | "pageSize" | "infiniteScroll";
+  | "postListEnabled" | "lightboxMode" | "theme" | "colorScheme" | "nativeHeaderVisible"
+  | "tileQuality" | "layout" | "tileSize" | "tileHeartVisibility" | "pageSize" | "infiniteScroll";
 
 const COLOR_SCHEME_LABELS: Readonly<Record<ColorScheme, string>> = { light: "Light", dark: "Dark" };
 const COLOR_SCHEME_ICONS: Readonly<Record<ColorScheme, Icon>> = { light: "sun", dark: "moon" };
@@ -29,8 +30,9 @@ const THEME_LABELS: Readonly<Record<Theme, string>> = {
   rule34: "Rule34", cherry: "Cherry", cirrus: "Cirrus", dusk: "Dusk", ember: "Ember", forest: "Forest",
   frost: "Frost", ink: "Ink", parchment: "Parchment", slate: "Slate", venom: "Venom", zeal: "Zeal"
 };
-const LIGHTBOX_MODE_LABELS: Readonly<Record<LightboxMode, string>> = { off: "Off", simple: "Reduced", full: "Full" };
+const LIGHTBOX_MODE_LABELS: Readonly<Record<LightboxMode, string>> = { off: "Off", simple: "Simple", full: "Full" };
 const TILE_QUALITY_LABELS: Readonly<Record<TileQuality, string>> = { low: "Low", medium: "Medium", high: "High" };
+const TILE_HEART_VISIBILITY_LABELS: Readonly<Record<TileHeartVisibility, string>> = { off: "Off", hover: "Hover", always: "Always" };
 const LAYOUT_LABELS: Readonly<Record<GridLayout, string>> = { row: "Row", square: "Square", grid: "Grid", column: "Column", native: "Native" };
 const LAYOUT_ICONS: Readonly<Record<GridLayout, Icon>> = {
   row: "layoutRow", square: "layoutSquare", grid: "layoutGrid", column: "layoutColumn", native: "layoutNative"
@@ -50,18 +52,15 @@ export function createFavoritesSettingDescriptors({
     },
     theme: {
       kind: "choice", label: "Theme", control: "dropdown",
-      settingPreference: sharedPreferences.theme, members: THEMES, labels: THEME_LABELS, onPreview: onThemePreview
-    },
-    glassEnabled: {
-      kind: "switch", label: "Glass",
-      settingPreference: sharedPreferences.glassEnabled
+      settingPreference: sharedPreferences.theme, members: THEMES, labels: THEME_LABELS, onPreview: onThemePreview,
+      switchSettingDescriptors: [{ kind: "switch", label: "Glass", settingPreference: sharedPreferences.glassEnabled }]
     },
     colorScheme: {
       kind: "choice", label: "Color Scheme", control: "segmented",
       settingPreference: sharedPreferences.colorScheme, members: COLOR_SCHEMES, labels: COLOR_SCHEME_LABELS, icons: COLOR_SCHEME_ICONS
     },
     nativeHeaderVisible: {
-      kind: "switch", label: "Header",
+      kind: "switch", label: "Site Header",
       settingPreference: favoritesPreferences.nativeHeaderVisible
     },
     tileQuality: {
@@ -73,12 +72,16 @@ export function createFavoritesSettingDescriptors({
       settingPreference: favoritesPreferences.grid.layout, members: FAVORITES_GRID_LAYOUTS, labels: LAYOUT_LABELS, icons: LAYOUT_ICONS
     },
     tileSize: {
-      kind: "slider", label: "Tile Size",
+      kind: "slider", label: "Size",
       settingPreference: favoritesPreferences.grid.columnCount, ...FAVORITES_SETTING_RANGES.columnCount, inverted: true,
       disabled: computed(() => favoritesPreferences.grid.layout.value === "native")
     },
+    tileHeartVisibility: {
+      kind: "choice", label: "Heart", control: "segmented",
+      settingPreference: favoritesPreferences.grid.tileHeartVisibility, members: TILE_HEART_VISIBILITIES, labels: TILE_HEART_VISIBILITY_LABELS
+    },
     pageSize: {
-      kind: "number", label: "Page Size",
+      kind: "number", label: "Posts per Page",
       settingPreference: favoritesPreferences.pagination.pageSize, ...FAVORITES_SETTING_RANGES.pageSize, scheduler,
       disabled: favoritesPreferences.pagination.infiniteScroll
     },

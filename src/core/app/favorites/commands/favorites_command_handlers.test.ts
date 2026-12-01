@@ -1,3 +1,4 @@
+import { ALL_RATINGS_MASK, toRatingMask } from "@/core/domain/post/rating_mask";
 import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/app/favorites/workspace/favorites_workspace_snapshot";
 import { FavoritesCommandHandlersConfiguration, createFavoritesCommandHandlers } from "@/core/app/favorites/commands/favorites_command_handlers";
 import { Mock, describe, expect, test, vi } from "vitest";
@@ -21,7 +22,6 @@ import { StringInterner } from "@/core/utils/string/string_interner";
 import { createPost } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { toPostStatusMask } from "@/core/domain/post/post_status_mask";
-import { toRatingMask } from "@/core/domain/post/rating_mask";
 
 interface Setup {
   handlers: CommandHandlers<FavoritesCommand>;
@@ -105,7 +105,7 @@ describe("createFavoritesCommandHandlers", () => {
     expect(onFocusSearch).toHaveBeenCalledOnce();
   });
 
-  test("cycles tile quality through medium, high and low", () => {
+  test("cycles tile quality through high, low and medium", () => {
     const { handlers, favoritesPreferences } = setup();
     const { tileQuality } = favoritesPreferences.grid;
     const tileQualities = [tileQuality.peek()];
@@ -114,7 +114,7 @@ describe("createFavoritesCommandHandlers", () => {
       handlers.cycleTileQuality();
       tileQualities.push(tileQuality.peek());
     }
-    expect(tileQualities).toEqual(["medium", "high", "low", "medium"]);
+    expect(tileQualities).toEqual(["high", "low", "medium", "high"]);
   });
 
   test("cycles backward with a backward step, wrapping around", () => {
@@ -126,7 +126,7 @@ describe("createFavoritesCommandHandlers", () => {
       handlers.cycleTileQuality();
       tileQualities.push(tileQuality.peek());
     }
-    expect(tileQualities).toEqual(["medium", "low", "high", "medium"]);
+    expect(tileQualities).toEqual(["high", "medium", "low", "high"]);
   });
 
   test("toggles the search options, tab strip, infinite scroll, header, glass and enhanced posts page", () => {
@@ -182,6 +182,14 @@ describe("createFavoritesCommandHandlers", () => {
 
     expect(ratings.slice(0, 3)).toEqual([toRatingMask("explicit"), toRatingMask("questionable"), toRatingMask("safe")]);
     expect(activeSession().changedSearchOptionCount.peek()).toBe(0);
+  });
+
+  test("restarts the rating cycle at all from ratings outside it", () => {
+    const { handlers, activeSession } = setup();
+
+    activeSession().updateSearchOptions({ allowedRatings: toRatingMask("explicit") | toRatingMask("safe") });
+    handlers.cycleRating();
+    expect(activeSession().searchOptions.peek().allowedRatings).toBe(ALL_RATINGS_MASK);
   });
 
   test("cycles statuses through all, available, then removed", () => {

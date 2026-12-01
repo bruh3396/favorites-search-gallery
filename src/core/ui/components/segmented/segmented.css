@@ -42,6 +42,20 @@
   font-size: var(--fsg-typescale-label-medium-size);
 }
 
+.fsg-Segmented[data-width="fill"] {
+  display: flex;
+  inline-size: 100%;
+}
+
+.fsg-Segmented[data-width="fill"] .fsg-Segmented-option {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 0;
+  padding-inline: 4px;
+}
+
 .fsg-Segmented-option:hover:not(:disabled, [aria-checked="true"]) {
   background: color-mix(in srgb, currentColor var(--fsg-state-hover-state-layer-opacity), transparent);
 }

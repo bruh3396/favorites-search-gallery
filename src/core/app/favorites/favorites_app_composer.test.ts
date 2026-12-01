@@ -178,7 +178,7 @@ describe("composeFavoritesApp", () => {
     const grid = root.querySelector<HTMLElement>(`.${PostGridClass.root}:not(.${SkeletonGridClass.root})`)!;
 
     root.querySelector<HTMLButtonElement>(`.${ActivityBarClass.item}[aria-label="Settings"]`)!.click();
-    const slider = root.querySelector<HTMLInputElement>(`.${SliderClass.input}[aria-label="Tile Size"]`)!;
+    const slider = root.querySelector<HTMLInputElement>(`.${SliderClass.input}[aria-label="Size"]`)!;
 
     slider.value = "18";
     slider.dispatchEvent(new Event("input"));
@@ -194,16 +194,16 @@ describe("composeFavoritesApp", () => {
     expect(grid.dataset.layout).toBe("square");
   });
 
-  test("stores low tile quality when it is picked in the Settings tool", () => {
+  test("stores the always-shown tile heart when it is picked in the Settings tool", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const root = mount(localKeyedValues);
 
     root.querySelector<HTMLButtonElement>(`.${ActivityBarClass.item}[aria-label="Settings"]`)!.click();
     const gridSection = [...root.querySelectorAll<HTMLElement>("section")].find(section => section.ariaLabelledByElements?.[0]?.textContent === "Grid")!;
 
-    [...gridSection.querySelectorAll<HTMLButtonElement>(`.${SegmentedClass.option}`)].find(option => option.textContent === "Low")!.click();
+    [...gridSection.querySelectorAll<HTMLButtonElement>(`.${SegmentedClass.option}`)].find(option => option.textContent === "Always")!.click();
 
-    expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({ preferences: { favorites: { grid: { tileQuality: "low" } } } });
+    expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({ preferences: { favorites: { grid: { tileHeartVisibility: "always" } } } });
   });
 
   test("stores infinite scroll when it is switched on in the Settings tool", () => {
@@ -232,7 +232,7 @@ describe("composeFavoritesApp", () => {
 
     root.querySelector<HTMLButtonElement>(`.${ActivityBarClass.item}[aria-label="Settings"]`)!.click();
     expect(hostPage.headerVisible).toBe(true);
-    clickSettingsSwitch(root, "Header");
+    clickSettingsSwitch(root, "Site Header");
     expect(hostPage.headerVisible).toBe(false);
   });
 
@@ -242,7 +242,7 @@ describe("composeFavoritesApp", () => {
     const wasMarked = app.hasAttribute("data-native-header-visible");
 
     root.querySelector<HTMLButtonElement>(`.${ActivityBarClass.item}[aria-label="Settings"]`)!.click();
-    clickSettingsSwitch(root, "Header");
+    clickSettingsSwitch(root, "Site Header");
     expect([wasMarked, app.hasAttribute("data-native-header-visible")]).toEqual([true, false]);
   });
 

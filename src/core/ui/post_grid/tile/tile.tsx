@@ -17,6 +17,8 @@ export const TileClass = {
   link: "fsg-Tile-link",
   preview: "fsg-Tile-preview",
   image: "fsg-Tile-image",
+  overlay: "fsg-Tile-overlay",
+  newDot: "fsg-Tile-newDot",
   actions: "fsg-Tile-actions"
 } as const;
 
@@ -25,6 +27,7 @@ export interface TileProps {
   size: Size;
   sizing: Readable<GridSizing>;
   actions: readonly Node[];
+  isNew?: boolean;
   visibilityObserver: VisibilityObserver;
   scrollContainer: Element | null;
   imageLoaderService: Pick<ImageLoaderService, "resolvePreviewUrl" | "createLoader" | "oversample">;
@@ -39,7 +42,7 @@ interface PreviewElements {
 }
 
 export function Tile(props: TileProps): HTMLElement {
-  const { mediaItem, size, sizing, actions, href, onPlainClick, onCtrlClick } = props;
+  const { mediaItem, size, sizing, actions, isNew = false, href, onPlainClick, onCtrlClick } = props;
   const visible = new Signal(false);
   const preview = <img className={TileClass.preview} decoding="async" alt="" /> as HTMLImageElement;
   const canvas = <canvas className={TileClass.image} hidden /> as HTMLCanvasElement;
@@ -56,7 +59,10 @@ export function Tile(props: TileProps): HTMLElement {
   const root = (
     <div className={TileClass.root} dataset={{ mediaKind: mediaItem.media.kind }}>
       {link}
-      <div className={TileClass.actions}>{actions}</div>
+      <div className={TileClass.overlay}>
+        {isNew && <span className={TileClass.newDot} role="img" aria-label="New" />}
+        <div className={TileClass.actions}>{actions}</div>
+      </div>
     </div>
   );
 
