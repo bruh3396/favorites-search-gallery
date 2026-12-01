@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { pickDecodeWidth } from "@/core/ui/post_grid/image_loading/decode_width_picker";
+import { pickDecodeWidth } from "@/core/ui/post_grid/tile/image_loading/decode_width_picker";
 
 const LARGE = { width: 4_000, height: 4_000 };
 const WIDE = { width: 4_000, height: 2_000 };

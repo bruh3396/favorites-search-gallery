@@ -1,10 +1,10 @@
-import { ImageLoader, ImageLoaderDependencies } from "@/core/ui/post_grid/image_loading/image_loader";
+import { ImageLoader, ImageLoaderDependencies } from "@/core/ui/post_grid/tile/image_loading/image_loader";
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { Media } from "@/core/domain/media/media";
 import { RateLimiter } from "@/core/utils/async/rate_limiter";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
-import { TileQuality } from "@/core/ui/post_grid/image_loading/tile_quality";
+import { TileQuality } from "@/core/ui/post_grid/tile/image_loading/tile_quality";
 
 export interface ImageLoaderServiceConfiguration {
   readonly decodeConcurrency: number;

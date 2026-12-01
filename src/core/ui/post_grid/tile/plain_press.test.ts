@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { PlainPress } from "@/core/ui/post_grid/plain_press";
+import { PlainPress } from "@/core/ui/post_grid/tile/plain_press";
 
 function setup(handled = true): { onPlainClick: () => boolean; plainPress: PlainPress } {
   const onPlainClick = vi.fn(() => handled);

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { setTileAspectRatio } from "@/core/ui/post_grid/tile_aspect_ratio_setter";
+import { setTileAspectRatio } from "@/core/ui/post_grid/tile/tile_aspect_ratio_setter";
 
 function readAspectRatio(root: HTMLElement): string {
   return root.style.getPropertyValue("--fsg-Tile-aspect-ratio");

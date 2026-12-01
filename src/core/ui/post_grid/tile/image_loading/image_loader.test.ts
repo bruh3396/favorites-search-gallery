@@ -1,4 +1,4 @@
-import { ImageLoader, ImageLoaderDependencies } from "@/core/ui/post_grid/image_loading/image_loader";
+import { ImageLoader, ImageLoaderDependencies } from "@/core/ui/post_grid/tile/image_loading/image_loader";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
 import { Media } from "@/core/domain/media/media";

@@ -1,4 +1,4 @@
-import { TILE_QUALITIES, TileQuality } from "@/core/ui/post_grid/image_loading/tile_quality";
+import { TILE_QUALITIES, TileQuality } from "@/core/ui/post_grid/tile/image_loading/tile_quality";
 import { isBoolean, isRecord } from "@/core/utils/guard/unknown_utilities";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { GRID_LAYOUTS } from "@/core/ui/post_grid/layout/grid_layout";

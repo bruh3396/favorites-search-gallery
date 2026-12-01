@@ -19,7 +19,7 @@ import { SharedPreferences } from "@/core/app/storage/shared_preferences";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { THEMES } from "@/core/ui/theme/theme";
-import { TILE_QUALITIES } from "@/core/ui/post_grid/image_loading/tile_quality";
+import { TILE_QUALITIES } from "@/core/ui/post_grid/tile/image_loading/tile_quality";
 
 type CycleStep = 1 | -1;
 

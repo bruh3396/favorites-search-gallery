@@ -1,7 +1,7 @@
 import { COLOR_SCHEMES, ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { LIGHTBOX_MODES, LightboxMode } from "@/core/features/lightbox/lightbox_mode";
 import { THEMES, Theme } from "@/core/ui/theme/theme";
-import { TILE_QUALITIES, TileQuality } from "@/core/ui/post_grid/image_loading/tile_quality";
+import { TILE_QUALITIES, TileQuality } from "@/core/ui/post_grid/tile/image_loading/tile_quality";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { FAVORITES_GRID_LAYOUTS } from "@/core/app/favorites/settings/favorites_grid_layouts";
 import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/settings/favorites_setting_ranges";

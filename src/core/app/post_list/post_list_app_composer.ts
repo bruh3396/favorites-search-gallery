@@ -1,4 +1,4 @@
-import { DEFAULT_IMAGE_LOADER_SERVICE_CONFIGURATION, ImageLoaderService } from "@/core/ui/post_grid/image_loading/image_loader_service";
+import { DEFAULT_IMAGE_LOADER_SERVICE_CONFIGURATION, ImageLoaderService } from "@/core/ui/post_grid/tile/image_loading/image_loader_service";
 import { h, render } from "@/core/ui/h/h";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { AppRoot } from "@/core/ui/app_root/app_root";
@@ -25,7 +25,7 @@ import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
-import { Tile } from "@/core/ui/post_grid/tile";
+import { Tile } from "@/core/ui/post_grid/tile/tile";
 import { TileLocator } from "@/core/ui/post_grid/tile_locator";
 import UI_CSS from "@/core/ui/styles.css?inline";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";

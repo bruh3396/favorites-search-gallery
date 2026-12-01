@@ -14,7 +14,7 @@ import { Post } from "@/core/domain/post/post";
 import { PostGridClass } from "@/core/ui/post_grid/post_grid";
 import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_post_list";
 import { SkeletonGridClass } from "@/core/ui/post_grid/skeleton_grid";
-import { TileClass } from "@/core/ui/post_grid/tile";
+import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { composePostListApp } from "@/core/app/post_list/post_list_app_composer";
 import { createPost } from "@/testing/post";
 

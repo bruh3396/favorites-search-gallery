@@ -4,7 +4,7 @@ import { FAVORITES_TOOL_DEFINITIONS, FavoritesTool } from "@/core/app/favorites/
 import { GRID_LAYOUTS, GridLayout } from "@/core/ui/post_grid/layout/grid_layout";
 import { KeyBindingOverrides, isKeyBindingOverrides } from "@/core/ui/key_bindings/key_binding_overrides";
 import { LIGHTBOX_MODES, LightboxMode } from "@/core/features/lightbox/lightbox_mode";
-import { TILE_QUALITIES, TileQuality } from "@/core/ui/post_grid/image_loading/tile_quality";
+import { TILE_QUALITIES, TileQuality } from "@/core/ui/post_grid/tile/image_loading/tile_quality";
 import { isInUnitInterval, isNumber, isString } from "@/core/utils/guard/unknown_utilities";
 import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
 import { LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";

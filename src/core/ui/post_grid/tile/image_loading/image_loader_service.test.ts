@@ -1,12 +1,12 @@
 import { describe, expect, test, vi } from "vitest";
 import { DecodedStill } from "@/core/boundary/ports/remote_media/decoded_still";
-import { ImageLoader } from "@/core/ui/post_grid/image_loading/image_loader";
-import { ImageLoaderService } from "@/core/ui/post_grid/image_loading/image_loader_service";
+import { ImageLoader } from "@/core/ui/post_grid/tile/image_loading/image_loader";
+import { ImageLoaderService } from "@/core/ui/post_grid/tile/image_loading/image_loader_service";
 import { Media } from "@/core/domain/media/media";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
 import { ObjectFit } from "@/core/utils/geometry/object_fit";
 import { Signal } from "@/core/utils/reactive/signal";
-import { TileQuality } from "@/core/ui/post_grid/image_loading/tile_quality";
+import { TileQuality } from "@/core/ui/post_grid/tile/image_loading/tile_quality";
 import { createDecodedStill } from "@/testing/decoded_still";
 import { createImageLoaderService } from "@/testing/image_loader_service";
 import { flushMicrotasks } from "@/testing/microtask_utilities";

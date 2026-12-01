@@ -37,7 +37,7 @@ import { SnippetRowClass } from "@/core/features/snippets/snippet_row";
 import { SwitchClass } from "@/core/ui/components/switch/switch";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TabStripClass } from "@/core/ui/components/tabs/tab_strip";
-import { TileClass } from "@/core/ui/post_grid/tile";
+import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { composeFavoritesApp } from "@/core/app/favorites/favorites_app_composer";
 import { createPost } from "@/testing/post";

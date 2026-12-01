@@ -27,7 +27,7 @@ import { Signal } from "@/core/utils/reactive/signal";
 import { SkeletonGridClass } from "@/core/ui/post_grid/skeleton_grid";
 import { Snippet } from "@/core/domain/snippet/snippet";
 import { StringInterner } from "@/core/utils/string/string_interner";
-import { TileClass } from "@/core/ui/post_grid/tile";
+import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { buildFavoritesSearchOptions } from "@/core/features/favorites/testing/favorites_search_options_builder";
 import { composeFavoritesSearchPanel } from "@/core/app/favorites/search_panel/favorites_search_panel_composer";

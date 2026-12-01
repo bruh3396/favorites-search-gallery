@@ -11,7 +11,7 @@ import { FavoritesSearchPanel } from "@/core/app/favorites/search_panel/favorite
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { HELP_LINKS } from "@/core/app/help_links";
-import { ImageLoaderService } from "@/core/ui/post_grid/image_loading/image_loader_service";
+import { ImageLoaderService } from "@/core/ui/post_grid/tile/image_loading/image_loader_service";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { MetatagSuggester } from "@/core/features/autocomplete/metatag_suggester";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
@@ -25,7 +25,7 @@ import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { SuggestionList } from "@/core/ui/components/suggestion_list/suggestion_list";
 import { TagCategoryResolver } from "@/core/features/tag_categories/tag_category_resolver";
-import { Tile } from "@/core/ui/post_grid/tile";
+import { Tile } from "@/core/ui/post_grid/tile/tile";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { composeFavoritesSearchOptionsRow } from "@/core/app/favorites/search_options/favorites_search_options_row_composer";
 import { formatCommandTitle } from "@/core/ui/key_bindings/command_title_formatter";

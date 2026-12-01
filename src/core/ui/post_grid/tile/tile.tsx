@@ -1,16 +1,16 @@
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { GridSizing } from "@/core/ui/post_grid/layout/grid_sizing";
-import { ImageLoaderService } from "@/core/ui/post_grid/image_loading/image_loader_service";
+import { ImageLoaderService } from "@/core/ui/post_grid/tile/image_loading/image_loader_service";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { ObjectFit } from "@/core/utils/geometry/object_fit";
-import { PlainPress } from "@/core/ui/post_grid/plain_press";
+import { PlainPress } from "@/core/ui/post_grid/tile/plain_press";
 import { Size } from "@/core/utils/geometry/size";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { h } from "@/core/ui/h/h";
 import { hasMedia } from "@/core/domain/media/media";
 import { onCleanup } from "@/core/utils/reactive/scope";
-import { pickDecodeWidth } from "@/core/ui/post_grid/image_loading/decode_width_picker";
-import { setTileAspectRatio } from "@/core/ui/post_grid/tile_aspect_ratio_setter";
+import { pickDecodeWidth } from "@/core/ui/post_grid/tile/image_loading/decode_width_picker";
+import { setTileAspectRatio } from "@/core/ui/post_grid/tile/tile_aspect_ratio_setter";
 
 export const TileClass = {
   root: "fsg-Tile",
