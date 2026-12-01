@@ -14,6 +14,13 @@ export function LightboxImage(props: LightboxImageProps): HTMLElement {
     <div className={LightboxImageClass.root} hidden={computed(() => props.element.value === undefined)} />
   ) as HTMLElement;
 
-  effect(() => root.replaceChildren(...(props.element.value === undefined ? [] : [props.element.value])));
+  effect(() => {
+    const element = props.element.value;
+
+    if (element instanceof HTMLImageElement) {
+      element.draggable = false;
+    }
+    root.replaceChildren(...(element === undefined ? [] : [element]));
+  });
   return root;
 }

@@ -19,10 +19,11 @@ export interface LightboxViewportProps {
   sizeObserver: SizeObserver;
   handlers: LightboxViewportGestureHandlersDependencies["handlers"];
   closesOnPress: Readable<boolean>;
+  isMoving: Readable<boolean>;
   contentChild: Child;
 }
 
-export function LightboxViewport({ zoom, sizeObserver, handlers, closesOnPress, contentChild }: LightboxViewportProps): HTMLElement {
+export function LightboxViewport({ zoom, sizeObserver, handlers, closesOnPress, isMoving, contentChild }: LightboxViewportProps): HTMLElement {
   const contentLayer = <div className={LightboxViewportClass.content}>{contentChild}</div> as HTMLElement;
   const root = <div className={LightboxViewportClass.root}>{contentLayer}</div> as HTMLElement;
   const gestures = new Gestures({ dragThreshold: DRAG_THRESHOLD }, {
@@ -37,6 +38,7 @@ export function LightboxViewport({ zoom, sizeObserver, handlers, closesOnPress, 
     contentLayer.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
   });
   effect(() => contentLayer.toggleAttribute("data-glides", zoom.glides.value));
+  effect(() => contentLayer.toggleAttribute("data-moving", isMoving.value));
   effect(() => root.toggleAttribute("data-zoomed", zoom.isZoomed.value));
   effect(() => root.toggleAttribute("data-dragging", gestures.isDragging.value));
   effect(() => zoom.setFocusPoint(gestures.hoverPoint.value));

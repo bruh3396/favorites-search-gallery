@@ -17,12 +17,14 @@ function setup(): {
   contentLayer: HTMLElement;
   lightboxZoom: LightboxZoom;
   sizeObserver: MemorySizeObserver;
+  isMoving: Signal<boolean>;
   close: () => void;
   dispose: () => void;
 } {
   const lightboxZoom = new LightboxZoom(
     { minimumScale: 2, maximumScale: 8 },
     {
+      frameSize: new Signal<Size>({ width: 0, height: 0 }),
       currentItem: new Signal<Post | undefined>(createPost()),
       mediaSize: new Signal<Size | undefined>({ width: 400, height: 400 }),
       enabled: new Signal(true)
@@ -32,12 +34,15 @@ function setup(): {
   const content = document.createElement("canvas");
   const close = vi.fn();
   const handlers = { close, showNext: vi.fn(), showPrevious: vi.fn(), openOriginal: vi.fn() };
+  const isMoving = new Signal(false);
   const { result: root, dispose } = render(document, () => (
-    <LightboxViewport zoom={lightboxZoom} sizeObserver={sizeObserver} handlers={handlers} closesOnPress={new Signal(false)} contentChild={content} />
+    <LightboxViewport
+      zoom={lightboxZoom} sizeObserver={sizeObserver} handlers={handlers} closesOnPress={new Signal(false)} isMoving={isMoving} contentChild={content}
+    />
   ));
 
   sizeObserver.resize(root, FRAME);
-  return { root, contentLayer: content.parentElement!, lightboxZoom, sizeObserver, close, dispose };
+  return { root, contentLayer: content.parentElement!, lightboxZoom, sizeObserver, isMoving, close, dispose };
 }
 
 function point(type: string, x: number, y: number): PointerEvent {
@@ -67,6 +72,14 @@ describe("LightboxViewport", () => {
     expect(contentLayer.style.transform).toBe("translate(-500px, -300px) scale(2)");
     expect(root.hasAttribute("data-zoomed")).toBe(true);
     expect(contentLayer.hasAttribute("data-glides")).toBe(true);
+  });
+
+  test("marks the content as moving while the view moves", () => {
+    const { contentLayer, isMoving } = setup();
+
+    expect(contentLayer.hasAttribute("data-moving")).toBe(false);
+    isMoving.value = true;
+    expect(contentLayer.hasAttribute("data-moving")).toBe(true);
   });
 
   test("closes on a press off the media", () => {

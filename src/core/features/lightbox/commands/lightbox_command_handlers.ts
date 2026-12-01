@@ -7,13 +7,13 @@ import { LightboxDetails } from "@/core/features/lightbox/details/lightbox_detai
 import { LightboxFavorite } from "@/core/features/lightbox/favorite/lightbox_favorite";
 import { LightboxFullscreen } from "@/core/features/lightbox/lightbox_fullscreen";
 import { LightboxNavigation } from "@/core/features/lightbox/navigation/lightbox_navigation";
-import { LightboxStage } from "@/core/features/lightbox/media/lightbox_stage";
+import { LightboxVideoPlayer } from "@/core/features/lightbox/media/lightbox_video_player";
 import { LightboxZoom } from "@/core/features/lightbox/zoom/lightbox_zoom";
 import { MediaItem } from "@/core/domain/media/media_item";
 
 export interface LightboxCommandHandlersDependencies<T extends MediaItem> {
   lightboxNavigation: Pick<LightboxNavigation<T>, "currentItem" | "goToNext" | "goToPrevious">;
-  lightboxStage: Pick<LightboxStage<T>, "togglePause" | "toggleMute">;
+  lightboxVideoPlayer: Pick<LightboxVideoPlayer, "togglePause" | "toggleMute">;
   lightboxFullscreen: Pick<LightboxFullscreen, "toggle">;
   lightboxZoom: Pick<LightboxZoom, "isZoomed" | "toggle" | "zoomOut">;
   lightboxAutoplay: Pick<LightboxAutoplay, "toggle">;
@@ -25,7 +25,8 @@ export interface LightboxCommandHandlersDependencies<T extends MediaItem> {
 
 export function createLightboxCommandHandlers<T extends MediaItem>(dependencies: LightboxCommandHandlersDependencies<T>): CommandHandlers<LightboxCommand> {
   const {
-    lightboxNavigation, lightboxStage, lightboxFullscreen, lightboxZoom, lightboxAutoplay, lightboxCloser, lightboxActions, lightboxDetails, lightboxFavorite
+    lightboxNavigation, lightboxVideoPlayer, lightboxFullscreen, lightboxZoom, lightboxAutoplay,
+    lightboxCloser, lightboxActions, lightboxDetails, lightboxFavorite
   } = dependencies;
   const withCurrentItem = (run: (item: T) => void) => (): void => {
     const item = lightboxNavigation.currentItem.peek();
@@ -42,8 +43,8 @@ export function createLightboxCommandHandlers<T extends MediaItem>(dependencies:
       lightboxNavigation.goToPrevious().catch(console.error);
     },
     toggleAutoplay: (): void => lightboxAutoplay.toggle(),
-    togglePause: (): void => lightboxStage.togglePause(),
-    toggleMute: (): void => lightboxStage.toggleMute(),
+    togglePause: (): void => lightboxVideoPlayer.togglePause(),
+    toggleMute: (): void => lightboxVideoPlayer.toggleMute(),
     toggleFullscreen: (): void => lightboxFullscreen.toggle(),
     toggleZoom: (): void => lightboxZoom.toggle(),
     toggleDetails: (): void => lightboxDetails?.isOpen.set(!lightboxDetails.isOpen.peek()),

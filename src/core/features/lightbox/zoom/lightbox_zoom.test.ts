@@ -18,7 +18,9 @@ function setup(mediaSize: Size | undefined): {
   const currentItem = new Signal<Post | undefined>(POSTS[0]);
   const media = new Signal<Size | undefined>(mediaSize);
   const enabled = new Signal(true);
-  const lightboxZoom = new LightboxZoom({ minimumScale: 2, maximumScale: 8 }, { currentItem, mediaSize: media, enabled });
+  const lightboxZoom = new LightboxZoom({ minimumScale: 2, maximumScale: 8 }, {
+    frameSize: new Signal<Size>({ width: 0, height: 0 }), currentItem, mediaSize: media, enabled
+  });
 
   lightboxZoom.setFrameSize(FRAME);
   return { lightboxZoom, currentItem, media, enabled };

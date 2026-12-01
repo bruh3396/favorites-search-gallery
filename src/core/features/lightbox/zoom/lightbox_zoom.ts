@@ -10,6 +10,7 @@ export interface LightboxZoomConfiguration {
 }
 
 export interface LightboxZoomDependencies {
+  frameSize: Pick<Signal<Size>, "value">;
   currentItem: Readable<MediaItem | undefined>;
   mediaSize: Readable<Size | undefined>;
   enabled: Readable<boolean>;
@@ -47,7 +48,7 @@ export class LightboxZoom {
   public readonly visibleRegion: Readable<Rect | undefined>;
   public readonly mediaRect: Readable<Rect | undefined>;
   private readonly zoomed = new Signal<Zoomed | undefined>(undefined);
-  private readonly frameSize = new Signal<Size>({ width: 0, height: 0 });
+  private readonly frameSize: Pick<Signal<Size>, "value">;
   private readonly frame: Readable<Frame | undefined>;
   private readonly minimumScale: number;
   private readonly maximumScale: number;
@@ -56,6 +57,7 @@ export class LightboxZoom {
   constructor(configuration: LightboxZoomConfiguration, dependencies: LightboxZoomDependencies) {
     this.minimumScale = configuration.minimumScale;
     this.maximumScale = configuration.maximumScale;
+    this.frameSize = dependencies.frameSize;
     this.frame = computed(() => (dependencies.enabled.value ? createFrame(this.frameSize.value, dependencies.mediaSize.value) : undefined));
     this.view = computed(() => this.zoomed.value?.lightboxZoomView ?? FIT_LIGHTBOX_ZOOM_VIEW);
     this.glides = computed(() => this.zoomed.value?.glides ?? true);

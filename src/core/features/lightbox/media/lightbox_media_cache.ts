@@ -20,10 +20,12 @@ interface Entry<V> {
   readonly controller: AbortController;
   readonly settled: Promise<void>;
   readonly value?: V;
+  readonly isStale?: boolean;
 }
 
 export class LightboxMediaCache<V> {
   private readonly entries = new Map<string, Entry<V>>();
+  private pinnedMediaItems: readonly MediaItem[] = [];
   private pinned: ReadonlySet<string> = new Set();
   readonly #loaded = new Signal<ReadonlyMap<string, V>>(new Map());
 
@@ -37,6 +39,7 @@ export class LightboxMediaCache<V> {
     const pinnedMediaItems = mediaItems.filter(mediaItem => mediaItem.media.kind === this.configuration.kind).slice(0, this.configuration.capacity);
     const [firstMediaItem, ...remainingMediaItems] = pinnedMediaItems;
 
+    this.pinnedMediaItems = pinnedMediaItems;
     this.pinned = new Set(pinnedMediaItems.map(mediaItem => mediaItem.id));
     this.abortUnpinnedLoads();
 
@@ -49,14 +52,32 @@ export class LightboxMediaCache<V> {
     remainingMediaItems.forEach(mediaItem => this.load(mediaItem, firstSettled));
   }
 
+  public reload(id: string): void {
+    const releasedValues: V[] = [];
+
+    for (const [entryId, entry] of this.entries) {
+      entry.controller.abort();
+
+      if (entryId === id && entry.value !== undefined) {
+        this.entries.set(entryId, { ...entry, isStale: true });
+      } else {
+        this.entries.delete(entryId);
+
+        if (entry.value !== undefined) {
+          releasedValues.push(entry.value);
+        }
+      }
+    }
+    this.publish();
+    releasedValues.forEach(value => this.dependencies.release?.(value));
+    this.pin(this.pinnedMediaItems);
+  }
+
   public dispose(): void {
     const values = [...this.#loaded.peek().values()];
 
-    this.entries.forEach(({ controller, value }) => {
-      if (value === undefined) {
-        controller.abort();
-      }
-    });
+    this.entries.forEach(({ controller }) => controller.abort());
+    this.pinnedMediaItems = [];
     this.pinned = new Set();
     this.entries.clear();
     this.publish();
@@ -65,9 +86,12 @@ export class LightboxMediaCache<V> {
 
   private abortUnpinnedLoads(): void {
     for (const [id, entry] of this.entries) {
-      if (entry.value === undefined && !this.pinned.has(id)) {
+      if (!this.pinned.has(id)) {
         entry.controller.abort();
-        this.entries.delete(id);
+
+        if (entry.value === undefined) {
+          this.entries.delete(id);
+        }
       }
     }
   }
@@ -84,17 +108,24 @@ export class LightboxMediaCache<V> {
   private load(mediaItem: MediaItem, startAfter = Promise.resolve()): Promise<void> {
     const existingEntry = this.entries.get(mediaItem.id);
 
-    if (existingEntry !== undefined) {
+    if (existingEntry !== undefined && !this.needsReload(existingEntry)) {
       return existingEntry.settled;
     }
-    const { capacity = Infinity } = this.configuration;
 
-    this.evictOldestUnpinned(() => this.entries.size >= capacity);
+    if (existingEntry === undefined) {
+      const { capacity = Infinity } = this.configuration;
+
+      this.evictOldestUnpinned(() => this.entries.size >= capacity);
+    }
     const controller = new AbortController();
     const settled = startAfter.then(() => this.run(mediaItem, controller));
 
-    this.entries.set(mediaItem.id, { controller, settled });
+    this.entries.set(mediaItem.id, { ...existingEntry, controller, settled });
     return settled;
+  }
+
+  private needsReload({ isStale = false, controller }: Entry<V>): boolean {
+    return isStale && controller.signal.aborted;
   }
 
   private evictOldestUnpinned(isOverLimit: () => boolean): void {
@@ -126,14 +157,25 @@ export class LightboxMediaCache<V> {
       }
       const { costLimit = Infinity } = this.configuration;
 
-      this.entries.set(mediaItem.id, { ...entry, value });
+      this.entries.set(mediaItem.id, { controller: entry.controller, settled: entry.settled, value });
       this.publish();
+
+      if (entry.value !== undefined) {
+        this.dependencies.release?.(entry.value);
+      }
       this.evictOldestUnpinned(() => this.totalCost() > costLimit);
     } catch (error) {
-      if (!controller.signal.aborted) {
-        this.entries.delete(mediaItem.id);
-        console.error(error);
+      if (controller.signal.aborted) {
+        return;
       }
+      const entry = this.entries.get(mediaItem.id);
+
+      if (entry?.value === undefined) {
+        this.entries.delete(mediaItem.id);
+      } else {
+        this.entries.set(mediaItem.id, { controller: entry.controller, settled: entry.settled, value: entry.value });
+      }
+      console.error(error);
     }
   }
 

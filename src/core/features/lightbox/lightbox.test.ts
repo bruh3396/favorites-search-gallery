@@ -100,7 +100,7 @@ describe("createLightbox", () => {
     lightbox.open(mediaSequence, IMAGE);
     scheduler.advance(LONGER_THAN_ANY_DELAY);
     await flushMicrotasks();
-    const decodeTarget = { size: { width: 2_048, height: 1_536 }, objectFit: "contain", resizeQuality: "low" };
+    const decodeTarget = { size: { width: 1_024, height: 768 }, objectFit: "contain", resizeQuality: "low" };
 
     expect(decodeStill).toHaveBeenNthCalledWith(1, IMAGE.media, expect.any(AbortSignal), decodeTarget);
     expect(decodeStill).toHaveBeenNthCalledWith(2, NEIGHBOR.media, expect.any(AbortSignal), decodeTarget);

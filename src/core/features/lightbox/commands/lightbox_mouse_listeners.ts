@@ -4,7 +4,7 @@ import { LightboxCommand } from "@/core/features/lightbox/commands/lightbox_comm
 const MIDDLE_BUTTON = 1;
 const RIGHT_BUTTON = 2;
 
-type LightboxMouseCommandHandlers = Pick<CommandHandlers<LightboxCommand>, "openPostPage" | "close">;
+type LightboxMouseCommandHandlers = Pick<CommandHandlers<LightboxCommand>, "openPostPage" | "dismiss">;
 
 export interface LightboxMouseListeners {
   onWheel(event: WheelEvent): void;
@@ -26,7 +26,7 @@ export function createLightboxMouseListeners(lightboxMouseCommandHandlers: Light
         if (event.view !== null) {
           swallowNextContextmenu(event.view);
         }
-        lightboxMouseCommandHandlers.close();
+        lightboxMouseCommandHandlers.dismiss();
       }
     },
     onAuxclick: (event): void => {

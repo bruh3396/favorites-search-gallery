@@ -222,6 +222,79 @@ describe("LightboxMediaCache", () => {
     });
   });
 
+  describe("reload", () => {
+    test("loads the item again, publishing its old value until the new one lands", async() => {
+      const { lightboxMediaCache, loads, released } = setup();
+
+      await pinLoaded({ lightboxMediaCache, loads }, "1", "one");
+      lightboxMediaCache.reload("1");
+      await flushMicrotasks();
+      expect(loads).toHaveLength(2);
+      expect(lightboxMediaCache.loaded.value).toEqual(new Map([["1", "one"]]));
+      loads[1].resolve("new one");
+      await flushMicrotasks();
+      expect(lightboxMediaCache.loaded.value).toEqual(new Map([["1", "new one"]]));
+      expect(released).toEqual(["one"]);
+    });
+
+    test("releases everything else, then loads what it pins again", async() => {
+      const { lightboxMediaCache, loads, released } = setup();
+
+      lightboxMediaCache.pin([createItem("1"), createItem("2")]);
+      await flushMicrotasks();
+      loads[0].resolve("one");
+      await flushMicrotasks();
+      loads[1].resolve("two");
+      await flushMicrotasks();
+      lightboxMediaCache.reload("1");
+      expect([...lightboxMediaCache.loaded.value.keys()]).toEqual(["1"]);
+      expect(released).toEqual(["two"]);
+      await flushMicrotasks();
+      loads[2].resolve("new one");
+      await flushMicrotasks();
+      expect(loads.map(load => load.media.locator)).toEqual(["1", "2", "1", "2"]);
+    });
+
+    test("aborts loads in progress and starts them again", async() => {
+      const { lightboxMediaCache, loads } = setup();
+
+      lightboxMediaCache.pin([createItem("1")]);
+      await flushMicrotasks();
+      lightboxMediaCache.reload("1");
+      await flushMicrotasks();
+      expect(loads[0].signal.aborted).toBe(true);
+      expect(loads).toHaveLength(2);
+    });
+
+    test("loads the item again after being reloaded twice", async() => {
+      const { lightboxMediaCache, loads } = setup();
+
+      await pinLoaded({ lightboxMediaCache, loads }, "1", "one");
+      lightboxMediaCache.reload("1");
+      await flushMicrotasks();
+      lightboxMediaCache.reload("1");
+      await flushMicrotasks();
+      expect(loads[1].signal.aborted).toBe(true);
+      loads[2].resolve("newest one");
+      await flushMicrotasks();
+      expect(lightboxMediaCache.loaded.value).toEqual(new Map([["1", "newest one"]]));
+    });
+
+    test("keeps the old value when loading it again fails", async() => {
+      const { lightboxMediaCache, loads } = setup();
+      const logError = vi.spyOn(console, "error").mockImplementation(doNothing);
+
+      await pinLoaded({ lightboxMediaCache, loads }, "1", "one");
+      lightboxMediaCache.reload("1");
+      await flushMicrotasks();
+      loads[1].reject(new Error("offline"));
+      await flushMicrotasks();
+      expect(lightboxMediaCache.loaded.value).toEqual(new Map([["1", "one"]]));
+      expect(logError).toHaveBeenCalledOnce();
+      logError.mockRestore();
+    });
+  });
+
   describe("dispose", () => {
     test("releases everything loaded", async() => {
       const { lightboxMediaCache, loads, released } = setup();

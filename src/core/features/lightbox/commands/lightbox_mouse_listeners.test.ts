@@ -2,10 +2,10 @@ import { describe, expect, test, vi } from "vitest";
 import { createLightboxMouseListeners } from "@/core/features/lightbox/commands/lightbox_mouse_listeners";
 
 function setup(): {
-  handlers: { openPostPage: () => void; close: () => void };
+  handlers: { openPostPage: () => void; dismiss: () => void };
   lightboxMouseListeners: ReturnType<typeof createLightboxMouseListeners>;
 } {
-  const handlers = { openPostPage: vi.fn(), close: vi.fn() };
+  const handlers = { openPostPage: vi.fn(), dismiss: vi.fn() };
   return { handlers, lightboxMouseListeners: createLightboxMouseListeners(handlers) };
 }
 
@@ -48,14 +48,14 @@ describe("createLightboxMouseListeners", () => {
 
     lightboxMouseListeners.onMousedown(event);
     expect(event.defaultPrevented).toBe(false);
-    expect(handlers.close).not.toHaveBeenCalled();
+    expect(handlers.dismiss).not.toHaveBeenCalled();
   });
 
-  test("closes on right mousedown", () => {
+  test("dismisses on right mousedown", () => {
     const { handlers, lightboxMouseListeners } = setup();
 
     lightboxMouseListeners.onMousedown(new MouseEvent("mousedown", { button: 2, cancelable: true }));
-    expect(handlers.close).toHaveBeenCalledOnce();
+    expect(handlers.dismiss).toHaveBeenCalledOnce();
   });
 
   test("opens the post page on middle click", () => {

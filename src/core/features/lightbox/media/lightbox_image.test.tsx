@@ -22,4 +22,11 @@ describe("LightboxImage", () => {
     element.value = undefined;
     expect([root.hidden, root.childElementCount]).toEqual([true, 0]);
   });
+
+  test("keeps a shown image from being dragged natively", () => {
+    const image = document.createElement("img");
+
+    render(document, () => <LightboxImage element={new Signal(image)} />);
+    expect(image.draggable).toBe(false);
+  });
 });

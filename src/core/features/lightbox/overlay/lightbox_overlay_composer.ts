@@ -14,7 +14,7 @@ import { LightboxNavigation } from "@/core/features/lightbox/navigation/lightbox
 import { LightboxOverlay } from "@/core/features/lightbox/overlay/lightbox_overlay";
 import { LightboxOverlayVisibility } from "@/core/features/lightbox/overlay/lightbox_overlay_visibility";
 import { LightboxPosition } from "@/core/features/lightbox/navigation/lightbox_position";
-import { LightboxStage } from "@/core/features/lightbox/media/lightbox_stage";
+import { LightboxVideoPlayer } from "@/core/features/lightbox/media/lightbox_video_player";
 import { LightboxZoom } from "@/core/features/lightbox/zoom/lightbox_zoom";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { formatLightboxCommandTitle } from "@/core/features/lightbox/commands/lightbox_command_title_formatter";
@@ -23,7 +23,7 @@ import { h } from "@/core/ui/h/h";
 export interface LightboxOverlayDependencies<T extends MediaItem> {
   visibility: Pick<LightboxOverlayVisibility, "hold" | "release">;
   lightboxNavigation: Pick<LightboxNavigation<T>, "currentItem" | "position">;
-  lightboxStage: Pick<LightboxStage<T>, "video">;
+  lightboxVideoPlayer: Pick<LightboxVideoPlayer, "video">;
   lightboxZoom: Pick<LightboxZoom, "isZoomed" | "canZoom">;
   lightboxAutoplay: Pick<LightboxAutoplay, "countdown" | "isPlaying">;
   lightboxFullscreen: Pick<LightboxFullscreen, "inFullscreen">;
@@ -40,7 +40,7 @@ export interface LightboxOverlayDependencies<T extends MediaItem> {
 }
 
 export function composeLightboxOverlay<T extends MediaItem>(dependencies: LightboxOverlayDependencies<T>): HTMLElement {
-  const { visibility: lightboxOverlayVisibility, lightboxNavigation, lightboxStage, lightboxZoom, lightboxAutoplay, lightboxFullscreen } = dependencies;
+  const { visibility: lightboxOverlayVisibility, lightboxNavigation, lightboxVideoPlayer, lightboxZoom, lightboxAutoplay, lightboxFullscreen } = dependencies;
   const { muted, lightboxKeyBindings, handlers, createLightboxCommandButton, onMoreMenuOpenChange, lightboxDetails, lightboxFavorite } = dependencies;
   const isFavorited = computed(() => {
     const currentItem = lightboxNavigation.currentItem.value;
@@ -66,7 +66,7 @@ export function composeLightboxOverlay<T extends MediaItem>(dependencies: Lightb
         label: "Fullscreen", pressed: lightboxFullscreen.inFullscreen
       }),
       h(LightboxMoreMenu, {
-        handlers, lightboxKeyBindings, lightboxZoom, muted, canMute: computed(() => lightboxStage.video.value !== undefined),
+        handlers, lightboxKeyBindings, lightboxZoom, muted, canMute: computed(() => lightboxVideoPlayer.video.value !== undefined),
         onOpenChange: isOpen => {
           onMoreMenuOpenChange(isOpen);
 
