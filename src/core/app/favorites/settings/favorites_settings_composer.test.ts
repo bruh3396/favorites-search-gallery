@@ -27,7 +27,7 @@ describe("composeFavoritesSettings", () => {
   test("shows the settings under the Settings title", () => {
     const { pane } = setup();
 
-    const pageSizeInput = pane.querySelector("input[type=\"number\"][aria-label=\"Posts per Page\"]");
+    const pageSizeInput = pane.querySelector("input[type=\"number\"][aria-label=\"Page Size\"]");
 
     expect([pane.querySelector("h2")?.textContent, pageSizeInput !== null]).toEqual(["Settings", true]);
   });

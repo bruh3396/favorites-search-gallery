@@ -162,7 +162,7 @@ describe("OptionMenu", () => {
     trigger.click();
     const { left, top, bottom, minInlineSize } = queryMenu()!.style;
 
-    expect([left, top, bottom, minInlineSize]).toEqual(["10px", "54px", "", "100px"]);
+    expect([left, top, bottom, minInlineSize, queryMenu()!.dataset.placement]).toEqual(["10px", "54px", "", "100px", "below"]);
   });
 
   test("places the menu above its trigger when there is more room there", () => {
@@ -174,7 +174,7 @@ describe("OptionMenu", () => {
     trigger.click();
     const { top, bottom, maxBlockSize } = queryMenu()!.style;
 
-    expect([top, bottom, maxBlockSize]).toEqual(["", "72px", "692px"]);
+    expect([top, bottom, maxBlockSize, queryMenu()!.dataset.placement]).toEqual(["", "72px", "692px", "above"]);
   });
 
   test("closes on a press outside", () => {

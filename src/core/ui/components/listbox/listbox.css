@@ -14,6 +14,20 @@
   overscroll-behavior: contain;
 }
 
+@keyframes fsg-Listbox-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.98);
+  }
+}
+
+@keyframes fsg-Listbox-rise {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.98);
+  }
+}
+
 .fsg-Listbox-option {
   display: flex;
   align-items: center;

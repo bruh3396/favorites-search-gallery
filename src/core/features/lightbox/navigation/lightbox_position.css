@@ -5,8 +5,53 @@
   padding-inline: 8px;
   color: white;
   font-family: var(--fsg-font-family-numeric);
-  font-size: 14px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
-  opacity: 0.8;
+  font-weight: 600;
   text-shadow: 0 1px 3px black;
+}
+
+.fsg-LightboxPosition-index,
+.fsg-LightboxPosition-total {
+  display: inline-block;
+}
+
+.fsg-LightboxPosition-total {
+  opacity: 0.55;
+  white-space: pre;
+}
+
+.fsg-LightboxPosition[data-search-changed] {
+  animation: fsg-LightboxPosition-glow 1.1s ease both;
+}
+
+.fsg-LightboxPosition[data-search-changed] .fsg-LightboxPosition-index,
+.fsg-LightboxPosition[data-search-changed] .fsg-LightboxPosition-total {
+  animation: fsg-LightboxPosition-slot 0.36s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.fsg-LightboxPosition[data-search-changed] .fsg-LightboxPosition-total {
+  animation-delay: 0.06s;
+}
+
+@keyframes fsg-LightboxPosition-glow {
+  0%,
+  35% {
+    color: #f2d16b;
+    text-shadow: 0 0 14px rgb(242 209 107 / 60%);
+  }
+}
+
+@keyframes fsg-LightboxPosition-slot {
+  from {
+    opacity: 0;
+    transform: translateY(90%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fsg-LightboxPosition[data-search-changed] .fsg-LightboxPosition-index,
+  .fsg-LightboxPosition[data-search-changed] .fsg-LightboxPosition-total {
+    animation: none;
+  }
 }

@@ -9,6 +9,13 @@
   z-index: 11;
   min-inline-size: 168px;
   outline: none;
+  transform-origin: top;
+  animation: fsg-Listbox-drop var(--fsg-motion-duration-short) ease-out;
+}
+
+.fsg-ContextMenu[data-placement="above"] {
+  transform-origin: bottom;
+  animation-name: fsg-Listbox-rise;
 }
 
 .fsg-ContextMenu-heading {
@@ -49,11 +56,17 @@
   color: var(--fsg-color-primary);
 }
 
-.fsg-ContextMenu-shortcut {
+.fsg-ContextMenu-shortcut,
+.fsg-ContextMenu-count {
   margin-inline-start: auto;
   padding-inline-start: 18px;
   color: var(--fsg-color-on-surface-variant);
   font-size: 0.85em;
+}
+
+.fsg-ContextMenu-count {
+  padding-inline-start: 24px;
+  font-variant-numeric: tabular-nums;
 }
 
 .fsg-ContextMenu-item[data-starts-group="true"] {

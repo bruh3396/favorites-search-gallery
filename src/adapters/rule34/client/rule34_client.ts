@@ -61,6 +61,10 @@ export class Rule34Client {
     return RULE34_URLS.postList(searchQuery);
   }
 
+  public wikiPageUrl(tag: string): string {
+    return RULE34_URLS.wikiPage(tag);
+  }
+
   public async fetchFavoritesPage(userId: string, pageIndex: number): Promise<Post[]> {
     const html = await this.fetchHtml(RULE34_URLS.favoritesPage(userId, pageIndex));
     return parseRule34FavoritesPage(new DOMParser().parseFromString(html, "text/html"), this.dependencies.mintMedia);

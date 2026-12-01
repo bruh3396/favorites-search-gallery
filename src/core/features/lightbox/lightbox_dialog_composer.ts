@@ -140,6 +140,13 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
       lightboxFullscreen.exit();
     }
   });
+  effect(() => {
+    void lightboxZoom.view.value;
+
+    if (lightboxNavigation.isOpen.peek()) {
+      lightboxOverlayVisibility.wake();
+    }
+  });
   const lightboxDetailsContent = lightboxDetails?.createContent(lightboxNavigation.currentItem);
   const lightboxDialog = h(LightboxDialog, {
     isOpen: lightboxNavigation.isOpen, simple, detailsOpen: lightboxDetails?.isOpen, lightboxOverlayVisibility, handlers,

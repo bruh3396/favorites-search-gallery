@@ -42,8 +42,9 @@ export function Setting({ descriptor: settingDescriptor, controlSize = "medium" 
 function chooseControlWidth(settingDescriptor: SettingDescriptor): ControlWidth {
   switch (settingDescriptor.kind) {
     case "choice":
-      return settingDescriptor.control === "segmented" && settingDescriptor.members.length <= 2 ? "fit" : "fill";
+      return "fill";
     case "slider":
+    case "number":
       return "fill";
     default:
       return "fit";
@@ -63,7 +64,7 @@ function SettingControl({ descriptor: settingDescriptor, controlSize, controlWid
     case "choices":
       return <ChoicesControl descriptor={settingDescriptor} controlSize={controlSize} />;
     case "number":
-      return <NumberControl descriptor={settingDescriptor} controlSize={controlSize} />;
+      return <NumberControl descriptor={settingDescriptor} controlSize={controlSize} controlWidth={controlWidth} />;
     case "slider":
       return <SliderControl descriptor={settingDescriptor} controlSize={controlSize} controlWidth={controlWidth} />;
     default:
@@ -111,7 +112,8 @@ function ChoicesControl({ descriptor: choicesSettingDescriptor, controlSize }: S
 
 function NumberControl({
   descriptor: { settingPreference, disabled, label, min, max, step, writeOnEveryStep = false, scheduler },
-  controlSize
+  controlSize,
+  controlWidth
 }: SettingControlProps<"number">): HTMLElement {
   const draft = new Signal(settingPreference.peek());
   const write = (next: number): void => settingPreference.set(next);
@@ -129,6 +131,7 @@ function NumberControl({
       max={max}
       step={step}
       size={controlSize}
+      controlWidth={controlWidth}
       scheduler={scheduler}
       disabled={disabled}
       value={draft}

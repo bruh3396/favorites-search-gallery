@@ -38,6 +38,7 @@ function setup(mode: LightboxMode = "full", { locateItem = (): undefined => unde
   isOpen: Signal<boolean>;
   currentItem: Signal<Post | undefined>;
   scheduler: MemoryScheduler;
+  sizeObserver: MemorySizeObserver;
   retainedItems: Signal<readonly Post[]>;
   lightboxKeyBindings: Signal<KeyBindings<LightboxCommand>>;
   goToNext: () => Promise<void>;
@@ -47,6 +48,7 @@ function setup(mode: LightboxMode = "full", { locateItem = (): undefined => unde
   const isOpen = new Signal(false);
   const currentItem = new Signal<Post | undefined>(IMAGE);
   const scheduler = new MemoryScheduler();
+  const sizeObserver = new MemorySizeObserver();
   const retainedItems = new Signal<readonly Post[]>([]);
   const goToNext = vi.fn(() => Promise.resolve());
   const download = vi.fn();
@@ -71,7 +73,7 @@ function setup(mode: LightboxMode = "full", { locateItem = (): undefined => unde
   });
   const { result: view } = render(document, () => composeLightboxDialog<Post>({
     scheduler,
-    sizeObserver: new MemorySizeObserver(),
+    sizeObserver,
     viewport: new MemoryViewport(),
     remoteMedia,
     lightboxMediaResolver: new LightboxMediaResolver(media => remoteMedia.resolveMedia(media)),
@@ -99,7 +101,7 @@ function setup(mode: LightboxMode = "full", { locateItem = (): undefined => unde
   }));
 
   document.body.append(view);
-  return { view, isOpen, currentItem, scheduler, retainedItems, lightboxKeyBindings, goToNext, download, close };
+  return { view, isOpen, currentItem, scheduler, sizeObserver, retainedItems, lightboxKeyBindings, goToNext, download, close };
 }
 
 function pressKey(view: HTMLElement, key: string): void {
@@ -246,6 +248,21 @@ describe("composeLightboxDialog", () => {
     slot.dispatchEvent(new PointerEvent("pointerleave"));
     scheduler.advance(LONGER_THAN_ANY_INTERVAL);
     expect(view.hasAttribute("data-idle")).toBe(true);
+  });
+
+  test("wakes the overlay when the view zooms", async() => {
+    const { view, isOpen, scheduler, sizeObserver, retainedItems, lightboxKeyBindings } = setup();
+
+    retainedItems.value = [IMAGE];
+    await flushMicrotasks();
+    isOpen.value = true;
+    sizeObserver.resize(view.querySelector(`.${LightboxViewportClass.root}`)!, { width: 800, height: 600 });
+    lightboxKeyBindings.value = { ...lightboxKeyBindings.peek(), toggleZoom: ["z"] };
+    scheduler.advance(LONGER_THAN_ANY_INTERVAL);
+    const wasIdle = view.hasAttribute("data-idle");
+
+    pressKey(view, "z");
+    expect([wasIdle, view.hasAttribute("data-idle")]).toEqual([true, false]);
   });
 
   test("ignores commands beyond stepping, playback, fullscreen, closing and opening in simple mode", () => {

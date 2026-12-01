@@ -37,7 +37,7 @@
 .fsg-Stepper-button {
   display: grid;
   place-items: center;
-  inline-size: 24px;
+  inline-size: 28px;
   border-radius: var(--fsg-shape-corner-extra-small);
   color: var(--fsg-color-on-surface-variant);
   cursor: pointer;
@@ -50,8 +50,8 @@
 
 .fsg-Stepper-icon {
   display: block;
-  inline-size: 14px;
-  block-size: 14px;
+  inline-size: 16px;
+  block-size: 16px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -76,19 +76,21 @@
   cursor: not-allowed;
 }
 
+.fsg-Stepper[data-width="fill"] {
+  display: flex;
+  inline-size: 100%;
+}
+
+.fsg-Stepper[data-width="fill"] .fsg-Stepper-input {
+  flex: 1;
+  inline-size: auto;
+  min-inline-size: 0;
+}
+
 .fsg-Stepper[data-size="small"] {
   block-size: var(--fsg-control-size-small);
 }
 
 .fsg-Stepper[data-size="small"] .fsg-Stepper-input {
   font-size: var(--fsg-typescale-label-medium-size);
-}
-
-.fsg-Stepper[data-size="small"] .fsg-Stepper-button {
-  inline-size: 20px;
-}
-
-.fsg-Stepper[data-size="small"] .fsg-Stepper-icon {
-  inline-size: 12px;
-  block-size: 12px;
 }

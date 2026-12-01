@@ -10,24 +10,28 @@ export const ContextMenuClass = {
   heading: "fsg-ContextMenu-heading",
   item: "fsg-ContextMenu-item",
   icon: "fsg-ContextMenu-icon",
-  shortcut: "fsg-ContextMenu-shortcut"
+  shortcut: "fsg-ContextMenu-shortcut",
+  count: "fsg-ContextMenu-count"
 } as const;
 
 export interface ContextMenuProps {
   target: HTMLElement;
-  opensOn?: "contextmenu" | "click";
+  opensOn?: "contextmenu" | "click" | "clickOrContextmenu";
   readHeading?: (event: MouseEvent) => string;
   listItems: (event: MouseEvent) => readonly ContextMenuItem[];
   onOpenChange?: (isOpen: boolean) => void;
 }
 
+type Placement = "above" | "below";
+
 const NO_ITEM = -1;
 const ANCHOR_GAP = 4;
 const CONTAINED_EVENT_TYPES = ["pointerdown", "mousedown", "wheel"] as const;
 const DISMISSING_EVENT_TYPES = ["click", "auxclick", "contextmenu"] as const;
+const OUTSIDE_EVENT_TYPES = [...CONTAINED_EVENT_TYPES, ...DISMISSING_EVENT_TYPES] as const;
 
 export function ContextMenu({ target, opensOn = "contextmenu", readHeading, listItems, onOpenChange }: ContextMenuProps): HTMLElement {
-  const isClickTriggered = opensOn === "click";
+  const isClickTriggered = opensOn !== "contextmenu";
   const ownerWindow = target.ownerDocument.defaultView;
   let contextMenuItems: readonly ContextMenuItem[] = [];
   let itemElements: HTMLElement[] = [];
@@ -66,13 +70,46 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
     close();
   }
 
+  function handleOutsideEvent(event: Event): void {
+    const path = event.composedPath();
+
+    if (!popup.isConnected) {
+      removeOutsideListeners();
+      return;
+    }
+
+    if (path.includes(popup) || path.includes(target)) {
+      return;
+    }
+
+    if (path.some(isMenuButton)) {
+      close();
+    } else if (isDismissingEventType(event.type)) {
+      dismiss(event);
+    } else {
+      blockEvent(event);
+    }
+  }
+
+  function addOutsideListeners(): void {
+    for (const type of OUTSIDE_EVENT_TYPES) {
+      target.ownerDocument.addEventListener(type, handleOutsideEvent, { capture: true, passive: false });
+    }
+  }
+
+  function removeOutsideListeners(): void {
+    for (const type of OUTSIDE_EVENT_TYPES) {
+      target.ownerDocument.removeEventListener(type, handleOutsideEvent, { capture: true });
+    }
+  }
+
   function activate(index: number): void {
     activeIndex = index;
     itemElements.forEach((itemElement, itemIndex) => (itemElement.dataset.active = String(itemIndex === index)));
     popup.ariaActiveDescendantElement = itemElements[index] ?? null;
   }
 
-  function createItemElement({ label, icon, shortcut, checked, disabled = false, startsGroup = false }: ContextMenuItem, index: number): HTMLElement {
+  function createItemElement({ label, icon, shortcut, count, checked, disabled = false, startsGroup = false }: ContextMenuItem, index: number): HTMLElement {
     const itemElement = target.ownerDocument.createElement("li");
 
     itemElement.className = `${ListboxClass.option} ${ContextMenuClass.item}`;
@@ -91,6 +128,10 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
       itemElement.append(createIcon(icon, ContextMenuClass.icon));
     }
     itemElement.append(label);
+
+    if (count !== undefined) {
+      itemElement.append(<span className={ContextMenuClass.count}>{count.toLocaleString()}</span>);
+    }
 
     if (shortcut !== undefined) {
       itemElement.append(<span className={ContextMenuClass.shortcut} aria-hidden="true">{shortcut}</span>);
@@ -114,11 +155,7 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
   }
 
   function placePopup(): void {
-    if (isClickTriggered) {
-      placeUnderAnchor(popup, target);
-    } else {
-      placeAtPointer(popup, openingPointer);
-    }
+    popup.dataset.placement = isClickTriggered ? placeUnderAnchor(popup, target) : placeAtPointer(popup, openingPointer);
   }
 
   function show(event: MouseEvent): void {
@@ -138,8 +175,9 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
     }
 
     if (isClickTriggered) {
-      target.after(scrim, popup);
+      target.after(popup);
       target.setAttribute("aria-expanded", "true");
+      addOutsideListeners();
     } else {
       target.append(scrim, popup);
       openingPointer = event;
@@ -162,6 +200,7 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
 
     if (isClickTriggered) {
       target.setAttribute("aria-expanded", "false");
+      removeOutsideListeners();
     }
     ownerWindow?.removeEventListener("resize", placePopup);
     ownerWindow?.removeEventListener("blur", close);
@@ -222,11 +261,30 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
     target.setAttribute("aria-haspopup", "menu");
     target.setAttribute("aria-expanded", "false");
     target.addEventListener("click", event => (popup.isConnected ? close() : show(event)));
+
+    if (opensOn === "clickOrContextmenu") {
+      target.addEventListener("contextmenu", event => {
+        if (popup.isConnected) {
+          event.preventDefault();
+          close();
+        } else {
+          show(event);
+        }
+      });
+    }
   } else {
     target.addEventListener("contextmenu", show);
   }
   onCleanup(close);
   return target;
+}
+
+function isMenuButton(eventTarget: EventTarget): boolean {
+  return eventTarget instanceof Element && eventTarget.getAttribute("aria-haspopup") === "menu";
+}
+
+function isDismissingEventType(type: string): boolean {
+  return (DISMISSING_EVENT_TYPES as readonly string[]).includes(type);
 }
 
 function readViewport(popup: HTMLElement): { zoom: number; width: number; height: number } {
@@ -235,24 +293,28 @@ function readViewport(popup: HTMLElement): { zoom: number; width: number; height
   return { zoom, width: clientWidth / zoom, height: clientHeight / zoom };
 }
 
-function placeAtPointer(popup: HTMLElement, pointer: Pick<MouseEvent, "clientX" | "clientY">): void {
+function placeAtPointer(popup: HTMLElement, pointer: Pick<MouseEvent, "clientX" | "clientY">): Placement {
   const { zoom, width, height } = readViewport(popup);
   const [x, y] = [pointer.clientX / zoom, pointer.clientY / zoom];
   const { offsetWidth, offsetHeight } = popup;
+  const placement = y + offsetHeight > height ? "above" : "below";
 
   popup.style.left = `${Math.max(x + offsetWidth > width ? x - offsetWidth : x, 0)}px`;
-  popup.style.top = `${Math.max(y + offsetHeight > height ? y - offsetHeight : y, 0)}px`;
+  popup.style.top = `${Math.max(placement === "above" ? y - offsetHeight : y, 0)}px`;
+  return placement;
 }
 
-function placeUnderAnchor(popup: HTMLElement, anchor: HTMLElement): void {
+function placeUnderAnchor(popup: HTMLElement, anchor: HTMLElement): Placement {
   const { zoom, width, height } = readViewport(popup);
   const anchorRect = anchor.getBoundingClientRect();
   const [left, top, right, bottom] = [anchorRect.left / zoom, anchorRect.top / zoom, anchorRect.right / zoom, anchorRect.bottom / zoom];
   const { offsetWidth, offsetHeight } = popup;
   const below = bottom + ANCHOR_GAP;
   const above = top - ANCHOR_GAP - offsetHeight;
-  const endAligned = right - offsetWidth;
+  const isStartFitting = left + offsetWidth <= width;
+  const placement = below + offsetHeight > height && above >= 0 ? "above" : "below";
 
-  popup.style.left = `${Math.max(Math.min(endAligned >= 0 ? endAligned : left, width - offsetWidth), 0)}px`;
-  popup.style.top = `${Math.max(below + offsetHeight > height && above >= 0 ? above : below, 0)}px`;
+  popup.style.left = `${Math.max(Math.min(isStartFitting ? left : right - offsetWidth, width - offsetWidth), 0)}px`;
+  popup.style.top = `${Math.max(placement === "above" ? above : below, 0)}px`;
+  return placement;
 }

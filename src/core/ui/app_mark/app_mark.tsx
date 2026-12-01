@@ -23,7 +23,7 @@ export function AppMark({ scriptVersion, contextMenuItems }: AppMarkProps): HTML
         <span className={AppMarkClass.version}>{scriptVersion.split("-")[0]}</span>
       </button>
     ),
-    opensOn: "click",
+    opensOn: "clickOrContextmenu",
     listItems: () => contextMenuItems
   });
 }

@@ -10,6 +10,11 @@ describe("RULE34_URLS", () => {
     expect(RULE34_URLS.postList("apple banana")).toBe("https://rule34.xxx/index.php?page=post&s=list&tags=apple%20banana");
   });
 
+  test("addresses a tag's wiki search, encoding its tag", () => {
+    expect(RULE34_URLS.wikiPage("hatsune_miku_(cosplay)")).toBe("https://rule34.xxx/index.php?page=wiki&s=list&search=hatsune_miku_(cosplay)");
+    expect(RULE34_URLS.wikiPage("a&b")).toBe("https://rule34.xxx/index.php?page=wiki&s=list&search=a%26b");
+  });
+
   test("addresses a page of a search by its post offset", () => {
     expect(RULE34_URLS.postListPage("apple banana", 2)).toBe("https://rule34.xxx/index.php?page=post&s=list&tags=apple%20banana&pid=84");
   });

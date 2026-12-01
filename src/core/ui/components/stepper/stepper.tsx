@@ -1,6 +1,7 @@
 import { Icon, createIcon } from "@/core/ui/components/icon/icon";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { ControlProps } from "@/core/ui/components/control/control_props";
+import { ControlWidth } from "@/core/ui/components/control/control_width";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { StepGesture } from "@/core/ui/components/stepper/step_gesture";
 import { doNothing } from "@/core/utils/function/function_utilities";
@@ -21,6 +22,7 @@ export interface StepperProps extends ControlProps<number> {
   isFocused?: Readable<boolean>;
   scheduler: Pick<Scheduler, "schedule">;
   onValueCommit?: (value: number) => void;
+  controlWidth?: ControlWidth;
 }
 
 interface StepButtonProps {
@@ -44,6 +46,7 @@ export function Stepper({
   max,
   step = 1,
   size: controlSize = "medium",
+  controlWidth = "fit",
   isFocused,
   scheduler,
   value,
@@ -118,10 +121,10 @@ export function Stepper({
     });
   }
   return (
-    <div className={StepperClass.root} dataset={{ size: controlSize }}>
+    <div className={StepperClass.root} dataset={{ size: controlSize, width: controlWidth }}>
       <StepButton
         label="Decrease"
-        icon="subtract"
+        icon="subtractSmall"
         disabled={computed(() => disabled.value || value.value <= min)}
         stepGesture={stepGesture}
         onStep={() => stepBy(-1)}
@@ -129,7 +132,7 @@ export function Stepper({
       {input}
       <StepButton
         label="Increase"
-        icon="add"
+        icon="addSmall"
         disabled={computed(() => disabled.value || value.value >= upper.value)}
         stepGesture={stepGesture}
         onStep={() => stepBy(1)}

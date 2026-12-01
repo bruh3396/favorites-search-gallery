@@ -12,6 +12,7 @@
   font-variant-numeric: tabular-nums;
   pointer-events: none;
   user-select: none;
+  transition: opacity var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard);
 }
 
 .fsg-LightboxZoomChip[hidden] {

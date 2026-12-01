@@ -81,7 +81,7 @@ export function createFavoritesSettingDescriptors({
       settingPreference: favoritesPreferences.grid.tileHeartVisibility, members: TILE_HEART_VISIBILITIES, labels: TILE_HEART_VISIBILITY_LABELS
     },
     pageSize: {
-      kind: "number", label: "Posts per Page",
+      kind: "number", label: "Page Size",
       settingPreference: favoritesPreferences.pagination.pageSize, ...FAVORITES_SETTING_RANGES.pageSize, scheduler,
       disabled: favoritesPreferences.pagination.infiniteScroll
     },

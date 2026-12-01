@@ -20,7 +20,7 @@ function setup(
 ): Setup {
   const { result: target, dispose } = render(document, () => (
     <ContextMenu
-      target={partialContextMenuProps.opensOn === "click" ? <button type="button" /> : <div />}
+      target={(partialContextMenuProps.opensOn ?? "contextmenu") === "contextmenu" ? <div /> : <button type="button" />}
       listItems={() => contextMenuItems}
       {...partialContextMenuProps}
     />
@@ -75,6 +75,11 @@ function mockLayout(anchorRect: Partial<DOMRect>): void {
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(200);
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(100);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, right: 0, bottom: 0, ...anchorRect } as DOMRect);
+}
+
+function readPlacement(): [string, string, string | undefined] {
+  const menu = queryMenu()!;
+  return [menu.style.left, menu.style.top, menu.dataset.placement];
 }
 
 function press(key: string): void {
@@ -289,10 +294,10 @@ describe("ContextMenu", () => {
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(200);
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(100);
     rightClick(target, 100, 50);
-    const near = [queryMenu()!.style.left, queryMenu()!.style.top];
+    const near = readPlacement();
 
     rightClick(target, 900, 750);
-    expect([near, [queryMenu()!.style.left, queryMenu()!.style.top]]).toEqual([["100px", "50px"], ["700px", "650px"]]);
+    expect([near, readPlacement()]).toEqual([["100px", "50px", "below"], ["700px", "650px", "above"]]);
   });
 
   test("takes focus while open and returns it when it closes", () => {
@@ -329,6 +334,15 @@ describe("ContextMenu", () => {
     ]).toEqual([true, "S", "true", null, "Copy"]);
   });
 
+  test("shows an item's count, grouped by thousands and read with its name", () => {
+    const { target } = setup([buildContextMenuItem({ label: "Step Through All", count: 14_382 })]);
+
+    rightClick(target);
+    const [item] = queryItems();
+
+    expect([item.textContent, item.querySelector("[aria-hidden]")]).toEqual(["Step Through All14,382", null]);
+  });
+
   test("shows a checked item as a checkbox in its state", () => {
     const { target } = setup([buildContextMenuItem({ checked: true }), buildContextMenuItem({ checked: false }), buildContextMenuItem()]);
 
@@ -351,7 +365,7 @@ describe("ContextMenu", () => {
     clickTarget(target);
     read();
     clickTarget(target);
-    queryScrim().click();
+    clickTarget(document.body);
     read();
     expect([target.getAttribute("aria-haspopup"), states]).toEqual(["menu", [[false, "false"], [true, "true"], [false, "false"], [false, "false"]]]);
   });
@@ -360,6 +374,28 @@ describe("ContextMenu", () => {
     const { target } = setup([buildContextMenuItem()], { opensOn: "click" });
 
     expect([rightClick(target).defaultPrevented, queryMenu()]).toEqual([false, null]);
+  });
+
+  test("toggles from a right click on its button too when it opens on either, keeping the browser's menu away", () => {
+    const { target } = setup([buildContextMenuItem()], { opensOn: "clickOrContextmenu" });
+    const states: [boolean, boolean, string | null][] = [];
+    const read = (event: MouseEvent): void => {
+      states.push([event.defaultPrevented, queryMenu() !== null, target.getAttribute("aria-expanded")]);
+    };
+
+    read(rightClick(target));
+    read(rightClick(target));
+    expect(states).toEqual([[true, true, "true"], [true, false, "false"]]);
+  });
+
+  test("still toggles from a left click on its button when it opens on either", () => {
+    const { target } = setup([buildContextMenuItem()], { opensOn: "clickOrContextmenu" });
+
+    clickTarget(target);
+    const wasOpened = queryMenu() !== null;
+
+    clickTarget(target);
+    expect([wasOpened, queryMenu()]).toEqual([true, null]);
   });
 
   test("activates the first enabled item when its button is pressed from the keyboard, none when clicked", () => {
@@ -381,16 +417,88 @@ describe("ContextMenu", () => {
     expect(document.activeElement).toBe(target);
   });
 
-  test.each<[string, Partial<DOMRect>, [string, string]]>([
-    ["below the button, end-aligned", { left: 760, top: 10, right: 800, bottom: 50 }, ["600px", "54px"]],
-    ["above a button near the bottom", { left: 760, top: 750, right: 800, bottom: 790 }, ["600px", "646px"]],
-    ["start-aligned to a button near the start", { left: 10, top: 750, right: 50, bottom: 790 }, ["10px", "646px"]]
+  test.each<[string, Partial<DOMRect>, [string, string, string]]>([
+    ["below the button, start-aligned", { left: 300, top: 10, right: 340, bottom: 50 }, ["300px", "54px", "below"]],
+    ["end-aligned to a button too near the end to fit start-aligned", { left: 960, top: 10, right: 1_000, bottom: 50 }, ["800px", "54px", "below"]],
+    ["above a button near the bottom", { left: 960, top: 750, right: 1_000, bottom: 790 }, ["800px", "646px", "above"]],
+    ["start-aligned to a button near the start", { left: 10, top: 750, right: 50, bottom: 790 }, ["10px", "646px", "above"]]
   ])("opens from its button %s", (_case, anchorRect, expected) => {
     const { target } = setup([buildContextMenuItem()], { opensOn: "click" });
 
     mockLayout(anchorRect);
     clickTarget(target);
-    expect([queryMenu()!.style.left, queryMenu()!.style.top]).toEqual(expected);
+    expect(readPlacement()).toEqual(expected);
+  });
+
+  test("opens another menu's button clicked while it is open", () => {
+    const { target } = setup([buildContextMenuItem({ label: "First" })], { opensOn: "click" });
+    const { target: otherTarget } = setup([buildContextMenuItem({ label: "Second" })], { opensOn: "click" });
+
+    clickTarget(target);
+    otherTarget.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
+    clickTarget(otherTarget);
+    expect([queryItems().map(item => item.textContent), target.getAttribute("aria-expanded"), otherTarget.getAttribute("aria-expanded")])
+      .toEqual([["Second"], "false", "true"]);
+  });
+
+  test("keeps pointer input outside it and its button from reaching the page when it opens on a click, closing on a click", () => {
+    const { target } = setup([buildContextMenuItem()], { opensOn: "click" });
+    const outside = document.createElement("div");
+    const reachedTypes = listenOnBody(["pointerdown", "mousedown", "wheel", "click", "auxclick", "contextmenu"]);
+
+    document.body.append(outside);
+    onTestFinished(() => outside.remove());
+    clickTarget(target);
+    reachedTypes.length = 0;
+    const wheel = new WheelEvent("wheel", { bubbles: true, cancelable: true });
+
+    for (const event of [new PointerEvent("pointerdown", { bubbles: true }), new MouseEvent("mousedown", { bubbles: true }), wheel]) {
+      outside.dispatchEvent(event);
+    }
+    const pressing: [string[], boolean, boolean] = [[...reachedTypes], wheel.defaultPrevented, queryMenu() !== null];
+    const dismissals: [string[], boolean][] = [];
+
+    press("Escape");
+
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      clickTarget(target);
+      reachedTypes.length = 0;
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true });
+
+      outside.dispatchEvent(event);
+      dismissals.push([[...reachedTypes], queryMenu() === null && event.defaultPrevented]);
+    }
+    expect([pressing, dismissals]).toEqual([[[], true, true], [[[], true], [[], true], [[], true]]]);
+  });
+
+  test("chooses a clicked item when it opens on a click", () => {
+    const onChoose: Mock<() => void> = vi.fn();
+    const { target } = setup([buildContextMenuItem({ onChoose })], { opensOn: "click" });
+
+    clickTarget(target);
+    queryItems()[0].click();
+    expect([onChoose.mock.calls.length, queryMenu()]).toEqual([1, null]);
+  });
+
+  test("lets input through once it is removed while open", () => {
+    const { target } = setup([buildContextMenuItem()], { opensOn: "click" });
+    const reachedTypes = listenOnBody(["click"]);
+
+    clickTarget(target);
+    queryMenu()!.remove();
+    clickTarget(document.body);
+    clickTarget(document.body);
+    expect(reachedTypes).toEqual(["click", "click", "click"]);
+  });
+
+  test("stops listening outside once it closes", () => {
+    const { target } = setup([buildContextMenuItem()], { opensOn: "click" });
+    const reachedTypes = listenOnBody(["click"]);
+
+    clickTarget(target);
+    press("Escape");
+    clickTarget(document.body);
+    expect(reachedTypes).toEqual(["click", "click"]);
   });
 
   test("follows its button when the window resizes", () => {
@@ -400,6 +508,6 @@ describe("ContextMenu", () => {
     clickTarget(target);
     mockLayout({ left: 560, top: 10, right: 600, bottom: 50 });
     window.dispatchEvent(new Event("resize"));
-    expect([queryMenu()!.style.left, queryMenu()!.style.top]).toEqual(["400px", "54px"]);
+    expect(readPlacement()).toEqual(["560px", "54px", "below"]);
   });
 });

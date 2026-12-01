@@ -100,6 +100,12 @@ describe("Rule34Client", () => {
     });
   });
 
+  describe("wikiPageUrl", () => {
+    test("links the site's wiki search for a tag", () => {
+      expect(setup().rule34Client.wikiPageUrl("apple")).toBe(RULE34_URLS.wikiPage("apple"));
+    });
+  });
+
   describe("fetchFavoritesPage", () => {
     test("fetches a page of an owner's favorites and reads its posts", async() => {
       const { rule34Client, fetch } = setup(() => Promise.resolve(new Response(createThumb("7"))));

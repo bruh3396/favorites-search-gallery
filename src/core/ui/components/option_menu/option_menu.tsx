@@ -156,4 +156,5 @@ function placePopup(trigger: HTMLElement, popup: HTMLElement): void {
   popup.style.maxBlockSize = `${Math.max(isOpeningUp ? spaceAbove : spaceBelow, 0)}px`;
   popup.style.top = isOpeningUp ? "" : `${anchor.bottom + POPUP_GAP}px`;
   popup.style.bottom = isOpeningUp ? `${viewportHeight - anchor.top + POPUP_GAP}px` : "";
+  popup.dataset.placement = isOpeningUp ? "above" : "below";
 }

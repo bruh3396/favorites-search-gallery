@@ -2,15 +2,12 @@ import { FavoriteLightboxId, FavoriteLightboxIdClass } from "@/core/app/favorite
 import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import FAVORITE_LIGHTBOX_ID_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_id.css?inline";
-import { MemoryClipboard } from "@/adapters/memory/ports/clipboard/memory_clipboard";
 import { Signal } from "@/core/utils/reactive/signal";
 import { expectClassesStyled } from "@/testing/css_utilities";
-import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 interface Setup {
   postId: Signal<string | undefined>;
-  clipboard: MemoryClipboard;
-  onCopy: Mock<(postId: string) => void>;
+  copyPostId: Mock<(postId: string) => void>;
   findInAll: Mock<() => void>;
   button: HTMLButtonElement;
   readMenu: () => string[] | undefined;
@@ -19,11 +16,10 @@ interface Setup {
 
 function setup(shownPostId: string | undefined): Setup {
   const postId = new Signal<string | undefined>(shownPostId);
-  const clipboard = new MemoryClipboard();
-  const onCopy = vi.fn<(postId: string) => void>();
+  const copyPostId = vi.fn<(postId: string) => void>();
   const findInAll = vi.fn<() => void>();
   const { result: heading, dispose } = render(document, () => (
-    <FavoriteLightboxId postId={postId} clipboard={clipboard} onCopy={onCopy} findInAll={findInAll} />
+    <FavoriteLightboxId postId={postId} copyPostId={copyPostId} findInAll={findInAll} />
   ) as HTMLElement);
 
   document.body.append(heading);
@@ -38,7 +34,7 @@ function setup(shownPostId: string | undefined): Setup {
   const chooseItem = (label: string): void => {
     [...heading.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent === label)!.click();
   };
-  return { postId, clipboard, onCopy, findInAll, button: heading.querySelector("button")!, readMenu, chooseItem };
+  return { postId, copyPostId, findInAll, button: heading.querySelector("button")!, readMenu, chooseItem };
 }
 
 describe("FavoriteLightboxId", () => {
@@ -61,26 +57,12 @@ describe("FavoriteLightboxId", () => {
     expect(readMenu()).toEqual(["Copy", "Find in All"]);
   });
 
-  test("copies the id and reports it once copied", async() => {
-    const { clipboard, onCopy, button, chooseItem } = setup("12");
+  test("asks to copy the id it shows", () => {
+    const { copyPostId, button, chooseItem } = setup("12");
 
     button.click();
     chooseItem("Copy");
-    expect(onCopy).not.toHaveBeenCalled();
-    await flushMicrotasks();
-    expect(clipboard.text).toBe("12");
-    expect(onCopy).toHaveBeenCalledExactlyOnceWith("12");
-  });
-
-  test("reports nothing when the copy fails", async() => {
-    const { clipboard, onCopy, button, chooseItem } = setup("12");
-
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    vi.spyOn(clipboard, "write").mockRejectedValueOnce(new Error("denied"));
-    button.click();
-    chooseItem("Copy");
-    await flushMicrotasks();
-    expect(onCopy).not.toHaveBeenCalled();
+    expect(copyPostId.mock.calls).toEqual([["12"]]);
   });
 
   test("asks to find it in all favorites", () => {

@@ -8,6 +8,11 @@
   border: none;
   background: transparent;
   overflow: hidden;
+  color-scheme: dark;
+  --fsg-color-surface-container-high: rgb(28 28 28);
+  --fsg-color-on-surface: rgb(255 255 255 / 0.92);
+  --fsg-color-on-surface-variant: rgb(255 255 255 / 0.55);
+  --fsg-color-outline: rgb(255 255 255 / 0.12);
   --fsg-lightbox-details-width: clamp(240px, 22vw, 360px);
   --fsg-lightbox-start-inset: 0px;
 }
@@ -25,11 +30,11 @@
   cursor: none !important;
 }
 
-.fsg-LightboxDialog[data-idle] .fsg-LightboxOverlay {
+.fsg-LightboxDialog[data-idle] :is(.fsg-LightboxOverlay, .fsg-LightboxZoomChip, .fsg-LightboxMinimap) {
   opacity: 0;
 }
 
-.fsg-LightboxDialog[data-idle] .fsg-LightboxOverlay-slot {
+.fsg-LightboxDialog[data-idle] :is(.fsg-LightboxOverlay-slot, .fsg-LightboxMinimap) {
   pointer-events: none;
 }
 

@@ -1,5 +1,4 @@
 import { Readable, computed } from "@/core/utils/reactive/signal";
-import { Clipboard } from "@/core/boundary/ports/clipboard/clipboard";
 import { ContextMenu } from "@/core/ui/components/context_menu/context_menu";
 import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
 import { h } from "@/core/ui/h/h";
@@ -11,15 +10,11 @@ export const FavoriteLightboxIdClass = {
 
 export interface FavoriteLightboxIdProps {
   postId: Readable<string | undefined>;
-  clipboard: Pick<Clipboard, "write">;
-  onCopy: (postId: string) => void;
+  copyPostId: (postId: string) => void;
   findInAll: () => void;
 }
 
-export function FavoriteLightboxId({ postId, clipboard, onCopy, findInAll }: FavoriteLightboxIdProps): HTMLElement {
-  function copyPostId(shownPostId: string): void {
-    clipboard.write(shownPostId).then(() => onCopy(shownPostId), console.error);
-  }
+export function FavoriteLightboxId({ postId, copyPostId, findInAll }: FavoriteLightboxIdProps): HTMLElement {
   return (
     <h2 className={FavoriteLightboxIdClass.root}>
       {h(ContextMenu, {

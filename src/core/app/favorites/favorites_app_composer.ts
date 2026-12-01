@@ -135,20 +135,29 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const postActions = new PostActions({ remoteMedia, remotePages, navigator, fileSaver });
   const lightboxKeyBindings = computed(() => applyKeyBindingOverrides(DEFAULT_LIGHTBOX_KEY_BINDINGS, sharedPreferences.lightboxKeyBindingOverrides.value));
   const toastNotice = new Signal<ToastNotice | undefined>(undefined);
+  const copyText = (text: string, message: string): void => {
+    clipboard.write(text).then(() => {
+      toastNotice.value = { message };
+    }, console.error);
+  };
   const lightbox = createFavoritesLightbox({
     scheduler, sizeObserver, viewport, remoteMedia, actions: postActions, preferences: favoritesPreferences.lightbox, lightboxKeyBindings,
-    clipboard, tagCategoryResolver, favoritesService, favoritesWorkspace,
+    tagCategoryResolver, favoritesService, favoritesWorkspace,
     search: (query, favorite): void => {
       favoritesWorkspace.searchInScratchTab(query);
       openLightbox(favoritesWorkspace.activeTab.peek().session, favorite);
     },
+    exitToSearch: (query): void => {
+      favoritesWorkspace.searchInScratchTab(query);
+      lightbox.close();
+    },
+    copyTag: tag => copyText(tag, `Copied ${tag}`),
+    copyPostId: postId => copyText(postId, `Copied ID ${postId}`),
     openSearchPage: query => navigator.open(remotePages.searchUrl(query)),
+    openWikiPage: tag => navigator.open(remotePages.wikiUrl(tag)),
     findInAll: (): void => {
       favoritesWorkspace.searchInMatchingTab(DEFAULT_FAVORITES_SEARCH_OPTIONS.query);
       lightbox.close();
-    },
-    onIdCopy: (postId): void => {
-      toastNotice.value = { message: `Copied ID ${postId}` };
     }
   });
   const openLightbox = (favoritesSession: FavoritesSession, favorite: Favorite): boolean => lightbox.open(

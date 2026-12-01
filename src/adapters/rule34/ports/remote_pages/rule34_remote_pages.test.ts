@@ -16,6 +16,7 @@ function createRemotePages(fetchPostPage: FetchPostPage = () => Promise.resolve(
     rule34Client: {
       postPageUrl: (postId: string): string => `post:${postId}`,
       postListUrl: (query: string): string => `list:${query}`,
+      wikiPageUrl: (tag: string): string => `wiki:${tag}`,
       fetchPostPage
     },
     scheduler: new MemoryScheduler(),
@@ -30,6 +31,10 @@ describe("Rule34RemotePages", () => {
 
   test("gives a search's URL as a post list", () => {
     expect(createRemotePages().searchUrl("apple banana")).toBe("list:apple banana");
+  });
+
+  test("gives a tag's wiki URL as a wiki page", () => {
+    expect(createRemotePages().wikiUrl("apple")).toBe("wiki:apple");
   });
 
   test("says a post exists when its post page loads", async() => {

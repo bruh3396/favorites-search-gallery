@@ -6,7 +6,6 @@ import { FavoriteAddResult } from "@/core/features/favorites/actions/favorite_ad
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { Lightbox } from "@/core/features/lightbox/lightbox";
 import { MediaSequence } from "@/core/features/lightbox/navigation/media_sequence";
-import { MemoryClipboard } from "@/adapters/memory/ports/clipboard/memory_clipboard";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
@@ -56,18 +55,20 @@ function setup(): Setup {
     actions: { openPostPage: vi.fn(), openOriginal: vi.fn(), download: vi.fn() },
     preferences: favoritesLightboxPreferences,
     lightboxKeyBindings: new Signal({ ...DEFAULT_LIGHTBOX_KEY_BINDINGS, addFavorite: ["e"] }),
-    clipboard: new MemoryClipboard(),
     tagCategoryResolver: { resolve: () => Promise.resolve(new Map()) },
-    onIdCopy: vi.fn(),
+    copyPostId: vi.fn(),
     search,
+    exitToSearch: vi.fn(),
+    copyTag: vi.fn(),
     openSearchPage: vi.fn(),
+    openWikiPage: vi.fn(),
     findInAll,
     favoritesService: {
       isFavorited: () => false,
       countFavoritesWithTag: () => 1,
       actions: { add, remove: (): Promise<boolean> => Promise.resolve(true) }
     },
-    favoritesWorkspace: { countMatchedFavoritesWithTag: () => 3, locate: () => undefined, turnToPageContaining, reveal }
+    favoritesWorkspace: { locate: () => undefined, turnToPageContaining, reveal }
   });
   return { lightbox, favorite, scheduler, turnToPageContaining, reveal, add, search, findInAll };
 }
@@ -99,7 +100,7 @@ describe("createFavoritesLightbox", () => {
     expect(add).toHaveBeenCalledWith(favorite.id);
   });
 
-  test("searches a tag of the favorite it shows, counting the tag in the workspace's results", async() => {
+  test("searches a tag of the favorite it shows", async() => {
     const { lightbox, favorite, search } = setup();
     const { result: view } = render(document, () => lightbox.createView());
 
@@ -107,10 +108,8 @@ describe("createFavoritesLightbox", () => {
     lightbox.open(MEDIA_SEQUENCE, favorite);
     await flushMicrotasks();
     clickByText(view, "button", "solo");
-    const heading = view.querySelector("[role=menu]")!.firstElementChild!.textContent;
-
-    clickByText(view, "[role^=menuitem]", "Search Favorites");
-    expect([heading, search.mock.calls]).toEqual(["1 Favorites · 3 Here", [["solo", favorite]]]);
+    clickByText(view, "[role^=menuitem]", "Step Through All1");
+    expect(search.mock.calls).toEqual([["solo", favorite]]);
   });
 
   test("asks to find the favorite in all favorites from the ID menu", () => {

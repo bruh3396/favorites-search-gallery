@@ -1,6 +1,7 @@
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { ActivityBarClass } from "@/core/ui/components/activity_bar/activity_bar";
 import { AppRootClass } from "@/core/ui/app_root/app_root";
+import { FavoriteLightboxIdClass } from "@/core/app/favorites/lightbox/favorite_lightbox_id";
 import { FavoritesAppClass } from "@/core/app/favorites/favorites_app";
 import { FavoritesSearchPanelClass } from "@/core/app/favorites/search_panel/favorites_search_panel";
 import { KeyBindingListItemClass } from "@/core/ui/components/key_binding_list/key_binding_list_item";
@@ -38,6 +39,7 @@ import { SwitchClass } from "@/core/ui/components/switch/switch";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TabStripClass } from "@/core/ui/components/tabs/tab_strip";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
+import { ToastClass } from "@/core/ui/components/toast/toast";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { composeFavoritesApp } from "@/core/app/favorites/favorites_app_composer";
 import { createPost } from "@/testing/post";
@@ -50,6 +52,7 @@ const IDLE_VISIBILITY_OBSERVER: VisibilityObserver = { observe: () => (): void =
 function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = [], {
   navigator = new MemoryNavigator(),
   fileSaver = new MemoryFileSaver(),
+  clipboard = new MemoryClipboard(),
   scheduler = new MemoryScheduler(),
   hostPage = new MemoryHostPage(),
   confirmer = new MemoryConfirmer(),
@@ -79,7 +82,7 @@ function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = 
     storedValueStorage: localKeyedValues,
     navigator,
     fileSaver,
-    clipboard: new MemoryClipboard(),
+    clipboard,
     hostPage,
     confirmer
   }).mount(container);
@@ -199,9 +202,9 @@ describe("composeFavoritesApp", () => {
     const root = mount(localKeyedValues);
 
     root.querySelector<HTMLButtonElement>(`.${ActivityBarClass.item}[aria-label="Settings"]`)!.click();
-    const gridSection = [...root.querySelectorAll<HTMLElement>("section")].find(section => section.ariaLabelledByElements?.[0]?.textContent === "Grid")!;
+    const tilesSection = [...root.querySelectorAll<HTMLElement>("section")].find(section => section.ariaLabelledByElements?.[0]?.textContent === "Tiles")!;
 
-    [...gridSection.querySelectorAll<HTMLButtonElement>(`.${SegmentedClass.option}`)].find(option => option.textContent === "Always")!.click();
+    [...tilesSection.querySelectorAll<HTMLButtonElement>(`.${SegmentedClass.option}`)].find(option => option.textContent === "Always")!.click();
 
     expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({ preferences: { favorites: { grid: { tileHeartVisibility: "always" } } } });
   });
@@ -736,5 +739,24 @@ describe("composeFavoritesApp", () => {
     pressKey(root, "s");
     await flushMicrotasks();
     expect(fileSaver.saved.map(saved => saved.name)).toEqual(["1"]);
+  });
+
+  test.each([
+    { outcome: "succeeds", copiedText: "1", message: "Copied ID 1" },
+    { outcome: "fails", copiedText: "", message: "" }
+  ])("toasts a copied ID only when the copy $outcome", async({ outcome, copiedText, message }) => {
+    const clipboard = new MemoryClipboard();
+    const root = mount(new MemoryLocalKeyedValues(), [createPost({ id: "1", media: { kind: "image", locator: "images/1" } })], { clipboard });
+
+    if (outcome === "fails") {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      vi.spyOn(clipboard, "write").mockRejectedValueOnce(new Error("denied"));
+    }
+    await flushMicrotasks();
+    root.querySelector<HTMLAnchorElement>(`.${PostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)!.click();
+    root.querySelector<HTMLButtonElement>(`.${FavoriteLightboxIdClass.button}`)!.click();
+    [...root.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent === "Copy")!.click();
+    await flushMicrotasks();
+    expect([clipboard.text, root.querySelector(`.${ToastClass.message}`)!.textContent]).toEqual([copiedText, message]);
   });
 });

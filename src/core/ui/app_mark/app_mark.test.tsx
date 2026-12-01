@@ -41,4 +41,12 @@ describe("AppMark", () => {
     document.querySelector<HTMLElement>("[role='menuitem']")!.click();
     expect(onChoose).toHaveBeenCalledOnce();
   });
+
+  test("opens its menu when right-clicked", () => {
+    const onChoose = vi.fn<() => void>();
+
+    setup("2.0.0", [{ label: "Changelog", onChoose }]).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    document.querySelector<HTMLElement>("[role='menuitem']")!.click();
+    expect(onChoose).toHaveBeenCalledOnce();
+  });
 });

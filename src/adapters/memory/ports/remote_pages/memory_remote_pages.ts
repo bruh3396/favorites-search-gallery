@@ -12,6 +12,10 @@ export class MemoryRemotePages implements RemotePages {
     return `#search-${encodeURIComponent(query)}`;
   }
 
+  public wikiUrl(tag: string): string {
+    return `#wiki-${encodeURIComponent(tag)}`;
+  }
+
   public postExists(postId: string): Promise<boolean> {
     return Promise.resolve(this.memoryClient.readPost(postId) !== undefined);
   }

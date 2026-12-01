@@ -16,6 +16,10 @@ describe("MemoryRemotePages", () => {
     expect(createRemotePages().searchUrl("apple banana")).toBe("#search-apple%20banana");
   });
 
+  test("gives a tag's wiki URL as an in-page anchor", () => {
+    expect(createRemotePages().wikiUrl("apple banana")).toBe("#wiki-apple%20banana");
+  });
+
   test("says a post exists only when memory holds it", async() => {
     expect([await createRemotePages().postExists("1"), await createRemotePages().postExists("2")]).toEqual([true, false]);
   });

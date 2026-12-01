@@ -4,7 +4,6 @@ import { ContextMenu } from "@/core/ui/components/context_menu/context_menu";
 import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
-import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { TagCategory } from "@/core/domain/tag_category/tag_category";
 import { TagCategoryResolver } from "@/core/features/tag_categories/tag_category_resolver";
 import { h } from "@/core/ui/h/h";
@@ -33,13 +32,15 @@ export interface FavoriteLightboxTagsProps<T extends Pick<Favorite, "tags">> {
   favorite: Readable<T | undefined>;
   tagCategoryResolver: Pick<TagCategoryResolver, "resolve">;
   countFavoritesWithTag: FavoritesService["countFavoritesWithTag"];
-  countMatchedFavoritesWithTag: FavoritesSession["countMatchedFavoritesWithTag"];
   search: (query: string, favorite: T) => void;
+  exitToSearch: (query: string) => void;
+  copyTag: (tag: string) => void;
   openSearchPage: (query: string) => void;
+  openWikiPage: (tag: string) => void;
 }
 
 export function FavoriteLightboxTags<T extends Pick<Favorite, "tags">>({
-  favorite, tagCategoryResolver, countFavoritesWithTag, countMatchedFavoritesWithTag, search, openSearchPage
+  favorite, tagCategoryResolver, countFavoritesWithTag, search, exitToSearch, copyTag, openSearchPage, openWikiPage
 }: FavoriteLightboxTagsProps<T>): HTMLElement {
   const shownTags = new Signal<ShownTags<T> | undefined>(undefined);
   const root = <div className={FavoriteLightboxTagsClass.root} /> as HTMLElement;
@@ -74,11 +75,16 @@ export function FavoriteLightboxTags<T extends Pick<Favorite, "tags">>({
             {h(ContextMenu, {
               target: <button type="button" className={FavoriteLightboxTagsClass.tag}>{tag}</button> as HTMLElement,
               opensOn: "click",
-              readHeading: () => `${countFavoritesWithTag(tag)} Favorites · ${countMatchedFavoritesWithTag(tag)} Here`,
-              listItems: (): readonly ContextMenuItem[] => [
-                { label: "Search Favorites", icon: "search", onChoose: () => search(tag, currentShownTags.favorite) },
-                { label: "Search Rule34", icon: "search", startsGroup: true, onChoose: () => openSearchPage(tag) }
-              ]
+              listItems: (): readonly ContextMenuItem[] => {
+                const favoriteCount = countFavoritesWithTag(tag);
+                return [
+                  { label: "Step Through All", icon: "arrowRightToLine", count: favoriteCount, onChoose: () => search(tag, currentShownTags.favorite) },
+                  { label: "Search in Grid", icon: "layoutGrid", count: favoriteCount, startsGroup: true, onChoose: () => exitToSearch(tag) },
+                  { label: "Copy", icon: "copy", onChoose: () => copyTag(tag) },
+                  { label: "Search Rule34", icon: "search", startsGroup: true, onChoose: () => openSearchPage(tag) },
+                  { label: "Rule34 Wiki", icon: "fileText", onChoose: () => openWikiPage(tag) }
+                ];
+              }
             })}
           </li>
         ))}
