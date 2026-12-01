@@ -194,14 +194,16 @@ describe("composeFavoritesApp", () => {
     expect(grid.dataset.layout).toBe("square");
   });
 
-  test("stores HD tiles off when they are switched off in the Settings tool", () => {
+  test("stores low tile quality when it is picked in the Settings tool", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const root = mount(localKeyedValues);
 
     root.querySelector<HTMLButtonElement>(`.${ActivityBarClass.item}[aria-label="Settings"]`)!.click();
-    clickSettingsSwitch(root, "HD");
+    const gridSection = [...root.querySelectorAll<HTMLElement>("section")].find(section => section.ariaLabelledByElements?.[0]?.textContent === "Grid")!;
 
-    expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({ preferences: { favorites: { grid: { hdTilesEnabled: false } } } });
+    [...gridSection.querySelectorAll<HTMLButtonElement>(`.${SegmentedClass.option}`)].find(option => option.textContent === "Low")!.click();
+
+    expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({ preferences: { favorites: { grid: { tileQuality: "low" } } } });
   });
 
   test("stores infinite scroll when it is switched on in the Settings tool", () => {

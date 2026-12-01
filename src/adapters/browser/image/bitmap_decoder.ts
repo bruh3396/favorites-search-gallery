@@ -2,6 +2,7 @@ import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
 import { DecodedStill } from "@/core/boundary/ports/remote_media/decoded_still";
 import { Rect } from "@/core/utils/geometry/rect";
 import { Size } from "@/core/utils/geometry/size";
+import { containSize } from "@/core/utils/geometry/contain_size";
 
 export async function decodeBitmap(source: ImageBitmapSource, decodeTarget: DecodeTarget): Promise<DecodedStill> {
   const fullBitmap = await createImageBitmap(source);
@@ -26,8 +27,7 @@ export async function decodeBitmap(source: ImageBitmapSource, decodeTarget: Deco
 
 function fitSizes(intrinsicSize: Size, { size: targetSize, objectFit }: DecodeTarget): { cropRect: Rect; resizeSize: Size } {
   const cropRect = objectFit === "cover" ? cropCenter(intrinsicSize, targetSize) : { x: 0, y: 0, ...intrinsicSize };
-  const scale = Math.min(1, targetSize.width / cropRect.width, targetSize.height / cropRect.height);
-  return { cropRect, resizeSize: scaleSize(cropRect, scale) };
+  return { cropRect, resizeSize: containSize(cropRect, targetSize) };
 }
 
 function isWhole(size: Size, fullSize: Size): boolean {
@@ -44,8 +44,4 @@ function cropCenter(intrinsicSize: Size, targetSize: Size): Rect {
     width: Math.round(width),
     height: Math.round(height)
   };
-}
-
-function scaleSize(size: Size, scale: number): Size {
-  return { width: Math.max(1, Math.round(size.width * scale)), height: Math.max(1, Math.round(size.height * scale)) };
 }

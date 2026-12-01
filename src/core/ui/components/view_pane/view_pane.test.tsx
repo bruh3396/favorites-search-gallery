@@ -52,6 +52,18 @@ describe("ViewPane", () => {
     expect([element.contains(search), body.contains(search), body.textContent]).toEqual([true, false, "Body"]);
   });
 
+  test("keeps its footer out of the scrolling body", () => {
+    const footer = document.createElement("small");
+    const element = render(document, () => (
+      <ViewPane title="Shortcuts" footerChild={footer}>
+        <p>Body</p>
+      </ViewPane>
+    )).result;
+    const body = element.querySelector(`.${ViewPaneClass.body}`)!;
+
+    expect([element.contains(footer), body.contains(footer), body.textContent]).toEqual([true, false, "Body"]);
+  });
+
   test("calls an action when its button is clicked", () => {
     const onClick = vi.fn();
     const element = setup([{ label: "Reset all", icon: "rotateCcw", onClick }]);

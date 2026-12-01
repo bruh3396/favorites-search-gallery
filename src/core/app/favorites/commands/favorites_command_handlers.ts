@@ -19,15 +19,19 @@ import { SharedPreferences } from "@/core/app/storage/shared_preferences";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { THEMES } from "@/core/ui/theme/theme";
+import { TILE_QUALITIES } from "@/core/ui/post_grid/image_loading/tile_quality";
+
+type CycleStep = 1 | -1;
 
 export interface FavoritesCommandHandlersConfiguration {
   readonly userOwnsFavorites: boolean;
+  readonly cycleStep: CycleStep;
 }
 
 export interface FavoritesCommandHandlersDependencies {
   favoritesWorkspace: Pick<FavoritesWorkspace, "activeTab" | "tabManager" | "openBlankTab" | "closeTabs">;
   favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "pagination" | "lightbox" | "nativeHeaderVisible" | "activeTool">;
-  sharedPreferences: Pick<SharedPreferences, "theme" | "colorScheme" | "postListEnabled">;
+  sharedPreferences: Pick<SharedPreferences, "theme" | "colorScheme" | "glassEnabled" | "postListEnabled">;
   favoritesTabStripVisible: StoredValue<boolean>;
   favoritesSearchOptionsVisible: StoredValue<boolean>;
   zenEnabled: Signal<boolean>;
@@ -54,6 +58,7 @@ export function createFavoritesCommandHandlers(
 
     tabManager.activate(tabs[(activeTabIndex() + offset + tabs.length) % tabs.length].id);
   };
+  const findCycled = <T>(cycle: readonly T[], current: T): T => findStepped(cycle, current, configuration.cycleStep);
   const goToPage = (pageNumber: number): void => activeFavoritesSession().goTo(pageNumber);
   const toggleTool = (favoritesTool: FavoritesTool): void => {
     favoritesPreferences.activeTool.set(favoritesPreferences.activeTool.peek() === favoritesTool ? null : favoritesTool);
@@ -61,17 +66,17 @@ export function createFavoritesCommandHandlers(
   return {
     focusSearch: () => favoritesWorkspace.activeTab.peek().focusSearch.emit(),
     toggleSearchOptions: () => toggle(favoritesSearchOptionsVisible),
-    cycleSort: () => activeFavoritesSession().updateSearchOptions({ sortKey: findNext(FAVORITES_SORT_KEYS, favoritesSearchOptions().sortKey) }),
+    cycleSort: () => activeFavoritesSession().updateSearchOptions({ sortKey: findCycled(FAVORITES_SORT_KEYS, favoritesSearchOptions().sortKey) }),
     toggleSortAscending: () => activeFavoritesSession().updateSearchOptions({ isSortAscending: !favoritesSearchOptions().isSortAscending }),
     shuffle: () => activeFavoritesSession().shuffle(),
-    cycleRating: () => activeFavoritesSession().updateSearchOptions({ allowedRatings: findNext(RATING_CYCLE, favoritesSearchOptions().allowedRatings) }),
+    cycleRating: () => activeFavoritesSession().updateSearchOptions({ allowedRatings: findCycled(RATING_CYCLE, favoritesSearchOptions().allowedRatings) }),
     toggleBlacklist: (): void => {
       if (configuration.userOwnsFavorites) {
         activeFavoritesSession().toggleBlacklist();
       }
     },
     toggleInvert: () => activeFavoritesSession().invert(),
-    cycleStatus: () => activeFavoritesSession().updateSearchOptions({ allowedStatuses: findNext(STATUS_CYCLE, favoritesSearchOptions().allowedStatuses) }),
+    cycleStatus: () => activeFavoritesSession().updateSearchOptions({ allowedStatuses: findCycled(STATUS_CYCLE, favoritesSearchOptions().allowedStatuses) }),
     goToNextPage: () => goToPage(activeFavoritesSession().pageNumber.peek() + 1),
     goToPreviousPage: () => goToPage(activeFavoritesSession().pageNumber.peek() - 1),
     openNewTab: () => favoritesWorkspace.openBlankTab(),
@@ -84,8 +89,8 @@ export function createFavoritesCommandHandlers(
     decreasePageSize: () => stepDown(favoritesPaginationPreferences.pageSize, FAVORITES_SETTING_RANGES.pageSize),
     increaseTileSize: () => stepDown(favoritesGridPreferences.columnCount, FAVORITES_SETTING_RANGES.columnCount),
     decreaseTileSize: () => stepUp(favoritesGridPreferences.columnCount, FAVORITES_SETTING_RANGES.columnCount),
-    cycleLayout: () => favoritesGridPreferences.layout.set(findNext(FAVORITES_GRID_LAYOUTS, favoritesGridPreferences.layout.peek())),
-    toggleHd: () => toggle(favoritesGridPreferences.hdTilesEnabled),
+    cycleLayout: () => favoritesGridPreferences.layout.set(findCycled(FAVORITES_GRID_LAYOUTS, favoritesGridPreferences.layout.peek())),
+    cycleTileQuality: () => favoritesGridPreferences.tileQuality.set(findCycled(TILE_QUALITIES, favoritesGridPreferences.tileQuality.peek())),
     toggleZen: (): void => {
       zenEnabled.value = !zenEnabled.peek();
     },
@@ -94,8 +99,9 @@ export function createFavoritesCommandHandlers(
     },
     toggleSettings: () => toggleTool("settings"),
     toggleKeyboardShortcuts: () => toggleTool("keyBindings"),
-    cycleTheme: () => sharedPreferences.theme.set(findNext(THEMES, sharedPreferences.theme.peek())),
-    toggleColorScheme: () => sharedPreferences.colorScheme.set(findNext<ColorScheme>(COLOR_SCHEMES, sharedPreferences.colorScheme.peek())),
+    cycleTheme: () => sharedPreferences.theme.set(findCycled(THEMES, sharedPreferences.theme.peek())),
+    toggleColorScheme: () => sharedPreferences.colorScheme.set(findCycled<ColorScheme>(COLOR_SCHEMES, sharedPreferences.colorScheme.peek())),
+    toggleGlass: () => toggle(sharedPreferences.glassEnabled),
     toggleHeader: () => toggle(favoritesPreferences.nativeHeaderVisible),
     toggleEnhancedPostsPage: () => toggle(sharedPreferences.postListEnabled),
     openGallery: (): void => {
@@ -106,7 +112,7 @@ export function createFavoritesCommandHandlers(
         openLightbox(favoritesSession, favorite);
       }
     },
-    cycleGalleryMode: () => favoritesPreferences.lightbox.mode.set(findNext(LIGHTBOX_MODES, favoritesPreferences.lightbox.mode.peek()))
+    cycleGalleryMode: () => favoritesPreferences.lightbox.mode.set(findCycled(LIGHTBOX_MODES, favoritesPreferences.lightbox.mode.peek()))
   };
 }
 
@@ -114,8 +120,9 @@ function toggle(storedValue: StoredValue<boolean>): void {
   storedValue.set(!storedValue.peek());
 }
 
-function findNext<T>(cycle: readonly T[], current: T): T {
-  return cycle[(cycle.indexOf(current) + 1) % cycle.length];
+function findStepped<T>(cycle: readonly T[], current: T, cycleStep: CycleStep): T {
+  const index = cycle.indexOf(current);
+  return index === -1 ? cycle[0] : cycle[(index + cycleStep + cycle.length) % cycle.length];
 }
 
 function stepUp(storedValue: StoredValue<number>, { min, max, step }: FavoritesSettingRange): void {

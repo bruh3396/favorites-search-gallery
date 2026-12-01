@@ -5,6 +5,7 @@
   padding: 4px 8px;
   border-radius: 5px;
   background: rgb(0 0 0 / 0.7);
+  backdrop-filter: var(--fsg-backdrop-filter);
   color: white;
   font-family: var(--fsg-font-family-numeric);
   font-size: 13px;

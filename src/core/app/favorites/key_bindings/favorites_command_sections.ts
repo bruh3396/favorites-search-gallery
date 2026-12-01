@@ -19,9 +19,9 @@ export const FAVORITES_COMMAND_SECTIONS = [
   {
     title: "View",
     favoritesCommands: [
-      "increaseTileSize", "decreaseTileSize", "cycleLayout", "toggleHd", "openGallery", "cycleGalleryMode",
+      "increaseTileSize", "decreaseTileSize", "cycleLayout", "cycleTileQuality", "openGallery", "cycleGalleryMode",
       "toggleZen", "exitZen", "toggleSettings", "toggleKeyboardShortcuts",
-      "cycleTheme", "toggleColorScheme", "toggleHeader", "toggleEnhancedPostsPage"
+      "cycleTheme", "toggleColorScheme", "toggleGlass", "toggleHeader", "toggleEnhancedPostsPage"
     ]
   }
 ] as const satisfies readonly { title: string; favoritesCommands: readonly FavoritesCommand[] }[];

@@ -93,7 +93,7 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
 
   lightbox.mediaCorrected.on(({ id, media }) => postListService.correctMedia(id, media));
   const imageLoaderService = new ImageLoaderService(DEFAULT_IMAGE_LOADER_SERVICE_CONFIGURATION, {
-    remoteMedia, scheduler, enabled: gridPreferences.hdTilesEnabled, paused: lightbox.isPresent
+    remoteMedia, scheduler, tileQuality: gridPreferences.tileQuality, paused: lightbox.isPresent
   });
   const renderApp = (): HTMLElement[] => h(PostListApp, {
     grid: h(PostGrid<Post>, {

@@ -45,7 +45,7 @@ export interface FavoritesSearchPanelDependencies {
   favoriteSizeRecorder: Pick<FavoriteSizeRecorder, "sizes">;
   visibilityObserver: VisibilityObserver;
   sizeObserver: SizeObserver;
-  imageLoaderService: Pick<ImageLoaderService, "resolvePreviewUrl" | "createLoader">;
+  imageLoaderService: Pick<ImageLoaderService, "resolvePreviewUrl" | "createLoader" | "oversample">;
   remotePages: Pick<RemotePages, "postUrl" | "searchUrl">;
   navigator: Pick<Navigator, "open">;
   openLightbox: (favorite: Favorite) => boolean;

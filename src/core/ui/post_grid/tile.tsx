@@ -27,7 +27,7 @@ export interface TileProps {
   actions: readonly Node[];
   visibilityObserver: VisibilityObserver;
   scrollContainer: Element | null;
-  imageLoaderService: Pick<ImageLoaderService, "resolvePreviewUrl" | "createLoader">;
+  imageLoaderService: Pick<ImageLoaderService, "resolvePreviewUrl" | "createLoader" | "oversample">;
   href?: string;
   onPlainClick: () => boolean;
   onCtrlClick?: () => void;
@@ -71,7 +71,7 @@ export function Tile(props: TileProps): HTMLElement {
 
   if (hasMedia(mediaItem.media)) {
     showPreview({ root, preview }, props.imageLoaderService.resolvePreviewUrl(mediaItem.media));
-    const targetWidth = computed(() => pickDecodeWidth(sizing.value, size));
+    const targetWidth = computed(() => pickDecodeWidth(sizing.value, size, props.imageLoaderService.oversample.value));
     const objectFit = computed((): ObjectFit => (sizing.value.layout === "square" ? "cover" : "contain"));
 
     onCleanup(props.imageLoaderService.createLoader(canvas, mediaItem.media, { targetWidth, objectFit }).trackVisibility(visible));

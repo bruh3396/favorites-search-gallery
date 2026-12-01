@@ -42,3 +42,7 @@
   min-block-size: 0;
   overflow: auto;
 }
+
+.fsg-ViewPane-footer {
+  flex: none;
+}

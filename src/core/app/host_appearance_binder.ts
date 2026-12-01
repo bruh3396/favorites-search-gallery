@@ -3,10 +3,11 @@ import { HostPage } from "@/core/boundary/ports/host_page/host_page";
 import { SharedPreferences } from "@/core/app/storage/shared_preferences";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { Theme } from "@/core/ui/theme/theme";
+import { applyGlass } from "@/core/ui/theme/glass_applier";
 import { applyTheme } from "@/core/ui/theme/theme_applier";
 
 export interface HostAppearanceBinderDependencies {
-  sharedPreferences: Pick<SharedPreferences, "theme" | "colorScheme">;
+  sharedPreferences: Pick<SharedPreferences, "theme" | "glassEnabled" | "colorScheme">;
   hostPage: Pick<HostPage, "setTheme">;
   previewedTheme?: Readable<Theme | null>;
 }
@@ -20,5 +21,8 @@ export function bindHostAppearance(appRoot: HTMLElement, { sharedPreferences, ho
 
     applyTheme(appRoot, themeDefinition);
     hostPage.setTheme(themeDefinition);
+  });
+  effect(() => {
+    applyGlass(appRoot, { glassEnabled: sharedPreferences.glassEnabled.value });
   });
 }

@@ -24,8 +24,8 @@ function readPreferences(localKeyedValues: MemoryLocalKeyedValues): Record<strin
     favoritesNativeHeaderVisible: favorites.nativeHeaderVisible.peek(),
     favoritesLayout: favorites.grid.layout.peek(),
     postListLayout: postList.grid.layout.peek(),
-    favoritesHdTilesEnabled: favorites.grid.hdTilesEnabled.peek(),
-    postListHdTilesEnabled: postList.grid.hdTilesEnabled.peek()
+    favoritesTileQuality: favorites.grid.tileQuality.peek(),
+    postListTileQuality: postList.grid.tileQuality.peek()
   };
 }
 
@@ -51,8 +51,8 @@ describe("migrateV1Preferences", () => {
       favoritesNativeHeaderVisible: false,
       favoritesLayout: "row",
       postListLayout: "grid",
-      favoritesHdTilesEnabled: false,
-      postListHdTilesEnabled: false
+      favoritesTileQuality: "low",
+      postListTileQuality: "low"
     });
   });
 
@@ -64,6 +64,16 @@ describe("migrateV1Preferences", () => {
     migrateV1Preferences(localKeyedValues);
 
     expect(readPreferences(localKeyedValues)).toMatchObject({ theme: "rule34" });
+  });
+
+  test("sets 1.x upscaled thumbs as medium tile quality", () => {
+    const localKeyedValues = createLocalKeyedValues({ favoritesUpscaleThumbs: false, postListUpscaleThumbs: false });
+
+    migrateV1Preferences(localKeyedValues);
+    localKeyedValues.set("preferences", { favoritesUpscaleThumbs: true, postListUpscaleThumbs: true });
+    migrateV1Preferences(localKeyedValues);
+
+    expect(readPreferences(localKeyedValues)).toMatchObject({ favoritesTileQuality: "medium", postListTileQuality: "medium" });
   });
 
   test("keeps the 2.0 default for missing and invalid 1.x preferences", () => {

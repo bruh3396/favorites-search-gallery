@@ -77,6 +77,28 @@ describe("listenForKeyBindings", () => {
     stop();
   });
 
+  test("runs a reversible command's reversed handler while Shift is held", () => {
+    const ranCommands: string[] = [];
+    const stop = listenForKeyBindings<Command>(
+      {
+        keyBindings: new Signal<KeyBindings<Command>>({ first: ["a"], second: ["b"] }),
+        commandDefinitionByCommand: { first: { label: "First", reversible: true }, second: { label: "Second" } }
+      },
+      {
+        target: document,
+        handlers: { first: () => ranCommands.push("first"), second: () => ranCommands.push("second") },
+        reversedHandlers: { first: () => ranCommands.push("reversed first"), second: () => ranCommands.push("reversed second") }
+      }
+    );
+    const press = (init: KeyboardEventInit): boolean => document.body.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, ...init }));
+
+    press({ key: "a" });
+    press({ key: "A", shiftKey: true });
+    press({ key: "B", shiftKey: true });
+    expect(ranCommands).toEqual(["first", "reversed first", "second"]);
+    stop();
+  });
+
   test("runs the command bound to a key with its modifiers, and only with them", () => {
     const { ranCommands, keyBindings, press, stop } = setup();
 

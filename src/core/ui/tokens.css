@@ -44,6 +44,11 @@
     color-mix(in oklab, var(--fsg-theme-surface), var(--fsg-theme-text) 16%)
   );
 
+  --fsg-app-background: var(--fsg-theme-sunken);
+  --fsg-backdrop-filter: none;
+  --fsg-pane-shadow: none;
+  --fsg-surface-opacity: 1;
+
   --fsg-state-hover-state-layer-opacity: 8%;
 
   --fsg-shape-corner-extra-small: 6px;
@@ -61,6 +66,28 @@
 
   --fsg-motion-duration-short: 150ms;
   --fsg-motion-easing-standard: ease;
+}
+
+.fsg-App[data-glass] {
+  --fsg-color-surface-dim: color-mix(in oklab, var(--fsg-theme-sunken), transparent 70%);
+  --fsg-color-surface: color-mix(in oklab, var(--fsg-theme-surface), transparent 65%);
+  --fsg-color-surface-container-low: color-mix(in oklab, color-mix(in oklab, var(--fsg-theme-surface), var(--fsg-theme-text) 4%), transparent 60%);
+  --fsg-color-surface-container: color-mix(in oklab, color-mix(in oklab, var(--fsg-theme-surface), var(--fsg-theme-text) 6%), transparent 60%);
+  --fsg-color-surface-container-high: color-mix(in oklab, color-mix(in oklab, var(--fsg-theme-surface), var(--fsg-theme-text) 10%), transparent 45%);
+  --fsg-color-surface-container-highest: color-mix(in oklab, color-mix(in oklab, var(--fsg-theme-surface), var(--fsg-theme-text) 14%), transparent 60%);
+  --fsg-color-outline-variant: light-dark(rgb(255 255 255 / 75%), rgb(255 255 255 / 19%));
+
+  --fsg-app-background:
+    radial-gradient(circle at 12% 18%, color-mix(in oklab, var(--fsg-theme-accent), transparent 28.5%) 0, transparent 58.5%),
+    radial-gradient(circle at 88% 12%, color-mix(in oklab, color-mix(in oklab, var(--fsg-theme-accent), var(--fsg-theme-text) 35%), transparent 39.5%) 0, transparent 52%),
+    radial-gradient(circle at 75% 88%, color-mix(in oklab, color-mix(in oklab, var(--fsg-theme-accent), var(--fsg-theme-surface) 30%), transparent 34%) 0, transparent 65%),
+    radial-gradient(circle at 25% 85%, color-mix(in oklab, var(--fsg-theme-surface), transparent 1%) 0, transparent 58.5%),
+    var(--fsg-theme-sunken);
+  --fsg-backdrop-filter: blur(40px) saturate(220%) brightness(105%);
+  --fsg-surface-opacity: 0.6;
+  --fsg-pane-shadow:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 95%), rgb(255 255 255 / 14%)),
+    0 8px 32px light-dark(rgb(0 0 0 / 12%), rgb(0 0 0 / 40%));
 }
 
 @media (prefers-reduced-motion: reduce) {

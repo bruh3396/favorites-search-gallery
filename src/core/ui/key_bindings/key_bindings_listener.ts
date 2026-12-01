@@ -12,13 +12,14 @@ export interface KeyBindingsListenerConfiguration<Command extends string> {
 export interface KeyBindingsListenerDependencies<Command extends string> {
   target: EventTarget;
   handlers: CommandHandlers<Command>;
+  reversedHandlers?: CommandHandlers<Command>;
 }
 
 const PRESSABLE_SELECTOR = "a[href], button, summary, [role=button], [role=tab], [role=option], [role=menuitem], [role=radio], [role=checkbox], [role=switch]";
 
 export function listenForKeyBindings<Command extends string>(
   { keyBindings, commandDefinitionByCommand }: KeyBindingsListenerConfiguration<Command>,
-  { target, handlers }: KeyBindingsListenerDependencies<Command>
+  { target, handlers, reversedHandlers = handlers }: KeyBindingsListenerDependencies<Command>
 ): () => void {
   const listener = (event: Event): void => {
     if (
@@ -40,7 +41,7 @@ export function listenForKeyBindings<Command extends string>(
     if (event.currentTarget instanceof HTMLElement) {
       event.currentTarget.focus({ preventScroll: true });
     }
-    handlers[command]();
+    (event.shiftKey && commandDefinitionByCommand[command].reversible === true ? reversedHandlers : handlers)[command]();
   };
 
   target.addEventListener("keydown", listener);

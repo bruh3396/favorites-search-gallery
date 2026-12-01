@@ -1,21 +1,28 @@
-import { FavoritesSettings, FavoritesSettingsProps } from "@/core/app/favorites/settings/favorites_settings";
+import { SettingsScreen, SettingsScreenProps } from "@/core/ui/settings/settings_screen";
 import { FAVORITES_TOOL_DEFINITIONS } from "@/core/app/favorites/favorites_tool";
 import { ViewPane } from "@/core/ui/components/view_pane/view_pane";
+import { createFavoritesSettingDescriptors } from "@/core/app/favorites/settings/favorites_setting_descriptors";
 import { h } from "@/core/ui/h/h";
 
 export interface FavoritesSettingsDependencies {
-  favoritesPreferences: FavoritesSettingsProps["favoritesPreferences"];
-  sharedPreferences: FavoritesSettingsProps["sharedPreferences"];
-  scheduler: FavoritesSettingsProps["scheduler"];
-  onThemePreview: FavoritesSettingsProps["onThemePreview"];
+  favoritesSettingDescriptors: ReturnType<typeof createFavoritesSettingDescriptors>;
   resetSettings: () => void;
 }
 
+type FavoritesSetting = keyof FavoritesSettingsDependencies["favoritesSettingDescriptors"];
+
+const LAYOUT: SettingsScreenProps<FavoritesSetting>["settingsLayout"] = [
+  { title: "General", settingIds: ["lightboxMode", "postListEnabled", "nativeHeaderVisible"] },
+  { title: "Appearance", settingIds: ["theme", "colorScheme", "glassEnabled"] },
+  { title: "Grid", settingIds: ["layout", "tileQuality", "tileSize"] },
+  { title: "Pages", settingIds: ["pageSize", "infiniteScroll"] }
+];
+
 export function composeFavoritesSettings(dependencies: FavoritesSettingsDependencies): HTMLElement {
-  const { favoritesPreferences, sharedPreferences, scheduler, onThemePreview, resetSettings } = dependencies;
+  const { favoritesSettingDescriptors, resetSettings } = dependencies;
   return h(
     ViewPane,
     { title: FAVORITES_TOOL_DEFINITIONS.settings.label, actions: [{ label: "Reset Settings", icon: "rotateCcw", onClick: resetSettings }] },
-    h(FavoritesSettings, { favoritesPreferences, sharedPreferences, scheduler, onThemePreview })
+    h(SettingsScreen<FavoritesSetting>, { settingsLayout: LAYOUT, settingDescriptors: favoritesSettingDescriptors, controlSize: "small" })
   );
 }

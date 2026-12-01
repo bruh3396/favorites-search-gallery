@@ -1,4 +1,5 @@
 import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/app/favorites/workspace/favorites_workspace_snapshot";
+import { FavoritesCommandHandlersConfiguration, createFavoritesCommandHandlers } from "@/core/app/favorites/commands/favorites_command_handlers";
 import { Mock, describe, expect, test, vi } from "vitest";
 import { SharedPreferences, createSharedPreferences } from "@/core/app/storage/shared_preferences";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
@@ -17,7 +18,6 @@ import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory
 import { Signal } from "@/core/utils/reactive/signal";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { StringInterner } from "@/core/utils/string/string_interner";
-import { createFavoritesCommandHandlers } from "@/core/app/favorites/commands/favorites_command_handlers";
 import { createPost } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { toPostStatusMask } from "@/core/domain/post/post_status_mask";
@@ -36,7 +36,7 @@ interface Setup {
   activeTabIndex: () => number;
 }
 
-function setup({ postCount = 0, userOwnsFavorites = true } = {}): Setup {
+function setup({ postCount = 0, userOwnsFavorites = true, cycleStep = 1 as FavoritesCommandHandlersConfiguration["cycleStep"] } = {}): Setup {
   const localKeyedValues = new MemoryLocalKeyedValues();
   const favoritesPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]).favorites;
   const sharedPreferences = createSharedPreferences(localKeyedValues, "light", { setColorScheme: vi.fn() });
@@ -65,7 +65,7 @@ function setup({ postCount = 0, userOwnsFavorites = true } = {}): Setup {
   });
   const zenEnabled = new Signal(false);
   const openLightbox = vi.fn<(favoritesSession: FavoritesSession, favorite: Favorite) => boolean>(() => true);
-  const handlers = createFavoritesCommandHandlers({ userOwnsFavorites }, {
+  const handlers = createFavoritesCommandHandlers({ userOwnsFavorites, cycleStep }, {
     favoritesWorkspace, favoritesPreferences, sharedPreferences, favoritesTabStripVisible, favoritesSearchOptionsVisible, zenEnabled, openLightbox
   });
   const activeSession = (): FavoritesSession => favoritesWorkspace.activeTab.peek().session;
@@ -105,14 +105,38 @@ describe("createFavoritesCommandHandlers", () => {
     expect(onFocusSearch).toHaveBeenCalledOnce();
   });
 
-  test("toggles the search options, tab strip, infinite scroll, HD tiles, header and enhanced posts page", () => {
+  test("cycles tile quality through medium, high and low", () => {
+    const { handlers, favoritesPreferences } = setup();
+    const { tileQuality } = favoritesPreferences.grid;
+    const tileQualities = [tileQuality.peek()];
+
+    for (let step = 0; step < 3; step += 1) {
+      handlers.cycleTileQuality();
+      tileQualities.push(tileQuality.peek());
+    }
+    expect(tileQualities).toEqual(["medium", "high", "low", "medium"]);
+  });
+
+  test("cycles backward with a backward step, wrapping around", () => {
+    const { handlers, favoritesPreferences } = setup({ cycleStep: -1 });
+    const { tileQuality } = favoritesPreferences.grid;
+    const tileQualities = [tileQuality.peek()];
+
+    for (let step = 0; step < 3; step += 1) {
+      handlers.cycleTileQuality();
+      tileQualities.push(tileQuality.peek());
+    }
+    expect(tileQualities).toEqual(["medium", "low", "high", "medium"]);
+  });
+
+  test("toggles the search options, tab strip, infinite scroll, header, glass and enhanced posts page", () => {
     const { handlers, favoritesPreferences, sharedPreferences, favoritesTabStripVisible, favoritesSearchOptionsVisible } = setup();
     const toggledValues = [
       favoritesSearchOptionsVisible,
       favoritesTabStripVisible,
       favoritesPreferences.pagination.infiniteScroll,
-      favoritesPreferences.grid.hdTilesEnabled,
       favoritesPreferences.nativeHeaderVisible,
+      sharedPreferences.glassEnabled,
       sharedPreferences.postListEnabled
     ];
     const initialValues = toggledValues.map(storedValue => storedValue.peek());
@@ -120,8 +144,8 @@ describe("createFavoritesCommandHandlers", () => {
     handlers.toggleSearchOptions();
     handlers.toggleTabs();
     handlers.toggleInfiniteScroll();
-    handlers.toggleHd();
     handlers.toggleHeader();
+    handlers.toggleGlass();
     handlers.toggleEnhancedPostsPage();
     expect(toggledValues.map(storedValue => storedValue.peek())).toEqual(initialValues.map(value => !value));
   });

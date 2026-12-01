@@ -7,6 +7,7 @@ import { FavoritesKeyBindingsSection } from "@/core/app/favorites/key_bindings/f
 import { KeyBindingList } from "@/core/ui/components/key_binding_list/key_binding_list";
 import { KeyBindingListHeading } from "@/core/ui/components/key_binding_list/key_binding_list_heading";
 import { KeyBindingListItem } from "@/core/ui/components/key_binding_list/key_binding_list_item";
+import { KeyBindingListNote } from "@/core/ui/components/key_binding_list/key_binding_list_note";
 import { KeyBindingListSection } from "@/core/ui/components/key_binding_list/key_binding_list_section";
 import { SearchField } from "@/core/ui/components/search_field/search_field";
 import { TabList } from "@/core/ui/components/tabs/tab_list";
@@ -28,6 +29,9 @@ export function FavoritesKeyBindings({ sections: favoritesKeyBindingsSections, r
     [title, favoritesKeyBindingsRow.label, ...favoritesKeyBindingsRow.keys.value.map(formatKeyLabel)].join("\n"),
     searchWords.value
   );
+  const isRowShown = (title: string, favoritesKeyBindingsRow: FavoritesKeyBindingsRow): boolean => (
+    !isSearching.value || isRowMatched(title, favoritesKeyBindingsRow)
+  );
   const isSectionMatched = (favoritesKeyBindingsSection: FavoritesKeyBindingsSection): boolean => (
     favoritesKeyBindingsSection.rows.some(favoritesKeyBindingsRow => isRowMatched(favoritesKeyBindingsSection.title, favoritesKeyBindingsRow))
   );
@@ -37,6 +41,11 @@ export function FavoritesKeyBindings({ sections: favoritesKeyBindingsSections, r
     }
     return selectedSectionTitle.value === favoritesKeyBindingsSection.title;
   };
+  const isReversibleRowShown = (): boolean => favoritesKeyBindingsSections.some(favoritesKeyBindingsSection => (
+    isSectionShown(favoritesKeyBindingsSection) && favoritesKeyBindingsSection.rows.some(favoritesKeyBindingsRow => (
+      favoritesKeyBindingsRow.reversible && isRowShown(favoritesKeyBindingsSection.title, favoritesKeyBindingsRow)
+    ))
+  ));
   const panel = (
     <div>
       <KeyBindingList>
@@ -47,7 +56,7 @@ export function FavoritesKeyBindings({ sections: favoritesKeyBindingsSections, r
             </div>
             <KeyBindingListSection>
               {favoritesKeyBindingsSection.rows.map(favoritesKeyBindingsRow => (
-                <div hidden={computed(() => isSearching.value && !isRowMatched(favoritesKeyBindingsSection.title, favoritesKeyBindingsRow))}>
+                <div hidden={computed(() => !isRowShown(favoritesKeyBindingsSection.title, favoritesKeyBindingsRow))}>
                   <KeyBindingListItem
                     label={favoritesKeyBindingsRow.label}
                     keys={favoritesKeyBindingsRow.keys}
@@ -93,6 +102,11 @@ export function FavoritesKeyBindings({ sections: favoritesKeyBindingsSections, r
               selectedSectionTitle.value = title;
             }}
           />
+        </div>
+      }
+      footerChild={
+        <div hidden={computed(() => !isReversibleRowShown())}>
+          <KeyBindingListNote message="Hold Shift to cycle backward" />
         </div>
       }
     >

@@ -12,6 +12,15 @@
   transition: translate var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard);
 }
 
+.fsg-App[data-glass] .fsg-LightboxDetailsPanel {
+  color-scheme: dark;
+  border-inline-end-color: var(--fsg-color-outline-variant);
+  background:
+    linear-gradient(var(--fsg-color-surface), var(--fsg-color-surface)),
+    var(--fsg-app-background);
+  color: var(--fsg-color-on-surface);
+}
+
 .fsg-LightboxDetailsPanel[data-open] {
   translate: none;
 }

@@ -5,7 +5,7 @@
   pointer-events: none;
   user-select: none;
   color-scheme: dark;
-  --fsg-color-surface-container-high: rgb(28 28 28 / 0.94);
+  --fsg-color-surface-container-high: rgb(28 28 28 / calc(0.94 * var(--fsg-surface-opacity)));
   --fsg-color-on-surface: rgb(255 255 255 / 0.92);
   --fsg-color-on-surface-variant: rgb(255 255 255 / 0.55);
   --fsg-color-outline: rgb(255 255 255 / 0.12);

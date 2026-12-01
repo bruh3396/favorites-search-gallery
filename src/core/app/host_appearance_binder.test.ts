@@ -22,18 +22,21 @@ interface Setup {
   appRoot: HTMLElement;
   hostPage: MemoryHostPage;
   theme: StoredValue<Theme>;
+  glassEnabled: StoredValue<boolean>;
   colorScheme: StoredValue<ColorScheme>;
 }
 
 function setup(previewedTheme?: Signal<Theme | null>): Setup {
   const appRoot = document.createElement("div");
   const theme = createStoredValue<Theme>("ink");
+  const glassEnabled = createStoredValue(false);
   const colorScheme = createStoredValue<ColorScheme>("dark");
   const hostPage = new MemoryHostPage();
-  const { dispose } = render(document, () => bindHostAppearance(appRoot, { sharedPreferences: { theme, colorScheme }, hostPage, previewedTheme }));
+  const sharedPreferences = { theme, glassEnabled, colorScheme };
+  const { dispose } = render(document, () => bindHostAppearance(appRoot, { sharedPreferences, hostPage, previewedTheme }));
 
   onTestFinished(dispose);
-  return { appRoot, hostPage, theme, colorScheme };
+  return { appRoot, hostPage, theme, glassEnabled, colorScheme };
 }
 
 describe("bindHostAppearance", () => {
@@ -58,6 +61,14 @@ describe("bindHostAppearance", () => {
 
     previewedTheme.value = null;
     expect([previewedAccent, readAccent(appRoot)]).toEqual([accentOf("frost"), accentOf("ink")]);
+  });
+
+  test("follows the glass preference on the app root", () => {
+    const { appRoot, glassEnabled } = setup();
+    const wasGlass = appRoot.hasAttribute("data-glass");
+
+    glassEnabled.set(true);
+    expect([wasGlass, appRoot.hasAttribute("data-glass")]).toEqual([false, true]);
   });
 
   test("hands the shown theme to the host page, previewed or stored", () => {

@@ -1,7 +1,7 @@
 import { COLOR_SCHEMES, ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { LIGHTBOX_MODES, LightboxMode } from "@/core/features/lightbox/lightbox_mode";
-import { SettingsScreen, SettingsScreenProps } from "@/core/ui/settings/settings_screen";
 import { THEMES, Theme } from "@/core/ui/theme/theme";
+import { TILE_QUALITIES, TileQuality } from "@/core/ui/post_grid/image_loading/tile_quality";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { FAVORITES_GRID_LAYOUTS } from "@/core/app/favorites/settings/favorites_grid_layouts";
 import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/settings/favorites_setting_ranges";
@@ -11,9 +11,8 @@ import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { SettingDescriptor } from "@/core/ui/settings/setting_descriptor";
 import { SharedPreferences } from "@/core/app/storage/shared_preferences";
 import { computed } from "@/core/utils/reactive/signal";
-import { h } from "@/core/ui/h/h";
 
-export interface FavoritesSettingsProps {
+interface FavoritesSettingDescriptorsDependencies {
   favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "lightbox" | "nativeHeaderVisible" | "pagination">;
   sharedPreferences: SharedPreferences;
   onThemePreview: (theme: Theme | null) => void;
@@ -21,15 +20,8 @@ export interface FavoritesSettingsProps {
 }
 
 type FavoritesSetting =
-  | "postListEnabled" | "lightboxMode" | "theme" | "colorScheme" | "nativeHeaderVisible"
-  | "hdTilesEnabled" | "layout" | "tileSize" | "pageSize" | "infiniteScroll";
-
-const LAYOUT: SettingsScreenProps<FavoritesSetting>["settingsLayout"] = [
-  { title: "General", settingIds: ["lightboxMode", "postListEnabled"] },
-  { title: "Appearance", settingIds: ["theme", "colorScheme", "nativeHeaderVisible"] },
-  { title: "Grid", settingIds: ["layout", "tileSize", "hdTilesEnabled"] },
-  { title: "Pages", settingIds: ["pageSize", "infiniteScroll"] }
-];
+  | "postListEnabled" | "lightboxMode" | "theme" | "glassEnabled" | "colorScheme" | "nativeHeaderVisible"
+  | "tileQuality" | "layout" | "tileSize" | "pageSize" | "infiniteScroll";
 
 const COLOR_SCHEME_LABELS: Readonly<Record<ColorScheme, string>> = { light: "Light", dark: "Dark" };
 const COLOR_SCHEME_ICONS: Readonly<Record<ColorScheme, Icon>> = { light: "sun", dark: "moon" };
@@ -38,18 +30,15 @@ const THEME_LABELS: Readonly<Record<Theme, string>> = {
   frost: "Frost", ink: "Ink", parchment: "Parchment", slate: "Slate", venom: "Venom", zeal: "Zeal"
 };
 const LIGHTBOX_MODE_LABELS: Readonly<Record<LightboxMode, string>> = { off: "Off", simple: "Reduced", full: "Full" };
+const TILE_QUALITY_LABELS: Readonly<Record<TileQuality, string>> = { low: "Low", medium: "Medium", high: "High" };
 const LAYOUT_LABELS: Readonly<Record<GridLayout, string>> = { row: "Row", square: "Square", grid: "Grid", column: "Column", native: "Native" };
 const LAYOUT_ICONS: Readonly<Record<GridLayout, Icon>> = {
   row: "layoutRow", square: "layoutSquare", grid: "layoutGrid", column: "layoutColumn", native: "layoutNative"
 };
 
-export function FavoritesSettings(props: FavoritesSettingsProps): HTMLElement {
-  return <SettingsScreen settingsLayout={LAYOUT} settingDescriptors={createDescriptors(props)} controlSize="small" />;
-}
-
-function createDescriptors({
+export function createFavoritesSettingDescriptors({
   favoritesPreferences, sharedPreferences, onThemePreview, scheduler
-}: FavoritesSettingsProps): Record<FavoritesSetting, SettingDescriptor> {
+}: FavoritesSettingDescriptorsDependencies): Readonly<Record<FavoritesSetting, SettingDescriptor>> {
   return {
     postListEnabled: {
       kind: "switch", label: "Enhanced Posts Page",
@@ -63,6 +52,10 @@ function createDescriptors({
       kind: "choice", label: "Theme", control: "dropdown",
       settingPreference: sharedPreferences.theme, members: THEMES, labels: THEME_LABELS, onPreview: onThemePreview
     },
+    glassEnabled: {
+      kind: "switch", label: "Glass",
+      settingPreference: sharedPreferences.glassEnabled
+    },
     colorScheme: {
       kind: "choice", label: "Color Scheme", control: "segmented",
       settingPreference: sharedPreferences.colorScheme, members: COLOR_SCHEMES, labels: COLOR_SCHEME_LABELS, icons: COLOR_SCHEME_ICONS
@@ -71,9 +64,9 @@ function createDescriptors({
       kind: "switch", label: "Header",
       settingPreference: favoritesPreferences.nativeHeaderVisible
     },
-    hdTilesEnabled: {
-      kind: "switch", label: "HD",
-      settingPreference: favoritesPreferences.grid.hdTilesEnabled
+    tileQuality: {
+      kind: "choice", label: "Quality", control: "segmented",
+      settingPreference: favoritesPreferences.grid.tileQuality, members: TILE_QUALITIES, labels: TILE_QUALITY_LABELS
     },
     layout: {
       kind: "choice", label: "Layout", control: "segmented",

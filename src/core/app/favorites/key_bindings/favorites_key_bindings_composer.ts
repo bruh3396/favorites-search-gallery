@@ -21,7 +21,7 @@ export interface FavoritesKeyBindingsDependencies {
 }
 
 interface KeyBindingsEditing<Command extends string> {
-  readonly commandDefinitionByCommand: Readonly<Record<Command, Pick<CommandDefinition, "label">>>;
+  readonly commandDefinitionByCommand: Readonly<Record<Command, Pick<CommandDefinition, "label" | "reversible">>>;
   readonly keyBindings: Readable<KeyBindings<Command>>;
   readonly keyBindingOverrides: Pick<StoredValue<KeyBindingOverrides<Command>>, "peek" | "set">;
 }
@@ -55,6 +55,7 @@ function describeKeyBindingsSection<Command extends string>(
     rows: commands.map(command => ({
       label: commandDefinitionByCommand[command].label,
       keys: computed(() => keyBindings.value[command]),
+      reversible: commandDefinitionByCommand[command].reversible === true,
       findKeyOwnerLabel: (key: string): string | undefined => {
         const otherCommand = findCommandInKeyBindings(keyBindings.peek(), key);
         return otherCommand === undefined || otherCommand === command ? undefined : commandDefinitionByCommand[otherCommand].label;

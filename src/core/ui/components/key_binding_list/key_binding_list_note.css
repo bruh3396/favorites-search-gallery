@@ -1,0 +1,6 @@
+.fsg-KeyBindingListNote {
+  margin: 0;
+  padding: 8px 14px;
+  color: var(--fsg-color-on-surface-variant);
+  font-size: 11px;
+}

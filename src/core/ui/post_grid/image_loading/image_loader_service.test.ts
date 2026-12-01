@@ -6,6 +6,7 @@ import { Media } from "@/core/domain/media/media";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
 import { ObjectFit } from "@/core/utils/geometry/object_fit";
 import { Signal } from "@/core/utils/reactive/signal";
+import { TileQuality } from "@/core/ui/post_grid/image_loading/tile_quality";
 import { createDecodedStill } from "@/testing/decoded_still";
 import { createImageLoaderService } from "@/testing/image_loader_service";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
@@ -26,7 +27,37 @@ describe("ImageLoaderService", () => {
     });
   });
 
+  test("oversamples 1× at medium quality and by the high oversample at high", () => {
+    const tileQuality = new Signal<TileQuality>("medium");
+    const imageLoaderService = createImageLoaderService({ tileQuality }, { highOversample: 3 });
+    const oversamples = [imageLoaderService.oversample.value];
+
+    tileQuality.value = "high";
+    oversamples.push(imageLoaderService.oversample.value);
+    expect(oversamples).toEqual([1, 3]);
+  });
+
   describe("createLoader", () => {
+    test("decodes nothing at low quality", async() => {
+      const remoteMedia = new MemoryRemoteMedia();
+      const decodeStill = vi.spyOn(remoteMedia, "decodeStill");
+      const [imageLoader] = createLoaders(createImageLoaderService({ remoteMedia, tileQuality: new Signal<TileQuality>("low") }), 1);
+
+      imageLoader.trackVisibility(new Signal(true));
+      await flushMicrotasks();
+      expect(decodeStill).not.toHaveBeenCalled();
+    });
+
+    test("decodes at medium quality", async() => {
+      const remoteMedia = new MemoryRemoteMedia();
+      const decodeStill = vi.spyOn(remoteMedia, "decodeStill").mockReturnValue(new Promise<DecodedStill>(() => undefined));
+      const [imageLoader] = createLoaders(createImageLoaderService({ remoteMedia, tileQuality: new Signal<TileQuality>("medium") }), 1);
+
+      imageLoader.trackVisibility(new Signal(true));
+      await flushMicrotasks();
+      expect(decodeStill).toHaveBeenCalledOnce();
+    });
+
     test("limits how many loaders decode at once", async() => {
       const remoteMedia = new MemoryRemoteMedia();
       const decodeStill = vi.spyOn(remoteMedia, "decodeStill").mockReturnValue(new Promise<DecodedStill>(() => undefined));

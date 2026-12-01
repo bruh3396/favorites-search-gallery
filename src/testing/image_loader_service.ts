@@ -2,6 +2,7 @@ import { ImageLoaderService, ImageLoaderServiceConfiguration, ImageLoaderService
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { Signal } from "@/core/utils/reactive/signal";
+import { TileQuality } from "@/core/ui/post_grid/image_loading/tile_quality";
 
 export function createImageLoaderService(
   overrides: Partial<ImageLoaderServiceDependencies> = {},
@@ -12,12 +13,13 @@ export function createImageLoaderService(
       decodeConcurrency: 2,
       maxCanvasHeight: 1_000,
       resizeQuality: "high",
+      highOversample: 2,
       ...configuration
     },
     {
       remoteMedia: new MemoryRemoteMedia(),
       scheduler: new MemoryScheduler(),
-      enabled: new Signal(false),
+      tileQuality: new Signal<TileQuality>("low"),
       paused: new Signal(false),
       ...overrides
     }

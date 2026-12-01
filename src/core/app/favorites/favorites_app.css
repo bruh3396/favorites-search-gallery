@@ -5,7 +5,7 @@
     grid-template-rows: minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
     block-size: 100%;
-    background: var(--fsg-color-surface-dim);
+    background: var(--fsg-app-background);
     /* zoom: 0.95; */
   }
 
@@ -35,6 +35,7 @@
     border: 1px solid var(--fsg-color-outline-variant);
     border-radius: var(--fsg-shape-corner-small);
     background: var(--fsg-color-surface);
+    box-shadow: var(--fsg-pane-shadow);
   }
 
   .fsg-FavoritesApp-panes > :not(:last-child) {

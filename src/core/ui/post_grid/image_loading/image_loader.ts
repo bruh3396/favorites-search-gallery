@@ -53,15 +53,15 @@ export class ImageLoader {
       this.dependencies.canvas.hidden = false;
     }
 
-    if (width <= this.drawnWidth) {
-      return;
-    }
-
     if (this.abortController !== undefined) {
-      if (width <= this.requestedWidth) {
+      if (width === this.requestedWidth) {
         return;
       }
       this.cancel();
+    }
+
+    if (width === 0 || width === this.drawnWidth) {
+      return;
     }
     this.decode(width);
   }

@@ -5,6 +5,7 @@ import { FavoritesKeyBindings } from "@/core/app/favorites/key_bindings/favorite
 import { FavoritesKeyBindingsRow } from "@/core/app/favorites/key_bindings/favorites_key_bindings_row";
 import { FavoritesKeyBindingsSection } from "@/core/app/favorites/key_bindings/favorites_key_bindings_section";
 import { KeyBindingListItemClass } from "@/core/ui/components/key_binding_list/key_binding_list_item";
+import { KeyBindingListNoteClass } from "@/core/ui/components/key_binding_list/key_binding_list_note";
 import { Signal } from "@/core/utils/reactive/signal";
 import { readKeyBindingListItemText } from "@/testing/key_binding_list_item_text_reader";
 
@@ -13,15 +14,26 @@ function createRow(
   keys: readonly string[] = [],
   partialFavoritesKeyBindingsRow: Partial<FavoritesKeyBindingsRow> = {}
 ): FavoritesKeyBindingsRow {
-  return { label, keys: new Signal(keys), findKeyOwnerLabel: () => undefined, onKeyChange: vi.fn(), onKeyRemove: vi.fn(), ...partialFavoritesKeyBindingsRow };
+  return {
+    label, keys: new Signal(keys), reversible: false, findKeyOwnerLabel: () => undefined, onKeyChange: vi.fn(), onKeyRemove: vi.fn(),
+    ...partialFavoritesKeyBindingsRow
+  };
 }
 
 function createSections(): FavoritesKeyBindingsSection[] {
   return [
     { title: "Search", rows: [createRow("Focus Search Bar", ["/"]), createRow("Toggle Search Options")] },
     { title: "Navigation", rows: [createRow("Go to Next Page", ["ArrowRight"]), createRow("Increase Page Size")] },
-    { title: "View", rows: [createRow("Increase Tile Size"), createRow("Toggle Zen", ["z"])] }
+    { title: "View", rows: [createRow("Increase Tile Size"), createRow("Toggle Zen", ["z"]), createRow("Cycle Theme", ["c"], { reversible: true })] }
   ];
+}
+
+const REVERSE_NOTE = "Hold Shift to cycle backward";
+
+function readShownNotes(pane: HTMLElement): string[] {
+  return [...pane.querySelectorAll<HTMLElement>(`.${KeyBindingListNoteClass.root}`)]
+    .filter(note => note.closest("[hidden]") === null)
+    .map(note => note.textContent);
 }
 
 function setup(favoritesKeyBindingsSections: readonly FavoritesKeyBindingsSection[] = createSections(), resetKeyBindings = vi.fn()): HTMLElement {
@@ -72,7 +84,25 @@ describe("FavoritesKeyBindings", () => {
     const pane = setup();
 
     clickTab(pane, "View");
-    expect(readShownItems(pane)).toEqual(["Increase Tile Size", "Toggle ZenZ"]);
+    expect(readShownItems(pane)).toEqual(["Increase Tile Size", "Toggle ZenZ", "Cycle ThemeC"]);
+  });
+
+  test("notes Shift reverses cycling only under a section with a reversible row", () => {
+    const pane = setup();
+    const searchNotes = readShownNotes(pane);
+
+    clickTab(pane, "View");
+    expect([searchNotes, readShownNotes(pane)]).toEqual([[], [REVERSE_NOTE]]);
+  });
+
+  test("keeps the Shift note only while a reversible row matches the search", () => {
+    const pane = setup();
+
+    searchShortcuts(pane, "theme");
+    const themeNotes = readShownNotes(pane);
+
+    searchShortcuts(pane, "zen");
+    expect([themeNotes, readShownNotes(pane)]).toEqual([[REVERSE_NOTE], []]);
   });
 
   test("follows a row's changed keys", () => {

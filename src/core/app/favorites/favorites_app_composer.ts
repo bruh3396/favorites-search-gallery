@@ -1,6 +1,8 @@
 import { DEFAULT_IMAGE_LOADER_SERVICE_CONFIGURATION, ImageLoaderService } from "@/core/ui/post_grid/image_loading/image_loader_service";
 import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
+import { FAVORITES_COMMAND_DEFINITIONS, FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
 import { FAVORITES_TOOL_DEFINITIONS, FavoritesTool } from "@/core/app/favorites/favorites_tool";
+import { FavoritesCommandHandlersConfiguration, createFavoritesCommandHandlers } from "@/core/app/favorites/commands/favorites_command_handlers";
 import { FavoritesServiceConfiguration, FavoritesServiceDependencies, createFavoritesService } from "@/core/features/favorites/favorites_service";
 import { Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
@@ -9,12 +11,12 @@ import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { AppRoot } from "@/core/ui/app_root/app_root";
 import { Clipboard } from "@/core/boundary/ports/clipboard/clipboard";
 import { ColorScheme } from "@/core/boundary/environment/color_scheme";
+import { CommandHandlers } from "@/core/ui/key_bindings/command_handlers";
 import { Confirmer } from "@/core/boundary/ports/confirmer/confirmer";
 import { DEFAULT_APP_FONT } from "@/core/ui/fonts/default_app_font";
 import { DEFAULT_FAVORITES_KEY_BINDINGS } from "@/core/app/favorites/commands/default_favorites_key_bindings";
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS } from "@/core/features/favorites/search/favorites_search_options";
 import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands/default_lightbox_key_bindings";
-import { FAVORITES_COMMAND_DEFINITIONS } from "@/core/app/favorites/commands/favorites_command";
 import FAVORITES_SEARCH_OPTIONS_ROW_CSS from "@/core/app/favorites/search_options/favorites_search_options_row.css?inline";
 import FAVORITE_LIGHTBOX_ID_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_id.css?inline";
 import { Favorite } from "@/core/features/favorites/favorite";
@@ -56,6 +58,7 @@ import { ToastNotice } from "@/core/ui/components/toast/toast_notice";
 import UI_CSS from "@/core/ui/styles.css?inline";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
+import { announceFavoritesCommandResults } from "@/core/app/favorites/commands/favorites_command_result_announcer";
 import { applyKeyBindingOverrides } from "@/core/ui/key_bindings/key_binding_overrides";
 import { bindHostAppearance } from "@/core/app/host_appearance_binder";
 import { composeFavoritesActivityBar } from "@/core/app/favorites/activity_bar/favorites_activity_bar_composer";
@@ -63,8 +66,8 @@ import { composeFavoritesKeyBindings } from "@/core/app/favorites/key_bindings/f
 import { composeFavoritesSearchPanel } from "@/core/app/favorites/search_panel/favorites_search_panel_composer";
 import { composeFavoritesSettings } from "@/core/app/favorites/settings/favorites_settings_composer";
 import { createAppStorage } from "@/core/app/storage/app_storage";
-import { createFavoritesCommandHandlers } from "@/core/app/favorites/commands/favorites_command_handlers";
 import { createFavoritesLightbox } from "@/core/app/favorites/lightbox/favorites_lightbox";
+import { createFavoritesSettingDescriptors } from "@/core/app/favorites/settings/favorites_setting_descriptors";
 import { createSharedPreferences } from "@/core/app/storage/shared_preferences";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { fillWindow } from "@/core/ui/app_root/window_filler";
@@ -155,7 +158,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
 
   lightbox.closed.on(() => favoritesWorkspace.releaseScratchTab());
   const imageLoaderService = new ImageLoaderService(DEFAULT_IMAGE_LOADER_SERVICE_CONFIGURATION, {
-    remoteMedia, scheduler, enabled: favoritesPreferences.grid.hdTilesEnabled, paused: lightbox.isPresent
+    remoteMedia, scheduler, tileQuality: favoritesPreferences.grid.tileQuality, paused: lightbox.isPresent
   });
   const { tabManager } = favoritesWorkspace;
   const zenEnabled = new Signal(false);
@@ -169,13 +172,14 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
       ]);
     }
   };
+  const favoritesSettingDescriptors = createFavoritesSettingDescriptors({
+    favoritesPreferences, sharedPreferences, scheduler,
+    onThemePreview: (theme): void => {
+      previewedTheme.value = theme;
+    }
+  });
   const renderViewByTool: Record<FavoritesTool, () => HTMLElement> = {
-    settings: () => composeFavoritesSettings({
-      favoritesPreferences, sharedPreferences, scheduler, resetSettings,
-      onThemePreview: (theme): void => {
-        previewedTheme.value = theme;
-      }
-    }),
+    settings: () => composeFavoritesSettings({ favoritesSettingDescriptors, resetSettings }),
     keyBindings: () => composeFavoritesKeyBindings({
       keyBindings, keyBindingOverrides: favoritesPreferences.keyBindingOverrides,
       lightboxKeyBindings, lightboxKeyBindingOverrides: sharedPreferences.lightboxKeyBindingOverrides, confirmer
@@ -232,11 +236,17 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
       const windowFill = fillWindow(appRoot.element, sizeObserver);
 
       bindHostAppearance(appRoot.element, { sharedPreferences, hostPage, previewedTheme });
-      listenForKeyBindings({ keyBindings, commandDefinitionByCommand: FAVORITES_COMMAND_DEFINITIONS }, {
-        target: container.ownerDocument,
-        handlers: createFavoritesCommandHandlers({ userOwnsFavorites: configuration.userOwnsFavorites }, {
+      const createAnnouncedHandlers = (cycleStep: FavoritesCommandHandlersConfiguration["cycleStep"]): CommandHandlers<FavoritesCommand> => {
+        const handlers = createFavoritesCommandHandlers({ userOwnsFavorites: configuration.userOwnsFavorites, cycleStep }, {
           favoritesWorkspace, favoritesPreferences, sharedPreferences, favoritesTabStripVisible, favoritesSearchOptionsVisible, zenEnabled, openLightbox
-        })
+        });
+        return announceFavoritesCommandResults(handlers, favoritesSettingDescriptors, (message): void => {
+          toastNotice.value = { message };
+        });
+      };
+
+      listenForKeyBindings({ keyBindings, commandDefinitionByCommand: FAVORITES_COMMAND_DEFINITIONS }, {
+        target: container.ownerDocument, handlers: createAnnouncedHandlers(1), reversedHandlers: createAnnouncedHandlers(-1)
       });
       effect(() => {
         hostPage.setHeaderVisible(favoritesPreferences.nativeHeaderVisible.value);

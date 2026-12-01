@@ -16,12 +16,13 @@ describe("DEFAULT_FAVORITES_KEY_BINDINGS", () => {
     ["]", "increasePageSize"],
     ["[", "decreasePageSize"],
     ["l", "cycleLayout"],
-    ["r", "toggleHd"],
+    ["r", "cycleTileQuality"],
     [",", "toggleSettings"],
     ["?", "toggleKeyboardShortcuts"],
     ["c", "cycleTheme"],
     ["t", "toggleTabs"],
     ["d", "toggleColorScheme"],
+    ["g", "toggleGlass"],
     ["h", "toggleHeader"]
   ])("binds %j to %s", (key, favoritesCommand) => {
     expect(findCommandInKeyBindings(DEFAULT_FAVORITES_KEY_BINDINGS, key)).toBe(favoritesCommand);

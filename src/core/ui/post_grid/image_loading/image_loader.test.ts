@@ -144,26 +144,58 @@ describe("ImageLoader", () => {
     await vi.waitFor(() => expect(drawImage).toHaveBeenCalledTimes(2));
   });
 
-  test("keeps the drawn image when the target width shrinks", async() => {
-    const { imageLoader, decodeForDraw, drawImage, targetWidth } = setup();
+  test("decodes again at a target width narrower than the drawn one, keeping the drawn image shown", async() => {
+    const { imageLoader, canvas, decodeForDraw, drawImage, targetWidth } = setup();
 
     imageLoader.show();
     await vi.waitFor(() => expect(drawImage).toHaveBeenCalledOnce());
     targetWidth.value = WIDTH / 2;
     imageLoader.show();
+
+    expect(canvas.hidden).toBe(false);
+    expect(decodeForDraw).toHaveBeenLastCalledWith(MEDIA, expect.any(AbortSignal), containDecodeTarget(WIDTH / 2));
+    await vi.waitFor(() => expect(drawImage).toHaveBeenCalledTimes(2));
+  });
+
+  test("keeps the drawn image when the target width drops to zero", async() => {
+    const { imageLoader, decodeForDraw, drawImage, targetWidth } = setup();
+
+    imageLoader.show();
+    await vi.waitFor(() => expect(drawImage).toHaveBeenCalledOnce());
+    targetWidth.value = 0;
+    imageLoader.show();
     expect(decodeForDraw).toHaveBeenCalledOnce();
   });
 
-  test("replaces an in-flight request with one at a wider target width", () => {
+  test.each([["wider", WIDTH * 2], ["narrower", WIDTH / 2]])("replaces an in-flight request with one at a %s target width", (_, width) => {
     const { imageLoader, decodeForDraw, targetWidth } = setup(() => deferred<ImageBitmap>().promise);
 
     imageLoader.show();
-    const narrowSignal = decodeForDraw.mock.calls[0][1];
+    const firstSignal = decodeForDraw.mock.calls[0][1];
 
+    targetWidth.value = width;
+    imageLoader.show();
+    expect(firstSignal.aborted).toBe(true);
+    expect(decodeForDraw).toHaveBeenLastCalledWith(MEDIA, expect.any(AbortSignal), containDecodeTarget(width));
+  });
+
+  test("drops an in-flight request once the target width returns to the drawn one", async() => {
+    const pendingDecodes: ((bitmap: ImageBitmap) => void)[] = [];
+    const { imageLoader, decodeForDraw, targetWidth } = setup(() => new Promise(resolve => {
+      pendingDecodes.push(resolve);
+    }));
+
+    imageLoader.show();
+    pendingDecodes[0](createBitmap() as unknown as ImageBitmap);
+    await flushMicrotasks();
     targetWidth.value = WIDTH * 2;
     imageLoader.show();
-    expect(narrowSignal.aborted).toBe(true);
-    expect(decodeForDraw).toHaveBeenLastCalledWith(MEDIA, expect.any(AbortSignal), containDecodeTarget(WIDTH * 2));
+    const widerSignal = decodeForDraw.mock.calls[1][1];
+
+    targetWidth.value = WIDTH;
+    imageLoader.show();
+    expect(widerSignal.aborted).toBe(true);
+    expect(decodeForDraw).toHaveBeenCalledTimes(2);
   });
 
   test("hides and shows a completed image without decoding it again", async() => {
