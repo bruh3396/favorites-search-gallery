@@ -66,10 +66,14 @@ function createWorkspaceWithFavorites(count: number): FavoritesWorkspace {
   return createWorkspace(new MemoryLocalKeyedValues(), posts);
 }
 
+function findActiveFavoritesTab(favoritesWorkspace: FavoritesWorkspace): FavoritesTab {
+  return favoritesWorkspace.tabManager.tabs.value.find(tab => tab.id === favoritesWorkspace.activeTabId.value)!.value;
+}
+
 function attachTile(favoritesWorkspace: FavoritesWorkspace): HTMLElement {
   const tile = document.createElement("div");
 
-  favoritesWorkspace.activeTab.peek().tileLocator.attach(() => tile);
+  findActiveFavoritesTab(favoritesWorkspace).tileLocator.attach(() => tile);
   return tile;
 }
 
@@ -82,7 +86,7 @@ function readQueries(favoritesWorkspace: FavoritesWorkspace): string[] {
 }
 
 function readActiveIndex(favoritesWorkspace: FavoritesWorkspace): number {
-  return favoritesWorkspace.tabManager.tabs.value.findIndex(tab => tab.value === favoritesWorkspace.activeTab.value);
+  return favoritesWorkspace.tabManager.tabs.value.findIndex(tab => tab.id === favoritesWorkspace.activeTabId.value);
 }
 
 describe("FavoritesWorkspace", () => {
@@ -97,7 +101,7 @@ describe("FavoritesWorkspace", () => {
     const [appleFavoritesTab, bananaFavoritesTab] = favoritesWorkspace.tabManager.tabs.value.map(tab => tab.value);
 
     expect(readQueries(favoritesWorkspace)).toEqual(["apple", "banana"]);
-    expect(favoritesWorkspace.activeTab.value).toBe(bananaFavoritesTab);
+    expect(favoritesWorkspace.activeFavoritesSession.value).toBe(bananaFavoritesTab.session);
     expect([appleFavoritesTab.session.start, bananaFavoritesTab.session.start].map(start => vi.mocked(start).mock.calls.length)).toEqual([0, 1]);
   });
 
@@ -113,7 +117,7 @@ describe("FavoritesWorkspace", () => {
     const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
     const activeTabQueries: string[] = [];
 
-    effect(() => activeTabQueries.push(favoritesWorkspace.activeTab.value.session.searchOptions.value.query));
+    effect(() => activeTabQueries.push(favoritesWorkspace.activeFavoritesSession.value.searchOptions.value.query));
     favoritesWorkspace.tabManager.close(favoritesWorkspace.tabManager.tabs.value[0].id);
     expect(activeTabQueries).toEqual(["apple", "banana"]);
   });
@@ -121,7 +125,7 @@ describe("FavoritesWorkspace", () => {
   test("saves the tabs and which one is active as they change", () => {
     const { favoritesWorkspace, localKeyedValues } = setup(createStoredWorkspace(["apple"]));
 
-    favoritesWorkspace.activeTab.value.session.submit("cherry");
+    favoritesWorkspace.activeFavoritesSession.value.submit("cherry");
     favoritesWorkspace.openBlankTab();
     const reopenedFavoritesWorkspace = createWorkspace(localKeyedValues);
 
@@ -134,7 +138,7 @@ describe("FavoritesWorkspace", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
 
       favoritesWorkspace.openBlankTab();
-      expect(favoritesWorkspace.activeTab.value.session.searchOptions.value).toEqual({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, shuffleSeed: 2 ** 30 });
+      expect(favoritesWorkspace.activeFavoritesSession.value.searchOptions.value).toEqual({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, shuffleSeed: 2 ** 30 });
     });
 
     test("draws a different seed for each tab", () => {
@@ -150,12 +154,52 @@ describe("FavoritesWorkspace", () => {
       const requestedFavoritesTabs: FavoritesTab[] = [];
 
       effect(() => {
-        const favoritesTab = favoritesWorkspace.activeTab.value;
+        const favoritesTab = findActiveFavoritesTab(favoritesWorkspace);
 
         favoritesTab.focusSearch.on(() => requestedFavoritesTabs.push(favoritesTab));
       });
       favoritesWorkspace.openBlankTab();
-      expect(requestedFavoritesTabs).toEqual([favoritesWorkspace.activeTab.peek()]);
+      expect(requestedFavoritesTabs).toEqual([findActiveFavoritesTab(favoritesWorkspace)]);
+    });
+  });
+
+  describe("matchedFavorites", () => {
+    test("follows the active tab's matches", () => {
+      const favoritesWorkspace = createWorkspaceWithFavorites(3);
+      const matchCounts = [favoritesWorkspace.matchedFavorites.value.length];
+
+      favoritesWorkspace.searchInNewTab("missing");
+      matchCounts.push(favoritesWorkspace.matchedFavorites.value.length);
+      expect(matchCounts).toEqual([3, 0]);
+    });
+  });
+
+  describe("focusSearch", () => {
+    test("asks the active tab to focus its search", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"], 1));
+      const onFocusSearch = vi.fn();
+
+      findActiveFavoritesTab(favoritesWorkspace).focusSearch.on(onFocusSearch);
+      favoritesWorkspace.focusSearch();
+      expect(onFocusSearch).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("activateRelativeTab", () => {
+    test("activates the tab the offset away, wrapping around", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana", "cherry"]));
+
+      favoritesWorkspace.activateRelativeTab(-1);
+      expect(readActiveIndex(favoritesWorkspace)).toBe(2);
+    });
+  });
+
+  describe("closeActiveTab", () => {
+    test("closes the active tab, keeping the others", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana", "cherry"], 1));
+
+      favoritesWorkspace.closeActiveTab();
+      expect(readQueries(favoritesWorkspace)).toEqual(["apple", "cherry"]);
     });
   });
 
@@ -164,8 +208,108 @@ describe("FavoritesWorkspace", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
 
       favoritesWorkspace.searchInNewTab("banana");
-      expect([readQueries(favoritesWorkspace), favoritesWorkspace.activeTab.value.session.searchOptions.value])
+      expect([readQueries(favoritesWorkspace), favoritesWorkspace.activeFavoritesSession.value.searchOptions.value])
         .toEqual([["apple", "banana"], { ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "banana", shuffleSeed: 2 ** 30 }]);
+    });
+
+    test("returns the new tab's id", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+
+      expect(favoritesWorkspace.searchInNewTab("banana")).toBe(favoritesWorkspace.activeTabId.peek());
+    });
+  });
+
+  describe("openActiveTab", () => {
+    test("opens an active tab with the given search options, returning its id", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+      const favoritesSearchOptions = { ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "banana", isSortAscending: true };
+      const tabId = favoritesWorkspace.openActiveTab(favoritesSearchOptions);
+
+      expect([readFavoritesSearchOptions(favoritesWorkspace)[1], favoritesWorkspace.activeTabId.peek()]).toEqual([favoritesSearchOptions, tabId]);
+    });
+  });
+
+  describe("searchInTab", () => {
+    test("searches the query in the tab and activates it", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
+      const bananaTabId = favoritesWorkspace.tabManager.tabs.peek()[1].id;
+
+      favoritesWorkspace.searchInTab(bananaTabId, "cherry");
+      expect([readQueries(favoritesWorkspace), favoritesWorkspace.activeTabId.peek()]).toEqual([["apple", "cherry"], bananaTabId]);
+    });
+  });
+
+  describe("findMatchingTabId", () => {
+    test("returns the id of a tab searching the query with default options", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
+
+      expect(favoritesWorkspace.findMatchingTabId("banana")).toBe(favoritesWorkspace.tabManager.tabs.peek()[1].id);
+    });
+
+    test("returns undefined when no tab matches", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+
+      expect(favoritesWorkspace.findMatchingTabId("banana")).toBeUndefined();
+    });
+  });
+
+  describe("isPlainSearch", () => {
+    test("tells whether the active tab searches the query with default options", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
+
+      favoritesWorkspace.activateTab(favoritesWorkspace.tabManager.tabs.peek()[1].id);
+      expect([favoritesWorkspace.isPlainSearch("banana"), favoritesWorkspace.isPlainSearch("apple")]).toEqual([true, false]);
+    });
+  });
+
+  describe("hasTab", () => {
+    test("tells whether a tab is open", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
+      const bananaTabId = favoritesWorkspace.tabManager.tabs.peek()[1].id;
+      const isOpenBeforeClose = favoritesWorkspace.hasTab(bananaTabId);
+
+      favoritesWorkspace.closeTabs([bananaTabId]);
+      expect([isOpenBeforeClose, favoritesWorkspace.hasTab(bananaTabId)]).toEqual([true, false]);
+    });
+  });
+
+  describe("activateTab", () => {
+    test("makes the tab active", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
+      const bananaTabId = favoritesWorkspace.tabManager.tabs.peek()[1].id;
+
+      favoritesWorkspace.activateTab(bananaTabId);
+      expect(favoritesWorkspace.activeTabId.peek()).toBe(bananaTabId);
+    });
+  });
+
+  describe("readSearchOptions", () => {
+    test("returns the tab's search options", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
+
+      const bananaTabId = favoritesWorkspace.tabManager.tabs.peek()[1].id;
+
+      expect(favoritesWorkspace.readSearchOptions(bananaTabId)).toEqual({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "banana" });
+    });
+  });
+
+  describe("updateSearchOptions", () => {
+    test("changes the given search options of the tab, keeping the others", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
+
+      favoritesWorkspace.updateSearchOptions(favoritesWorkspace.tabManager.tabs.peek()[1].id, { query: "cherry", isSortAscending: true });
+      expect(readFavoritesSearchOptions(favoritesWorkspace)).toEqual([
+        { ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "apple" },
+        { ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "cherry", isSortAscending: true }
+      ]);
+    });
+  });
+
+  describe("countMatchedFavorites", () => {
+    test("counts the favorites the search options would match", () => {
+      const favoritesWorkspace = createWorkspaceWithFavorites(3);
+
+      expect(favoritesWorkspace.countMatchedFavorites(DEFAULT_FAVORITES_SEARCH_OPTIONS)).toBe(3);
     });
   });
 
@@ -183,56 +327,6 @@ describe("FavoritesWorkspace", () => {
       favoritesWorkspace.tabManager.tabs.peek()[0].value.session.updateSearchOptions({ isSortAscending: true });
       favoritesWorkspace.searchInMatchingTab("");
       expect([readQueries(favoritesWorkspace), readActiveIndex(favoritesWorkspace)]).toEqual([["", "apple", ""], 2]);
-    });
-  });
-
-  describe("searchInScratchTab", () => {
-    test("opens an active tab searching the query, keeping the other tabs", () => {
-      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
-
-      favoritesWorkspace.searchInScratchTab("banana");
-      expect([readQueries(favoritesWorkspace), readActiveIndex(favoritesWorkspace)]).toEqual([["apple", "banana"], 1]);
-    });
-
-    test("searches later queries in the tab it opened", () => {
-      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
-
-      favoritesWorkspace.searchInScratchTab("banana");
-      favoritesWorkspace.searchInScratchTab("cherry");
-      expect([readQueries(favoritesWorkspace), readActiveIndex(favoritesWorkspace)]).toEqual([["apple", "cherry"], 1]);
-    });
-
-    test("activates a tab searching the query with default options, whatever its seed", () => {
-      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
-
-      favoritesWorkspace.searchInScratchTab("banana");
-      expect([readQueries(favoritesWorkspace), readActiveIndex(favoritesWorkspace)]).toEqual([["apple", "banana"], 1]);
-    });
-
-    test("opens a tab when the tab searching the query has changed options", () => {
-      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
-
-      favoritesWorkspace.activeTab.peek().session.updateSearchOptions({ isSortAscending: true });
-      favoritesWorkspace.searchInScratchTab("apple");
-      expect([readQueries(favoritesWorkspace), readActiveIndex(favoritesWorkspace)]).toEqual([["apple", "apple"], 1]);
-    });
-
-    test("opens a new tab once the scratch tab is released", () => {
-      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
-
-      favoritesWorkspace.searchInScratchTab("banana");
-      favoritesWorkspace.releaseScratchTab();
-      favoritesWorkspace.searchInScratchTab("cherry");
-      expect(readQueries(favoritesWorkspace)).toEqual(["apple", "banana", "cherry"]);
-    });
-
-    test("opens a new tab once the scratch tab is closed", () => {
-      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
-
-      favoritesWorkspace.searchInScratchTab("banana");
-      favoritesWorkspace.closeTabs([favoritesWorkspace.tabManager.tabs.peek()[1].id]);
-      favoritesWorkspace.searchInScratchTab("cherry");
-      expect(readQueries(favoritesWorkspace)).toEqual(["apple", "cherry"]);
     });
   });
 
@@ -279,28 +373,14 @@ describe("FavoritesWorkspace", () => {
       const favoritesWorkspace = createWorkspaceWithFavorites(1);
       const tile = attachTile(favoritesWorkspace);
 
-      expect(favoritesWorkspace.locate(favoritesWorkspace.activeTab.peek().session.matchedFavorites.peek()[0])).toBe(tile);
-    });
-  });
-
-  describe("countMatchedFavoritesWithTag", () => {
-    test("counts the tag in the active tab's results", () => {
-      const favoritesWorkspace = createWorkspace(new MemoryLocalKeyedValues(), [
-        createPost({ id: "1", tags: "solo" }),
-        createPost({ id: "2", tags: "solo smile" }),
-        createPost({ id: "3", tags: "smile" })
-      ]);
-      const allCount = favoritesWorkspace.countMatchedFavoritesWithTag("solo");
-
-      favoritesWorkspace.searchInNewTab("smile -solo");
-      expect([allCount, favoritesWorkspace.countMatchedFavoritesWithTag("solo")]).toEqual([2, 0]);
+      expect(favoritesWorkspace.locate(favoritesWorkspace.activeFavoritesSession.peek().matchedFavorites.peek()[0])).toBe(tile);
     });
   });
 
   describe("turnToPageContaining", () => {
     test("turns the active tab to the item's page", () => {
       const favoritesWorkspace = createWorkspaceWithFavorites(3);
-      const { session: favoritesSession } = favoritesWorkspace.activeTab.peek();
+      const favoritesSession = favoritesWorkspace.activeFavoritesSession.peek();
 
       favoritesWorkspace.turnToPageContaining(favoritesSession.matchedFavorites.peek()[2]);
       expect(favoritesSession.pageFavorites.value.map(favorite => favorite.id)).toEqual(["3"]);
@@ -310,7 +390,7 @@ describe("FavoritesWorkspace", () => {
   describe("reveal", () => {
     test("turns to the item's page and scrolls its tile into view", () => {
       const favoritesWorkspace = createWorkspaceWithFavorites(3);
-      const { session: favoritesSession } = favoritesWorkspace.activeTab.peek();
+      const favoritesSession = favoritesWorkspace.activeFavoritesSession.peek();
       const tile = attachTile(favoritesWorkspace);
       const scrollIntoView = vi.fn();
 
@@ -323,7 +403,7 @@ describe("FavoritesWorkspace", () => {
       const favoritesWorkspace = createWorkspaceWithFavorites(1);
       const tile = attachTile(favoritesWorkspace);
 
-      expect(favoritesWorkspace.reveal(favoritesWorkspace.activeTab.peek().session.matchedFavorites.peek()[0])).toBe(tile);
+      expect(favoritesWorkspace.reveal(favoritesWorkspace.activeFavoritesSession.peek().matchedFavorites.peek()[0])).toBe(tile);
     });
   });
 

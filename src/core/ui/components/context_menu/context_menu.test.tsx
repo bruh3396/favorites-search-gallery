@@ -69,6 +69,10 @@ function clickTarget(target: HTMLElement, detail = 1): void {
   target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail }));
 }
 
+function pressPointer(target: HTMLElement): void {
+  target.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
+}
+
 function mockLayout(anchorRect: Partial<DOMRect>): void {
   vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1_000);
   vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(800);
@@ -343,6 +347,13 @@ describe("ContextMenu", () => {
     expect([item.textContent, item.querySelector("[aria-hidden]")]).toEqual(["Step Through All14,382", null]);
   });
 
+  test("shows an item's status in place of its count", () => {
+    const { target } = setup([buildContextMenuItem({ label: "Include", count: 40, status: "Applied" })]);
+
+    rightClick(target);
+    expect(queryItems()[0].textContent).toBe("IncludeApplied");
+  });
+
   test("shows a checked item as a checkbox in its state", () => {
     const { target } = setup([buildContextMenuItem({ checked: true }), buildContextMenuItem({ checked: false }), buildContextMenuItem()]);
 
@@ -365,7 +376,7 @@ describe("ContextMenu", () => {
     clickTarget(target);
     read();
     clickTarget(target);
-    clickTarget(document.body);
+    pressPointer(document.body);
     read();
     expect([target.getAttribute("aria-haspopup"), states]).toEqual(["menu", [[false, "false"], [true, "true"], [false, "false"], [false, "false"]]]);
   });
@@ -435,40 +446,35 @@ describe("ContextMenu", () => {
     const { target: otherTarget } = setup([buildContextMenuItem({ label: "Second" })], { opensOn: "click" });
 
     clickTarget(target);
-    otherTarget.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
+    pressPointer(otherTarget);
     clickTarget(otherTarget);
     expect([queryItems().map(item => item.textContent), target.getAttribute("aria-expanded"), otherTarget.getAttribute("aria-expanded")])
       .toEqual([["Second"], "false", "true"]);
   });
 
-  test("keeps pointer input outside it and its button from reaching the page when it opens on a click, closing on a click", () => {
+  test("closes on a press outside it and its button when it opens on a click, letting the press and its click through", () => {
     const { target } = setup([buildContextMenuItem()], { opensOn: "click" });
-    const outside = document.createElement("div");
-    const reachedTypes = listenOnBody(["pointerdown", "mousedown", "wheel", "click", "auxclick", "contextmenu"]);
+    const outside = document.createElement("button");
+    const reachedTypes = listenOnBody(["pointerdown", "click"]);
 
     document.body.append(outside);
     onTestFinished(() => outside.remove());
     clickTarget(target);
     reachedTypes.length = 0;
-    const wheel = new WheelEvent("wheel", { bubbles: true, cancelable: true });
+    pressPointer(outside);
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
 
-    for (const event of [new PointerEvent("pointerdown", { bubbles: true }), new MouseEvent("mousedown", { bubbles: true }), wheel]) {
-      outside.dispatchEvent(event);
-    }
-    const pressing: [string[], boolean, boolean] = [[...reachedTypes], wheel.defaultPrevented, queryMenu() !== null];
-    const dismissals: [string[], boolean][] = [];
+    outside.dispatchEvent(click);
+    expect([reachedTypes, click.defaultPrevented, queryMenu()]).toEqual([["pointerdown", "click"], false, null]);
+  });
 
-    press("Escape");
+  test("stays open on a press inside it or on its button when it opens on a click", () => {
+    const { target } = setup([buildContextMenuItem()], { opensOn: "click" });
 
-    for (const type of ["click", "auxclick", "contextmenu"]) {
-      clickTarget(target);
-      reachedTypes.length = 0;
-      const event = new MouseEvent(type, { bubbles: true, cancelable: true });
-
-      outside.dispatchEvent(event);
-      dismissals.push([[...reachedTypes], queryMenu() === null && event.defaultPrevented]);
-    }
-    expect([pressing, dismissals]).toEqual([[[], true, true], [[[], true], [[], true], [[], true]]]);
+    clickTarget(target);
+    pressPointer(queryItems()[0]);
+    pressPointer(target);
+    expect(queryMenu()).not.toBeNull();
   });
 
   test("chooses a clicked item when it opens on a click", () => {
@@ -478,27 +484,6 @@ describe("ContextMenu", () => {
     clickTarget(target);
     queryItems()[0].click();
     expect([onChoose.mock.calls.length, queryMenu()]).toEqual([1, null]);
-  });
-
-  test("lets input through once it is removed while open", () => {
-    const { target } = setup([buildContextMenuItem()], { opensOn: "click" });
-    const reachedTypes = listenOnBody(["click"]);
-
-    clickTarget(target);
-    queryMenu()!.remove();
-    clickTarget(document.body);
-    clickTarget(document.body);
-    expect(reachedTypes).toEqual(["click", "click", "click"]);
-  });
-
-  test("stops listening outside once it closes", () => {
-    const { target } = setup([buildContextMenuItem()], { opensOn: "click" });
-    const reachedTypes = listenOnBody(["click"]);
-
-    clickTarget(target);
-    press("Escape");
-    clickTarget(document.body);
-    expect(reachedTypes).toEqual(["click", "click"]);
   });
 
   test("follows its button when the window resizes", () => {

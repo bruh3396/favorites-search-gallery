@@ -60,6 +60,35 @@ describe("TileHeart", () => {
     expect(tileHeart.dataset.visibility).toBe("hover");
   });
 
+  test("pops only when a click adds, until the pop ends", () => {
+    const favorited = new Signal(false);
+    const tileHeart = drawTileHeart({ favorited });
+    const button = getButton(tileHeart);
+    const popped: (string | undefined)[] = [];
+
+    favorited.value = true;
+    popped.push(tileHeart.dataset.popping);
+    button.click();
+    popped.push(tileHeart.dataset.popping);
+    button.click();
+    popped.push(tileHeart.dataset.popping);
+    tileHeart.querySelector(`.${TileHeartClass.disc}`)!.dispatchEvent(new Event("animationend", { bubbles: true }));
+    popped.push(tileHeart.dataset.popping);
+    expect(popped).toEqual(["false", "false", "true", "false"]);
+  });
+
+  test("stops previewing the fill after a click until the pointer leaves", () => {
+    const tileHeart = drawTileHeart({ favorited: new Signal(true) });
+    const button = getButton(tileHeart);
+    const previewed = [tileHeart.dataset.previewing];
+
+    button.click();
+    previewed.push(tileHeart.dataset.previewing);
+    button.dispatchEvent(new Event("pointerleave"));
+    previewed.push(tileHeart.dataset.previewing);
+    expect(previewed).toEqual(["true", "false", "true"]);
+  });
+
   test("draws a favorited mark only when asked to", () => {
     expect(drawTileHeart({ marksFavorited: true }).querySelector(`.${TileHeartClass.mark}`)).not.toBeNull();
     expect(drawTileHeart().querySelector(`.${TileHeartClass.mark}`)).toBeNull();

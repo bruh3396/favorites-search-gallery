@@ -67,6 +67,10 @@ export class FavoritesSession {
     this.search.start();
   }
 
+  public isPlainSearch(query: string): boolean {
+    return this.query.peek() === query && this.changedSearchOptionCount.peek() === 0;
+  }
+
   public submit(query: string): void {
     this.search.submit(query);
   }
@@ -83,8 +87,8 @@ export class FavoritesSession {
     this.search.shuffle();
   }
 
-  public countMatchedFavoritesWithTag(tag: string): number {
-    return this.search.countMatchedFavoritesWithTag(tag);
+  public countMatchedFavorites(favoritesSearchOptions: FavoritesSearchOptions): number {
+    return this.search.countMatchedFavorites(favoritesSearchOptions);
   }
 
   public updateSearchOptions(partialFavoritesSearchOptions: Partial<FavoritesSearchOptions>): void {

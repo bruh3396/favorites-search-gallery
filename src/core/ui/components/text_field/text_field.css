@@ -9,6 +9,19 @@
   font-size: var(--fsg-typescale-label-medium-size);
 }
 
+.fsg-TextField-control {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.fsg-TextField-popup {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(100% + 4px);
+  inset-inline: 0;
+}
+
 .fsg-TextField-input {
   box-sizing: border-box;
   block-size: var(--fsg-control-size-medium);

@@ -161,4 +161,50 @@ describe("FavoritesLoader", () => {
       expect(searchFavoritePostIds(favoritesSearchIndex)).toEqual(["1"]);
     });
   });
+
+  describe("restored", () => {
+    test("reaches once the stored favorites are restored, before the sync reaches the site", async() => {
+      const localFavoritePosts = [createPost({ id: "1", media: MEDIA })];
+      const { favoritesLoader, remoteFavorites } = await setup({ localFavoritePosts, remoteFavoritePosts: localFavoritePosts });
+      const findNew = remoteFavorites.findNew.bind(remoteFavorites);
+      let wasReachedBeforeSync: boolean | undefined;
+
+      vi.spyOn(remoteFavorites, "findNew").mockImplementation((...args) => {
+        wasReachedBeforeSync = favoritesLoader.restored.reached;
+        return findNew(...args);
+      });
+      await favoritesLoader.load();
+      expect(wasReachedBeforeSync).toBe(true);
+    });
+
+    test("reaches before fetching when no membership is stored", async() => {
+      const { favoritesLoader, remoteFavorites } = await setup({ remoteFavoritePosts: createPosts("1") });
+      const fetchAll = remoteFavorites.fetchAll.bind(remoteFavorites);
+      let wasReachedBeforeFetch: boolean | undefined;
+
+      vi.spyOn(remoteFavorites, "fetchAll").mockImplementation((...args) => {
+        wasReachedBeforeFetch = favoritesLoader.restored.reached;
+        return fetchAll(...args);
+      });
+      await favoritesLoader.load();
+      expect(wasReachedBeforeFetch).toBe(true);
+    });
+
+    test("never reaches while the stored favorites are being read", async() => {
+      const { favoritesLoader, localFavorites } = await setup({ remoteFavoritePosts: [] });
+
+      vi.spyOn(localFavorites, "getAll").mockReturnValue(new Promise(() => undefined));
+      void favoritesLoader.load();
+      await Promise.resolve();
+      expect(favoritesLoader.restored.reached).toBe(false);
+    });
+
+    test("reaches even when the stored favorites cannot be read", async() => {
+      const { favoritesLoader, localFavorites } = await setup({ remoteFavoritePosts: [] });
+
+      vi.spyOn(localFavorites, "getAll").mockRejectedValue(new Error("upgrade failed"));
+      await favoritesLoader.load();
+      expect(favoritesLoader.restored.reached).toBe(true);
+    });
+  });
 });

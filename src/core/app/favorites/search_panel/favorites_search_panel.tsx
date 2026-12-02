@@ -6,8 +6,8 @@ import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { Paginator } from "@/core/ui/components/paginator/paginator";
 import { SearchBox } from "@/core/ui/components/search_box/search_box";
-import { SearchBoxAssist } from "@/core/ui/components/search_box/search_box_assist";
 import { SearchBoxTextSpan } from "@/core/ui/components/search_box/search_box_text_span";
+import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
 import { describeFavoritesSearchPanelBody } from "@/core/app/favorites/search_panel/favorites_search_panel_body_describer";
 import { onCleanup } from "@/core/utils/reactive/scope";
 
@@ -30,7 +30,7 @@ export interface FavoritesSearchPanelProps {
   fieldTrailingChild: Child;
   subheaderChild: Child;
   fieldPopupChild?: Child;
-  searchBoxAssist?: SearchBoxAssist;
+  textAssist?: TextAssist;
   activeDescendantElement?: Readable<HTMLElement | null>;
   getSearchBoxTextSpans?: (query: string) => readonly SearchBoxTextSpan[];
   skeleton: Node;
@@ -40,7 +40,7 @@ export interface FavoritesSearchPanelProps {
 
 export function FavoritesSearchPanel({
   favoritesService, favoritesSession, submittedQueries, submit, focusSearch, fieldTrailingChild, subheaderChild, fieldPopupChild,
-  searchBoxAssist, activeDescendantElement, getSearchBoxTextSpans, skeleton, createGrid, searchElsewhere
+  textAssist, activeDescendantElement, getSearchBoxTextSpans, skeleton, createGrid, searchElsewhere
 }: FavoritesSearchPanelProps): HTMLElement {
   const panelBody = computed(() => describeFavoritesSearchPanelBody({
     resultCount: favoritesSession.matchedFavorites.value.length,
@@ -87,7 +87,7 @@ export function FavoritesSearchPanel({
             ]}
             fieldPopupChild={fieldPopupChild}
             focusRequests={focusSearch}
-            assist={searchBoxAssist}
+            textAssist={textAssist}
             activeDescendantElement={activeDescendantElement}
             getTextSpans={getSearchBoxTextSpans}
             onSearch={submit}

@@ -11,7 +11,9 @@ export const ContextMenuClass = {
   item: "fsg-ContextMenu-item",
   icon: "fsg-ContextMenu-icon",
   shortcut: "fsg-ContextMenu-shortcut",
-  count: "fsg-ContextMenu-count"
+  count: "fsg-ContextMenu-count",
+  status: "fsg-ContextMenu-status",
+  statusIcon: "fsg-ContextMenu-statusIcon"
 } as const;
 
 export interface ContextMenuProps {
@@ -28,7 +30,6 @@ const NO_ITEM = -1;
 const ANCHOR_GAP = 4;
 const CONTAINED_EVENT_TYPES = ["pointerdown", "mousedown", "wheel"] as const;
 const DISMISSING_EVENT_TYPES = ["click", "auxclick", "contextmenu"] as const;
-const OUTSIDE_EVENT_TYPES = [...CONTAINED_EVENT_TYPES, ...DISMISSING_EVENT_TYPES] as const;
 
 export function ContextMenu({ target, opensOn = "contextmenu", readHeading, listItems, onOpenChange }: ContextMenuProps): HTMLElement {
   const isClickTriggered = opensOn !== "contextmenu";
@@ -70,36 +71,11 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
     close();
   }
 
-  function handleOutsideEvent(event: Event): void {
+  function handleOutsidePointerdown(event: PointerEvent): void {
     const path = event.composedPath();
 
-    if (!popup.isConnected) {
-      removeOutsideListeners();
-      return;
-    }
-
-    if (path.includes(popup) || path.includes(target)) {
-      return;
-    }
-
-    if (path.some(isMenuButton)) {
+    if (!path.includes(popup) && !path.includes(target)) {
       close();
-    } else if (isDismissingEventType(event.type)) {
-      dismiss(event);
-    } else {
-      blockEvent(event);
-    }
-  }
-
-  function addOutsideListeners(): void {
-    for (const type of OUTSIDE_EVENT_TYPES) {
-      target.ownerDocument.addEventListener(type, handleOutsideEvent, { capture: true, passive: false });
-    }
-  }
-
-  function removeOutsideListeners(): void {
-    for (const type of OUTSIDE_EVENT_TYPES) {
-      target.ownerDocument.removeEventListener(type, handleOutsideEvent, { capture: true });
     }
   }
 
@@ -109,7 +85,10 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
     popup.ariaActiveDescendantElement = itemElements[index] ?? null;
   }
 
-  function createItemElement({ label, icon, shortcut, count, checked, disabled = false, startsGroup = false }: ContextMenuItem, index: number): HTMLElement {
+  function createItemElement(
+    { label, icon, shortcut, count, status, checked, disabled = false, startsGroup = false }: ContextMenuItem,
+    index: number
+  ): HTMLElement {
     const itemElement = target.ownerDocument.createElement("li");
 
     itemElement.className = `${ListboxClass.option} ${ContextMenuClass.item}`;
@@ -129,7 +108,9 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
     }
     itemElement.append(label);
 
-    if (count !== undefined) {
+    if (status !== undefined) {
+      itemElement.append(<span className={ContextMenuClass.status}>{createIcon("check", ContextMenuClass.statusIcon)}{status}</span>);
+    } else if (count !== undefined) {
       itemElement.append(<span className={ContextMenuClass.count}>{count.toLocaleString()}</span>);
     }
 
@@ -177,7 +158,7 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
     if (isClickTriggered) {
       target.after(popup);
       target.setAttribute("aria-expanded", "true");
-      addOutsideListeners();
+      target.ownerDocument.addEventListener("pointerdown", handleOutsidePointerdown, { capture: true });
     } else {
       target.append(scrim, popup);
       openingPointer = event;
@@ -200,7 +181,7 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
 
     if (isClickTriggered) {
       target.setAttribute("aria-expanded", "false");
-      removeOutsideListeners();
+      target.ownerDocument.removeEventListener("pointerdown", handleOutsidePointerdown, { capture: true });
     }
     ownerWindow?.removeEventListener("resize", placePopup);
     ownerWindow?.removeEventListener("blur", close);
@@ -277,14 +258,6 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
   }
   onCleanup(close);
   return target;
-}
-
-function isMenuButton(eventTarget: EventTarget): boolean {
-  return eventTarget instanceof Element && eventTarget.getAttribute("aria-haspopup") === "menu";
-}
-
-function isDismissingEventType(type: string): boolean {
-  return (DISMISSING_EVENT_TYPES as readonly string[]).includes(type);
 }
 
 function readViewport(popup: HTMLElement): { zoom: number; width: number; height: number } {

@@ -3,9 +3,9 @@ import { Readable, Signal, effect } from "@/core/utils/reactive/signal";
 import { HistoryNavigator } from "@/core/ui/components/search_box/history_navigator";
 import { IconButton } from "@/core/ui/components/icon_button/icon_button";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
-import { SearchBoxAssist } from "@/core/ui/components/search_box/search_box_assist";
 import { SearchBoxTextSpan } from "@/core/ui/components/search_box/search_box_text_span";
-import { TextEdit } from "@/core/ui/components/search_box/text_edit";
+import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
+import { bindTextAssist } from "@/core/ui/components/text_assist/text_assist_binder";
 import { createSearchBoxInput } from "@/core/ui/components/search_box/search_box_input";
 import { onCleanup } from "@/core/utils/reactive/scope";
 
@@ -27,7 +27,7 @@ export interface SearchBoxProps {
   trailingChild?: Child;
   fieldPopupChild?: Child;
   focusRequests?: Occurrence<void>;
-  assist?: SearchBoxAssist;
+  textAssist?: TextAssist;
   activeDescendantElement?: Readable<HTMLElement | null>;
   getTextSpans?: (text: string) => readonly SearchBoxTextSpan[];
   onSearch: (query: string) => void;
@@ -35,7 +35,7 @@ export interface SearchBoxProps {
 }
 
 export function SearchBox({
-  label, query, submittedQueries, trailingChild, fieldPopupChild, focusRequests, assist: searchBoxAssist, activeDescendantElement,
+  label, query, submittedQueries, trailingChild, fieldPopupChild, focusRequests, textAssist, activeDescendantElement,
   getTextSpans, onSearch, searchElsewhere
 }: SearchBoxProps): HTMLElement {
   const root = <search className={SearchBoxClass.root} />;
@@ -70,9 +70,11 @@ export function SearchBox({
     </form>
   ) as HTMLFormElement;
 
+  if (textAssist !== undefined) {
+    bindTextAssist(textarea, { textAssist, activeDescendantElement });
+  }
   textarea.addEventListener("keydown", event => {
-    if (searchBoxAssist?.handleKey(event)) {
-      event.preventDefault();
+    if (event.defaultPrevented) {
       return;
     }
 
@@ -116,20 +118,6 @@ export function SearchBox({
     textarea.addEventListener("input", () => historyNavigator.stopRecalling());
   }
 
-  if (searchBoxAssist !== undefined) {
-    textarea.setAttribute("aria-autocomplete", "list");
-    textarea.addEventListener("input", () => searchBoxAssist.update(textarea.value, textarea.selectionStart));
-    textarea.addEventListener("blur", () => searchBoxAssist.close());
-    textarea.addEventListener("click", () => searchBoxAssist.close());
-    onCleanup(searchBoxAssist.textEdits.on(textEdit => applyTextEdit(textarea, textEdit)));
-  }
-
-  if (activeDescendantElement !== undefined) {
-    effect(() => {
-      textarea.ariaActiveDescendantElement = activeDescendantElement.value;
-    });
-  }
-
   if (focusRequests !== undefined) {
     onCleanup(focusRequests.on(() => textarea.focus()));
   }
@@ -148,11 +136,6 @@ export function SearchBox({
   }
   root.append(field, <div className={SearchBoxClass.popup}>{fieldPopupChild}</div>);
   return root;
-}
-
-function applyTextEdit(textarea: HTMLTextAreaElement, { start, end, text }: TextEdit): void {
-  textarea.setSelectionRange(start, end);
-  textarea.ownerDocument.execCommand("insertText", false, text);
 }
 
 function recall(historyNavigator: HistoryNavigator, key: string, textarea: HTMLTextAreaElement): string | undefined {

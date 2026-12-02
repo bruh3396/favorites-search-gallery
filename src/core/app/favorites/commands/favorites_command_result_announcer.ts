@@ -8,6 +8,7 @@ type FavoritesSettingDescriptors = ReturnType<typeof createFavoritesSettingDescr
 const ANNOUNCED_SETTING_BY_COMMAND: Readonly<Partial<Record<FavoritesCommand, keyof FavoritesSettingDescriptors>>> = {
   cycleLayout: "layout",
   cycleTileQuality: "tileQuality",
+  cycleTileHeartVisibility: "tileHeartVisibility",
   cycleTheme: "theme",
   cycleGalleryMode: "lightboxMode",
   toggleEnhancedPostsPage: "postListEnabled",

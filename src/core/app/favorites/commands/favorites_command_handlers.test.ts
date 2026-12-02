@@ -68,8 +68,8 @@ function setup({ postCount = 0, userOwnsFavorites = true, cycleStep = 1 as Favor
   const handlers = createFavoritesCommandHandlers({ userOwnsFavorites, cycleStep }, {
     favoritesWorkspace, favoritesPreferences, sharedPreferences, favoritesTabStripVisible, favoritesSearchOptionsVisible, zenEnabled, openLightbox
   });
-  const activeSession = (): FavoritesSession => favoritesWorkspace.activeTab.peek().session;
-  const activeTabIndex = (): number => favoritesWorkspace.tabManager.tabs.peek().findIndex(tab => tab.id === favoritesWorkspace.tabManager.activeTabId.peek());
+  const activeSession = (): FavoritesSession => favoritesWorkspace.activeFavoritesSession.peek();
+  const activeTabIndex = (): number => favoritesWorkspace.tabManager.tabs.peek().findIndex(tab => tab.id === favoritesWorkspace.activeTabId.peek());
   return {
     handlers,
     favoritesWorkspace,
@@ -100,7 +100,7 @@ describe("createFavoritesCommandHandlers", () => {
     const { handlers, favoritesWorkspace } = setup();
     const onFocusSearch = vi.fn();
 
-    favoritesWorkspace.activeTab.peek().focusSearch.on(onFocusSearch);
+    favoritesWorkspace.tabManager.tabs.peek().find(tab => tab.id === favoritesWorkspace.activeTabId.peek())!.value.focusSearch.on(onFocusSearch);
     handlers.focusSearch();
     expect(onFocusSearch).toHaveBeenCalledOnce();
   });
@@ -115,6 +115,18 @@ describe("createFavoritesCommandHandlers", () => {
       tileQualities.push(tileQuality.peek());
     }
     expect(tileQualities).toEqual(["high", "low", "medium", "high"]);
+  });
+
+  test("cycles tile hearts through off, hover and always", () => {
+    const { handlers, favoritesPreferences } = setup();
+    const { tileHeartVisibility } = favoritesPreferences.grid;
+    const tileHeartVisibilities = [tileHeartVisibility.peek()];
+
+    for (let step = 0; step < 3; step += 1) {
+      handlers.cycleTileHeartVisibility();
+      tileHeartVisibilities.push(tileHeartVisibility.peek());
+    }
+    expect(tileHeartVisibilities).toEqual(["off", "hover", "always", "off"]);
   });
 
   test("cycles backward with a backward step, wrapping around", () => {

@@ -9,6 +9,7 @@ interface Setup {
   postId: Signal<string | undefined>;
   copyPostId: Mock<(postId: string) => void>;
   findInAll: Mock<() => void>;
+  openPostPage: Mock<() => void>;
   button: HTMLButtonElement;
   readMenu: () => string[] | undefined;
   chooseItem: (label: string) => void;
@@ -18,8 +19,9 @@ function setup(shownPostId: string | undefined): Setup {
   const postId = new Signal<string | undefined>(shownPostId);
   const copyPostId = vi.fn<(postId: string) => void>();
   const findInAll = vi.fn<() => void>();
+  const openPostPage = vi.fn<() => void>();
   const { result: heading, dispose } = render(document, () => (
-    <FavoriteLightboxId postId={postId} copyPostId={copyPostId} findInAll={findInAll} />
+    <FavoriteLightboxId postId={postId} copyPostId={copyPostId} findInAll={findInAll} openPostPage={openPostPage} />
   ) as HTMLElement);
 
   document.body.append(heading);
@@ -34,7 +36,7 @@ function setup(shownPostId: string | undefined): Setup {
   const chooseItem = (label: string): void => {
     [...heading.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent === label)!.click();
   };
-  return { postId, copyPostId, findInAll, button: heading.querySelector("button")!, readMenu, chooseItem };
+  return { postId, copyPostId, findInAll, openPostPage, button: heading.querySelector("button")!, readMenu, chooseItem };
 }
 
 describe("FavoriteLightboxId", () => {
@@ -54,7 +56,7 @@ describe("FavoriteLightboxId", () => {
     const { button, readMenu } = setup("12");
 
     button.click();
-    expect(readMenu()).toEqual(["Copy", "Find in All"]);
+    expect(readMenu()).toEqual(["Copy", "Find in All", "Post Page"]);
   });
 
   test("asks to copy the id it shows", () => {
@@ -71,6 +73,14 @@ describe("FavoriteLightboxId", () => {
     button.click();
     chooseItem("Find in All");
     expect(findInAll).toHaveBeenCalledOnce();
+  });
+
+  test("asks to open its post page", () => {
+    const { openPostPage, button, chooseItem } = setup("12");
+
+    button.click();
+    chooseItem("Post Page");
+    expect(openPostPage).toHaveBeenCalledOnce();
   });
 
   test("opens no menu without an id", () => {

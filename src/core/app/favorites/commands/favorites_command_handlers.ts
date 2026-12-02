@@ -19,6 +19,7 @@ import { SharedPreferences } from "@/core/app/storage/shared_preferences";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { THEMES } from "@/core/ui/theme/theme";
+import { TILE_HEART_VISIBILITIES } from "@/core/ui/post_grid/tile/tile_heart_visibility";
 import { TILE_QUALITIES } from "@/core/ui/post_grid/tile/image_loading/tile_quality";
 
 type CycleStep = 1 | -1;
@@ -29,7 +30,7 @@ export interface FavoritesCommandHandlersConfiguration {
 }
 
 export interface FavoritesCommandHandlersDependencies {
-  favoritesWorkspace: Pick<FavoritesWorkspace, "activeTab" | "tabManager" | "openBlankTab" | "closeTabs">;
+  favoritesWorkspace: Pick<FavoritesWorkspace, "activeFavoritesSession" | "focusSearch" | "openBlankTab" | "closeActiveTab" | "activateRelativeTab">;
   favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "pagination" | "lightbox" | "nativeHeaderVisible" | "activeTool">;
   sharedPreferences: Pick<SharedPreferences, "theme" | "colorScheme" | "glassEnabled" | "postListEnabled">;
   favoritesTabStripVisible: StoredValue<boolean>;
@@ -48,23 +49,16 @@ export function createFavoritesCommandHandlers(
   const {
     favoritesWorkspace, favoritesPreferences, sharedPreferences, favoritesTabStripVisible, favoritesSearchOptionsVisible, zenEnabled, openLightbox
   } = dependencies;
-  const { tabManager } = favoritesWorkspace;
   const { grid: favoritesGridPreferences, pagination: favoritesPaginationPreferences } = favoritesPreferences;
-  const activeFavoritesSession = (): FavoritesSession => favoritesWorkspace.activeTab.peek().session;
+  const activeFavoritesSession = (): FavoritesSession => favoritesWorkspace.activeFavoritesSession.peek();
   const favoritesSearchOptions = (): FavoritesSearchOptions => activeFavoritesSession().searchOptions.peek();
-  const activeTabIndex = (): number => tabManager.tabs.peek().findIndex(tab => tab.id === tabManager.activeTabId.peek());
-  const activateTabAt = (offset: number): void => {
-    const tabs = tabManager.tabs.peek();
-
-    tabManager.activate(tabs[(activeTabIndex() + offset + tabs.length) % tabs.length].id);
-  };
   const findCycled = <T>(cycle: readonly T[], current: T): T => findStepped(cycle, current, configuration.cycleStep);
   const goToPage = (pageNumber: number): void => activeFavoritesSession().goTo(pageNumber);
   const toggleTool = (favoritesTool: FavoritesTool): void => {
     favoritesPreferences.activeTool.set(favoritesPreferences.activeTool.peek() === favoritesTool ? null : favoritesTool);
   };
   return {
-    focusSearch: () => favoritesWorkspace.activeTab.peek().focusSearch.emit(),
+    focusSearch: () => favoritesWorkspace.focusSearch(),
     toggleSearchOptions: () => toggle(favoritesSearchOptionsVisible),
     cycleSort: () => activeFavoritesSession().updateSearchOptions({ sortKey: findCycled(FAVORITES_SORT_KEYS, favoritesSearchOptions().sortKey) }),
     toggleSortAscending: () => activeFavoritesSession().updateSearchOptions({ isSortAscending: !favoritesSearchOptions().isSortAscending }),
@@ -80,9 +74,9 @@ export function createFavoritesCommandHandlers(
     goToNextPage: () => goToPage(activeFavoritesSession().pageNumber.peek() + 1),
     goToPreviousPage: () => goToPage(activeFavoritesSession().pageNumber.peek() - 1),
     openNewTab: () => favoritesWorkspace.openBlankTab(),
-    closeTab: () => favoritesWorkspace.closeTabs([tabManager.tabs.peek()[Math.max(activeTabIndex(), 0)].id]),
-    goToNextTab: () => activateTabAt(1),
-    goToPreviousTab: () => activateTabAt(-1),
+    closeTab: () => favoritesWorkspace.closeActiveTab(),
+    goToNextTab: () => favoritesWorkspace.activateRelativeTab(1),
+    goToPreviousTab: () => favoritesWorkspace.activateRelativeTab(-1),
     toggleTabs: () => toggle(favoritesTabStripVisible),
     toggleInfiniteScroll: () => toggle(favoritesPaginationPreferences.infiniteScroll),
     increasePageSize: () => stepUp(favoritesPaginationPreferences.pageSize, FAVORITES_SETTING_RANGES.pageSize),
@@ -91,6 +85,9 @@ export function createFavoritesCommandHandlers(
     decreaseTileSize: () => stepUp(favoritesGridPreferences.columnCount, FAVORITES_SETTING_RANGES.columnCount),
     cycleLayout: () => favoritesGridPreferences.layout.set(findCycled(FAVORITES_GRID_LAYOUTS, favoritesGridPreferences.layout.peek())),
     cycleTileQuality: () => favoritesGridPreferences.tileQuality.set(findCycled(TILE_QUALITIES, favoritesGridPreferences.tileQuality.peek())),
+    cycleTileHeartVisibility: (): void => {
+      favoritesGridPreferences.tileHeartVisibility.set(findCycled(TILE_HEART_VISIBILITIES, favoritesGridPreferences.tileHeartVisibility.peek()));
+    },
     toggleZen: (): void => {
       zenEnabled.value = !zenEnabled.peek();
     },

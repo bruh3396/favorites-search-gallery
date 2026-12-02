@@ -95,6 +95,18 @@ describe("FavoritesSession", () => {
     });
   });
 
+  describe("isPlainSearch", () => {
+    test("tells whether it searches the query with no option changed", () => {
+      const { favoritesSession } = setup([]);
+
+      favoritesSession.submit("apple");
+      const isPlainSearchBeforeChange = [favoritesSession.isPlainSearch("apple"), favoritesSession.isPlainSearch("banana")];
+
+      favoritesSession.updateSearchOptions({ sortKey: "score" });
+      expect([...isPlainSearchBeforeChange, favoritesSession.isPlainSearch("apple")]).toEqual([true, false, false]);
+    });
+  });
+
   describe("submit", () => {
     test("shows the first page of the new results", () => {
       const { favoritesSession } = setup(createTaggedPosts("a", "b", "a", "a", "a"));
@@ -133,12 +145,12 @@ describe("FavoritesSession", () => {
     });
   });
 
-  describe("countMatchedFavoritesWithTag", () => {
-    test("counts the favorites its search matches that carry the tag", () => {
+  describe("countMatchedFavorites", () => {
+    test("counts the favorites the given options match", () => {
       const { favoritesSession } = setup(createTaggedPosts("a solo", "b solo", "a"));
 
       favoritesSession.submit("a");
-      expect(favoritesSession.countMatchedFavoritesWithTag("solo")).toBe(1);
+      expect(favoritesSession.countMatchedFavorites(buildFavoritesSearchOptions({ query: "a solo" }))).toBe(1);
     });
   });
 

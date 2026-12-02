@@ -18,22 +18,26 @@ export interface FavoritesWorkspaceDependencies {
 
 export class FavoritesWorkspace {
   public readonly tabManager: TabManager<FavoritesTab>;
-  public readonly activeTab: Readable<FavoritesTab>;
+  public readonly activeTabId: Readable<string>;
+  public readonly activeFavoritesSession: Readable<FavoritesSession>;
+  public readonly matchedFavorites: Readable<readonly Favorite[]>;
+  private readonly activeFavoritesTab: Readable<FavoritesTab>;
   private tabCount: number;
-  private scratchTabId: string | null;
   private readonly stopStartingActiveTab: () => void;
   private readonly stopPersisting: () => void;
 
   constructor(private readonly dependencies: FavoritesWorkspaceDependencies) {
     this.tabManager = new TabManager<FavoritesTab>({ dispose: (favoritesTab): void => favoritesTab.session.dispose() });
     this.tabCount = 0;
-    this.scratchTabId = null;
     const tabGroup = dependencies.favoritesWorkspaceSnapshot.peek().tabGroups[0];
     const restoredTabs = tabGroup.favoritesSearchOptions.map(favoritesSearchOptions => this.openTab(favoritesSearchOptions));
 
     this.tabManager.activate(restoredTabs[tabGroup.activeIndex].id);
-    this.activeTab = computed(() => this.findActiveTab().value);
-    this.stopStartingActiveTab = effect(() => this.activeTab.value.session.start());
+    this.activeFavoritesTab = computed(() => this.findActiveTab().value);
+    this.activeTabId = computed(() => this.findActiveTab().id);
+    this.activeFavoritesSession = computed(() => this.activeFavoritesTab.value.session);
+    this.matchedFavorites = computed(() => this.activeFavoritesSession.value.matchedFavorites.value);
+    this.stopStartingActiveTab = effect(() => this.activeFavoritesSession.value.start());
     this.stopPersisting = effect(() => dependencies.favoritesWorkspaceSnapshot.set(this.createSnapshot()));
   }
 
@@ -44,42 +48,66 @@ export class FavoritesWorkspace {
     tab.value.focusSearch.emit();
   }
 
-  public searchInNewTab(query: string): void {
-    this.tabManager.activate(this.openTab(this.createSearchOptions(query)).id);
+  public openActiveTab(favoritesSearchOptions: FavoritesSearchOptions): string {
+    const { id: tabId } = this.openTab(favoritesSearchOptions);
+
+    this.tabManager.activate(tabId);
+    return tabId;
+  }
+
+  public searchInNewTab(query: string): string {
+    return this.openActiveTab(this.createSearchOptions(query));
+  }
+
+  public searchInTab(tabId: string, query: string): void {
+    this.findSession(tabId).submit(query);
+    this.tabManager.activate(tabId);
   }
 
   public searchInMatchingTab(query: string): void {
-    const matchingTab = this.findMatchingTab(query);
+    const matchingTabId = this.findMatchingTabId(query);
 
-    if (matchingTab === undefined) {
+    if (matchingTabId === undefined) {
       this.searchInNewTab(query);
     } else {
-      this.tabManager.activate(matchingTab.id);
+      this.tabManager.activate(matchingTabId);
     }
   }
 
-  public searchInScratchTab(query: string): void {
-    const matchingTab = this.findMatchingTab(query);
-
-    if (matchingTab !== undefined) {
-      this.tabManager.activate(matchingTab.id);
-      return;
-    }
-    const scratchTab = this.tabManager.tabs.peek().find(tab => tab.id === this.scratchTabId);
-
-    if (scratchTab !== undefined) {
-      scratchTab.value.session.submit(query);
-      this.tabManager.activate(scratchTab.id);
-      return;
-    }
-    const tab = this.openTab(this.createSearchOptions(query));
-
-    this.scratchTabId = tab.id;
-    this.tabManager.activate(tab.id);
+  public findMatchingTabId(query: string): string | undefined {
+    return this.tabManager.tabs.peek().find(tab => tab.value.session.isPlainSearch(query))?.id;
   }
 
-  public releaseScratchTab(): void {
-    this.scratchTabId = null;
+  public isPlainSearch(query: string): boolean {
+    return this.activeFavoritesSession.peek().isPlainSearch(query);
+  }
+
+  public hasTab(tabId: string): boolean {
+    return this.tabManager.tabs.peek().some(tab => tab.id === tabId);
+  }
+
+  public activateTab(tabId: string): void {
+    this.tabManager.activate(tabId);
+  }
+
+  public activateRelativeTab(offset: number): void {
+    this.tabManager.activateRelative(offset);
+  }
+
+  public focusSearch(): void {
+    this.activeFavoritesTab.peek().focusSearch.emit();
+  }
+
+  public readSearchOptions(tabId: string): FavoritesSearchOptions {
+    return this.findSession(tabId).searchOptions.peek();
+  }
+
+  public updateSearchOptions(tabId: string, partialFavoritesSearchOptions: Partial<FavoritesSearchOptions>): void {
+    this.findSession(tabId).updateSearchOptions(partialFavoritesSearchOptions);
+  }
+
+  public countMatchedFavorites(favoritesSearchOptions: FavoritesSearchOptions): number {
+    return this.activeFavoritesSession.peek().countMatchedFavorites(favoritesSearchOptions);
   }
 
   public duplicateTab(tabId: string): void {
@@ -98,16 +126,16 @@ export class FavoritesWorkspace {
     batch(() => tabIds.forEach(tabId => this.tabManager.close(tabId)));
   }
 
-  public locate(favorite: Favorite): HTMLElement | undefined {
-    return this.activeTab.peek().tileLocator.locate(favorite);
+  public closeActiveTab(): void {
+    this.closeTabs([this.activeTabId.peek()]);
   }
 
-  public countMatchedFavoritesWithTag(tag: string): number {
-    return this.activeTab.peek().session.countMatchedFavoritesWithTag(tag);
+  public locate(favorite: Favorite): HTMLElement | undefined {
+    return this.activeFavoritesTab.peek().tileLocator.locate(favorite);
   }
 
   public turnToPageContaining(favorite: Favorite): void {
-    this.activeTab.peek().session.goToPageContaining(favorite);
+    this.activeFavoritesSession.peek().goToPageContaining(favorite);
   }
 
   public reveal(favorite: Favorite): HTMLElement | undefined {
@@ -135,21 +163,21 @@ export class FavoritesWorkspace {
     };
   }
 
+  private openTab(favoritesSearchOptions: FavoritesSearchOptions): Tab<FavoritesTab> {
+    this.tabCount += 1;
+    return this.tabManager.open(`tab-${this.tabCount}`, createFavoritesTab(this.dependencies.createSession(favoritesSearchOptions)));
+  }
+
+  private findSession(tabId: string): FavoritesSession {
+    return this.tabManager.tabs.peek().find(tab => tab.id === tabId)!.value.session;
+  }
+
   private findActiveTab(): Tab<FavoritesTab> {
     const tabs = this.tabManager.tabs.value;
     return tabs.find(tab => tab.id === this.tabManager.activeTabId.value) ?? tabs[0];
   }
 
-  private findMatchingTab(query: string): Tab<FavoritesTab> | undefined {
-    return this.tabManager.tabs.peek().find(tab => tab.value.session.query.peek() === query && tab.value.session.changedSearchOptionCount.peek() === 0);
-  }
-
   private createSearchOptions(query: string): FavoritesSearchOptions {
     return { ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query, shuffleSeed: randomUint32(this.dependencies.randomSource) };
-  }
-
-  private openTab(favoritesSearchOptions: FavoritesSearchOptions): Tab<FavoritesTab> {
-    this.tabCount += 1;
-    return this.tabManager.open(`tab-${this.tabCount}`, createFavoritesTab(this.dependencies.createSession(favoritesSearchOptions)));
   }
 }

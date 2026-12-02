@@ -1,14 +1,12 @@
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { Readable, Signal, batch, computed } from "@/core/utils/reactive/signal";
 import { Emitter } from "@/core/utils/reactive/emitter";
-import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesBlacklist } from "@/core/features/favorites/search/favorites_blacklist";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { FavoritesSearchRequest } from "@/core/features/favorites/search/favorites_search_request";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
-import { SearchExpression } from "@/core/domain/search/expressions/search_expression";
 import { compileFavoritesSearchRequest } from "@/core/features/favorites/search/favorites_search_request_compiler";
 import { randomUint32 } from "@/core/utils/random/random_utilities";
 
@@ -87,17 +85,13 @@ export class FavoritesSearch {
     this.applyOptions({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, shuffleSeed: this.#options.peek().shuffleSeed });
   }
 
-  public countMatchedFavoritesWithTag(tag: string): number {
-    const favoritesSearchRequest = this.request.peek();
+  public countMatchedFavorites(favoritesSearchOptions: FavoritesSearchOptions): number {
+    const favoritesSearchRequest = compileFavoritesSearchRequest(favoritesSearchOptions, this.dependencies.favoritesBlacklist);
 
     if (!this.hasStarted || favoritesSearchRequest.searchExpression === undefined) {
       return 0;
     }
-    const tagSearchExpression = SearchExpression.term(new ExactSearchTerm({ value: tag, isNegated: false }));
-    return this.dependencies.favoritesSearchIndex.match({
-      ...favoritesSearchRequest,
-      searchExpression: SearchExpression.and([favoritesSearchRequest.searchExpression, tagSearchExpression])
-    }).length;
+    return this.dependencies.favoritesSearchIndex.match(favoritesSearchRequest).length;
   }
 
   public updateOptions(partialFavoritesSearchOptions: Partial<FavoritesSearchOptions>): void {

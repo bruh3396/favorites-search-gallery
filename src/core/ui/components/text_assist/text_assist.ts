@@ -1,9 +1,9 @@
 import { Occurrence } from "@/core/utils/reactive/occurrence";
-import { TextEdit } from "@/core/ui/components/search_box/text_edit";
+import { TextEdit } from "@/core/ui/components/text_assist/text_edit";
 
-export interface SearchBoxAssist {
+export interface TextAssist {
   readonly textEdits: Occurrence<TextEdit>;
-  update(query: string, caret: number): void;
+  update(text: string, caret: number): void;
   close(): void;
   handleKey(event: KeyboardEvent): boolean;
 }

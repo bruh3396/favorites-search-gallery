@@ -39,6 +39,15 @@ export class TabManager<T> {
     }
   }
 
+  public activateRelative(offset: number): void {
+    const tabs = this.currentTabs.peek();
+    const activeIndex = tabs.findIndex(tab => tab.id === this.currentActiveTabId.peek());
+
+    if (tabs.length > 0) {
+      this.currentActiveTabId.value = tabs[(((activeIndex + offset) % tabs.length) + tabs.length) % tabs.length].id;
+    }
+  }
+
   public move(tabId: string, index: number): void {
     const tabs = this.currentTabs.peek();
     const tab = tabs.find(candidateTab => candidateTab.id === tabId);

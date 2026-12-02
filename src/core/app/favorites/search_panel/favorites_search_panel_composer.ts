@@ -1,8 +1,5 @@
-import { DEFAULT_SNIPPET_SUGGESTER_CONFIGURATION, SnippetSuggester } from "@/core/features/autocomplete/snippet_suggester";
-import { DEFAULT_TAG_SUGGESTER_CONFIGURATION, TagSuggester } from "@/core/features/autocomplete/tag_suggester";
-import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
+import { Readable, computed } from "@/core/utils/reactive/signal";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
-import { Autocomplete } from "@/core/features/autocomplete/autocomplete";
 import { CountToggleButton } from "@/core/ui/components/count_toggle_button/count_toggle_button";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoriteSizeRecorder } from "@/core/app/favorites/search_panel/favorite_size_recorder";
@@ -10,10 +7,8 @@ import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_comman
 import { FavoritesSearchPanel } from "@/core/app/favorites/search_panel/favorites_search_panel";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
-import { HELP_LINKS } from "@/core/app/help_links";
 import { ImageLoaderService } from "@/core/ui/post_grid/tile/image_loading/image_loader_service";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
-import { MetatagSuggester } from "@/core/features/autocomplete/metatag_suggester";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { PostActions } from "@/core/features/post_actions/post_actions";
 import { PostGrid } from "@/core/ui/post_grid/post_grid";
@@ -23,12 +18,12 @@ import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer"
 import { SkeletonGrid } from "@/core/ui/post_grid/skeleton_grid";
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { StoredValue } from "@/core/utils/storage/stored_value";
-import { SuggestionList } from "@/core/ui/components/suggestion_list/suggestion_list";
 import { TagCategoryResolver } from "@/core/features/tag_categories/tag_category_resolver";
 import { Tile } from "@/core/ui/post_grid/tile/tile";
 import { TileHeart } from "@/core/ui/post_grid/tile/tile_heart";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { composeFavoritesSearchOptionsRow } from "@/core/app/favorites/search_options/favorites_search_options_row_composer";
+import { createFavoritesAutocomplete } from "@/core/app/favorites/autocomplete/favorites_autocomplete";
 import { formatCommandTitle } from "@/core/ui/key_bindings/command_title_formatter";
 import { h } from "@/core/ui/h/h";
 import { scanSearchSyntax } from "@/core/domain/search/parsers/search_syntax_scanner";
@@ -68,18 +63,9 @@ export function composeFavoritesSearchPanel(
     visibilityObserver, sizeObserver, imageLoaderService, remotePages, navigator, openLightbox, postActions, snippetLibrary,
     tagCategoryResolver
   } = dependencies;
-  const autocomplete = new Autocomplete({
-    suggesters: [
-      new SnippetSuggester(DEFAULT_SNIPPET_SUGGESTER_CONFIGURATION, { snippetLibrary }),
-      new MetatagSuggester(),
-      new TagSuggester(DEFAULT_TAG_SUGGESTER_CONFIGURATION, {
-        getTagsStartingWith: favoritesService.getTagsStartingWith,
-        countFavoritesWithTag: favoritesService.countFavoritesWithTag,
-        tagCategoryResolver
-      })
-    ]
+  const { textAssist, activeDescendantElement, popupChild } = createFavoritesAutocomplete({
+    favoritesService, snippetLibrary, tagCategoryResolver, navigator
   });
-  const activeDescendantElement = new Signal<HTMLElement | null>(null);
   const { changedSearchOptionCount } = favoritesTab.session;
   return h(FavoritesSearchPanel, {
     favoritesService,
@@ -103,16 +89,8 @@ export function composeFavoritesSearchPanel(
       { hidden: computed(() => !favoritesSearchOptionsVisible.value) },
       composeFavoritesSearchOptionsRow({ userOwnsFavorites: configuration.userOwnsFavorites }, { favoritesSession: favoritesTab.session })
     ),
-    fieldPopupChild: h("div", { hidden: computed(() => autocomplete.suggestions.value.length === 0) }, h(SuggestionList, {
-      suggestions: autocomplete.suggestions,
-      highlightedIndex: autocomplete.highlightedIndex,
-      footerLink: { label: HELP_LINKS.searchSyntax.label, onChoose: () => navigator.open(HELP_LINKS.searchSyntax.url) },
-      onAccept: autocomplete.accept,
-      onActiveDescendantChange: currentActiveDescendantElement => {
-        activeDescendantElement.value = currentActiveDescendantElement;
-      }
-    })),
-    searchBoxAssist: autocomplete,
+    fieldPopupChild: popupChild,
+    textAssist,
     activeDescendantElement,
     getSearchBoxTextSpans: query => scanSearchSyntax(query).flatMap(({ start, end, depth, matchedStart }) => (
       depth === 0 ? [] : [{ start, end, tone: depth - 1, matchedStart }]

@@ -70,6 +70,29 @@ describe("TabManager", () => {
     });
   });
 
+  describe("activateRelative", () => {
+    test("activates the tab the offset away, wrapping around both ends", () => {
+      const tabManager = new TabManager<string>({ dispose: vi.fn() });
+
+      tabManager.open("first", "search one");
+      tabManager.open("second", "search two");
+      tabManager.open("third", "search three");
+      tabManager.activateRelative(-1);
+      const wrappedBackwardTabId = tabManager.activeTabId.peek();
+
+      tabManager.activateRelative(1);
+      tabManager.activateRelative(1);
+      expect([wrappedBackwardTabId, tabManager.activeTabId.peek()]).toEqual(["third", "second"]);
+    });
+
+    test("does nothing without tabs", () => {
+      const tabManager = new TabManager<string>({ dispose: vi.fn() });
+
+      tabManager.activateRelative(1);
+      expect(tabManager.activeTabId.value).toBeNull();
+    });
+  });
+
   describe("move", () => {
     test("moves a tab to the given position", () => {
       const tabManager = new TabManager<string>({ dispose: vi.fn() });

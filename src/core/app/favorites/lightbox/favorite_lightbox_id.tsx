@@ -12,9 +12,10 @@ export interface FavoriteLightboxIdProps {
   postId: Readable<string | undefined>;
   copyPostId: (postId: string) => void;
   findInAll: () => void;
+  openPostPage: () => void;
 }
 
-export function FavoriteLightboxId({ postId, copyPostId, findInAll }: FavoriteLightboxIdProps): HTMLElement {
+export function FavoriteLightboxId({ postId, copyPostId, findInAll, openPostPage }: FavoriteLightboxIdProps): HTMLElement {
   return (
     <h2 className={FavoriteLightboxIdClass.root}>
       {h(ContextMenu, {
@@ -24,7 +25,8 @@ export function FavoriteLightboxId({ postId, copyPostId, findInAll }: FavoriteLi
           const shownPostId = postId.peek();
           return shownPostId === undefined ? [] : [
             { label: "Copy", icon: "copy", onChoose: () => copyPostId(shownPostId) },
-            { label: "Find in All", icon: "locate", onChoose: findInAll }
+            { label: "Find in All", icon: "locate", onChoose: findInAll },
+            { label: "Post Page", icon: "fileText", startsGroup: true, onChoose: openPostPage }
           ];
         }
       })}

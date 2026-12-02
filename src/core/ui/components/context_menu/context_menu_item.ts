@@ -5,6 +5,7 @@ export interface ContextMenuItem {
   readonly icon?: Icon;
   readonly shortcut?: string;
   readonly count?: number;
+  readonly status?: string;
   readonly checked?: boolean;
   readonly disabled?: boolean;
   readonly startsGroup?: boolean;

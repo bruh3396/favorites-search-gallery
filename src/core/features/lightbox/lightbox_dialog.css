@@ -8,13 +8,21 @@
   border: none;
   background: transparent;
   overflow: hidden;
+  --fsg-lightbox-details-width: clamp(240px, 22vw, 360px);
+  --fsg-lightbox-start-inset: 0px;
+}
+
+.fsg-LightboxDialog,
+:has(.fsg-LightboxDialog[open]) > .fsg-Toast {
   color-scheme: dark;
   --fsg-color-surface-container-high: rgb(28 28 28);
   --fsg-color-on-surface: rgb(255 255 255 / 0.92);
   --fsg-color-on-surface-variant: rgb(255 255 255 / 0.55);
   --fsg-color-outline: rgb(255 255 255 / 0.12);
-  --fsg-lightbox-details-width: clamp(240px, 22vw, 360px);
-  --fsg-lightbox-start-inset: 0px;
+}
+
+:has(.fsg-LightboxDialog[open]) > .fsg-Toast {
+  --fsg-color-primary: var(--fsg-color-on-surface);
 }
 
 .fsg-LightboxDialog[data-details-open] {

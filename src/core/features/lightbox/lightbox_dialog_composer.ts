@@ -1,7 +1,7 @@
+import { Child, currentDocument, h } from "@/core/ui/h/h";
 import { LIGHTBOX_COMMAND_DEFINITIONS, LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";
 import { LightboxOverlayDependencies, composeLightboxOverlay } from "@/core/features/lightbox/overlay/lightbox_overlay_composer";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
-import { currentDocument, h } from "@/core/ui/h/h";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { LightboxActions } from "@/core/features/lightbox/lightbox_actions";
 import { LightboxAutoplay } from "@/core/features/lightbox/autoplay/lightbox_autoplay";
@@ -76,11 +76,13 @@ export interface LightboxDialogDependencies<T extends MediaItem> {
   isMorphing: Pick<Signal<boolean>, "value">;
   lightboxDetails?: LightboxDetails<T>;
   lightboxFavorite?: LightboxFavorite<T>;
+  createTopStartChild?: (currentItem: Readable<T | undefined>) => Child;
 }
 
 export function composeLightboxDialog<T extends MediaItem>(dependencies: LightboxDialogDependencies<T>): HTMLElement {
   const { scheduler, sizeObserver, viewport, remoteMedia, lightboxMediaResolver, lightboxActions, lightboxNavigation, retainedItems } = dependencies;
   const { lightboxPreferences, lightboxKeyBindings, locateItem, closeRequested, isMorphing, lightboxDetails, lightboxFavorite } = dependencies;
+  const { createTopStartChild } = dependencies;
   const { mode, volume, muted } = lightboxPreferences;
   const simple = computed(() => mode.value === "simple");
   const frameSize = new Signal<Size>({ width: 0, height: 0 });
@@ -166,6 +168,7 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
         composeLightboxOverlay({
           visibility: lightboxOverlayVisibility, lightboxNavigation, lightboxVideoPlayer, lightboxZoom, lightboxAutoplay, lightboxFullscreen, muted,
           lightboxKeyBindings, handlers, createLightboxCommandButton, lightboxDetails, lightboxFavorite,
+          topStartChild: createTopStartChild?.(lightboxNavigation.currentItem),
           onMoreMenuOpenChange: isOpen => (isMoreMenuOpen.value = isOpen)
         }),
         h(LightboxZoomChip, { pixelScale: lightboxZoom.pixelScale }),

@@ -1,12 +1,15 @@
 import { Readable, Signal } from "@/core/utils/reactive/signal";
+import { Fact } from "@/core/utils/reactive/fact";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesFetcher } from "@/core/features/favorites/load/favorites_fetcher";
 import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
 import { FavoritesReloader } from "@/core/features/favorites/load/favorites_reloader";
 import { LocalFavorites } from "@/core/boundary/ports/local_favorites/local_favorites";
+import { Milestone } from "@/core/utils/reactive/milestone";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 
 const SLOW_READ_DELAY = 1_000;
+const RESTORING_PHASES: ReadonlySet<FavoritesLoadState["phase"]> = new Set(["starting", "preparing", "restoring"]);
 
 export interface FavoritesLoaderDependencies {
   localFavorites: Pick<LocalFavorites, "getAll">;
@@ -19,6 +22,7 @@ export interface FavoritesLoaderDependencies {
 export class FavoritesLoader {
   private readonly dependencies: FavoritesLoaderDependencies;
   readonly #state = new Signal<FavoritesLoadState>({ phase: "starting" });
+  readonly #restored = new Milestone();
 
   constructor(dependencies: FavoritesLoaderDependencies) {
     this.dependencies = dependencies;
@@ -26,6 +30,10 @@ export class FavoritesLoader {
 
   public get state(): Readable<FavoritesLoadState> {
     return this.#state;
+  }
+
+  public get restored(): Fact {
+    return this.#restored;
   }
 
   public async load(): Promise<void> {
@@ -56,5 +64,9 @@ export class FavoritesLoader {
 
   private report(favoritesLoadState: FavoritesLoadState): void {
     this.#state.value = favoritesLoadState;
+
+    if (!this.#restored.peek() && !RESTORING_PHASES.has(favoritesLoadState.phase)) {
+      this.#restored.reach();
+    }
   }
 }

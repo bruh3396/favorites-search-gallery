@@ -1,3 +1,4 @@
+import { Child, h } from "@/core/ui/h/h";
 import { LIGHTBOX_COMMAND_DEFINITIONS, LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";
 import { LightboxMoreMenu, LightboxMoreMenuProps } from "@/core/features/lightbox/overlay/lightbox_more_menu";
 import { Readable, computed } from "@/core/utils/reactive/signal";
@@ -18,7 +19,6 @@ import { LightboxVideoPlayer } from "@/core/features/lightbox/media/lightbox_vid
 import { LightboxZoom } from "@/core/features/lightbox/zoom/lightbox_zoom";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { formatLightboxCommandTitle } from "@/core/features/lightbox/commands/lightbox_command_title_formatter";
-import { h } from "@/core/ui/h/h";
 
 export interface LightboxOverlayDependencies<T extends MediaItem> {
   visibility: Pick<LightboxOverlayVisibility, "hold" | "release">;
@@ -37,11 +37,13 @@ export interface LightboxOverlayDependencies<T extends MediaItem> {
   onMoreMenuOpenChange: (isOpen: boolean) => void;
   lightboxDetails?: Pick<LightboxDetails<T>, "isOpen">;
   lightboxFavorite?: Pick<LightboxFavorite<T>, "isFavorited">;
+  topStartChild?: Child;
 }
 
 export function composeLightboxOverlay<T extends MediaItem>(dependencies: LightboxOverlayDependencies<T>): HTMLElement {
   const { visibility: lightboxOverlayVisibility, lightboxNavigation, lightboxVideoPlayer, lightboxZoom, lightboxAutoplay, lightboxFullscreen } = dependencies;
   const { muted, lightboxKeyBindings, handlers, createLightboxCommandButton, onMoreMenuOpenChange, lightboxDetails, lightboxFavorite } = dependencies;
+  const { topStartChild } = dependencies;
   const isFavorited = computed(() => {
     const currentItem = lightboxNavigation.currentItem.value;
     return currentItem !== undefined && lightboxFavorite?.isFavorited(currentItem) === true;
@@ -49,7 +51,7 @@ export function composeLightboxOverlay<T extends MediaItem>(dependencies: Lightb
   return h(LightboxOverlay, {
     onSlotEnter: () => lightboxOverlayVisibility.hold(), onSlotLeave: () => lightboxOverlayVisibility.release(),
     topEdgeChild: h(LightboxAutoplayBar, { countdown: lightboxAutoplay.countdown }),
-    topStartChild: h(LightboxPosition, { position: lightboxNavigation.position }),
+    topStartChild: [h(LightboxPosition, { position: lightboxNavigation.position }), topStartChild],
     topEndChild: [
       lightboxFavorite === undefined ? undefined : createLightboxCommandButton("addFavorite", {
         icon: computed(() => (isFavorited.value ? "heartFilled" : "heartPlus")),

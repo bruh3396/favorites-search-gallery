@@ -1,3 +1,4 @@
+import { SnippetForm, SnippetFormProps } from "@/core/features/snippets/snippet_form";
 import { SnippetsPane, SnippetsPaneClass, SnippetsPaneProps } from "@/core/features/snippets/snippets_pane";
 import { describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
@@ -6,6 +7,7 @@ import SNIPPETS_PANE_CSS from "@/core/features/snippets/snippets_pane.css?inline
 import { Signal } from "@/core/utils/reactive/signal";
 import { Snippet } from "@/core/domain/snippet/snippet";
 import { SnippetRowClass } from "@/core/features/snippets/snippet_row";
+import { TextField } from "@/core/ui/components/text_field/text_field";
 import { createSnippet } from "@/testing/snippet";
 import { expectClassesStyled } from "@/testing/css_utilities";
 
@@ -18,12 +20,17 @@ function setup(snippets: Signal<readonly Snippet[]>, partialSnippetsPaneProps: P
       save={vi.fn()}
       remove={vi.fn()}
       open={vi.fn()}
+      createForm={createSnippetForm}
       {...partialSnippetsPaneProps}
     />
   )).result;
 }
 
-function createSnippets(): Signal<readonly Snippet[]> {
+function createSnippetForm(props: Omit<SnippetFormProps, "createQueryField">): HTMLElement {
+  return <SnippetForm {...props} createQueryField={textFieldProps => <TextField {...textFieldProps} />} /> as HTMLElement;
+}
+
+function createSnippets():Signal<readonly Snippet[]> {
   return new Signal<readonly Snippet[]>([
     createSnippet({ name: "fruits", query: "apple" }),
     createSnippet({ name: "landscape hq", query: "landscape highres" }),
@@ -194,7 +201,15 @@ describe("SnippetsPane", () => {
   test("stops following its snippets once disposed", () => {
     const snippets = createSnippets();
     const { result: snippetsPane, dispose } = render(document, () => (
-      <SnippetsPane title="Snippets" snippets={snippets} isNameTaken={() => false} save={vi.fn()} remove={vi.fn()} open={vi.fn()} />
+      <SnippetsPane
+        title="Snippets"
+        snippets={snippets}
+        isNameTaken={() => false}
+        save={vi.fn()}
+        remove={vi.fn()}
+        open={vi.fn()}
+        createForm={createSnippetForm}
+      />
     ));
 
     clickButton(snippetsPane, "New Snippet");

@@ -1,4 +1,5 @@
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
+import { Child } from "@/core/ui/h/h";
 import { Emitter } from "@/core/utils/reactive/emitter";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { LightboxActions } from "@/core/features/lightbox/lightbox_actions";
@@ -34,6 +35,7 @@ export interface LightboxDependencies<T extends MediaItem> {
   locateItem: (item: T) => Element | undefined;
   details?: LightboxDetails<T>;
   favorite?: LightboxFavorite<T>;
+  createTopStartChild?: (currentItem: Readable<T | undefined>) => Child;
 }
 
 export interface Lightbox<T extends MediaItem> {
@@ -50,7 +52,7 @@ export interface Lightbox<T extends MediaItem> {
 
 export function createLightbox<T extends MediaItem>(dependencies: LightboxDependencies<T>): Lightbox<T> {
   const {
-    scheduler, sizeObserver, viewport, remoteMedia, lightboxKeyBindings, locateItem,
+    scheduler, sizeObserver, viewport, remoteMedia, lightboxKeyBindings, locateItem, createTopStartChild,
     actions: lightboxActions, preferences: lightboxPreferences, details: lightboxDetails, favorite: lightboxFavorite
   } = dependencies;
   const lightboxNavigation = new LightboxNavigation<T>({ settleDelay: SETTLE_DELAY }, scheduler);
@@ -86,7 +88,7 @@ export function createLightbox<T extends MediaItem>(dependencies: LightboxDepend
       });
       return composeLightboxDialog({
         scheduler, sizeObserver, viewport, remoteMedia, locateItem, closeRequested, lightboxActions, lightboxDetails, lightboxFavorite,
-        lightboxPreferences, lightboxKeyBindings, lightboxMediaResolver, lightboxNavigation,
+        lightboxPreferences, lightboxKeyBindings, lightboxMediaResolver, lightboxNavigation, createTopStartChild,
         retainedItems: lightboxRetentionList.items,
         isMorphing
       });

@@ -1,4 +1,4 @@
-﻿.fsg-FavoriteLightboxTags {
+.fsg-FavoriteLightboxTags {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -44,6 +44,10 @@
   text-align: start;
   overflow-wrap: anywhere;
   cursor: pointer;
+}
+
+.fsg-FavoriteLightboxTags-tag[data-filtered="true"] {
+  border-color: var(--fsg-FavoriteLightboxTags-color);
 }
 
 .fsg-FavoriteLightboxTags-tag:hover,

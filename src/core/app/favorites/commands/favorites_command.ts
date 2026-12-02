@@ -24,6 +24,7 @@ export const FAVORITES_COMMAND_DEFINITIONS = {
   decreaseTileSize: { label: "Decrease Tile Size", repeatable: true },
   cycleLayout: { label: "Cycle Layout", reversible: true },
   cycleTileQuality: { label: "Cycle Tile Quality", reversible: true },
+  cycleTileHeartVisibility: { label: "Cycle Tile Hearts", reversible: true },
   toggleZen: { label: "Toggle Zen" },
   exitZen: { label: "Exit Zen" },
   toggleSettings: { label: "Toggle Settings" },

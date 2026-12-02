@@ -13,7 +13,7 @@ export class LightboxOverlayVisibility {
   private readonly idleDelay: number;
   private readonly leaveDelay: number;
   private readonly scheduler: Pick<Scheduler, "schedule">;
-  private isHeld = false;
+  private holdCount = 0;
   private cancelHide: () => void = doNothing;
 
   constructor(configuration: LightboxOverlayVisibilityConfiguration, scheduler: Pick<Scheduler, "schedule">) {
@@ -37,20 +37,20 @@ export class LightboxOverlayVisibility {
   }
 
   public hold(): void {
-    this.isHeld = true;
+    this.holdCount += 1;
     this.cancelHide();
     this.visibleState.value = true;
   }
 
   public release(): void {
-    this.isHeld = false;
+    this.holdCount = Math.max(this.holdCount - 1, 0);
     this.scheduleHide(this.idleDelay);
   }
 
   private scheduleHide(delay: number): void {
     this.cancelHide();
 
-    if (!this.isHeld) {
+    if (this.holdCount === 0) {
       this.cancelHide = this.scheduler.schedule(() => {
         this.visibleState.value = false;
       }, delay);

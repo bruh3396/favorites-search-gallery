@@ -12,7 +12,7 @@ function createAccountHomePage(profileHref: string): string {
 
 describe("parseRule34UserId", () => {
   test("reads the logged-in user from the account home page's profile link", () => {
-    expect(parseRule34UserId(createAccountHomePage("index.php?page=account&amp;s=profile&amp;id=3702166"))).toBe("3702166");
+    expect(parseRule34UserId(createAccountHomePage("index.php?page=account&amp;s=profile&amp;id=12345"))).toBe("12345");
   });
 
   test("reads nothing from the logged-out account home page", () => {

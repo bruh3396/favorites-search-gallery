@@ -1,0 +1,112 @@
+import { describe, expect, onTestFinished, test, vi } from "vitest";
+import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
+import { Signal } from "@/core/utils/reactive/signal";
+import { Snippet } from "@/core/domain/snippet/snippet";
+import { composeFavoritesSnippets } from "@/core/app/favorites/snippets/favorites_snippets_composer";
+import { createSnippet } from "@/testing/snippet";
+import { render } from "@/core/ui/h/h";
+
+interface Setup {
+  element: HTMLElement;
+  save: ReturnType<typeof vi.fn>;
+  remove: ReturnType<typeof vi.fn>;
+  searchInNewTab: ReturnType<typeof vi.fn>;
+}
+
+function setup(snippets: Snippet[]): Setup {
+  const save = vi.fn(() => Promise.resolve());
+  const remove = vi.fn(() => Promise.resolve());
+  const searchInNewTab = vi.fn();
+  const { result: element } = render(document, () => composeFavoritesSnippets({
+    snippetLibrary: {
+      snippets: new Signal<readonly Snippet[]>(snippets),
+      isNameTaken: () => false,
+      save,
+      remove,
+      recordUse: vi.fn(() => Promise.resolve())
+    },
+    favoritesService: { getTagsStartingWith: () => [], countFavoritesWithTag: () => 0 },
+    tagCategoryResolver: { resolveCommon: () => undefined },
+    navigator: new MemoryNavigator(),
+    favoritesWorkspace: { searchInNewTab }
+  }));
+
+  document.body.append(element);
+  onTestFinished(() => element.remove());
+  return { element, save, remove, searchInNewTab };
+}
+
+function clickButton(element: HTMLElement, label: string): void {
+  [...element.querySelectorAll("button")].find(button => button.getAttribute("aria-label") === label || button.textContent === label)!.click();
+}
+
+function readInput(element: HTMLElement, label: string): HTMLInputElement {
+  return [...element.querySelectorAll("label")].find(textField => textField.firstChild?.textContent === label)!.querySelector("input")!;
+}
+
+function typeInto(input: HTMLInputElement, value: string): void {
+  input.value = value;
+  input.setSelectionRange(value.length, value.length);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+function readShownSuggestions(element: HTMLElement): string[] {
+  return [...element.querySelectorAll("[role=option]")].filter(option => option.closest("[hidden]") === null).map(option => option.textContent);
+}
+
+describe("composeFavoritesSnippets", () => {
+  test("suggests metatags for the word in a snippet's query", () => {
+    const { element } = setup([]);
+
+    clickButton(element, "New Snippet");
+    typeInto(readInput(element, "Query"), "sc");
+    expect(readShownSuggestions(element)).toEqual(["score:>", "score:<", "score:"]);
+  });
+
+  test("accepts a highlighted suggestion on Enter instead of saving", () => {
+    const { element, save } = setup([createSnippet({ name: "fruits", query: "apple" })]);
+
+    clickButton(element, "Edit fruits");
+    const queryInput = readInput(element, "Query");
+
+    Object.defineProperty(document, "execCommand", {
+      configurable: true,
+      value: (_command: string, _showUi: unknown, text: string): boolean => {
+        queryInput.setRangeText(text, queryInput.selectionStart!, queryInput.selectionEnd!, "end");
+        queryInput.dispatchEvent(new Event("input", { bubbles: true }));
+        return true;
+      }
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(document, "execCommand");
+    });
+    typeInto(queryInput, "apple sc");
+    queryInput.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    queryInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect([queryInput.value, save.mock.calls]).toEqual(["apple score:>", []]);
+  });
+
+  test("saves an edited snippet under its previous name", () => {
+    const { element, save } = setup([createSnippet({ name: "fruits", query: "apple" })]);
+
+    clickButton(element, "Edit fruits");
+    typeInto(readInput(element, "Query"), "banana");
+    clickButton(element, "Save");
+    expect(save).toHaveBeenCalledWith({ name: "fruits", query: "banana" }, "fruits");
+  });
+
+  test("deletes a snippet from its form", () => {
+    const { element, remove } = setup([createSnippet({ name: "fruits", query: "apple" })]);
+
+    clickButton(element, "Edit fruits");
+    clickButton(element, "Delete");
+    expect(remove).toHaveBeenCalledWith("fruits");
+  });
+
+  test("searches a snippet's query in a new tab when its name is clicked", () => {
+    const { element, searchInNewTab } = setup([createSnippet({ name: "fruits", query: "apple" })]);
+
+    clickButton(element, "fruits");
+    expect(searchInNewTab).toHaveBeenCalledWith("apple");
+  });
+});

@@ -104,7 +104,8 @@ function createFavoritesAppDependencies(indexedDbHotlinkedUrls: IndexedDbHotlink
     fileSaver: new BrowserFileSaver(document),
     clipboard: new BrowserClipboard(navigator.clipboard),
     confirmer: new BrowserConfirmer(),
-    hostPage: new MemoryHostPage()
+    hostPage: new MemoryHostPage(),
+    onFavoritesRestored: () => indexedDbHotlinkedUrls.load()
   };
 }
 
@@ -118,4 +119,3 @@ composeFavoritesApp({
   colorScheme: ENVIRONMENT.colorScheme,
   scriptVersion: ENVIRONMENT.version
 }, createFavoritesAppDependencies(indexedDbHotlinkedUrls)).mount(claimBodyContent());
-indexedDbHotlinkedUrls.load();

@@ -110,12 +110,10 @@ function readEnvironment(appMode: AppMode, rule34Document: Rule34Document, userI
 }
 
 function readUserId(appMode: AppMode, { rule34Document, rule34Client }: Pick<Rule34Dependencies, "rule34Document" | "rule34Client">): Promise<string> {
-  if (appMode === "postList") {
-    return Promise.resolve(rule34Document.readMyFavoritesUserId());
-  }
+  const userId = rule34Document.readUserId();
 
-  if (rule34Document.hasRemoveButtons()) {
-    return Promise.resolve(rule34Document.readFavoritesOwnerId());
+  if (userId !== "" || appMode === "postList") {
+    return Promise.resolve(userId);
   }
   return rule34Client.fetchUserId().catch(() => "");
 }
@@ -210,13 +208,13 @@ function startFavoritesApp(environment: Environment, rule34Dependencies: Rule34D
     remotePosts,
     remoteMedia: new Rule34CdnRemoteMedia(rule34CdnClient),
     remotePages: new Rule34RemotePages({ rule34Client, scheduler, randomSource }),
-    visibilityObserver: new BrowserVisibilityObserver(DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION)
+    visibilityObserver: new BrowserVisibilityObserver(DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION),
+    onFavoritesRestored: () => indexedDbHotlinkedUrls.load()
   }).mount(hostPage.claimContent());
-  indexedDbHotlinkedUrls.load();
 }
 
 function startPostListApp(environment: Environment, {
-  fetch, hostPage, rule34Client, rule34CdnClient, indexedDbHotlinkedUrls, rule34Document, randomSource, localKeyedValues, scheduler, v1Storage
+  fetch, hostPage, rule34Client, rule34CdnClient, rule34Document, randomSource, localKeyedValues, scheduler, v1Storage
 }: Rule34Dependencies, userId: string): void {
   const { shared: sharedPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, createAppStorage(localKeyedValues).preferences, ["shared"]);
 
@@ -244,7 +242,6 @@ function startPostListApp(environment: Environment, {
     fileSaver: new BrowserFileSaver(document),
     hostPage
   }).mount(hostPage.claimContent());
-  indexedDbHotlinkedUrls.load();
 }
 
 async function main(): Promise<void> {

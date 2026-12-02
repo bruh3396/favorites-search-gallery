@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { Autocomplete } from "@/core/features/autocomplete/autocomplete";
 import { Suggestion } from "@/core/ui/components/suggestion_list/suggestion";
-import { TextEdit } from "@/core/ui/components/search_box/text_edit";
+import { TextEdit } from "@/core/ui/components/text_assist/text_edit";
 
 const WORDS = ["cat", "cat_ears", "cats", "score:", "(cat"];
 

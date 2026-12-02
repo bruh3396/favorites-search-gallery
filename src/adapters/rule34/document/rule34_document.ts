@@ -21,6 +21,7 @@ const POST_LIST_NATIVE_CHILDREN_SELECTOR = ":scope > :not(.sidebar)";
 const POST_LIST_CONTENT_CLASS = "content";
 const REMOVE_BUTTON_SELECTOR = "a[onclick*=\"page=favorites&s=delete\"]";
 const MY_FAVORITES_SELECTOR = "#my-favorites";
+const USER_ID_COOKIE = /^([0-9]+)(?:\.|$)/;
 const UNUSED_SCRIPT = /(?:fluidplayer|awesomplete)/;
 const UNUSED_GLOBALS = [
   "fluidPlayer", "webpackChunkfluid_player", "Awesomplete", "dashjs",
@@ -72,9 +73,8 @@ export class Rule34Document {
     return Math.round(readPageOffset() / RULE34_PAGE_SIZE.postList);
   }
 
-  public readMyFavoritesUserId(): string {
-    const href = document.querySelector(MY_FAVORITES_SELECTOR)?.getAttribute("href") ?? "";
-    return new URLSearchParams(href.split("?")[1] ?? "").get("id") ?? "";
+  public readUserId(): string {
+    return readMyFavoritesUserId() || this.readOwnFavoritesUserId() || readUserIdCookie();
   }
 
   public hasRemoveButtons(): boolean {
@@ -166,6 +166,10 @@ export class Rule34Document {
     return claimed;
   }
 
+  private readOwnFavoritesUserId(): string {
+    return this.hasRemoveButtons() ? this.readFavoritesOwnerId() : "";
+  }
+
   private drawPageTheme(): void {
     if (this.themeDefinition === null) {
       return;
@@ -210,6 +214,15 @@ function readQueryParam(name: string): string | null {
 function readPageOffset(): number {
   const offset = Number(readQueryParam("pid"));
   return Number.isInteger(offset) && offset > 0 ? offset : 0;
+}
+
+function readMyFavoritesUserId(): string {
+  const href = document.querySelector(MY_FAVORITES_SELECTOR)?.getAttribute("href") ?? "";
+  return new URLSearchParams(href.split("?")[1] ?? "").get("id") ?? "";
+}
+
+function readUserIdCookie(): string {
+  return USER_ID_COOKIE.exec(readCookie("r34_uid"))?.[1] ?? "";
 }
 
 function readCookie(key: string): string {

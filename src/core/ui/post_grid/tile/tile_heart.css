@@ -1,6 +1,9 @@
 .fsg-TileHeart {
-  --fsg-TileHeart-inset: clamp(4.2px, 2.73cqi, 7.8px);
-  --fsg-TileHeart-disc-size: clamp(22.4px, 14.55cqi, 41.6px);
+  --fsg-TileHeart-reference-size: var(--fsg-PostGrid-tile-size, 100cqi);
+  --fsg-TileHeart-inset: clamp(4.9px, var(--fsg-TileHeart-reference-size) * 0.0318, 9.1px);
+  --fsg-TileHeart-disc-size: clamp(26.6px, var(--fsg-TileHeart-reference-size) * 0.1727, 49.4px);
+  --fsg-TileHeart-icon-size: clamp(13.3px, var(--fsg-TileHeart-reference-size) * 0.0864, 24.7px);
+  --fsg-TileHeart-mark-icon-size: clamp(9.1px, var(--fsg-TileHeart-reference-size) * 0.0591, 16.9px);
   --fsg-TileHeart-favorited-color: #ff6b86;
 
   position: relative;
@@ -8,7 +11,7 @@
 
 .fsg-TileHeart-button {
   display: block;
-  inline-size: clamp(42px, 40cqi, 120px);
+  inline-size: min(clamp(42px, var(--fsg-TileHeart-reference-size) * 0.44, 120px), 100cqi);
   aspect-ratio: 1;
   padding: 0;
   border: 0;
@@ -32,27 +35,14 @@
 
 .fsg-TileHeart-disc {
   border-radius: 50%;
-  background: rgb(21 23 28 / 45%);
-  backdrop-filter: blur(16px);
+  background: rgb(21 23 28 / 62%);
   transition:
-    transform 140ms var(--fsg-motion-easing-standard),
-    scale 140ms var(--fsg-motion-easing-standard),
-    opacity 140ms var(--fsg-motion-easing-standard),
-    background-color 140ms var(--fsg-motion-easing-standard);
+    opacity 120ms var(--fsg-motion-easing-standard),
+    background-color 120ms var(--fsg-motion-easing-standard);
 }
 
 .fsg-TileHeart-button:hover .fsg-TileHeart-disc {
-  background-color: rgb(21 23 28 / 63%);
-}
-
-@media (hover: hover) {
-  .fsg-TileHeart-button:hover .fsg-TileHeart-disc {
-    scale: 1.12;
-  }
-}
-
-.fsg-TileHeart-button:active .fsg-TileHeart-disc {
-  scale: 0.88;
+  background-color: rgb(21 23 28 / 80%);
 }
 
 .fsg-App[data-glass] .fsg-TileHeart-disc {
@@ -82,8 +72,8 @@
 }
 
 .fsg-TileHeart-icon {
-  inline-size: clamp(11.2px, 7.27cqi, 20.8px);
-  block-size: clamp(11.2px, 7.27cqi, 20.8px);
+  inline-size: var(--fsg-TileHeart-icon-size);
+  block-size: var(--fsg-TileHeart-icon-size);
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -96,13 +86,31 @@
   color: var(--fsg-TileHeart-favorited-color);
 }
 
+@media (hover: hover) {
+  .fsg-TileHeart[data-favorited="false"][data-previewing="true"] .fsg-TileHeart-button:hover .fsg-TileHeart-icon {
+    color: var(--fsg-TileHeart-favorited-color);
+    fill: currentColor;
+    opacity: 0.55;
+  }
+}
+
+.fsg-TileHeart[data-popping="true"] .fsg-TileHeart-disc .fsg-TileHeart-icon {
+  animation: fsg-TileHeart-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes fsg-TileHeart-pop {
+  40% {
+    scale: 1.15;
+  }
+}
+
 .fsg-TileHeart-mark {
   pointer-events: none;
 }
 
 .fsg-TileHeart-mark .fsg-TileHeart-icon {
-  inline-size: clamp(9.1px, 5.91cqi, 16.9px);
-  block-size: clamp(9.1px, 5.91cqi, 16.9px);
+  inline-size: var(--fsg-TileHeart-mark-icon-size);
+  block-size: var(--fsg-TileHeart-mark-icon-size);
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 60%));
 }
 
@@ -113,13 +121,11 @@
 
 .fsg-TileHeart[data-visibility="hover"] .fsg-TileHeart-disc {
   opacity: 0;
-  transform: scale(0.6);
 }
 
 .fsg-Tile:hover .fsg-TileHeart[data-visibility="hover"] .fsg-TileHeart-disc,
 .fsg-TileHeart[data-visibility="hover"] .fsg-TileHeart-button:focus-visible .fsg-TileHeart-disc {
   opacity: 1;
-  transform: none;
 }
 
 /* The mark stands in for the button wherever the button isn't showing */
@@ -144,5 +150,9 @@
 @media (prefers-reduced-motion: reduce) {
   .fsg-TileHeart-disc {
     transition: none;
+  }
+
+  .fsg-TileHeart[data-popping="true"] .fsg-TileHeart-disc .fsg-TileHeart-icon {
+    animation: none;
   }
 }

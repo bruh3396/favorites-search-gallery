@@ -3,8 +3,6 @@
   flex-direction: column;
   gap: 10px;
   padding: 8px;
-  border-radius: var(--fsg-shape-corner-extra-small);
-  background: color-mix(in srgb, currentColor var(--fsg-state-hover-state-layer-opacity), transparent);
 }
 
 .fsg-SnippetForm-actions {

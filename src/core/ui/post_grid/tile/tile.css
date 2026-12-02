@@ -53,7 +53,6 @@
   object-fit: cover;
 }
 
-/* Sized to the tile, so what sits on it scales with the tile: its size at a 220px tile, kept within 0.7–1.3× */
 .fsg-Tile-overlay {
   position: absolute;
   inset: 0;
@@ -62,13 +61,15 @@
 }
 
 .fsg-Tile-newDot {
+  --fsg-Tile-newDot-reference-size: var(--fsg-PostGrid-tile-size, 100cqi);
+
   position: absolute;
-  inset-block-start: clamp(4.9px, 3.18cqi, 9.1px);
-  inset-inline-start: clamp(4.9px, 3.18cqi, 9.1px);
-  inline-size: clamp(6.3px, 4.09cqi, 11.7px);
+  inset-block-start: clamp(4.9px, var(--fsg-Tile-newDot-reference-size) * 0.0318, 9.1px);
+  inset-inline-start: clamp(4.9px, var(--fsg-Tile-newDot-reference-size) * 0.0318, 9.1px);
+  inline-size: clamp(6.3px, var(--fsg-Tile-newDot-reference-size) * 0.0409, 11.7px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #fff;
+  background: var(--fsg-color-primary);
   box-shadow: 0 0 0 2px rgb(0 0 0 / 78%);
   animation: fsg-Tile-newDot-pulse 0.9s ease-out 2;
 }
@@ -79,7 +80,7 @@
   }
 
   to {
-    box-shadow: 0 0 0 2px rgb(0 0 0 / 78%), 0 0 0 clamp(6px, 4cqi, 10px) rgb(255 255 255 / 0%);
+    box-shadow: 0 0 0 2px rgb(0 0 0 / 78%), 0 0 0 clamp(6px, var(--fsg-Tile-newDot-reference-size) * 0.04, 10px) rgb(255 255 255 / 0%);
   }
 }
 

@@ -98,6 +98,25 @@ describe("LightboxOverlayVisibility", () => {
       scheduler.advance(1);
       expect(lightboxOverlayVisibility.visible.value).toBe(false);
     });
+
+    test("keeps the overlay shown while another hold remains", () => {
+      const { lightboxOverlayVisibility, scheduler } = setup();
+
+      lightboxOverlayVisibility.hold();
+      lightboxOverlayVisibility.hold();
+      lightboxOverlayVisibility.release();
+      scheduler.advance(IDLE_DELAY);
+      expect(lightboxOverlayVisibility.visible.value).toBe(true);
+    });
+
+    test("ignores a release without a hold", () => {
+      const { lightboxOverlayVisibility, scheduler } = setup();
+
+      lightboxOverlayVisibility.release();
+      lightboxOverlayVisibility.hold();
+      scheduler.advance(IDLE_DELAY);
+      expect(lightboxOverlayVisibility.visible.value).toBe(true);
+    });
   });
 
   test("cancels a pending hide when its scope is disposed", () => {

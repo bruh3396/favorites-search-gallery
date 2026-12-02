@@ -44,6 +44,7 @@ export interface FavoritesService {
   readonly hydrated: Occurrence<Favorite>;
   readonly loadState: Readable<FavoritesLoadState>;
   readonly loadStatus: Readable<string>;
+  readonly restored: Fact;
   readonly searchable: Fact;
   createSession: (favoritesSessionConfiguration: FavoritesSessionConfiguration) => FavoritesSession;
   isFavorited: (postId: string) => boolean;
@@ -79,6 +80,7 @@ export function createFavoritesService(configuration: FavoritesServiceConfigurat
     hydrated: favoritesCollection.hydrated,
     loadState: favoritesLoader.state,
     loadStatus: computed(() => describeFavoritesLoadState(favoritesLoader.state.value)),
+    restored: favoritesLoader.restored,
     searchable: favoritesSearchIndex.populated,
     createSession: favoritesSessionConfiguration => new FavoritesSession(favoritesSessionConfiguration, {
       favoritesSearchIndex,

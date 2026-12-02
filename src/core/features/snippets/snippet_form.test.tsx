@@ -1,13 +1,21 @@
 import { SnippetForm, SnippetFormClass, SnippetFormProps } from "@/core/features/snippets/snippet_form";
+import { TextField, TextFieldClass } from "@/core/ui/components/text_field/text_field";
 import { describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import SNIPPET_FORM_CSS from "@/core/features/snippets/snippet_form.css?inline";
-import { TextFieldClass } from "@/core/ui/components/text_field/text_field";
 import { createSnippet } from "@/testing/snippet";
 import { expectClassesStyled } from "@/testing/css_utilities";
 
 function setup(partialSnippetFormProps: Partial<SnippetFormProps> = {}): HTMLElement {
-  return render(document, () => <SnippetForm isNameTaken={() => false} save={vi.fn()} cancel={vi.fn()} {...partialSnippetFormProps} />).result;
+  return render(document, () => (
+    <SnippetForm
+      isNameTaken={() => false}
+      save={vi.fn()}
+      cancel={vi.fn()}
+      createQueryField={textFieldProps => <TextField {...textFieldProps} />}
+      {...partialSnippetFormProps}
+    />
+  )).result;
 }
 
 function readInput(snippetForm: HTMLElement, label: string): HTMLInputElement {
@@ -92,6 +100,25 @@ describe("SnippetForm", () => {
     pressKey(snippetForm, "Escape");
     findChip(snippetForm, "Cancel")!.click();
     expect(cancel).toHaveBeenCalledTimes(2);
+  });
+
+  test("leaves Enter and Escape to a query field that takes them", () => {
+    const save = vi.fn();
+    const cancel = vi.fn();
+    const snippetForm = setup({
+      snippet: createSnippet({ name: "no ai" }), save, cancel,
+      createQueryField: textFieldProps => {
+        const textField = <TextField {...textFieldProps} />;
+
+        textField.addEventListener("keydown", event => event.preventDefault());
+        return textField;
+      }
+    });
+
+    for (const key of ["Enter", "Escape"]) {
+      readInput(snippetForm, "Query").dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    }
+    expect([save.mock.calls, cancel.mock.calls]).toEqual([[], []]);
   });
 
   test("ignores other keys", () => {

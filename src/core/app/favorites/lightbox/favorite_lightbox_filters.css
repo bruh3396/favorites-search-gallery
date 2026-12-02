@@ -1,0 +1,112 @@
+.fsg-FavoriteLightboxFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  margin-inline-start: 8px;
+  padding: 0;
+  font-size: 13px;
+  list-style: none;
+}
+
+.fsg-FavoriteLightboxFilters:empty {
+  display: none;
+}
+
+.fsg-FavoriteLightboxFilters-anchor,
+.fsg-FavoriteLightboxFilters-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 28px;
+  padding: 0 3px 0 12px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 999px;
+  background: #2a2c31;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.4);
+  color: #f3f3f4;
+  white-space: nowrap;
+}
+
+.fsg-FavoriteLightboxFilters-anchor {
+  padding-inline-end: 12px;
+  color: rgb(255 255 255 / 0.65);
+}
+
+.fsg-FavoriteLightboxFilters-query {
+  max-inline-size: 200px;
+  overflow: hidden;
+  color: white;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.fsg-FavoriteLightboxFilters-filter[data-category="artist"] {
+  color: oklch(0.84 0.1 28);
+}
+
+.fsg-FavoriteLightboxFilters-filter[data-category="character"] {
+  color: oklch(0.86 0.11 100);
+}
+
+.fsg-FavoriteLightboxFilters-filter[data-category="copyright"] {
+  color: oklch(0.84 0.1 320);
+}
+
+.fsg-FavoriteLightboxFilters-filter[data-category="metadata"] {
+  color: oklch(0.84 0.09 215);
+}
+
+.fsg-FavoriteLightboxFilters-minus {
+  margin-inline-end: -6px;
+  color: oklch(0.72 0.16 25);
+  font-weight: 700;
+}
+
+.fsg-FavoriteLightboxFilters-remove {
+  display: grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(255 255 255 / 0.55);
+  cursor: pointer;
+}
+
+.fsg-FavoriteLightboxFilters-remove:hover {
+  background: rgb(255 255 255 / 0.14);
+  color: white;
+}
+
+.fsg-FavoriteLightboxFilters-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 28px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: rgb(255 255 255 / 0.75);
+  font: inherit;
+  text-shadow: 0 1px 3px black;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fsg-FavoriteLightboxFilters-action:hover {
+  color: white;
+}
+
+.fsg-FavoriteLightboxFilters-icon {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}

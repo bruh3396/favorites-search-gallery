@@ -4,7 +4,7 @@ import { containsEverySearchWord, splitSearchWords } from "@/core/utils/string/s
 import { EmptyState } from "@/core/ui/components/empty_state/empty_state";
 import { SearchField } from "@/core/ui/components/search_field/search_field";
 import { Snippet } from "@/core/domain/snippet/snippet";
-import { SnippetForm } from "@/core/features/snippets/snippet_form";
+import { SnippetFormProps } from "@/core/features/snippets/snippet_form";
 import { SnippetRow } from "@/core/features/snippets/snippet_row";
 import { ViewPane } from "@/core/ui/components/view_pane/view_pane";
 import { h } from "@/core/ui/h/h";
@@ -21,9 +21,10 @@ export interface SnippetsPaneProps {
   save: (draftSnippet: Pick<Snippet, "name" | "query">, previousName?: string) => void;
   remove: (name: string) => void;
   open: (snippet: Snippet) => void;
+  createForm: (snippetFormProps: Omit<SnippetFormProps, "createQueryField">) => HTMLElement;
 }
 
-export function SnippetsPane({ title, snippets, isNameTaken, save, remove, open }: SnippetsPaneProps): HTMLElement {
+export function SnippetsPane({ title, snippets, isNameTaken, save, remove, open, createForm }: SnippetsPaneProps): HTMLElement {
   const searchText = new Signal("");
   const searchWords = computed(() => splitSearchWords(searchText.value));
   const isSearching = computed(() => searchWords.value.length > 0);
@@ -36,21 +37,19 @@ export function SnippetsPane({ title, snippets, isNameTaken, save, remove, open 
   };
   const renderSnippet = (snippet: Snippet, currentEditedSnippetName: string | null): HTMLElement => {
     if (snippet.name === currentEditedSnippetName) {
-      return (
-        <SnippetForm
-          snippet={snippet}
-          isNameTaken={name => isNameTaken(name, snippet.name)}
-          save={draftSnippet => {
-            closeForm();
-            save(draftSnippet, snippet.name);
-          }}
-          cancel={closeForm}
-          remove={name => {
-            closeForm();
-            remove(name);
-          }}
-        />
-      );
+      return createForm({
+        snippet,
+        isNameTaken: name => isNameTaken(name, snippet.name),
+        save: (draftSnippet): void => {
+          closeForm();
+          save(draftSnippet, snippet.name);
+        },
+        cancel: closeForm,
+        remove: (name): void => {
+          closeForm();
+          remove(name);
+        }
+      });
     }
     return (
       <div hidden={computed(() => !isSnippetMatched(snippet))}>
@@ -65,16 +64,14 @@ export function SnippetsPane({ title, snippets, isNameTaken, save, remove, open 
       </div>
     );
   };
-  const renderNewSnippetForm = (): HTMLElement => (
-    <SnippetForm
-      isNameTaken={name => isNameTaken(name)}
-      save={draftSnippet => {
-        closeForm();
-        save(draftSnippet);
-      }}
-      cancel={closeForm}
-    />
-  );
+  const renderNewSnippetForm = (): HTMLElement => createForm({
+    isNameTaken: name => isNameTaken(name),
+    save: (draftSnippet): void => {
+      closeForm();
+      save(draftSnippet);
+    },
+    cancel: closeForm
+  });
   const newSnippetSlot = <div /> as HTMLElement;
   const list = <div className={SnippetsPaneClass.list} /> as HTMLElement;
   const createChildScope = captureScope();

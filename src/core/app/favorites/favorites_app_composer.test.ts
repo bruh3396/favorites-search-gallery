@@ -84,7 +84,8 @@ function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = 
     fileSaver,
     clipboard,
     hostPage,
-    confirmer
+    confirmer,
+    onFavoritesRestored: (): void => { }
   }).mount(container);
   const documentListeners = [...documentListenerSpy.mock.calls];
 
@@ -758,5 +759,63 @@ describe("composeFavoritesApp", () => {
     [...root.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent === "Copy")!.click();
     await flushMicrotasks();
     expect([clipboard.text, root.querySelector(`.${ToastClass.message}`)!.textContent]).toEqual([copiedText, message]);
+  });
+
+  test("includes a tag of the lightbox favorite in a new active tab, staying on the favorite", async() => {
+    const root = mount(new MemoryLocalKeyedValues(), [
+      createPost({ id: "1", tags: "solo", media: { kind: "image", locator: "images/1" } }),
+      createPost({ id: "2", tags: "smile", media: { kind: "image", locator: "images/2" } })
+    ]);
+    const readSelectedTab = (): string | null | undefined => root.querySelector("[role=tab][aria-selected=true]")?.textContent;
+
+    await flushMicrotasks();
+    root.querySelector<HTMLAnchorElement>(`.${PostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)!.click();
+    await flushMicrotasks();
+    [...root.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "solo")!.click();
+    [...root.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent === "Include1")!.click();
+    await flushMicrotasks();
+    expect([root.querySelectorAll("[role=tab]").length, readSelectedTab()]).toEqual([2, "solo"]);
+    expect(root.querySelector(`.${LightboxPositionClass.root}`)!.textContent).toBe("1 / 1");
+  });
+
+  test.each<{ landingName: string; tags: readonly string[]; tileIndex: number; landing: readonly string[] }>([
+    {
+      landingName: "the next favorite still matched, skipping the ones dropped with it",
+      tags: ["smile", "solo", "solo", "smile"], tileIndex: 1, landing: ["4", "2 / 2"]
+    },
+    {
+      landingName: "the nearest earlier favorite when none after it is still matched",
+      tags: ["smile", "smile", "solo"], tileIndex: 2, landing: ["2", "2 / 2"]
+    }
+  ])("lands on $landingName after excluding a tag", async({ tags, tileIndex, landing }) => {
+    const root = mount(new MemoryLocalKeyedValues(), tags.map((tag, index) => createPost({
+      id: String(index + 1), tags: tag, media: { kind: "image", locator: `images/${index + 1}` }
+    })));
+
+    await flushMicrotasks();
+    root.querySelectorAll<HTMLAnchorElement>(`.${PostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)[tileIndex]!.click();
+    await flushMicrotasks();
+    [...root.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "solo")!.click();
+    [...root.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent === "Exclude2")!.click();
+    await flushMicrotasks();
+    expect([root.querySelector(`.${FavoriteLightboxIdClass.button}`)!.textContent, root.querySelector(`.${LightboxPositionClass.root}`)!.textContent])
+      .toEqual(landing);
+  });
+
+  test("excludes a tag of the lightbox favorite, landing on the next one", async() => {
+    const root = mount(new MemoryLocalKeyedValues(), [
+      createPost({ id: "1", tags: "solo", media: { kind: "image", locator: "images/1" } }),
+      createPost({ id: "2", tags: "smile", media: { kind: "image", locator: "images/2" } })
+    ]);
+    const readSelectedTab = (): string | null | undefined => root.querySelector("[role=tab][aria-selected=true]")?.textContent;
+
+    await flushMicrotasks();
+    root.querySelector<HTMLAnchorElement>(`.${PostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)!.click();
+    await flushMicrotasks();
+    [...root.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "solo")!.click();
+    [...root.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent === "Exclude1")!.click();
+    await flushMicrotasks();
+    expect([readSelectedTab(), root.querySelector(`.${FavoriteLightboxIdClass.button}`)!.textContent]).toEqual(["-solo", "2"]);
+    expect(root.querySelector(`.${LightboxPositionClass.root}`)!.textContent).toBe("1 / 1");
   });
 });

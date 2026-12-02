@@ -21,25 +21,45 @@ export interface TileHeartProps {
 export function TileHeart({ favorited, tileHeartVisibility, marksFavorited, onFavoritedChange }: TileHeartProps): HTMLElement {
   const shownFavorited = new Signal(favorited.peek());
   const pressed = computed(() => String(shownFavorited.value));
+  const popping = new Signal(false);
+  const previewing = new Signal(true);
 
   effect(() => {
     shownFavorited.value = favorited.value;
   });
   const toggle = (): void => {
     shownFavorited.value = !shownFavorited.peek();
+    popping.value = shownFavorited.peek();
+    previewing.value = false;
     onFavoritedChange(shownFavorited.peek());
   };
+  const stopPopping = (): void => {
+    popping.value = false;
+  };
+  const resumePreviewing = (): void => {
+    previewing.value = true;
+  };
   return (
-    <div className={TileHeartClass.root} dataset={{ visibility: tileHeartVisibility, favorited: pressed }}>
+    <div
+      className={TileHeartClass.root}
+      dataset={{
+        visibility: tileHeartVisibility,
+        favorited: pressed,
+        popping: computed(() => String(popping.value)),
+        previewing: computed(() => String(previewing.value))
+      }}
+    >
       <button
         className={TileHeartClass.button}
         type="button"
         aria-label="Favorite"
-        title="Favorite"
         aria-pressed={pressed}
         onClick={toggle}
+        onPointerleave={resumePreviewing}
       >
-        <span className={TileHeartClass.disc}>{createIcon(computed(() => (shownFavorited.value ? "heartFilled" : "heart")), TileHeartClass.icon)}</span>
+        <span className={TileHeartClass.disc} onAnimationend={stopPopping}>
+          {createIcon(computed(() => (shownFavorited.value ? "heartFilled" : "heart")), TileHeartClass.icon)}
+        </span>
       </button>
       {marksFavorited && <span className={TileHeartClass.mark}>{createIcon("heartFilled", TileHeartClass.icon)}</span>}
     </div>

@@ -24,6 +24,7 @@ export const DEFAULT_FAVORITES_KEY_BINDINGS = {
   decreaseTileSize: ["-"],
   cycleLayout: ["l"],
   cycleTileQuality: ["r"],
+  cycleTileHeartVisibility: ["f"],
   toggleZen: ["z"],
   exitZen: ["Escape"],
   toggleSettings: [","],

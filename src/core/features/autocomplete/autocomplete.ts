@@ -2,10 +2,10 @@ import { Readable, Signal } from "@/core/utils/reactive/signal";
 import { Emitter } from "@/core/utils/reactive/emitter";
 import { FoundSearchTerm } from "@/core/domain/search/parsers/found_search_term";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
-import { SearchBoxAssist } from "@/core/ui/components/search_box/search_box_assist";
 import { Suggester } from "@/core/features/autocomplete/suggester";
 import { Suggestion } from "@/core/ui/components/suggestion_list/suggestion";
-import { TextEdit } from "@/core/ui/components/search_box/text_edit";
+import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
+import { TextEdit } from "@/core/ui/components/text_assist/text_edit";
 import { findSearchTerm } from "@/core/domain/search/parsers/search_term_finder";
 import { isSearchExpressionOperator } from "@/core/domain/search/parsers/search_expression_operator";
 
@@ -13,7 +13,7 @@ export interface AutocompleteDependencies {
   suggesters: readonly Suggester[];
 }
 
-export class Autocomplete implements SearchBoxAssist {
+export class Autocomplete implements TextAssist {
   private foundSearchTerm: FoundSearchTerm | undefined;
   readonly #suggestions = new Signal<readonly Suggestion[]>([]);
   readonly #highlightedIndex = new Signal<number | null>(null);

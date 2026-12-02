@@ -1,8 +1,11 @@
 import { TextField, TextFieldClass } from "@/core/ui/components/text_field/text_field";
 import { describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
+import { Emitter } from "@/core/utils/reactive/emitter";
 import { Signal } from "@/core/utils/reactive/signal";
 import TEXT_FIELD_CSS from "@/core/ui/components/text_field/text_field.css?inline";
+import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
+import { TextEdit } from "@/core/ui/components/text_assist/text_edit";
 import { expectClassesStyled } from "@/testing/css_utilities";
 
 function readInput(textField: HTMLElement): HTMLInputElement {
@@ -49,6 +52,47 @@ describe("TextField", () => {
 
     supportingText.value = "Taken";
     expect([initialSupportingText, readShownSupportingText(textField)]).toEqual([null, "Taken"]);
+  });
+
+  test("hands typing to its text assist and applies the assist's edits", () => {
+    const textEdits = new Emitter<TextEdit>();
+    const update = vi.fn<TextAssist["update"]>();
+    const { result: textField } = render(document, () => (
+      <TextField
+        label="Query"
+        value={new Signal("")}
+        textAssist={{ textEdits, update, close: vi.fn(), handleKey: () => false }}
+        onValueChange={vi.fn()}
+      />
+    ));
+    const input = readInput(textField);
+
+    Object.defineProperty(document, "execCommand", {
+      configurable: true,
+      value: (_command: string, _showUi: unknown, text: string): boolean => {
+        input.setRangeText(text, input.selectionStart!, input.selectionEnd!, "end");
+        return true;
+      }
+    });
+    input.value = "ca";
+    input.setSelectionRange(2, 2);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    textEdits.emit({ start: 0, end: 2, text: "cat " });
+    Reflect.deleteProperty(document, "execCommand");
+    expect([update.mock.calls, input.value]).toEqual([[["ca", 2]], "cat "]);
+  });
+
+  test("keeps clicks in its popup from reaching its input", () => {
+    const onInputClick = vi.fn();
+    const { result: textField } = render(document, () => (
+      <TextField label="Query" value={new Signal("")} popupChild={<span>cat</span>} onValueChange={vi.fn()} />
+    ));
+
+    document.body.append(textField);
+    readInput(textField).addEventListener("click", onInputClick);
+    textField.querySelector<HTMLElement>(`.${TextFieldClass.popup} span`)!.click();
+    textField.remove();
+    expect(onInputClick).not.toHaveBeenCalled();
   });
 
   test("styles every class it sets", () => {

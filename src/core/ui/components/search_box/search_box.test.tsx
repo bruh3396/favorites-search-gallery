@@ -3,9 +3,9 @@ import { SearchBox, SearchBoxClass } from "@/core/ui/components/search_box/searc
 import { h, render } from "@/core/ui/h/h";
 import { Emitter } from "@/core/utils/reactive/emitter";
 import SEARCH_BOX_CSS from "@/core/ui/components/search_box/search_box.css?inline";
-import { SearchBoxAssist } from "@/core/ui/components/search_box/search_box_assist";
 import { Signal } from "@/core/utils/reactive/signal";
-import { TextEdit } from "@/core/ui/components/search_box/text_edit";
+import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
+import { TextEdit } from "@/core/ui/components/text_assist/text_edit";
 import { expectClassesStyled } from "@/testing/css_utilities";
 
 interface Setup {
@@ -75,8 +75,8 @@ function setupHistory(submittedQueries: readonly string[] = ["dog", "cat"]): His
 interface AssistedSetup extends HistorySetup {
   activeDescendantElement: Signal<HTMLElement | null>;
   textEdits: Emitter<TextEdit>;
-  update: Mock<SearchBoxAssist["update"]>;
-  close: Mock<SearchBoxAssist["close"]>;
+  update: Mock<TextAssist["update"]>;
+  close: Mock<TextAssist["close"]>;
   dispose: () => void;
 }
 
@@ -84,14 +84,14 @@ function setupAssisted(takesKeys: boolean = false): AssistedSetup {
   const onSearch = vi.fn<(query: string) => void>();
   const activeDescendantElement = new Signal<HTMLElement | null>(null);
   const textEdits = new Emitter<TextEdit>();
-  const update = vi.fn<SearchBoxAssist["update"]>();
-  const close = vi.fn<SearchBoxAssist["close"]>();
+  const update = vi.fn<TextAssist["update"]>();
+  const close = vi.fn<TextAssist["close"]>();
   const { result: element, dispose } = render(document, () => (
     <SearchBox
       label="Search"
       query={new Signal("")}
       submittedQueries={new Signal(["dog"])}
-      assist={{ textEdits, update, close, handleKey: () => takesKeys }}
+      textAssist={{ textEdits, update, close, handleKey: () => takesKeys }}
       activeDescendantElement={activeDescendantElement}
       onSearch={onSearch}
     />

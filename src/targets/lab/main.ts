@@ -90,9 +90,9 @@ function startFavoritesApp(container: HTMLElement, indexedDbClient: IndexedDbCli
     remotePosts: new UnavailableRemotePosts(),
     remoteMedia: new Rule34CdnRemoteMedia(rule34CdnClient),
     remotePages: new Rule34RemotePages({ rule34Client, scheduler, randomSource }),
-    visibilityObserver: new BrowserVisibilityObserver(DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION)
+    visibilityObserver: new BrowserVisibilityObserver(DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION),
+    onFavoritesRestored: () => indexedDbHotlinkedUrls.load()
   }).mount(container);
-  indexedDbHotlinkedUrls.load();
 }
 
 function main(): void {

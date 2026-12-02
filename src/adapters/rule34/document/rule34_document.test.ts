@@ -180,14 +180,50 @@ describe("Rule34Document", () => {
     });
   });
 
-  describe("readMyFavoritesUserId", () => {
-    test("reads the logged-in user from the post list's My Favorites link, or nothing when logged out", () => {
-      const rule34Document = createRule34Document();
+  describe("readUserId", () => {
+    function openPage(query: string, cookie = ""): void {
+      vi.stubGlobal("location", { href: `https://rule34.xxx/index.php?${query}` });
+      vi.spyOn(document, "cookie", "get").mockReturnValue(cookie);
+    }
 
-      expect(rule34Document.readMyFavoritesUserId()).toBe("");
+    function addMyFavoritesLink(userId: string): void {
+      document.body.insertAdjacentHTML("beforeend", `<a href="index.php?page=favorites&amp;s=view&amp;id=${userId}" id="my-favorites">My Favorites</a>`);
+    }
 
-      document.body.insertAdjacentHTML("beforeend", "<a href=\"index.php?page=favorites&amp;s=view&amp;id=3702166\" id=\"my-favorites\">My Favorites</a>");
-      expect(rule34Document.readMyFavoritesUserId()).toBe("3702166");
+    function addRemoveButton(): void {
+      const removeUrl = "index.php?page=favorites&amp;s=delete&amp;id=1";
+
+      document.body.insertAdjacentHTML("beforeend", `<a href="#" onclick="document.location='${removeUrl}'; return false;"><b>Remove</b></a>`);
+    }
+
+    test("reads the post list's My Favorites link before the cookie", () => {
+      openPage("page=post&s=list", "r34_uid=9.signature");
+      addMyFavoritesLink("12345");
+
+      expect(createRule34Document().readUserId()).toBe("12345");
+    });
+
+    test("reads the owner of the viewer's own favorites page before the cookie", () => {
+      openPage("page=favorites&s=view&id=12345", "r34_uid=9.signature");
+      addRemoveButton();
+
+      expect(createRule34Document().readUserId()).toBe("12345");
+    });
+
+    test("reads the id from the site's signed r34_uid cookie on someone else's favorites page", () => {
+      openPage("page=favorites&s=view&id=7", "theme=dark; r34_uid=12345.signature");
+
+      expect(createRule34Document().readUserId()).toBe("12345");
+    });
+
+    test.each([
+      ["no cookie", ""],
+      ["a non-numeric cookie", "r34_uid=abc.signature"],
+      ["the retired user_id cookie", "user_id=12345"]
+    ])("reads nothing when logged out, with %s", (_case, cookie) => {
+      openPage("page=favorites&s=view&id=7", cookie);
+
+      expect(createRule34Document().readUserId()).toBe("");
     });
   });
 
