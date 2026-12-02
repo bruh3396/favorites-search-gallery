@@ -9,6 +9,8 @@ import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { ImageLoaderService } from "@/core/ui/post_grid/tile/image_loading/image_loader_service";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
+import { MediaItem } from "@/core/domain/media/media_item";
+import { MediaResolver } from "@/core/features/media/media_resolver";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { PostActions } from "@/core/features/post_actions/post_actions";
 import { PostGrid } from "@/core/ui/post_grid/post_grid";
@@ -26,6 +28,7 @@ import { composeFavoritesSearchOptionsRow } from "@/core/app/favorites/search_op
 import { createFavoritesAutocomplete } from "@/core/app/favorites/autocomplete/favorites_autocomplete";
 import { formatCommandTitle } from "@/core/ui/key_bindings/command_title_formatter";
 import { h } from "@/core/ui/h/h";
+import { mergeOccurrences } from "@/core/utils/reactive/occurrence_merger";
 import { scanSearchSyntax } from "@/core/domain/search/parsers/search_syntax_scanner";
 
 export interface FavoritesSearchPanelConfiguration {
@@ -51,6 +54,7 @@ export interface FavoritesSearchPanelDependencies {
   postActions: Pick<PostActions, "openOriginal">;
   snippetLibrary: Pick<SnippetLibrary, "snippets" | "recordUse">;
   tagCategoryResolver: Pick<TagCategoryResolver, "resolveCommon">;
+  mediaResolver: Pick<MediaResolver, "corrected" | "readMedia">;
 }
 
 export function composeFavoritesSearchPanel(
@@ -61,7 +65,7 @@ export function composeFavoritesSearchPanel(
   const {
     favoritesService, favoritesPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteSizeRecorder,
     visibilityObserver, sizeObserver, imageLoaderService, remotePages, navigator, openLightbox, postActions, snippetLibrary,
-    tagCategoryResolver
+    tagCategoryResolver, mediaResolver
   } = dependencies;
   const { textAssist, activeDescendantElement, popupChild } = createFavoritesAutocomplete({
     favoritesService, snippetLibrary, tagCategoryResolver, navigator
@@ -103,12 +107,12 @@ export function composeFavoritesSearchPanel(
     }),
     createGrid: scrollContainer => h(PostGrid<Favorite>, {
       posts: favoritesTab.session.pageFavorites,
-      changed: favoritesService.hydrated,
+      changed: mergeOccurrences<MediaItem>(favoritesService.hydrated, mediaResolver.corrected),
       tileLocator: favoritesTab.tileLocator,
       settings: favoritesPreferences.grid,
       sizeObserver,
       createTile: (favorite, sizing) => h(Tile, {
-        mediaItem: favorite,
+        mediaItem: { id: favorite.id, media: mediaResolver.readMedia(favorite.id) ?? favorite.media },
         size: { width: favorite.getMetric("width"), height: favorite.getMetric("height") },
         sizing,
         actions: [

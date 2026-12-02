@@ -13,6 +13,7 @@ import { FavoritesSearchPanelClass } from "@/core/app/favorites/search_panel/fav
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
+import { MediaItem } from "@/core/domain/media/media_item";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
@@ -114,7 +115,8 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [] }: 
     openLightbox,
     postActions: { openOriginal: vi.fn() },
     snippetLibrary: { snippets: new Signal(snippets), recordUse: vi.fn(() => Promise.resolve()) },
-    tagCategoryResolver: { resolveCommon: () => undefined }
+    tagCategoryResolver: { resolveCommon: () => undefined },
+    mediaResolver: { corrected: new Emitter<MediaItem>(), readMedia: () => undefined }
   }));
   return { element, dispose, favoritesSession, watched, scrollContainers, openLightbox, navigator, searchHistory, keyBindings, favoritesActions };
 }

@@ -30,6 +30,7 @@ import LIGHTBOX_TAGS_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_t
 import { LocalPosts } from "@/core/boundary/ports/local_posts/local_posts";
 import { LocalSnippets } from "@/core/boundary/ports/local_snippets/local_snippets";
 import { LocalTagCategories } from "@/core/boundary/ports/local_tag_categories/local_tag_categories";
+import { MediaResolver } from "@/core/features/media/media_resolver";
 import { MountableApp } from "@/core/app/mountable_app";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { PostActions } from "@/core/features/post_actions/post_actions";
@@ -131,10 +132,11 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const snippetLibrary = new SnippetLibrary({ localSnippets, scheduler });
   const tagCategoryResolver = new TagCategoryResolver({ localTagCategories });
   const postActions = new PostActions({ remoteMedia, remotePages, navigator, fileSaver });
+  const mediaResolver = new MediaResolver(media => remoteMedia.resolveMedia(media));
   const lightboxKeyBindings = computed(() => applyKeyBindingOverrides(DEFAULT_LIGHTBOX_KEY_BINDINGS, sharedPreferences.lightboxKeyBindingOverrides.value));
   const toastNotice = new Signal<ToastNotice | undefined>(undefined);
   const favoritesLightbox = composeFavoritesLightbox({
-    scheduler, sizeObserver, viewport, remoteMedia, lightboxActions: postActions, lightboxKeyBindings, favoritesPreferences, favoritesWorkspace,
+    scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions: postActions, lightboxKeyBindings, favoritesPreferences, favoritesWorkspace,
     favoritesService, tagCategoryResolver, navigator, remotePages,
     copyText: (text, message): void => {
       clipboard.write(text).then(() => {
@@ -196,7 +198,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         ),
         renderPanel: favoritesTab => composeFavoritesSearchPanel(favoritesTab, { userOwnsFavorites: configuration.userOwnsFavorites }, {
           favoritesService, favoritesPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteSizeRecorder,
-          visibilityObserver, sizeObserver, imageLoaderService, remotePages, navigator, postActions, snippetLibrary, tagCategoryResolver,
+          visibilityObserver, sizeObserver, imageLoaderService, remotePages, navigator, postActions, snippetLibrary, tagCategoryResolver, mediaResolver,
           openLightbox: favorite => favoritesLightbox.open(favoritesTab.session, favorite)
         })
       })).result, render(container.ownerDocument, () => h(Toast, { toastNotice, scheduler, shownDuration: 3_000 })).result);

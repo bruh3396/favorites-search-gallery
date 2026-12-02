@@ -11,6 +11,7 @@ import { HostPage } from "@/core/boundary/ports/host_page/host_page";
 import LIGHTBOX_CSS from "@/core/features/lightbox/styles.css?inline";
 import { ListSequence } from "@/core/features/lightbox/navigation/list_sequence";
 import { LocalFavorites } from "@/core/boundary/ports/local_favorites/local_favorites";
+import { MediaResolver } from "@/core/features/media/media_resolver";
 import { MountableApp } from "@/core/app/mountable_app";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { Post } from "@/core/domain/post/post";
@@ -75,12 +76,13 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
   const listSequence = new ListSequence({ wraps: false }, posts);
   const tileLocator = new TileLocator<Post>();
   const postActions = new PostActions({ remoteMedia, remotePages, navigator, fileSaver });
+  const mediaResolver = new MediaResolver(media => remoteMedia.resolveMedia(media));
   const favoritesActions = new FavoritesActions({ favoritedByDefault: false, userLoggedIn: configuration.userLoggedIn }, {
     remoteFavorites, localFavorites,
     acceptsChanges: (): boolean => true
   });
   const lightbox = createLightbox<Post>({
-    scheduler, sizeObserver, viewport, remoteMedia, actions: postActions,
+    scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, actions: postActions,
     preferences: postListPreferences.lightbox,
     lightboxKeyBindings: computed(() => applyKeyBindingOverrides(DEFAULT_LIGHTBOX_KEY_BINDINGS, sharedPreferences.lightboxKeyBindingOverrides.value)),
     locateItem: post => tileLocator.locate(post),
@@ -92,19 +94,18 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
     }
   });
 
-  lightbox.mediaCorrected.on(({ id, media }) => postListService.correctMedia(id, media));
   const imageLoaderService = new ImageLoaderService(DEFAULT_IMAGE_LOADER_SERVICE_CONFIGURATION, {
     remoteMedia, scheduler, tileQuality: gridPreferences.tileQuality, paused: lightbox.isPresent
   });
   const renderApp = (): HTMLElement[] => h(PostListApp, {
     grid: h(PostGrid<Post>, {
       posts,
-      changed: postListService.changed,
+      changed: mediaResolver.corrected,
       tileLocator,
       settings: gridPreferences,
       sizeObserver,
       createTile: (post, sizing) => h(Tile, {
-        mediaItem: post,
+        mediaItem: { id: post.id, media: mediaResolver.readMedia(post.id) ?? post.media },
         size: { width: post.width, height: post.height },
         sizing,
         actions: [

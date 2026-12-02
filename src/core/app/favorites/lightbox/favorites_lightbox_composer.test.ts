@@ -11,6 +11,7 @@ import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
+import { MediaResolver } from "@/core/features/media/media_resolver";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
@@ -67,6 +68,7 @@ function setup(tagsByFavorite: readonly string[]): Setup {
   });
   const favoritesLightbox = composeFavoritesLightbox({
     scheduler, sizeObserver: new MemorySizeObserver(), viewport: new MemoryViewport(), remoteMedia: new MemoryRemoteMedia(),
+    mediaResolver: new MediaResolver(media => Promise.resolve(media)),
     lightboxActions: { openPostPage, openOriginal: vi.fn(), download: vi.fn() },
     lightboxKeyBindings: new Signal({ ...DEFAULT_LIGHTBOX_KEY_BINDINGS, addFavorite: ["e"] }),
     favoritesPreferences, favoritesWorkspace,

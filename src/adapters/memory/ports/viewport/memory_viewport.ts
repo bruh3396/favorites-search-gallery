@@ -4,6 +4,7 @@ import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 export class MemoryViewport implements Viewport {
   public scrollLocked = false;
   public zoomLocked = false;
+  public documentPinned = false;
   public devicePixelRatio = 1;
   public size: Size = { width: 1_024, height: 768 };
 
@@ -17,6 +18,10 @@ export class MemoryViewport implements Viewport {
 
   public lockZoom(): void {
     this.zoomLocked = true;
+  }
+
+  public pinDocument(): void {
+    this.documentPinned = true;
   }
 
   public readDevicePixelRatio(): number {

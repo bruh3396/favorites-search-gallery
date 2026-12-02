@@ -105,6 +105,20 @@ export class Rule34Document {
     this.drawPageTheme();
   }
 
+  public setChromeColor(color: string): void {
+    const existingThemeColorMeta = document.head.querySelector<HTMLMetaElement>("meta[name=theme-color]");
+    const themeColorMeta = existingThemeColorMeta ?? document.createElement("meta");
+
+    themeColorMeta.name = "theme-color";
+    themeColorMeta.content = color;
+
+    if (existingThemeColorMeta === null) {
+      document.head.append(themeColorMeta);
+    }
+    document.documentElement.style.background = color;
+    document.body.style.background = color;
+  }
+
   public setHeaderVisible(visible: boolean): void {
     const header = document.querySelector<HTMLElement>(HEADER_SELECTOR);
 

@@ -6,6 +6,7 @@ export interface HostPage {
   setHeaderVisible: (visible: boolean) => void;
   setColorScheme: (colorScheme: ColorScheme) => void;
   setTheme: (themeDefinition: ThemeDefinition) => void;
+  setChromeColor: (color: string) => void;
   reflectSearchPage: (pageIndex: number) => void;
   setPaginatorVisible: (visible: boolean) => void;
 }

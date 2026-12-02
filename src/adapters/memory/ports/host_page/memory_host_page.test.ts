@@ -39,6 +39,14 @@ describe("MemoryHostPage", () => {
     expect(hostPage.themeDefinition).toBe(THEME_DEFINITIONS.cherry);
   });
 
+  test("remembers its chrome color", () => {
+    const hostPage = new MemoryHostPage();
+
+    expect(hostPage.chromeColor).toBeNull();
+    hostPage.setChromeColor("#222922");
+    expect(hostPage.chromeColor).toBe("#222922");
+  });
+
   test("remembers the search page it last reflected", () => {
     const hostPage = new MemoryHostPage();
 

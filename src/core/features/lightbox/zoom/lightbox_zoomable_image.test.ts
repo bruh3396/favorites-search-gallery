@@ -45,7 +45,7 @@ function setup(currentPost: Post): {
         }
       }))
     },
-    lightboxMediaResolver: { readMedia: (id): Media | undefined => mediaById.get(id) },
+    mediaResolver: { readMedia: (id): Media | undefined => mediaById.get(id) },
     currentItem,
     canLoad,
     shown

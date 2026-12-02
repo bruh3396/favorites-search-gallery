@@ -18,7 +18,6 @@ import { LightboxGif } from "@/core/features/lightbox/media/lightbox_gif";
 import { LightboxGifCache } from "@/core/features/lightbox/media/lightbox_gif_cache";
 import { LightboxImage } from "@/core/features/lightbox/media/lightbox_image";
 import { LightboxImageCache } from "@/core/features/lightbox/media/lightbox_image_cache";
-import { LightboxMediaResolver } from "@/core/features/lightbox/media/lightbox_media_resolver";
 import { LightboxMinimap } from "@/core/features/lightbox/zoom/lightbox_minimap";
 import { LightboxNavigation } from "@/core/features/lightbox/navigation/lightbox_navigation";
 import { LightboxOverlayVisibility } from "@/core/features/lightbox/overlay/lightbox_overlay_visibility";
@@ -33,6 +32,7 @@ import { LightboxZoomChip } from "@/core/features/lightbox/zoom/lightbox_zoom_ch
 import { LightboxZoomMotion } from "@/core/features/lightbox/zoom/lightbox_zoom_motion";
 import { LightboxZoomableImage } from "@/core/features/lightbox/zoom/lightbox_zoomable_image";
 import { MediaItem } from "@/core/domain/media/media_item";
+import { MediaResolver } from "@/core/features/media/media_resolver";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
@@ -65,7 +65,7 @@ export interface LightboxDialogDependencies<T extends MediaItem> {
   sizeObserver: SizeObserver;
   viewport: Pick<Viewport, "readDevicePixelRatio" | "readSize">;
   remoteMedia: Pick<RemoteMedia, "resolvePreviewUrl" | "resolveOriginalUrl" | "decodeStill" | "loadOriginal">;
-  lightboxMediaResolver: LightboxMediaResolver;
+  mediaResolver: Pick<MediaResolver, "resolve" | "readResolved" | "readMedia">;
   lightboxActions: LightboxActions;
   lightboxNavigation: Pick<LightboxNavigation<T>, "isOpen" | "currentItem" | "position" | "goToNext" | "goToPrevious" | "close">;
   retainedItems: Readable<readonly T[]>;
@@ -80,7 +80,7 @@ export interface LightboxDialogDependencies<T extends MediaItem> {
 }
 
 export function composeLightboxDialog<T extends MediaItem>(dependencies: LightboxDialogDependencies<T>): HTMLElement {
-  const { scheduler, sizeObserver, viewport, remoteMedia, lightboxMediaResolver, lightboxActions, lightboxNavigation, retainedItems } = dependencies;
+  const { scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions, lightboxNavigation, retainedItems } = dependencies;
   const { lightboxPreferences, lightboxKeyBindings, locateItem, closeRequested, isMorphing, lightboxDetails, lightboxFavorite } = dependencies;
   const { createTopStartChild } = dependencies;
   const { mode, volume, muted } = lightboxPreferences;
@@ -89,19 +89,19 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
   const lightboxDecodeSize = new LightboxDecodeSize({ settleDelay: FRAME_SIZE_SETTLE_DELAY }, { scheduler, viewport, frameSize });
   const lightboxImageCache = new LightboxImageCache(
     { capacity: IMAGE_CAPACITY, byteLimit: IMAGE_BYTE_LIMIT, resizeQuality: IMAGE_RESIZE_QUALITY },
-    { decodeSize: lightboxDecodeSize.size, remoteMedia, lightboxMediaResolver, currentItem: lightboxNavigation.currentItem, retainedItems }
+    { decodeSize: lightboxDecodeSize.size, remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem, retainedItems }
   );
   const lightboxVideoPlayer = new LightboxVideoPlayer(
     { capacity: VIDEO_CAPACITY },
-    { remoteMedia, lightboxMediaResolver, currentItem: lightboxNavigation.currentItem, retainedItems, volume, muted }
+    { remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem, retainedItems, volume, muted }
   );
   const lightboxGifCache = new LightboxGifCache(
     { capacity: GIF_CAPACITY },
-    { remoteMedia, lightboxMediaResolver, currentItem: lightboxNavigation.currentItem, retainedItems }
+    { remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem, retainedItems }
   );
   const lightboxStage = new LightboxStage<T>({
     decodedLightboxImage: lightboxImageCache.decodedLightboxImage, gif: lightboxGifCache.gif, video: lightboxVideoPlayer.video,
-    remoteMedia, lightboxMediaResolver, currentItem: lightboxNavigation.currentItem, retainedItems
+    remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem, retainedItems
   });
   const lightboxOverlayVisibility = new LightboxOverlayVisibility({ idleDelay: OVERLAY_IDLE_DELAY, leaveDelay: OVERLAY_LEAVE_DELAY }, scheduler);
   let frame: HTMLElement | undefined;
@@ -112,7 +112,7 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
   );
   const lightboxZoomMotion = new LightboxZoomMotion({ settleDelay: ZOOM_SETTLE_DELAY }, { scheduler, lightboxZoom });
   const lightboxZoomableImage = new LightboxZoomableImage({
-    remoteMedia, lightboxMediaResolver, currentItem: lightboxNavigation.currentItem,
+    remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem,
     canLoad: computed(() => lightboxStage.image.value !== undefined), shown: lightboxZoomMotion.hasSettledSinceZoom
   });
   const isMoreMenuOpen = new Signal(false);

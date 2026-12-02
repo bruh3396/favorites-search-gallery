@@ -11,7 +11,8 @@ export interface Rule34HostPageConfiguration {
 export interface Rule34HostPageDependencies {
   rule34Document: Pick<
     Rule34Document,
-    "clearNativePage" | "claimPostListContent" | "setHeaderVisible" | "setColorScheme" | "setTheme" | "reflectPostListPage" | "setPaginatorVisible"
+    "clearNativePage" | "claimPostListContent" | "setHeaderVisible" | "setColorScheme" | "setTheme" | "setChromeColor"
+    | "reflectPostListPage" | "setPaginatorVisible"
   >;
   claimBodyContent: () => HTMLElement;
 }
@@ -42,6 +43,10 @@ export class Rule34HostPage implements HostPage {
 
   public setTheme(themeDefinition: ThemeDefinition): void {
     this.dependencies.rule34Document.setTheme(themeDefinition);
+  }
+
+  public setChromeColor(color: string): void {
+    this.dependencies.rule34Document.setChromeColor(color);
   }
 
   public reflectSearchPage(pageIndex: number): void {

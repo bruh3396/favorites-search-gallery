@@ -31,6 +31,31 @@ describe("BrowserViewport", () => {
     expect(meta.content).toBe(LOCKED);
   });
 
+  test("pins the document so the page can neither scroll nor rubber-band", () => {
+    new BrowserViewport().pinDocument();
+    onTestFinished(() => {
+      document.documentElement.removeAttribute("style");
+      document.body.removeAttribute("style");
+    });
+
+    expect([
+      document.documentElement.style.overflow, document.documentElement.style.overscrollBehavior,
+      document.body.style.position, document.body.style.overflow
+    ]).toEqual(["hidden", "none", "fixed", "hidden"]);
+  });
+
+  test("cancels the pinch gesture once the document is pinned", () => {
+    new BrowserViewport().pinDocument();
+    onTestFinished(() => {
+      document.documentElement.removeAttribute("style");
+      document.body.removeAttribute("style");
+    });
+    const gesture = new Event("gesturestart", { cancelable: true });
+
+    document.dispatchEvent(gesture);
+    expect(gesture.defaultPrevented).toBe(true);
+  });
+
   test("locks scrolling on the element the browser scrolls the page with", () => {
     vi.spyOn(document, "scrollingElement", "get").mockReturnValue(document.body);
 

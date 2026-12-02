@@ -46,7 +46,7 @@ export const APP_STORAGE_SCHEMA = {
       lightbox: {
         ...LIGHTBOX,
         details: {
-          isOpen: createStoredValueDefinition(false)
+          isOpen: createStoredValueDefinition(true)
         }
       },
       pagination: {

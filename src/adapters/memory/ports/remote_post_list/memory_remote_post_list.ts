@@ -8,7 +8,7 @@ export interface MemoryRemotePostListConfiguration {
 }
 
 export class MemoryRemotePostList implements RemotePostList {
-  private readonly pageSize: number;
+  public readonly pageSize: number;
   private readonly initialPostListPage: PostListPage;
 
   constructor(configuration: MemoryRemotePostListConfiguration, private readonly memoryClient: Pick<MemoryClient, "readPosts">) {

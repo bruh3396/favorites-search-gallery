@@ -11,6 +11,7 @@ interface Rule34Document {
   setHeaderVisible: ReturnType<typeof vi.fn<(visible: boolean) => void>>;
   setColorScheme: ReturnType<typeof vi.fn<(colorScheme: ColorScheme) => void>>;
   setTheme: ReturnType<typeof vi.fn<(themeDefinition: ThemeDefinition) => void>>;
+  setChromeColor: ReturnType<typeof vi.fn<(color: string) => void>>;
   reflectPostListPage: ReturnType<typeof vi.fn<(pageIndex: number) => void>>;
   setPaginatorVisible: ReturnType<typeof vi.fn<(visible: boolean) => void>>;
 }
@@ -25,6 +26,7 @@ function createRule34Document(postListContent: HTMLElement | null = POST_LIST_CO
     setHeaderVisible: vi.fn<(visible: boolean) => void>(),
     setColorScheme: vi.fn<(colorScheme: ColorScheme) => void>(),
     setTheme: vi.fn<(themeDefinition: ThemeDefinition) => void>(),
+    setChromeColor: vi.fn<(color: string) => void>(),
     reflectPostListPage: vi.fn<(pageIndex: number) => void>(),
     setPaginatorVisible: vi.fn<(visible: boolean) => void>()
   };
@@ -90,6 +92,13 @@ describe("Rule34HostPage", () => {
 
     new Rule34HostPage({ appMode: "favorites" }, { rule34Document, claimBodyContent }).setTheme(THEME_DEFINITIONS.cherry);
     expect(rule34Document.setTheme.mock.calls).toEqual([[THEME_DEFINITIONS.cherry]]);
+  });
+
+  test("colors the browser's bars and the page behind the app", () => {
+    const rule34Document = createRule34Document();
+
+    new Rule34HostPage({ appMode: "favorites" }, { rule34Document, claimBodyContent }).setChromeColor("#222922");
+    expect(rule34Document.setChromeColor.mock.calls).toEqual([["#222922"]]);
   });
 
   test("reflects the search page on the site's paginator and address", () => {

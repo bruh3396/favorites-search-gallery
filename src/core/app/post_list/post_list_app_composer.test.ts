@@ -21,6 +21,7 @@ import { createPost } from "@/testing/post";
 function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = []): ShadowRoot {
   const container = document.createElement("div");
   const remotePostList: RemotePostList = {
+    pageSize: 42,
     readInitialPage: () => ({ index: 0, posts }),
     fetchPage: index => Promise.resolve({ index, posts: [] })
   };

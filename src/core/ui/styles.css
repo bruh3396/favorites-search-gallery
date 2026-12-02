@@ -24,6 +24,7 @@
 @import "./components/paginator/paginator.css" layer(components);
 @import "./components/paginator/page_slot.css" layer(components);
 @import "./components/page_stepper/page_stepper.css" layer(components);
+@import "./components/floating_pill/floating_pill.css" layer(components);
 @import "./components/search_box/search_box.css" layer(components);
 @import "./components/search_box/search_box_input.css" layer(components);
 @import "./components/search_box/search_box_mirror.css" layer(components);

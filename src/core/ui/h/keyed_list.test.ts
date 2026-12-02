@@ -79,7 +79,7 @@ describe("KeyedList", () => {
       const [first, second] = list.reconcile(createItems("1", "2"));
 
       parent.append(first, second);
-      list.recreate({ id: "1" });
+      list.recreate("1");
       expect(parent.children).toHaveLength(2);
       expect(parent.children[0]).not.toBe(first);
       expect(parent.children[1]).toBe(second);
@@ -89,17 +89,17 @@ describe("KeyedList", () => {
       const { list, create } = setup();
 
       list.reconcile(createItems("1"));
-      list.recreate({ id: "1" });
+      list.recreate("1");
       const [element] = list.reconcile(createItems("1"));
 
       expect(element).toBe(create.mock.results[1].value);
     });
 
-    test("ignores an item it does not list", () => {
+    test("ignores a key it does not list", () => {
       const { list, create } = setup();
 
       list.reconcile(createItems("1"));
-      list.recreate({ id: "2" });
+      list.recreate("2");
       expect(create).toHaveBeenCalledOnce();
     });
 
@@ -107,7 +107,7 @@ describe("KeyedList", () => {
       const { list, cleaned } = setupScoped();
 
       list.reconcile(createItems("1"));
-      list.recreate({ id: "1" });
+      list.recreate("1");
       expect(cleaned).toEqual(["1"]);
     });
   });

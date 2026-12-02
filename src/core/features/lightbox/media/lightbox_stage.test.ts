@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { LightboxImageCache } from "@/core/features/lightbox/media/lightbox_image_cache";
-import { LightboxMediaResolver } from "@/core/features/lightbox/media/lightbox_media_resolver";
 import { LightboxStage } from "@/core/features/lightbox/media/lightbox_stage";
 import { Media } from "@/core/domain/media/media";
+import { MediaResolver } from "@/core/features/media/media_resolver";
 import { Post } from "@/core/domain/post/post";
 import { Signal } from "@/core/utils/reactive/signal";
 import { createPost } from "@/testing/post";
@@ -37,12 +37,12 @@ function setup(
   resolveMedia: (media: Media) => Promise<Media> = resolveAsGiven
 ): {
   lightboxStage: LightboxStage<Post>;
-  lightboxMediaResolver: LightboxMediaResolver;
+  mediaResolver: MediaResolver;
   decodedLightboxImage: Signal<DecodedLightboxImage | undefined>;
   gif: Signal<HTMLImageElement | undefined>;
   video: Signal<HTMLVideoElement | undefined>;
 } {
-  const lightboxMediaResolver = new LightboxMediaResolver(resolveMedia);
+  const mediaResolver = new MediaResolver(resolveMedia);
   const remoteMedia = { resolvePreviewUrl: (media: Media): string => `preview/${media.locator}` };
   const decodedLightboxImage = new Signal<DecodedLightboxImage | undefined>(undefined);
   const gif = new Signal<HTMLImageElement | undefined>(undefined);
@@ -50,9 +50,9 @@ function setup(
   const currentItem = new Signal<Post | undefined>(currentPost);
   const retainedItems = new Signal<readonly Post[]>(retainedPosts);
   const { result: lightboxStage } = render(document, () => new LightboxStage({
-    decodedLightboxImage, gif, video, remoteMedia, lightboxMediaResolver, currentItem, retainedItems
+    decodedLightboxImage, gif, video, remoteMedia, mediaResolver, currentItem, retainedItems
   }));
-  return { lightboxStage, lightboxMediaResolver, decodedLightboxImage, gif, video };
+  return { lightboxStage, mediaResolver, decodedLightboxImage, gif, video };
 }
 
 async function setupLoaded(currentPost: Post, retainedPosts?: readonly Post[]): Promise<ReturnType<typeof setup>> {
@@ -141,10 +141,10 @@ describe("LightboxStage", () => {
 
   test("resolves the current item first, then the ones it retains", async() => {
     const resolveMedia = vi.fn(resolveAsGiven);
-    const { lightboxMediaResolver } = setup(IMAGE, [GIF, VIDEO], resolveMedia);
+    const { mediaResolver } = setup(IMAGE, [GIF, VIDEO], resolveMedia);
 
     await flushMicrotasks();
     expect(resolveMedia.mock.calls.map(([media]) => media)).toEqual([IMAGE.media, GIF.media, VIDEO.media]);
-    expect(lightboxMediaResolver.readMedia(VIDEO.id)).toEqual(VIDEO.media);
+    expect(mediaResolver.readMedia(VIDEO.id)).toEqual(VIDEO.media);
   });
 });

@@ -4,7 +4,7 @@ import { MediaItem } from "@/core/domain/media/media_item";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { Signal } from "@/core/utils/reactive/signal";
 
-export class LightboxMediaResolver {
+export class MediaResolver {
   private readonly resolved: Signal<ReadonlyMap<string, Media>>;
   private readonly resolving: Set<string>;
   private readonly correctedItems: Emitter<MediaItem>;

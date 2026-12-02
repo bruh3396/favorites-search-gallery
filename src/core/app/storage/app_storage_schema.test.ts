@@ -57,7 +57,7 @@ describe("APP_STORAGE_SCHEMA", () => {
   test("keeps the details panel closed until it is opened", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
 
-    expect(createFavorites(localKeyedValues).lightbox.details.isOpen.value).toBe(false);
+    expect(createFavorites(localKeyedValues).lightbox.details.isOpen.value).toBe(true);
     createFavorites(localKeyedValues).lightbox.details.isOpen.set(true);
     expect(createFavorites(localKeyedValues).lightbox.details.isOpen.value).toBe(true);
   });

@@ -1,7 +1,7 @@
 import { LightboxImageCache, LightboxImageCacheDependencies } from "@/core/features/lightbox/media/lightbox_image_cache";
 import { Mock, describe, expect, test, vi } from "vitest";
-import { LightboxMediaResolver } from "@/core/features/lightbox/media/lightbox_media_resolver";
 import { Media } from "@/core/domain/media/media";
+import { MediaResolver } from "@/core/features/media/media_resolver";
 import { Post } from "@/core/domain/post/post";
 import { Signal } from "@/core/utils/reactive/signal";
 import { Size } from "@/core/utils/geometry/size";
@@ -33,7 +33,7 @@ function setup(currentPost: Post, retainedPosts: readonly Post[] = [currentPost]
 } {
   const closeBitmap = vi.fn<() => void>();
   let resolveStill = (): void => undefined;
-  const lightboxMediaResolver = new LightboxMediaResolver((media: Media) => Promise.resolve(media));
+  const mediaResolver = new MediaResolver((media: Media) => Promise.resolve(media));
   const decodeSize = new Signal<Size>(DECODE_SIZE);
   const decodeStill = vi.fn<RemoteMedia["decodeStill"]>((media, _signal, decodeTarget) => new Promise(resolve => {
     const intrinsicSize = media === WIDE_IMAGE.media ? WIDE_INTRINSIC_SIZE : INTRINSIC_SIZE;
@@ -45,10 +45,10 @@ function setup(currentPost: Post, retainedPosts: readonly Post[] = [currentPost]
   const retainedItems = new Signal<readonly Post[]>(retainedPosts);
   const { result: lightboxImageCache, dispose } = render(document, () => new LightboxImageCache(
     { capacity: 2, byteLimit: ONE_CANVAS_BYTES, resizeQuality: "low" },
-    { decodeSize, remoteMedia: { decodeStill }, lightboxMediaResolver, currentItem, retainedItems }
+    { decodeSize, remoteMedia: { decodeStill }, mediaResolver, currentItem, retainedItems }
   ));
 
-  lightboxMediaResolver.resolve([currentPost, IMAGE, GIF, OTHER_IMAGE, WIDE_IMAGE]);
+  mediaResolver.resolve([currentPost, IMAGE, GIF, OTHER_IMAGE, WIDE_IMAGE]);
   return { lightboxImageCache, dispose, currentItem, retainedItems, decodeSize, closeBitmap, decodeStill, resolveStill: () => resolveStill() };
 }
 

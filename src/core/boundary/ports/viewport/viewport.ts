@@ -4,6 +4,7 @@ export interface Viewport {
   lockScroll: () => void;
   unlockScroll: () => void;
   lockZoom: () => void;
+  pinDocument: () => void;
   readDevicePixelRatio: () => number;
   readSize: () => Size;
 }

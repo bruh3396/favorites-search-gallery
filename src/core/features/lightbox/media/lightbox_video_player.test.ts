@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { LightboxMediaResolver } from "@/core/features/lightbox/media/lightbox_media_resolver";
 import { LightboxVideoPlayer } from "@/core/features/lightbox/media/lightbox_video_player";
 import { Media } from "@/core/domain/media/media";
+import { MediaResolver } from "@/core/features/media/media_resolver";
 import { Post } from "@/core/domain/post/post";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StoredValue } from "@/core/utils/storage/stored_value";
@@ -29,7 +29,7 @@ function setup(
   volume: StoredValue<number>;
   muted: StoredValue<boolean>;
 } {
-  const lightboxMediaResolver = new LightboxMediaResolver(resolveMedia);
+  const mediaResolver = new MediaResolver(resolveMedia);
   const remoteMedia = { resolveOriginalUrl: (media: Media): Promise<string> => Promise.resolve(`https://example.com/${media.locator}`) };
   const currentItem = new Signal<Post | undefined>(currentPost);
   const retainedItems = new Signal<readonly Post[]>(retainedPosts);
@@ -37,10 +37,10 @@ function setup(
   const muted = createStoredValue(true);
   const { result: lightboxVideoPlayer, dispose } = render(document, () => new LightboxVideoPlayer(
     { capacity: 2 },
-    { remoteMedia, lightboxMediaResolver, currentItem, retainedItems, volume, muted }
+    { remoteMedia, mediaResolver, currentItem, retainedItems, volume, muted }
   ));
 
-  lightboxMediaResolver.resolve([currentPost, ...retainedPosts]);
+  mediaResolver.resolve([currentPost, ...retainedPosts]);
   return { lightboxVideoPlayer, dispose, currentItem, volume, muted };
 }
 

@@ -6,50 +6,54 @@ export interface KeyedListDependencies<T> {
   create: (item: T) => HTMLElement;
 }
 
+interface KeyedElement<T> {
+  readonly item: T;
+  readonly element: Scoped<HTMLElement>;
+}
+
 export class KeyedList<T> {
-  private elements = new Map<string, Scoped<HTMLElement>>();
+  private keyedElements = new Map<string, KeyedElement<T>>();
   private readonly createItemScope = captureScope();
 
   constructor(private readonly dependencies: KeyedListDependencies<T>) { }
 
   public reconcile(items: readonly T[]): HTMLElement[] {
     const { getKey } = this.dependencies;
-    const elements = new Map<string, Scoped<HTMLElement>>();
+    const keyedElements = new Map<string, KeyedElement<T>>();
 
     for (const item of items) {
       const key = getKey(item);
 
-      elements.set(key, this.elements.get(key) ?? this.create(item));
+      keyedElements.set(key, this.keyedElements.get(key) ?? this.createKeyedElement(item));
     }
 
-    for (const [key, element] of this.elements) {
-      if (!elements.has(key)) {
+    for (const [key, { element }] of this.keyedElements) {
+      if (!keyedElements.has(key)) {
         element.dispose();
       }
     }
-    this.elements = elements;
-    return [...elements.values()].map(({ result }) => result);
+    this.keyedElements = keyedElements;
+    return [...keyedElements.values()].map(({ element }) => element.result);
   }
 
   public get(item: T): HTMLElement | undefined {
-    return this.elements.get(this.dependencies.getKey(item))?.result;
+    return this.keyedElements.get(this.dependencies.getKey(item))?.element.result;
   }
 
-  public recreate(item: T): void {
-    const key = this.dependencies.getKey(item);
-    const previous = this.elements.get(key);
+  public recreate(key: string): void {
+    const previous = this.keyedElements.get(key);
 
     if (previous === undefined) {
       return;
     }
-    const next = this.create(item);
+    const next = this.createKeyedElement(previous.item);
 
-    this.elements.set(key, next);
-    previous.result.replaceWith(next.result);
-    previous.dispose();
+    this.keyedElements.set(key, next);
+    previous.element.result.replaceWith(next.element.result);
+    previous.element.dispose();
   }
 
-  private create(item: T): Scoped<HTMLElement> {
-    return this.createItemScope(() => untracked(() => this.dependencies.create(item)));
+  private createKeyedElement(item: T): KeyedElement<T> {
+    return { item, element: this.createItemScope(() => untracked(() => this.dependencies.create(item))) };
   }
 }

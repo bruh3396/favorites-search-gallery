@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { LightboxGifCache } from "@/core/features/lightbox/media/lightbox_gif_cache";
-import { LightboxMediaResolver } from "@/core/features/lightbox/media/lightbox_media_resolver";
 import { Media } from "@/core/domain/media/media";
+import { MediaResolver } from "@/core/features/media/media_resolver";
 import { Post } from "@/core/domain/post/post";
 import { Signal } from "@/core/utils/reactive/signal";
 import { createPost } from "@/testing/post";
@@ -31,16 +31,16 @@ function setup(
   dispose: () => void;
   currentItem: Signal<Post | undefined>;
 } {
-  const lightboxMediaResolver = new LightboxMediaResolver(resolveMedia);
+  const mediaResolver = new MediaResolver(resolveMedia);
   const remoteMedia = { loadOriginal: (media: Media): Promise<HTMLImageElement> => Promise.resolve(createGif(media)) };
   const currentItem = new Signal<Post | undefined>(currentPost);
   const retainedItems = new Signal<readonly Post[]>(retainedPosts);
   const { result: lightboxGifCache, dispose } = render(document, () => new LightboxGifCache(
     { capacity: 2 },
-    { remoteMedia, lightboxMediaResolver, currentItem, retainedItems }
+    { remoteMedia, mediaResolver, currentItem, retainedItems }
   ));
 
-  lightboxMediaResolver.resolve([currentPost, ...retainedPosts]);
+  mediaResolver.resolve([currentPost, ...retainedPosts]);
   return { lightboxGifCache, dispose, currentItem };
 }
 

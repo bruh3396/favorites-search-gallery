@@ -1,0 +1,12 @@
+@layer components {
+  .fsg-FavoritesResultCount {
+    padding-inline: 12px;
+  }
+
+  .fsg-FavoritesResultCount-count {
+    margin-inline-end: 5px;
+    color: var(--fsg-color-on-surface);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}

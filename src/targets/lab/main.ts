@@ -37,8 +37,8 @@ import { composeStoragePanel } from "@/targets/lab/storage/storage_panel_compose
 import { createBranchStoredValueStorage } from "@/core/utils/storage/branch_stored_value_storage";
 import { decodeBitmap } from "@/adapters/browser/image/bitmap_decoder";
 import { loadImageElement } from "@/adapters/browser/image/image_element_loader";
-import { refuseCrossOriginFetch } from "@/adapters/browser/fetch/cross_origin_fetch_refuser";
 import { startBlobWorker } from "@/adapters/browser/worker/worker_utilities";
+import { tampermonkeyFetch } from "@/adapters/tampermonkey/tampermonkey_fetch";
 
 declare const SCRIPT_VERSION: string;
 
@@ -49,7 +49,7 @@ function startFavoritesApp(container: HTMLElement, indexedDbClient: IndexedDbCli
   const workerImageDecoder = new WorkerImageDecoder({ startDecodingWorker: (): Worker => startBlobWorker(DECODING_WORKER_SCRIPT) });
   const indexedDbHotlinkedUrls = new IndexedDbHotlinkedUrls({ indexedDbClient: new IndexedDbClient(HOTLINKS_DATABASE_CONFIGURATION) });
   const rule34CdnClient = new Rule34CdnClient({
-    fetch: boundFetch, fetchCrossOrigin: refuseCrossOriginFetch, scheduler, loadImageElement, decodeBitmap,
+    fetch: boundFetch, fetchCrossOrigin: tampermonkeyFetch, scheduler, loadImageElement, decodeBitmap,
     decodeInWorker: workerImageDecoder.decode.bind(workerImageDecoder),
     isHotlinked: (url): boolean => indexedDbHotlinkedUrls.has(url), markHotlinked: (url): void => indexedDbHotlinkedUrls.add(url)
   });

@@ -24,6 +24,16 @@ export class BrowserViewport implements Viewport {
     }
   }
 
+  public pinDocument(): void {
+    for (const element of [document.documentElement, document.body]) {
+      element.style.overflow = "hidden";
+      element.style.overscrollBehavior = "none";
+    }
+    document.body.style.position = "fixed";
+    document.body.style.inset = "0";
+    document.addEventListener("gesturestart", event => event.preventDefault());
+  }
+
   public readDevicePixelRatio(): number {
     return devicePixelRatio;
   }

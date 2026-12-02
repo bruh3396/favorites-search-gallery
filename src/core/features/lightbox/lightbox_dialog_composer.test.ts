@@ -8,10 +8,10 @@ import { LightboxCommand } from "@/core/features/lightbox/commands/lightbox_comm
 import { LightboxDetails } from "@/core/features/lightbox/details/lightbox_details";
 import { LightboxDetailsPanelClass } from "@/core/features/lightbox/details/lightbox_details_panel";
 import { LightboxFavorite } from "@/core/features/lightbox/favorite/lightbox_favorite";
-import { LightboxMediaResolver } from "@/core/features/lightbox/media/lightbox_media_resolver";
 import { LightboxMode } from "@/core/features/lightbox/lightbox_mode";
 import { LightboxVideoClass } from "@/core/features/lightbox/media/lightbox_video";
 import { LightboxViewportClass } from "@/core/features/lightbox/zoom/lightbox_viewport";
+import { MediaResolver } from "@/core/features/media/media_resolver";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
@@ -76,7 +76,7 @@ function setup(mode: LightboxMode = "full", { locateItem = (): undefined => unde
     sizeObserver,
     viewport: new MemoryViewport(),
     remoteMedia,
-    lightboxMediaResolver: new LightboxMediaResolver(media => remoteMedia.resolveMedia(media)),
+    mediaResolver: new MediaResolver(media => remoteMedia.resolveMedia(media)),
     lightboxActions: { openPostPage: vi.fn(), openOriginal: vi.fn(), download },
     lightboxNavigation: {
       isOpen,

@@ -10,6 +10,14 @@ describe("MemoryViewport", () => {
     expect(viewport.zoomLocked).toBe(true);
   });
 
+  test("remembers the document being pinned", () => {
+    const viewport = new MemoryViewport();
+
+    expect(viewport.documentPinned).toBe(false);
+    viewport.pinDocument();
+    expect(viewport.documentPinned).toBe(true);
+  });
+
   test("remembers whether scrolling is locked", () => {
     const viewport = new MemoryViewport();
 

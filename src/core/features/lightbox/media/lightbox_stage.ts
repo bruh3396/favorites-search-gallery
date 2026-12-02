@@ -1,8 +1,8 @@
 import { Readable, computed, effect } from "@/core/utils/reactive/signal";
 import { LightboxImageCache } from "@/core/features/lightbox/media/lightbox_image_cache";
 import { LightboxMediaElement } from "@/core/features/lightbox/media/lightbox_media_element";
-import { LightboxMediaResolver } from "@/core/features/lightbox/media/lightbox_media_resolver";
 import { MediaItem } from "@/core/domain/media/media_item";
+import { MediaResolver } from "@/core/features/media/media_resolver";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { Resource } from "@/core/utils/reactive/resource";
 import { Size } from "@/core/utils/geometry/size";
@@ -13,7 +13,7 @@ export interface LightboxStageDependencies<T extends MediaItem> {
   gif: Readable<HTMLImageElement | undefined>;
   video: Readable<HTMLVideoElement | undefined>;
   remoteMedia: Pick<RemoteMedia, "resolvePreviewUrl">;
-  lightboxMediaResolver: Pick<LightboxMediaResolver, "resolve" | "readMedia">;
+  mediaResolver: Pick<MediaResolver, "resolve" | "readMedia">;
   currentItem: Readable<T | undefined>;
   retainedItems: Readable<readonly T[]>;
 }
@@ -25,7 +25,7 @@ export class LightboxStage<T extends MediaItem> {
   public readonly shownMedia: Readable<LightboxMediaElement | undefined>;
   public readonly mediaSize: Readable<Size | undefined>;
 
-  constructor({ decodedLightboxImage, gif, video, remoteMedia, lightboxMediaResolver, currentItem, retainedItems }: LightboxStageDependencies<T>) {
+  constructor({ decodedLightboxImage, gif, video, remoteMedia, mediaResolver, currentItem, retainedItems }: LightboxStageDependencies<T>) {
     const ownerDocument = currentDocument();
 
     this.image = computed(() => decodedLightboxImage.value?.canvas);
@@ -34,7 +34,7 @@ export class LightboxStage<T extends MediaItem> {
       load: (item: T): Promise<string> => resolveDecodedUrl(ownerDocument, remoteMedia.resolvePreviewUrl(item.media))
     }).value;
     this.shownPreviewUrl = computed(() => {
-      const isVideo = lightboxMediaResolver.readMedia(currentItem.value?.id ?? "")?.kind === "video";
+      const isVideo = mediaResolver.readMedia(currentItem.value?.id ?? "")?.kind === "video";
       const isCovered = isVideo || this.image.value !== undefined || gif.value !== undefined;
       return isCovered ? undefined : this.previewUrl.value;
     });
@@ -51,7 +51,7 @@ export class LightboxStage<T extends MediaItem> {
     effect(() => {
       const current = currentItem.value;
 
-      lightboxMediaResolver.resolve(current === undefined ? retainedItems.value : [current, ...retainedItems.value]);
+      mediaResolver.resolve(current === undefined ? retainedItems.value : [current, ...retainedItems.value]);
     });
   }
 }

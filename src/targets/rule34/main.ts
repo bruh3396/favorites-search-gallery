@@ -13,6 +13,7 @@ import { BrowserScheduler } from "@/adapters/browser/ports/scheduler/browser_sch
 import { BrowserSizeObserver } from "@/adapters/browser/ports/size_observer/browser_size_observer";
 import { BrowserViewport } from "@/adapters/browser/ports/viewport/browser_viewport";
 import DECODING_WORKER_SCRIPT from "@/adapters/browser/image/decoding_worker.ts?inline";
+import { Device } from "@/core/boundary/environment/device";
 import { Environment } from "@/core/boundary/environment/environment";
 import { FallbackRemotePosts } from "@/core/boundary/ports/remote_posts/fallback_remote_posts";
 import { FrozenCobaltClient } from "@/adapters/frozen_cobalt/client/frozen_cobalt_client";
@@ -46,6 +47,7 @@ import { V1StorageMigration } from "@/adapters/browser/v1_storage/v1_storage_mig
 import { WorkerImageDecoder } from "@/adapters/browser/image/worker_image_decoder";
 import { claimBodyContent } from "@/adapters/browser/document/body_content_claimer";
 import { composeFavoritesApp } from "@/core/app/favorites/favorites_app_composer";
+import { composeMobileFavoritesApp } from "@/core/app/mobile_favorites/mobile_favorites_app_composer";
 import { composePostListApp } from "@/core/app/post_list/post_list_app_composer";
 import { createAppStorage } from "@/core/app/storage/app_storage";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
@@ -78,9 +80,9 @@ interface Rule34Dependencies {
 
 type StartApp = (environment: Environment, rule34Dependencies: Rule34Dependencies, userId: string) => void;
 
-const APPS: Record<AppMode, StartApp> = {
-  favorites: startFavoritesApp,
-  postList: startPostListApp
+const APPS: Record<AppMode, Record<Device, StartApp>> = {
+  favorites: { desktop: startFavoritesApp, mobile: startMobileFavoritesApp },
+  postList: { desktop: startPostListApp, mobile: leaveNativePage }
 };
 
 const MODES: Record<Rule34PageName, AppMode> = {
@@ -213,6 +215,40 @@ function startFavoritesApp(environment: Environment, rule34Dependencies: Rule34D
   }).mount(hostPage.claimContent());
 }
 
+function startMobileFavoritesApp(environment: Environment, rule34Dependencies: Rule34Dependencies, userId: string): void {
+  const {
+    fetch, scheduler, randomSource, rule34Client, rule34Document, rule34CdnClient, indexedDbHotlinkedUrls, hostPage, localKeyedValues, v1Storage
+  } = rule34Dependencies;
+  const indexedDbClient = new IndexedDbClient(APP_DATABASE_CONFIGURATION, new V1StorageMigration(v1Storage));
+
+  composeMobileFavoritesApp({
+    userOwnsFavorites: environment.ownsFavorites,
+    userLoggedIn: userId !== "",
+    blacklistedTags: environment.blacklistedTags,
+    favoritesOwnerId: environment.favoritesOwnerId,
+    colorScheme: environment.colorScheme
+  }, {
+    scheduler,
+    randomSource,
+    storedValueStorage: localKeyedValues,
+    hostPage,
+    sizeObserver: new BrowserSizeObserver(),
+    viewport: new BrowserViewport(),
+    localFavorites: new IndexedDbLocalFavorites({ ownerId: environment.favoritesOwnerId }, indexedDbClient),
+    localPosts: new IndexedDbLocalPosts(indexedDbClient),
+    localTagCategories: new IndexedDbLocalTagCategories(indexedDbClient),
+    remoteTagDictionary: new FrozenCobaltRemoteTagDictionary(DEFAULT_FROZEN_COBALT_REMOTE_TAG_DICTIONARY_CONFIGURATION, { scheduler, fetch }),
+    remoteFavorites: new Rule34RemoteFavorites({ rule34Client, rule34Document, fetch, scheduler, randomSource }),
+    remotePosts: startRemotePosts(environment, userId, { fetch, scheduler, randomSource, rule34Client, rule34CdnClient }),
+    remoteMedia: new Rule34CdnRemoteMedia(rule34CdnClient),
+    remotePages: new Rule34RemotePages({ rule34Client, scheduler, randomSource }),
+    visibilityObserver: new BrowserVisibilityObserver(DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION),
+    onFavoritesRestored: () => indexedDbHotlinkedUrls.load()
+  }).mount(hostPage.claimContent());
+}
+
+function leaveNativePage(): void { }
+
 function startPostListApp(environment: Environment, {
   fetch, hostPage, rule34Client, rule34CdnClient, rule34Document, randomSource, localKeyedValues, scheduler, v1Storage
 }: Rule34Dependencies, userId: string): void {
@@ -221,7 +257,7 @@ function startPostListApp(environment: Environment, {
   if (!sharedPreferences.postListEnabled.peek()) {
     return;
   }
-  const remotePostList = new Rule34RemotePostList({ rule34Client, rule34Document, scheduler, randomSource });
+  const remotePostList = new Rule34RemotePostList({ rule34Client, rule34Document, scheduler });
 
   composePostListApp({ colorScheme: environment.colorScheme, userLoggedIn: userId !== "" }, {
     remoteFavorites: new Rule34RemoteFavorites({ rule34Client, rule34Document, fetch, scheduler, randomSource }),
@@ -252,7 +288,9 @@ async function main(): Promise<void> {
   migrateV1Preferences(rule34Dependencies.localKeyedValues);
   const userId = await readUserId(appMode, rule34Dependencies);
 
-  APPS[appMode](readEnvironment(appMode, rule34Document, userId), rule34Dependencies, userId);
+  const environment = readEnvironment(appMode, rule34Document, userId);
+
+  APPS[appMode][environment.device](environment, rule34Dependencies, userId);
 }
 
 main();

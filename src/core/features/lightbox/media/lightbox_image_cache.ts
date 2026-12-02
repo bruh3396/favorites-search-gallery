@@ -1,7 +1,7 @@
 import { Readable, computed, effect, untracked } from "@/core/utils/reactive/signal";
 import { LightboxMediaCache } from "@/core/features/lightbox/media/lightbox_media_cache";
-import { LightboxMediaResolver } from "@/core/features/lightbox/media/lightbox_media_resolver";
 import { MediaItem } from "@/core/domain/media/media_item";
+import { MediaResolver } from "@/core/features/media/media_resolver";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { Size } from "@/core/utils/geometry/size";
 import { containSize } from "@/core/utils/geometry/contain_size";
@@ -20,7 +20,7 @@ export interface LightboxImageCacheConfiguration {
 export interface LightboxImageCacheDependencies {
   decodeSize: Readable<Size>;
   remoteMedia: Pick<RemoteMedia, "decodeStill">;
-  lightboxMediaResolver: Pick<LightboxMediaResolver, "readResolved" | "readMedia">;
+  mediaResolver: Pick<MediaResolver, "readResolved" | "readMedia">;
   currentItem: Readable<MediaItem | undefined>;
   retainedItems: Readable<readonly MediaItem[]>;
 }
@@ -34,7 +34,7 @@ export class LightboxImageCache {
   public readonly decodedLightboxImage: Readable<DecodedLightboxImage | undefined>;
 
   constructor(configuration: LightboxImageCacheConfiguration, dependencies: LightboxImageCacheDependencies) {
-    const { decodeSize, remoteMedia, lightboxMediaResolver, currentItem, retainedItems } = dependencies;
+    const { decodeSize, remoteMedia, mediaResolver, currentItem, retainedItems } = dependencies;
     const ownerDocument = currentDocument();
     const lightboxMediaCache = new LightboxMediaCache<DecodedLightboxImage>({
       kind: "image", capacity: configuration.capacity, costLimit: configuration.byteLimit
@@ -56,7 +56,7 @@ export class LightboxImageCache {
     });
 
     this.decodedLightboxImage = computed(() => lightboxMediaCache.loaded.value.get(currentItem.value?.id ?? ""));
-    effect(() => lightboxMediaCache.pin(putCurrentFirst(lightboxMediaResolver.readResolved(retainedItems.value), currentItem.value)));
+    effect(() => lightboxMediaCache.pin(putCurrentFirst(mediaResolver.readResolved(retainedItems.value), currentItem.value)));
     let previousDecodeSize = decodeSize.peek();
 
     effect(() => {
@@ -69,7 +69,7 @@ export class LightboxImageCache {
 
         previousDecodeSize = size;
 
-        if (id === undefined || lightboxMediaResolver.readMedia(id)?.kind !== "image") {
+        if (id === undefined || mediaResolver.readMedia(id)?.kind !== "image") {
           return;
         }
         const isMisfit = currentDecodedLightboxImage === undefined ? isNewSize : !fitsSize(currentDecodedLightboxImage, size);

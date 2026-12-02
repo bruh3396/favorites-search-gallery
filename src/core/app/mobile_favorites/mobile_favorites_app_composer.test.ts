@@ -1,0 +1,85 @@
+import { describe, expect, test } from "vitest";
+import { AppRootClass } from "@/core/ui/app_root/app_root";
+import { FavoritesResultCountClass } from "@/core/app/mobile_favorites/favorites_result_count";
+import { MemoryClient } from "@/adapters/memory/client/memory_client";
+import { MemoryHostPage } from "@/adapters/memory/ports/host_page/memory_host_page";
+import { MemoryLocalFavorites } from "@/adapters/memory/ports/local_favorites/memory_local_favorites";
+import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
+import { MemoryLocalPosts } from "@/adapters/memory/ports/local_posts/memory_local_posts";
+import { MemoryLocalTagCategories } from "@/adapters/memory/ports/local_tag_categories/memory_local_tag_categories";
+import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";
+import { MemoryRemoteFavorites } from "@/adapters/memory/ports/remote_favorites/memory_remote_favorites";
+import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
+import { MemoryRemotePages } from "@/adapters/memory/ports/remote_pages/memory_remote_pages";
+import { MemoryRemotePosts } from "@/adapters/memory/ports/remote_posts/memory_remote_posts";
+import { MemoryRemoteTagDictionary } from "@/adapters/memory/ports/remote_tag_dictionary/memory_remote_tag_dictionary";
+import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
+import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
+import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
+import { Post } from "@/core/domain/post/post";
+import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
+import { TileClass } from "@/core/ui/post_grid/tile/tile";
+import { composeMobileFavoritesApp } from "@/core/app/mobile_favorites/mobile_favorites_app_composer";
+import { createPosts } from "@/testing/post";
+import { flushMicrotasks } from "@/testing/microtask_utilities";
+
+interface Setup {
+  root: ShadowRoot;
+  hostPage: MemoryHostPage;
+  viewport: MemoryViewport;
+}
+
+function mount(posts: Post[] = []): Setup {
+  const container = document.createElement("div");
+  const memoryClient = new MemoryClient(posts);
+  const hostPage = new MemoryHostPage(true);
+  const viewport = new MemoryViewport();
+
+  composeMobileFavoritesApp({ userOwnsFavorites: true, userLoggedIn: true, blacklistedTags: [], favoritesOwnerId: "1", colorScheme: "dark" }, {
+    localFavorites: new MemoryLocalFavorites(),
+    localPosts: new MemoryLocalPosts(),
+    localTagCategories: new MemoryLocalTagCategories(),
+    remoteTagDictionary: new MemoryRemoteTagDictionary(),
+    remoteFavorites: new MemoryRemoteFavorites(memoryClient),
+    remotePosts: new MemoryRemotePosts(memoryClient),
+    remoteMedia: new MemoryRemoteMedia(),
+    remotePages: new MemoryRemotePages(memoryClient),
+    visibilityObserver: { observe: () => (): void => { } },
+    sizeObserver: new MemorySizeObserver(),
+    viewport,
+    scheduler: new MemoryScheduler(),
+    randomSource: new MemoryRandomSource(),
+    storedValueStorage: new MemoryLocalKeyedValues(),
+    hostPage,
+    onFavoritesRestored: (): void => { }
+  }).mount(container);
+  return { root: container.firstElementChild!.shadowRoot!, hostPage, viewport };
+}
+
+describe("composeMobileFavoritesApp", () => {
+  test("mounts the app in the app root inside the container", () => {
+    const { root } = mount();
+
+    expect(root.querySelector<HTMLElement>(`.${AppRootClass.root}`)!.style.colorScheme).toBe("dark");
+  });
+
+  test("takes the whole page: no zoom, a pinned document and no site header", () => {
+    const { hostPage, viewport } = mount();
+
+    expect([viewport.zoomLocked, viewport.documentPinned, hostPage.headerVisible]).toEqual([true, true, false]);
+  });
+
+  test("colors the browser's chrome with the theme's sunken color", () => {
+    const { hostPage } = mount();
+
+    expect(hostPage.chromeColor).toBe(THEME_DEFINITIONS.rule34.darkColors.sunken);
+  });
+
+  test("shows the loaded favorites in the grid and counts them", async() => {
+    const { root } = mount(createPosts("1", "2", "3"));
+
+    await flushMicrotasks();
+    expect([root.querySelectorAll(`.${TileClass.root}`).length, root.querySelector(`.${FavoritesResultCountClass.root}`)!.textContent])
+      .toEqual([3, "3Results"]);
+  });
+});

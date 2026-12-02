@@ -1,0 +1,16 @@
+.fsg-FloatingPill {
+  display: flex;
+  align-items: center;
+  block-size: 42px;
+  padding-inline: 4px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--fsg-theme-text) 14%, transparent);
+  border-radius: var(--fsg-shape-corner-full);
+  background: color-mix(in srgb, var(--fsg-theme-sunken) 58%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(115%);
+  backdrop-filter: blur(24px) saturate(115%);
+  color: var(--fsg-color-on-surface-variant);
+  font-size: var(--fsg-typescale-label-large-size);
+  font-weight: 500;
+  white-space: nowrap;
+}

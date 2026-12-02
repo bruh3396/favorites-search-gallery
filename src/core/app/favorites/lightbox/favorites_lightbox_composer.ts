@@ -24,6 +24,7 @@ export interface FavoritesLightboxDependencies {
   sizeObserver: LightboxDependencies<Favorite>["sizeObserver"];
   viewport: LightboxDependencies<Favorite>["viewport"];
   remoteMedia: LightboxDependencies<Favorite>["remoteMedia"];
+  mediaResolver: LightboxDependencies<Favorite>["mediaResolver"];
   lightboxActions: LightboxDependencies<Favorite>["actions"];
   lightboxKeyBindings: LightboxDependencies<Favorite>["lightboxKeyBindings"];
   favoritesPreferences: Pick<AppPreferences["favorites"], "lightbox" | "pagination">;
@@ -39,8 +40,8 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
   open: (favoritesSession: Pick<FavoritesSession, "matchedFavorites">, favorite: Favorite) => boolean;
 } {
   const {
-    scheduler, sizeObserver, viewport, remoteMedia, lightboxActions, lightboxKeyBindings, favoritesPreferences, favoritesWorkspace, favoritesService,
-    tagCategoryResolver, navigator, remotePages, copyText
+    scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions, lightboxKeyBindings, favoritesPreferences, favoritesWorkspace,
+    favoritesService, tagCategoryResolver, navigator, remotePages, copyText
   } = dependencies;
   const favoritesLightboxSearch = new Signal<FavoritesLightboxSearch | undefined>(undefined);
   const filters = computed(() => favoritesLightboxSearch.value?.filters.value ?? NO_FILTERS);
@@ -61,7 +62,7 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
     show(favoritesSession, findLandingFavorite(favorite, previousFavorites, favoritesSession.matchedFavorites.peek()));
   };
   const lightbox = createLightbox<Favorite>({
-    scheduler, sizeObserver, viewport, remoteMedia, actions: lightboxActions, lightboxKeyBindings, preferences: favoritesPreferences.lightbox,
+    scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, actions: lightboxActions, lightboxKeyBindings, preferences: favoritesPreferences.lightbox,
     locateItem: favorite => favoritesWorkspace.locate(favorite),
     details: {
       isOpen: favoritesPreferences.lightbox.details.isOpen,

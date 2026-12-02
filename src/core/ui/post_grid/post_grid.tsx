@@ -21,7 +21,7 @@ interface PostGridSettings {
 
 export interface PostGridProps<T extends MediaItem> {
   posts: Readable<readonly T[]>;
-  changed: Occurrence<T>;
+  changed: Occurrence<MediaItem>;
   tileLocator?: TileLocator<T>;
   settings: PostGridSettings;
   sizeObserver: SizeObserver;
@@ -43,7 +43,7 @@ export function PostGrid<T extends MediaItem>(props: PostGridProps<T>): HTMLElem
     root.style.setProperty("--fsg-PostGrid-width", `${observedSize.width}px`);
   }));
   effect(() => tileGrid(root, list.reconcile(posts.value), { layout: layout.value, columnCount: columnCount.value }));
-  onCleanup(changed.on(post => list.recreate(post)));
+  onCleanup(changed.on(({ id }) => list.recreate(id)));
 
   if (tileLocator !== undefined) {
     onCleanup(tileLocator.attach(post => list.get(post)));

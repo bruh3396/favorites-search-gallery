@@ -80,7 +80,7 @@ export class Rule34Client {
   }
 
   public async fetchPostListPage(searchQuery: string, pageIndex: number): Promise<Post[]> {
-    const html = await this.rateLimiter.run(() => this.fetchHtml(RULE34_URLS.postListPage(searchQuery, pageIndex)));
+    const html = await this.fetchHtml(RULE34_URLS.postListPage(searchQuery, pageIndex));
     const page = new DOMParser().parseFromString(html, "text/html");
     return this.keepPaginator(pageIndex, parseRule34PostListPage(page, this.dependencies.mintMedia));
   }
