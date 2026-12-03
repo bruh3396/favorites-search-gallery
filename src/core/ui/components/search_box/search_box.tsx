@@ -7,7 +7,7 @@ import { PopoverClass } from "@/core/ui/components/popover/popover";
 import { SearchBoxTextSpan } from "@/core/ui/components/search_box/search_box_text_span";
 import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
 import { bindTextAssist } from "@/core/ui/components/text_assist/text_assist_binder";
-import { countTextareaLines } from "@/core/ui/components/search_box/textarea_line_counter";
+import { countTextareaLines } from "@/core/ui/textarea/textarea_line_counter";
 import { createSearchBoxInput } from "@/core/ui/components/search_box/search_box_input";
 import { fitSearchBox } from "@/core/ui/components/search_box/search_box_fitter";
 import { onCleanup } from "@/core/utils/reactive/scope";

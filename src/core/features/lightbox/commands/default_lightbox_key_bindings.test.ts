@@ -13,7 +13,9 @@ describe("DEFAULT_LIGHTBOX_KEY_BINDINGS", () => {
     ["Delete", "close"],
     ["s", "download"],
     ["o", "openOriginal"],
-    ["g", "openPostPage"]
+    ["g", "openPostPage"],
+    ["i", "toggleDetails"],
+    ["q", "toggleDetails"]
   ])("binds %j to %s", (key, lightboxCommand) => {
     expect(findCommandInKeyBindings(DEFAULT_LIGHTBOX_KEY_BINDINGS, key)).toBe(lightboxCommand);
   });

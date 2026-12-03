@@ -95,6 +95,37 @@ describe("TextField", () => {
     expect(onInputClick).not.toHaveBeenCalled();
   });
 
+  test("reports typed values with line breaks turned into spaces when given more lines", () => {
+    const onValueChange = vi.fn();
+    const { result: textField } = render(document, () => (
+      <TextField label="Query" value={new Signal("")} maxLineCount={6} onValueChange={onValueChange} />
+    ));
+    const textarea = textField.querySelector("textarea")!;
+
+    textarea.value = "cat\ndog";
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    expect([textarea.value, onValueChange.mock.calls]).toEqual(["cat dog", [["cat dog"]]]);
+  });
+
+  test("grows with its text, up to the most lines allowed", () => {
+    const { result: textField } = render(document, () => (
+      <TextField label="Query" value={new Signal("")} maxLineCount={6} onValueChange={vi.fn()} />
+    ));
+    const textarea = textField.querySelector("textarea")!;
+    const readLineCount = (scrollHeight: number): string => {
+      Object.defineProperty(textarea, "scrollHeight", { configurable: true, value: scrollHeight });
+      textarea.dispatchEvent(new Event("input", { bubbles: true }));
+      return textarea.style.getPropertyValue("--fsg-TextField-line-count");
+    };
+
+    document.body.append(textField);
+    textarea.style.lineHeight = "18px";
+    const lineCounts = [readLineCount(18), readLineCount(54), readLineCount(500)];
+
+    textField.remove();
+    expect(lineCounts).toEqual(["1", "3", "6"]);
+  });
+
   test("styles every class it sets", () => {
     expectClassesStyled(TextFieldClass, TEXT_FIELD_CSS);
   });

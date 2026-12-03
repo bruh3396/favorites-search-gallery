@@ -88,6 +88,14 @@ describe("composeMobileFavoritesSearchPanel", () => {
     expect(readShownPostUrls(panel)).toEqual(["#post-1", "#post-2"]);
   });
 
+  test("leaves a plain click on a tile to its link", () => {
+    const { panel } = setup(createPosts("1"));
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+
+    panel.querySelector(`.${TileClass.link}`)!.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(false);
+  });
+
   test("watches tiles against the panel that scrolls them", () => {
     const { panel, scrollContainers } = setup(createPosts("1"));
 

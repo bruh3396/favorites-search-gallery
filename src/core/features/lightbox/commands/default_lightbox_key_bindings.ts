@@ -10,7 +10,7 @@ export const DEFAULT_LIGHTBOX_KEY_BINDINGS = {
   toggleFullscreen: ["f"],
   toggleZoom: ["z"],
   toggleAutoplay: ["p"],
-  toggleDetails: ["i"],
+  toggleDetails: ["i", "q"],
   addFavorite: ["e"],
   openPostPage: ["g"],
   openOriginal: ["o"],

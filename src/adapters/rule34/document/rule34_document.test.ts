@@ -359,6 +359,30 @@ describe("Rule34Document", () => {
     });
   });
 
+  describe("setChromeColor", () => {
+    afterEach(() => {
+      document.documentElement.style.background = "";
+      document.body.style.background = "";
+    });
+
+    function readThemeColors(): string[] {
+      return [...document.head.querySelectorAll<HTMLMetaElement>("meta[name=theme-color]")].map(meta => meta.content);
+    }
+
+    test("declares the browser's theme color and paints the page behind the app with it", () => {
+      createRule34Document().setChromeColor("red");
+      expect([readThemeColors(), document.documentElement.style.background, document.body.style.background]).toEqual([["red"], "red", "red"]);
+    });
+
+    test("replaces the theme color the page already declares", () => {
+      const rule34Document = createRule34Document();
+
+      rule34Document.setChromeColor("red");
+      rule34Document.setChromeColor("blue");
+      expect(readThemeColors()).toEqual(["blue"]);
+    });
+  });
+
   describe("setHeaderVisible", () => {
     test("hides the site's header, then shows it again", () => {
       const header = addHeader();

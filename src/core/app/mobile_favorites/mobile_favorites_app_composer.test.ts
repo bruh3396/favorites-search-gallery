@@ -1,4 +1,5 @@
-import { describe, expect, test } from "vitest";
+import { createPost, createPosts } from "@/testing/post";
+import { describe, expect, test, vi } from "vitest";
 import { AppRootClass } from "@/core/ui/app_root/app_root";
 import { FavoritesResultCountClass } from "@/core/app/mobile_favorites/favorites_result_count";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
@@ -19,10 +20,11 @@ import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { MobileFavoritesSearchBarClass } from "@/core/app/mobile_favorites/mobile_favorites_search_bar";
 import { Post } from "@/core/domain/post/post";
+import { SuggestionListClass } from "@/core/ui/components/suggestion_list/suggestion_list";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
+import { TagSuggesterClass } from "@/core/features/autocomplete/tag_suggester";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { composeMobileFavoritesApp } from "@/core/app/mobile_favorites/mobile_favorites_app_composer";
-import { createPosts } from "@/testing/post";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 interface Setup {
@@ -32,7 +34,7 @@ interface Setup {
   history: MemoryHistory;
 }
 
-function mount(posts: Post[] = []): Setup {
+function mount(posts: Post[] = [], remoteTagDictionary = new MemoryRemoteTagDictionary()): Setup {
   const container = document.createElement("div");
   const memoryClient = new MemoryClient(posts);
   const hostPage = new MemoryHostPage(true);
@@ -43,7 +45,7 @@ function mount(posts: Post[] = []): Setup {
     localFavorites: new MemoryLocalFavorites(),
     localPosts: new MemoryLocalPosts(),
     localTagCategories: new MemoryLocalTagCategories(),
-    remoteTagDictionary: new MemoryRemoteTagDictionary(),
+    remoteTagDictionary,
     remoteFavorites: new MemoryRemoteFavorites(memoryClient),
     remotePosts: new MemoryRemotePosts(memoryClient),
     remoteMedia: new MemoryRemoteMedia(),
@@ -99,6 +101,33 @@ describe("composeMobileFavoritesApp", () => {
     textarea.dispatchEvent(new Event("input", { bubbles: true }));
     textarea.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     expect([typingDepths, history.depths, root.querySelectorAll(`.${TileClass.link}`).length]).toEqual([[0, 1], [0], 1]);
+  });
+
+  test("tints suggested tags by their category in the fetched tag dictionary", async() => {
+    const { root } = mount([createPost({ id: "1", tags: "fox_mccloud" })], new MemoryRemoteTagDictionary(new Map([["fox_mccloud", "character"]])));
+
+    await flushMicrotasks();
+    root.querySelector<HTMLElement>(`.${MobileFavoritesSearchBarClass.query}`)!.click();
+    const textarea = root.querySelector("textarea")!;
+
+    textarea.value = "fox";
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(root.querySelector(`.${SuggestionListClass.text}`)!.classList.contains(TagSuggesterClass.character)).toBe(true);
+  });
+
+  test("suggests tags untinted while the tag dictionary is still being fetched", async() => {
+    const remoteTagDictionary = new MemoryRemoteTagDictionary(new Map([["fox_mccloud", "character"]]));
+
+    vi.spyOn(remoteTagDictionary, "fetch").mockReturnValue(new Promise(() => { }));
+    const { root } = mount([createPost({ id: "1", tags: "fox_mccloud" })], remoteTagDictionary);
+
+    await flushMicrotasks();
+    root.querySelector<HTMLElement>(`.${MobileFavoritesSearchBarClass.query}`)!.click();
+    const textarea = root.querySelector("textarea")!;
+
+    textarea.value = "fox";
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(root.querySelector(`.${SuggestionListClass.text}`)!.classList.contains(TagSuggesterClass.character)).toBe(false);
   });
 
   test("shows the loaded favorites in the grid and counts them", async() => {

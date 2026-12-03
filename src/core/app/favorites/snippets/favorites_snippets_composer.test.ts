@@ -40,14 +40,15 @@ function clickButton(element: HTMLElement, label: string): void {
   [...element.querySelectorAll("button")].find(button => button.getAttribute("aria-label") === label || button.textContent === label)!.click();
 }
 
-function readInput(element: HTMLElement, label: string): HTMLInputElement {
-  return [...element.querySelectorAll("label")].find(textField => textField.firstChild?.textContent === label)!.querySelector("input")!;
+function readField(element: HTMLElement, label: string): HTMLInputElement | HTMLTextAreaElement {
+  const textField = [...element.querySelectorAll("label")].find(labelElement => labelElement.firstChild?.textContent === label)!;
+  return textField.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea")!;
 }
 
-function typeInto(input: HTMLInputElement, value: string): void {
-  input.value = value;
-  input.setSelectionRange(value.length, value.length);
-  input.dispatchEvent(new Event("input", { bubbles: true }));
+function typeInto(field: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+  field.value = value;
+  field.setSelectionRange(value.length, value.length);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 function readShownSuggestions(element: HTMLElement): string[] {
@@ -59,7 +60,7 @@ describe("composeFavoritesSnippets", () => {
     const { element } = setup([]);
 
     clickButton(element, "New Snippet");
-    typeInto(readInput(element, "Query"), "sc");
+    typeInto(readField(element, "Query"), "sc");
     expect(readShownSuggestions(element)).toEqual(["score:>", "score:<", "score:"]);
   });
 
@@ -67,30 +68,30 @@ describe("composeFavoritesSnippets", () => {
     const { element, save } = setup([createSnippet({ name: "fruits", query: "apple" })]);
 
     clickButton(element, "Edit fruits");
-    const queryInput = readInput(element, "Query");
+    const queryField = readField(element, "Query");
 
     Object.defineProperty(document, "execCommand", {
       configurable: true,
       value: (_command: string, _showUi: unknown, text: string): boolean => {
-        queryInput.setRangeText(text, queryInput.selectionStart!, queryInput.selectionEnd!, "end");
-        queryInput.dispatchEvent(new Event("input", { bubbles: true }));
+        queryField.setRangeText(text, queryField.selectionStart!, queryField.selectionEnd!, "end");
+        queryField.dispatchEvent(new Event("input", { bubbles: true }));
         return true;
       }
     });
     onTestFinished(() => {
       Reflect.deleteProperty(document, "execCommand");
     });
-    typeInto(queryInput, "apple sc");
-    queryInput.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
-    queryInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
-    expect([queryInput.value, save.mock.calls]).toEqual(["apple score:>", []]);
+    typeInto(queryField, "apple sc");
+    queryField.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    queryField.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect([queryField.value, save.mock.calls]).toEqual(["apple score:>", []]);
   });
 
   test("saves an edited snippet under its previous name", () => {
     const { element, save } = setup([createSnippet({ name: "fruits", query: "apple" })]);
 
     clickButton(element, "Edit fruits");
-    typeInto(readInput(element, "Query"), "banana");
+    typeInto(readField(element, "Query"), "banana");
     clickButton(element, "Save");
     expect(save).toHaveBeenCalledWith({ name: "fruits", query: "banana" }, "fruits");
   });

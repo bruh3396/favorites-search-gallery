@@ -3,6 +3,8 @@ import { Readable, computed } from "@/core/utils/reactive/signal";
 import { PopoverClass } from "@/core/ui/components/popover/popover";
 import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
 import { bindTextAssist } from "@/core/ui/components/text_assist/text_assist_binder";
+import { fitTextarea } from "@/core/ui/textarea/textarea_fitter";
+import { flattenLineBreaks } from "@/core/ui/textarea/line_break_flattener";
 
 export const TextFieldClass = {
   root: "fsg-TextField",
@@ -13,9 +15,12 @@ export const TextFieldClass = {
   supportingText: "fsg-TextField-supportingText"
 } as const;
 
+const LINE_COUNT_PROPERTY = "--fsg-TextField-line-count";
+
 export interface TextFieldProps {
   label: string;
   value: Readable<string>;
+  maxLineCount?: number;
   supportingText?: Readable<string>;
   textAssist?: TextAssist;
   activeDescendantElement?: Readable<HTMLElement | null>;
@@ -23,25 +28,19 @@ export interface TextFieldProps {
   onValueChange: (value: string) => void;
 }
 
-export function TextField({ label, value, supportingText, textAssist, activeDescendantElement, popupChild, onValueChange }: TextFieldProps): HTMLElement {
-  const input = (
-    <input
-      className={TextFieldClass.input}
-      type="text"
-      spellcheck={false}
-      value={value}
-      onInput={event => onValueChange(event.currentTarget.value)}
-    />
-  ) as HTMLInputElement;
+export function TextField({
+  label, value, maxLineCount = 1, supportingText, textAssist, activeDescendantElement, popupChild, onValueChange
+}: TextFieldProps): HTMLElement {
+  const field = maxLineCount > 1 ? createTextarea(value, maxLineCount, onValueChange) : createInput(value, onValueChange);
 
   if (textAssist !== undefined) {
-    bindTextAssist(input, { textAssist, activeDescendantElement });
+    bindTextAssist(field, { textAssist, activeDescendantElement });
   }
   return (
     <label className={TextFieldClass.root}>
       <span className={TextFieldClass.label}>{label}</span>
       <span className={TextFieldClass.control}>
-        {input}
+        {field}
         {popupChild !== undefined && (
           <div className={`${PopoverClass.root} ${TextFieldClass.popup}`} onClick={event => event.preventDefault()}>{popupChild}</div>
         )}
@@ -53,4 +52,36 @@ export function TextField({ label, value, supportingText, textAssist, activeDesc
       )}
     </label>
   );
+}
+
+function createInput(value: Readable<string>, onValueChange: (value: string) => void): HTMLInputElement {
+  return (
+    <input
+      className={TextFieldClass.input}
+      type="text"
+      spellcheck={false}
+      value={value}
+      onInput={event => onValueChange(event.currentTarget.value)}
+    />
+  ) as HTMLInputElement;
+}
+
+function createTextarea(value: Readable<string>, maxLineCount: number, onValueChange: (value: string) => void): HTMLTextAreaElement {
+  return (
+    <textarea
+      className={TextFieldClass.input}
+      rows={1}
+      spellcheck={false}
+      value={value}
+      onInput={event => {
+        flattenLineBreaks(event.currentTarget);
+        onValueChange(event.currentTarget.value);
+        fitTextarea(event.currentTarget, { sizedElement: event.currentTarget, lineCountProperty: LINE_COUNT_PROPERTY, maxLineCount });
+      }}
+      onFocus={event => fitTextarea(event.currentTarget, { sizedElement: event.currentTarget, lineCountProperty: LINE_COUNT_PROPERTY, maxLineCount })}
+      onBlur={event => {
+        event.currentTarget.scrollTop = 0;
+      }}
+    />
+  ) as HTMLTextAreaElement;
 }

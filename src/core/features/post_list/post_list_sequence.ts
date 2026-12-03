@@ -32,13 +32,13 @@ export class PostListSequence implements MediaSequence<Post> {
 
   public positionOf(post: Post): MediaSequencePosition | undefined {
     const shownIndex = this.postListService.shownIndex.value;
-    const index = this.postListService.readPosts(shownIndex)?.indexOf(post) ?? -1;
+    const index = this.postListService.readPosts(shownIndex)!.indexOf(post);
     return index === -1 ? undefined : { index: (shownIndex * this.configuration.pageSize) + index, total: undefined };
   }
 
   private async step(post: Post, offset: 1 | -1, pickEdge: (posts: readonly Post[]) => Post | undefined): Promise<Post | undefined> {
     const shownIndex = this.postListService.shownIndex.peek();
-    const posts = untracked(() => this.postListService.readPosts(shownIndex)) ?? [];
+    const posts = untracked(() => this.postListService.readPosts(shownIndex))!;
     const index = posts.indexOf(post);
     const targetIndex = shownIndex + offset;
 
@@ -55,7 +55,7 @@ export class PostListSequence implements MediaSequence<Post> {
     }
     this.postListService.showPage(targetIndex);
     await when(() => this.postListService.readPosts(targetIndex) !== undefined).wait();
-    return this.postListService.shownIndex.peek() === targetIndex ? pickEdge(untracked(() => this.postListService.readPosts(targetIndex)) ?? []) : undefined;
+    return this.postListService.shownIndex.peek() === targetIndex ? pickEdge(untracked(() => this.postListService.readPosts(targetIndex))!) : undefined;
   }
 
   private exists(index: number): boolean {

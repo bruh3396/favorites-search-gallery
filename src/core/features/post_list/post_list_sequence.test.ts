@@ -71,6 +71,13 @@ describe("PostListSequence", () => {
       expect(readFetchedIndexes()).toEqual([]);
     });
 
+    test("gives nothing for a post off the shown page", async() => {
+      const { postListSequence, readFetchedIndexes } = setup({ index: 0, posts: [A, B] });
+
+      expect(await postListSequence.getNext(C)).toBeUndefined();
+      expect(readFetchedIndexes()).toEqual([]);
+    });
+
     test("gives nothing when a later page request wins", async() => {
       const { postListService, postListSequence, resolvePage } = setup({ index: 3, posts: [A, B] });
       const next = postListSequence.getNext(B);
@@ -120,6 +127,10 @@ describe("PostListSequence", () => {
       const { postListSequence } = setup({ index: 3, posts: [A, B] });
 
       expect(postListSequence.positionOf(B)).toEqual({ index: 7, total: undefined });
+    });
+
+    test("gives no position to a post off the shown page", () => {
+      expect(setup({ index: 0, posts: [A, B] }).postListSequence.positionOf(C)).toBeUndefined();
     });
   });
 });

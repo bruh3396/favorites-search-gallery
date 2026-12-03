@@ -7,6 +7,8 @@ import { SnippetsPane } from "@/core/features/snippets/snippets_pane";
 import { TextField } from "@/core/ui/components/text_field/text_field";
 import { h } from "@/core/ui/h/h";
 
+const SNIPPET_QUERY_MAX_LINE_COUNT = 6;
+
 export interface FavoritesSnippetsDependencies {
   snippetLibrary: Pick<SnippetLibrary, "snippets" | "isNameTaken" | "save" | "remove" | "recordUse">;
   favoritesService: FavoritesAutocompleteDependencies["favoritesService"];
@@ -37,7 +39,9 @@ export function composeFavoritesSnippets(dependencies: FavoritesSnippetsDependen
         const { textAssist, activeDescendantElement, popupChild } = createFavoritesAutocomplete({
           favoritesService, snippetLibrary, tagCategoryResolver, navigator
         });
-        return h(TextField, { label, value, onValueChange, textAssist, activeDescendantElement, popupChild });
+        return h(TextField, {
+          label, value, maxLineCount: SNIPPET_QUERY_MAX_LINE_COUNT, onValueChange, textAssist, activeDescendantElement, popupChild
+        });
       }
     })
   });

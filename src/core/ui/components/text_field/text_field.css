@@ -52,6 +52,24 @@
   transition: border-color var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard);
 }
 
+:where(textarea).fsg-TextField-input {
+  --fsg-TextField-line-height: 18px;
+
+  block-size: calc(var(--fsg-TextField-line-height) + 10px);
+  padding-block: 4px;
+  overflow: hidden;
+  line-height: var(--fsg-TextField-line-height);
+  white-space: pre;
+  resize: none;
+}
+
+:where(textarea).fsg-TextField-input:focus {
+  block-size: calc(var(--fsg-TextField-line-count, 1) * var(--fsg-TextField-line-height) + 10px);
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .fsg-TextField-input:hover {
   border-color: var(--fsg-color-on-surface-variant);
 }
