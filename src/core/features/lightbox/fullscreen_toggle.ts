@@ -1,17 +1,17 @@
 import { Readable, Signal } from "@/core/utils/reactive/signal";
 import { onCleanup } from "@/core/utils/reactive/scope";
 
-export interface LightboxFullscreenDependencies {
+export interface FullscreenToggleDependencies {
   ownerDocument: Document;
   requestFullscreen: () => Promise<void>;
 }
 
-export class LightboxFullscreen {
+export class FullscreenToggle {
   private readonly ownerDocument: Document;
   private readonly requestFullscreen: () => Promise<void>;
   private readonly inFullscreenState: Signal<boolean>;
 
-  constructor(dependencies: LightboxFullscreenDependencies) {
+  constructor(dependencies: FullscreenToggleDependencies) {
     const { ownerDocument } = dependencies;
 
     this.ownerDocument = ownerDocument;

@@ -3,16 +3,16 @@ import { Media } from "@/core/domain/media/media";
 import { Metric } from "@/core/domain/search/metric";
 import { Post } from "@/core/domain/post/post";
 import { StringInterner } from "@/core/utils/string/string_interner";
-import { TagPool } from "@/core/features/favorites/collection/tag_pool";
+import { StringListColumn } from "@/core/features/favorites/collection/string_list_column";
 
 export class FavoritesColumnarArena {
   private count = 0;
   private readonly postTable = new FavoritesPostTable();
-  private readonly tagPool: TagPool;
+  private readonly stringListColumn: StringListColumn;
   private readonly newSlots = new Set<number>();
 
   constructor(stringInterner: StringInterner) {
-    this.tagPool = new TagPool(stringInterner);
+    this.stringListColumn = new StringListColumn(stringInterner);
   }
 
   public allocate(): number {
@@ -24,17 +24,17 @@ export class FavoritesColumnarArena {
 
   public write(slot: number, post: Post): void {
     this.postTable.write(slot, post);
-    this.tagPool.write(slot, post.tags.split(" "));
+    this.stringListColumn.write(slot, post.tags.split(" "));
   }
 
   public compact(): void {
     this.postTable.trim(this.count);
-    this.tagPool.trim(this.count);
-    this.tagPool.compact();
+    this.stringListColumn.trim(this.count);
+    this.stringListColumn.compact();
   }
 
   public getPost(slot: number): Post {
-    return { ...this.postTable.getTaglessPost(slot), tags: this.tagPool.read(slot).join(" ") };
+    return { ...this.postTable.getTaglessPost(slot), tags: this.stringListColumn.read(slot).join(" ") };
   }
 
   public getNumericId(slot: number): number {
@@ -58,7 +58,7 @@ export class FavoritesColumnarArena {
   }
 
   public getTags(slot: number): ReadonlySet<string> {
-    const tags = new Set(this.tagPool.read(slot));
+    const tags = new Set(this.stringListColumn.read(slot));
 
     tags.delete("");
     return tags;

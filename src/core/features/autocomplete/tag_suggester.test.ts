@@ -11,12 +11,12 @@ function createTagSuggester(maxSuggestionCount: number = 10): TagSuggester {
   return new TagSuggester({ maxSuggestionCount }, {
     getTagsStartingWith: prefix => Object.keys(TAG_COUNTS).filter(tag => tag.startsWith(prefix)),
     countFavoritesWithTag: tag => TAG_COUNTS[tag],
-    tagCategoryResolver: { resolveCommon: tag => TAG_CATEGORY_BY_TAG[tag] }
+    tagCategoryLibrary: { get: tag => TAG_CATEGORY_BY_TAG[tag] }
   });
 }
 
 function listTexts(tagSuggester: TagSuggester, prefix: string): string[] {
-  return tagSuggester.suggest(prefix).map(suggestion => suggestion.text);
+  return tagSuggester.suggest(prefix).map(autocompleteSuggestion => autocompleteSuggestion.text);
 }
 
 describe("TagSuggester", () => {
@@ -30,21 +30,23 @@ describe("TagSuggester", () => {
     });
 
     test("describes a tag with its count and finishes the word on accepting", () => {
-      expect(createTagSuggester().suggest("catg")).toEqual([{ text: "catgirl", acceptedText: "catgirl ", icon: "tag", detail: "40" }]);
+      const expectedSuggestion = { text: "catgirl", acceptedText: "catgirl ", wildcardText: "*catgirl* ", icon: "tag", detail: "40" };
+
+      expect(createTagSuggester().suggest("catg")).toEqual([expectedSuggestion]);
     });
 
     test.each(["artist", "character", "copyright", "metadata"] as const)("tints a %s tag by its category", tagCategory => {
       const tagSuggester = new TagSuggester({ maxSuggestionCount: 10 }, {
         getTagsStartingWith: (): string[] => ["cats"],
         countFavoritesWithTag: (): number => 1,
-        tagCategoryResolver: { resolveCommon: (): TagCategory => tagCategory }
+        tagCategoryLibrary: { get: (): TagCategory => tagCategory }
       });
 
-      expect(tagSuggester.suggest("cats").map(suggestion => suggestion.textClassName)).toEqual([TagSuggesterClass[tagCategory]]);
+      expect(tagSuggester.suggest("cats").map(autocompleteSuggestion => autocompleteSuggestion.textClassName)).toEqual([TagSuggesterClass[tagCategory]]);
     });
 
     test("leaves general tags and tags the dictionary lacks untinted", () => {
-      const textClassNames = createTagSuggester().suggest("cat").map(suggestion => suggestion.textClassName);
+      const textClassNames = createTagSuggester().suggest("cat").map(autocompleteSuggestion => autocompleteSuggestion.textClassName);
 
       expect(textClassNames).toEqual([undefined, undefined, undefined, TagSuggesterClass.character]);
     });

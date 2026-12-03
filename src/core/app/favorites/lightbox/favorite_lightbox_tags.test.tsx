@@ -25,7 +25,7 @@ interface TagMenuState {
 
 interface Setup {
   favorite: Signal<ShownFavorite | undefined>;
-  resolve: Mock<(names: readonly string[]) => Promise<Map<string, TagCategory>>>;
+  getMany: Mock<(names: readonly string[]) => Promise<Map<string, TagCategory>>>;
   readGroups: () => string[][];
   readCategories: () => string[];
   addFilter: Mock<(exactSearchTerm: ExactSearchTerm, favorite: Pick<Favorite, "tags">) => void>;
@@ -48,7 +48,7 @@ function setup(
   }: TagMenuState = {}
 ): Setup {
   const favorite = new Signal<ShownFavorite | undefined>(shownFavorite);
-  const resolve = vi.fn((names: readonly string[]) => Promise.resolve(new Map(names.flatMap(name => {
+  const getMany = vi.fn((names: readonly string[]) => Promise.resolve(new Map(names.flatMap(name => {
     const category = categories.get(name);
     return category === undefined ? [] : [[name, category] as const];
   }))));
@@ -62,7 +62,7 @@ function setup(
     <FavoriteLightboxTags
       favorite={favorite}
       filters={filters}
-      tagCategoryResolver={{ resolve }}
+      tagCategoryLibrary={{ getMany }}
       countFavoritesWithTag={tag => favoriteCountByTag.get(tag) ?? 1}
       countMatchedFavorites={() => matchedFavoriteCount}
       countFilteredFavorites={exactSearchTerm => matchedFavoriteCountByTag.get(exactSearchTerm.literal) ?? 1}
@@ -93,7 +93,7 @@ function setup(
     [...element.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent?.startsWith(label) === true)!.click();
   };
   return {
-    favorite, resolve, addFilter, search, searchInGrid, copyTag, openSearchPage, openWikiPage, readGroups, readCategories, readFilteredTags, clickTag, readMenu,
+    favorite, getMany, addFilter, search, searchInGrid, copyTag, openSearchPage, openWikiPage, readGroups, readCategories, readFilteredTags, clickTag, readMenu,
     chooseItem
   };
 }
@@ -301,10 +301,10 @@ describe("FavoriteLightboxTags", () => {
   });
 
   test("shows a newer favorite's tags when an older lookup resolves late", async() => {
-    const { favorite, resolve, readGroups } = setup(undefined);
+    const { favorite, getMany, readGroups } = setup(undefined);
     let resolveLate: (categories: Map<string, TagCategory>) => void = () => undefined;
 
-    resolve.mockReturnValueOnce(new Promise(resolvePromise => {
+    getMany.mockReturnValueOnce(new Promise(resolvePromise => {
       resolveLate = resolvePromise;
     }));
     favorite.value = createFavorite(["stale"]);
@@ -317,10 +317,10 @@ describe("FavoriteLightboxTags", () => {
   });
 
   test("shows every tag under general when the lookup fails", async() => {
-    const { favorite, resolve, readGroups, readCategories } = setup(undefined);
+    const { favorite, getMany, readGroups, readCategories } = setup(undefined);
 
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    resolve.mockRejectedValueOnce(new Error("blocked"));
+    getMany.mockRejectedValueOnce(new Error("blocked"));
     favorite.value = createFavorite(["solo"]);
     await flushMicrotasks();
 

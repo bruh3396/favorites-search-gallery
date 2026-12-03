@@ -115,7 +115,7 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [] }: 
     openLightbox,
     postActions: { openOriginal: vi.fn() },
     snippetLibrary: { snippets: new Signal(snippets), recordUse: vi.fn(() => Promise.resolve()) },
-    tagCategoryResolver: { resolveCommon: () => undefined },
+    tagCategoryLibrary: { get: () => undefined },
     mediaResolver: { corrected: new Emitter<MediaItem>(), readMedia: () => undefined }
   }));
   return { element, dispose, favoritesSession, watched, scrollContainers, openLightbox, navigator, searchHistory, keyBindings, favoritesActions };

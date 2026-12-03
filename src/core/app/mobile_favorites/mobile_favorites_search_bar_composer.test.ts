@@ -36,7 +36,7 @@ function setup(recentQueries: readonly string[] = RECENT_QUERIES): Setup {
   const { result: bar, dispose } = render(document, () => composeMobileFavoritesSearchBar({
     favoritesWorkspace: { activeFavoritesSession: new Signal(favoritesSession) },
     favoritesService: { getTagsStartingWith: prefix => ["fox", "foxes"].filter(tag => tag.startsWith(prefix)), countFavoritesWithTag: () => 3 },
-    tagCategoryResolver: { resolveCommon: () => undefined },
+    tagCategoryLibrary: { get: () => undefined },
     searchHistory: new SearchHistory({ limit: 25 }, { submittedQueries }),
     backStack,
     sizeObserver: new MemorySizeObserver()

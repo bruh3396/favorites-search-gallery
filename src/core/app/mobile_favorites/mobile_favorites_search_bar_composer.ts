@@ -10,7 +10,7 @@ import { RecentSearchList } from "@/core/ui/components/recent_search_list/recent
 import { SearchHistory } from "@/core/utils/collection/search_history";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { SuggestionList } from "@/core/ui/components/suggestion_list/suggestion_list";
-import { TagCategoryResolver } from "@/core/features/tag_categories/tag_category_resolver";
+import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { h } from "@/core/ui/h/h";
 import { scanSearchBoxTextSpans } from "@/core/app/search_box_text_span_scanner";
 
@@ -19,14 +19,14 @@ const RECENT_SEARCH_COUNT = 8;
 export interface MobileFavoritesSearchBarDependencies {
   favoritesWorkspace: Pick<FavoritesWorkspace, "activeFavoritesSession">;
   favoritesService: Pick<FavoritesService, "getTagsStartingWith" | "countFavoritesWithTag">;
-  tagCategoryResolver: Pick<TagCategoryResolver, "resolveCommon">;
+  tagCategoryLibrary: Pick<TagCategoryLibrary, "get">;
   searchHistory: Pick<SearchHistory, "submittedQueries" | "record">;
   backStack: Pick<BackStack, "push" | "back">;
   sizeObserver: SizeObserver;
 }
 
 export function composeMobileFavoritesSearchBar(dependencies: MobileFavoritesSearchBarDependencies): HTMLElement {
-  const { favoritesWorkspace, favoritesService, tagCategoryResolver, searchHistory, backStack, sizeObserver } = dependencies;
+  const { favoritesWorkspace, favoritesService, tagCategoryLibrary, searchHistory, backStack, sizeObserver } = dependencies;
   const typing = new Signal(false);
   const text = new Signal("");
   const autocomplete = new Autocomplete({
@@ -35,7 +35,7 @@ export function composeMobileFavoritesSearchBar(dependencies: MobileFavoritesSea
       new TagSuggester(DEFAULT_TAG_SUGGESTER_CONFIGURATION, {
         getTagsStartingWith: favoritesService.getTagsStartingWith,
         countFavoritesWithTag: favoritesService.countFavoritesWithTag,
-        tagCategoryResolver
+        tagCategoryLibrary
       })
     ]
   });

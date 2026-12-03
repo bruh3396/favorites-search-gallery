@@ -8,7 +8,7 @@ import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { Icon } from "@/core/ui/components/icon/icon";
 import { TagCategory } from "@/core/domain/tag/tag_category";
-import { TagCategoryResolver } from "@/core/features/tag_categories/tag_category_resolver";
+import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { h } from "@/core/ui/h/h";
 
 export const FavoriteLightboxTagsClass = {
@@ -34,7 +34,7 @@ interface ShownTags<T> {
 export interface FavoriteLightboxTagsProps<T extends Pick<Favorite, "tags">> {
   favorite: Readable<T | undefined>;
   filters: Readable<ReadonlyMap<string, ExactSearchTerm>>;
-  tagCategoryResolver: Pick<TagCategoryResolver, "resolve">;
+  tagCategoryLibrary: Pick<TagCategoryLibrary, "getMany">;
   countFavoritesWithTag: FavoritesService["countFavoritesWithTag"];
   countMatchedFavorites: () => number;
   countFilteredFavorites: (exactSearchTerm: ExactSearchTerm) => number;
@@ -48,7 +48,7 @@ export interface FavoriteLightboxTagsProps<T extends Pick<Favorite, "tags">> {
 }
 
 export function FavoriteLightboxTags<T extends Pick<Favorite, "tags">>({
-  favorite, filters, tagCategoryResolver, countFavoritesWithTag, countMatchedFavorites, countFilteredFavorites, isPlainSearch, addFilter, search, searchInGrid,
+  favorite, filters, tagCategoryLibrary, countFavoritesWithTag, countMatchedFavorites, countFilteredFavorites, isPlainSearch, addFilter, search, searchInGrid,
   copyTag, openSearchPage, openWikiPage
 }: FavoriteLightboxTagsProps<T>): HTMLElement {
   const shownTags = new Signal<ShownTags<T> | undefined>(undefined);
@@ -67,7 +67,7 @@ export function FavoriteLightboxTags<T extends Pick<Favorite, "tags">>({
     shownTags.value = undefined;
 
     if (currentFavorite !== undefined) {
-      tagCategoryResolver.resolve([...currentFavorite.tags]).then(showGroups, (error: unknown) => {
+      tagCategoryLibrary.getMany([...currentFavorite.tags]).then(showGroups, (error: unknown) => {
         console.error(error);
         showGroups(new Map());
       });

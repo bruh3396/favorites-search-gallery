@@ -1,4 +1,5 @@
 import { Readable, Signal } from "@/core/utils/reactive/signal";
+import { AutocompleteSuggestion } from "@/core/features/autocomplete/autocomplete_suggestion";
 import { Emitter } from "@/core/utils/reactive/emitter";
 import { FoundSearchTerm } from "@/core/domain/search/parsers/found_search_term";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
@@ -15,7 +16,7 @@ export interface AutocompleteDependencies {
 
 export class Autocomplete implements TextAssist {
   private foundSearchTerm: FoundSearchTerm | undefined;
-  readonly #suggestions = new Signal<readonly Suggestion[]>([]);
+  readonly #suggestions = new Signal<readonly AutocompleteSuggestion[]>([]);
   readonly #highlightedIndex = new Signal<number | null>(null);
   readonly #textEdits = new Emitter<TextEdit>();
 
@@ -34,12 +35,7 @@ export class Autocomplete implements TextAssist {
   }
 
   public readonly accept = (suggestion: Suggestion): void => {
-    if (this.foundSearchTerm !== undefined) {
-      const { start, end } = this.foundSearchTerm;
-
-      this.#textEdits.emit({ start, end, text: suggestion.acceptedText ?? suggestion.text });
-      suggestion.onAccept?.();
-    }
+    this.replaceSearchTerm(suggestion, suggestion.acceptedText ?? suggestion.text);
   };
 
   public update(query: string, caret: number): void {
@@ -57,10 +53,15 @@ export class Autocomplete implements TextAssist {
   public handleKey(event: KeyboardEvent): boolean {
     const currentSuggestions = this.#suggestions.peek();
 
-    if (currentSuggestions.length === 0 || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+    if (currentSuggestions.length === 0 || hasForeignModifier(event)) {
       return false;
     }
     const currentHighlightedIndex = this.#highlightedIndex.peek();
+
+    if (event.shiftKey) {
+      this.acceptWildcard(currentSuggestions[currentHighlightedIndex ?? 0]);
+      return true;
+    }
 
     switch (event.key) {
       case "ArrowDown":
@@ -92,7 +93,22 @@ export class Autocomplete implements TextAssist {
     }
   }
 
-  private listSuggestions(query: string): readonly Suggestion[] {
+  private acceptWildcard(autocompleteSuggestion: AutocompleteSuggestion): void {
+    const { wildcardText, acceptedText, text } = autocompleteSuggestion;
+
+    this.replaceSearchTerm(autocompleteSuggestion, wildcardText ?? acceptedText ?? text);
+  }
+
+  private replaceSearchTerm(suggestion: Suggestion, text: string): void {
+    if (this.foundSearchTerm !== undefined) {
+      const { start, end } = this.foundSearchTerm;
+
+      this.#textEdits.emit({ start, end, text });
+      suggestion.onAccept?.();
+    }
+  }
+
+  private listSuggestions(query: string): readonly AutocompleteSuggestion[] {
     const { foundSearchTerm } = this;
 
     if (foundSearchTerm === undefined || isUnsuggestable(query, foundSearchTerm)) {
@@ -101,8 +117,12 @@ export class Autocomplete implements TextAssist {
     const prefix = foundSearchTerm.prefix.toLowerCase();
     return this.dependencies.suggesters
       .flatMap(suggester => suggester.suggest(prefix))
-      .map(suggestion => ({ ...suggestion, matchedLength: prefix.length }));
+      .map(autocompleteSuggestion => ({ ...autocompleteSuggestion, matchedLength: prefix.length }));
   }
+}
+
+function hasForeignModifier(event: KeyboardEvent): boolean {
+  return event.isComposing || event.altKey || event.ctrlKey || event.metaKey || (event.shiftKey && event.key !== "Tab");
 }
 
 function isUnsuggestable(query: string, { start, end, prefix }: FoundSearchTerm): boolean {

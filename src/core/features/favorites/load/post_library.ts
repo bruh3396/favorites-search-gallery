@@ -3,13 +3,13 @@ import { CategorizedPost } from "@/core/domain/post/categorized_post";
 import { CoalescingExecutor } from "@/core/utils/async/coalescing_executor";
 import { Emitter } from "@/core/utils/reactive/emitter";
 import { LocalPosts } from "@/core/boundary/ports/local_posts/local_posts";
-import { LocalTagCategories } from "@/core/boundary/ports/local_tag_categories/local_tag_categories";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { Post } from "@/core/domain/post/post";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { TagCategory } from "@/core/domain/tag/tag_category";
+import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
 import { daysToMilliseconds } from "@/core/utils/number/number_utilities";
 import { partition } from "@/core/utils/collection/array_utilities";
@@ -44,7 +44,7 @@ function getPostTimeToLive(post: Post): number {
 
 export interface PostLibraryDependencies {
   localPosts: LocalPosts;
-  localTagCategories: Pick<LocalTagCategories, "setMany">;
+  tagCategoryLibrary: Pick<TagCategoryLibrary, "save">;
   remotePosts: Pick<RemotePosts, "fetch">;
   remoteMedia: Pick<RemoteMedia, "probeDurationSeconds">;
   tagDictionary: TagDictionary;
@@ -129,7 +129,7 @@ export class PostLibrary {
 
   private saveTagCategories(tagCategories: ReadonlyMap<string, TagCategory>): void {
     if (tagCategories.size > 0) {
-      this.dependencies.localTagCategories.setMany(tagCategories).catch(console.error);
+      this.dependencies.tagCategoryLibrary.save(tagCategories).catch(console.error);
     }
   }
 

@@ -3,12 +3,12 @@ import { MemoryLocalTagCategories } from "@/adapters/memory/ports/local_tag_cate
 import { TagCategory } from "@/core/domain/tag/tag_category";
 
 describe("MemoryLocalTagCategories", () => {
-  test("reads back what it wrote, skipping missing tags", async() => {
+  test("reads back everything it wrote", async() => {
     const localTagCategories = new MemoryLocalTagCategories();
 
     await localTagCategories.setMany(new Map([["alice", "character"], ["bob", "artist"]]));
 
-    expect(await localTagCategories.getMany(["bob", "missing", "alice"])).toEqual(new Map([["bob", "artist"], ["alice", "character"]]));
+    expect(await localTagCategories.getAll()).toEqual(new Map([["alice", "character"], ["bob", "artist"]]));
   });
 
   test("overwrites a tag's category", async() => {
@@ -17,7 +17,7 @@ describe("MemoryLocalTagCategories", () => {
     await localTagCategories.setMany(new Map([["alice", "general"]]));
     await localTagCategories.setMany(new Map([["alice", "character"]]));
 
-    expect(await localTagCategories.getMany(["alice"])).toEqual(new Map([["alice", "character"]]));
+    expect(await localTagCategories.getAll()).toEqual(new Map([["alice", "character"]]));
   });
 
   test("ignores mutations to a map after writing or reading it", async() => {
@@ -26,8 +26,8 @@ describe("MemoryLocalTagCategories", () => {
 
     await localTagCategories.setMany(written);
     written.clear();
-    (await localTagCategories.getMany(["alice"]) as Map<string, TagCategory>).clear();
+    (await localTagCategories.getAll() as Map<string, TagCategory>).clear();
 
-    expect(await localTagCategories.getMany(["alice"])).toEqual(new Map([["alice", "character"]]));
+    expect(await localTagCategories.getAll()).toEqual(new Map([["alice", "character"]]));
   });
 });

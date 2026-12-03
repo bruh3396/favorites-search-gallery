@@ -22,7 +22,7 @@ function setup(): Setup {
         countFavoritesWithTag: () => 1
       },
       snippetLibrary: { snippets: new Signal<readonly Snippet[]>([createSnippet({ name: "solos", query: "solo" })]), recordUse: () => Promise.resolve() },
-      tagCategoryResolver: { resolveCommon: () => undefined },
+      tagCategoryLibrary: { get: () => undefined },
       navigator
     });
     return { favoritesAutocomplete, popup: h("div", {}, favoritesAutocomplete.popupChild) };

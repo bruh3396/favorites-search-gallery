@@ -4,11 +4,8 @@ import { TagCategory } from "@/core/domain/tag/tag_category";
 export class MemoryLocalTagCategories implements LocalTagCategories {
   private readonly tagCategories = new Map<string, TagCategory>();
 
-  public getMany(tagNames: readonly string[]): Promise<ReadonlyMap<string, TagCategory>> {
-    return Promise.resolve(new Map(tagNames.flatMap(tagName => {
-      const tagCategory = this.tagCategories.get(tagName);
-      return tagCategory === undefined ? [] : [[tagName, tagCategory]];
-    })));
+  public getAll(): Promise<ReadonlyMap<string, TagCategory>> {
+    return Promise.resolve(new Map(this.tagCategories));
   }
 
   public setMany(tagCategories: ReadonlyMap<string, TagCategory>): Promise<void> {

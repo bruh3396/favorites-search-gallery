@@ -11,12 +11,12 @@ import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
 import { FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
-import { FavoritesSettingRange } from "@/core/app/favorites/settings/favorites_setting_range";
 import { FavoritesTool } from "@/core/app/favorites/favorites_tool";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { LIGHTBOX_MODES } from "@/core/features/lightbox/lightbox_mode";
 import { SharedPreferences } from "@/core/app/storage/shared_preferences";
 import { Signal } from "@/core/utils/reactive/signal";
+import { SteppedRange } from "@/core/utils/number/stepped_range";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { THEMES } from "@/core/ui/theme/theme";
 import { TILE_HEART_VISIBILITIES } from "@/core/ui/post_grid/tile/tile_heart_visibility";
@@ -122,10 +122,10 @@ function findStepped<T>(cycle: readonly T[], current: T, cycleStep: CycleStep): 
   return index === -1 ? cycle[0] : cycle[(index + cycleStep + cycle.length) % cycle.length];
 }
 
-function stepUp(storedValue: StoredValue<number>, { min, max, step }: FavoritesSettingRange): void {
+function stepUp(storedValue: StoredValue<number>, { min, max, step }: SteppedRange): void {
   storedValue.set(clamp(roundUpToMultiple(storedValue.peek(), step), min, max));
 }
 
-function stepDown(storedValue: StoredValue<number>, { min, max, step }: FavoritesSettingRange): void {
+function stepDown(storedValue: StoredValue<number>, { min, max, step }: SteppedRange): void {
   storedValue.set(clamp(roundDownToMultiple(storedValue.peek(), step), min, max));
 }

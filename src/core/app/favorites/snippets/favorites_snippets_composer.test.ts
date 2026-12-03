@@ -26,7 +26,7 @@ function setup(snippets: Snippet[]): Setup {
       recordUse: vi.fn(() => Promise.resolve())
     },
     favoritesService: { getTagsStartingWith: () => [], countFavoritesWithTag: () => 0 },
-    tagCategoryResolver: { resolveCommon: () => undefined },
+    tagCategoryLibrary: { get: () => undefined },
     navigator: new MemoryNavigator(),
     favoritesWorkspace: { searchInNewTab }
   }));

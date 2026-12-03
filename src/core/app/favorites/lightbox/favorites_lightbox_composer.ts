@@ -13,7 +13,7 @@ import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorite
 import { ListSequence } from "@/core/features/lightbox/navigation/list_sequence";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
-import { TagCategoryResolver } from "@/core/features/tag_categories/tag_category_resolver";
+import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { announceFavoriteAdd } from "@/core/features/favorites/actions/favorite_add_announcer";
 import { h } from "@/core/ui/h/h";
 
@@ -30,7 +30,7 @@ export interface FavoritesLightboxDependencies {
   favoritesPreferences: Pick<AppPreferences["favorites"], "lightbox" | "pagination">;
   favoritesWorkspace: FavoritesWorkspace;
   favoritesService: Pick<FavoritesService, "isFavorited" | "actions" | "countFavoritesWithTag">;
-  tagCategoryResolver: Pick<TagCategoryResolver, "resolve">;
+  tagCategoryLibrary: Pick<TagCategoryLibrary, "getMany">;
   navigator: Pick<Navigator, "open">;
   remotePages: Pick<RemotePages, "searchUrl" | "wikiUrl">;
   copyText: (text: string, message: string) => void;
@@ -42,7 +42,7 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
 } {
   const {
     scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions, lightboxKeyBindings, favoritesPreferences, favoritesWorkspace,
-    favoritesService, tagCategoryResolver, navigator, remotePages, copyText, announce
+    favoritesService, tagCategoryLibrary, navigator, remotePages, copyText, announce
   } = dependencies;
   const favoritesLightboxSearch = new Signal<FavoritesLightboxSearch | undefined>(undefined);
   const filters = computed(() => favoritesLightboxSearch.value?.filters.value ?? NO_FILTERS);
@@ -68,7 +68,7 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
     details: {
       isOpen: favoritesPreferences.lightbox.details.isOpen,
       createChild: favorite => h(FavoriteLightboxTags<Favorite>, {
-          favorite, filters, tagCategoryResolver,
+          favorite, filters, tagCategoryLibrary,
           countFavoritesWithTag: favoritesService.countFavoritesWithTag,
           countMatchedFavorites: () => favoritesWorkspace.matchedFavorites.peek().length,
           countFilteredFavorites: exactSearchTerm => readFavoritesLightboxSearch().countFilteredFavorites(exactSearchTerm),
@@ -103,7 +103,7 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
       }
     ],
     createTopStartChild: favorite => h(FavoriteLightboxFilters, {
-      anchorQuery, filters, tagCategoryResolver, undoCount,
+      anchorQuery, filters, tagCategoryLibrary, undoCount,
       removeFilter: (tag): void => {
         readFavoritesLightboxSearch().removeFilter(tag, favorite.peek()!);
         reopen(favorite.peek()!);

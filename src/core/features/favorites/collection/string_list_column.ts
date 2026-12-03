@@ -2,22 +2,22 @@ import { StringInterner } from "@/core/utils/string/string_interner";
 import { grow } from "@/core/utils/collection/array_utilities";
 
 const INITIAL_SLOT_COUNT = 1_024;
-const INITIAL_TAG_COUNT = 1_024;
+const INITIAL_TERM_COUNT = 1_024;
 
-export class TagPool {
+export class StringListColumn {
   private packedIds: Uint8Array | null = null;
-  private ids: Uint16Array | Uint32Array = new Uint16Array(INITIAL_TAG_COUNT);
+  private ids: Uint16Array | Uint32Array = new Uint16Array(INITIAL_TERM_COUNT);
   private offsets = new Uint32Array(INITIAL_SLOT_COUNT);
   private counts = new Uint16Array(INITIAL_SLOT_COUNT);
   private vocabulary: Map<string, number> | null = new Map<string, number>();
   private readonly reversedVocabulary: string[] = [];
   private bitsPerId = 0;
-  private tagsLength = 0;
+  private termsLength = 0;
   private vocabularyLength = 0;
 
   constructor(private readonly stringInterner: StringInterner) { }
 
-  public write(slot: number, tagNames: readonly string[]): void {
+  public write(slot: number, terms: readonly string[]): void {
     this.ensureCapacity(slot + 1);
 
     if (this.packedIds !== null) {
@@ -25,34 +25,34 @@ export class TagPool {
     }
     const vocabulary = this.vocabulary ?? this.rebuildVocabulary();
 
-    this.offsets[slot] = this.tagsLength;
-    this.counts[slot] = tagNames.length;
-    this.ensureTagCapacity(this.tagsLength + tagNames.length);
+    this.offsets[slot] = this.termsLength;
+    this.counts[slot] = terms.length;
+    this.ensureTermCapacity(this.termsLength + terms.length);
 
-    for (const tagName of tagNames) {
-      let id = vocabulary.get(tagName);
+    for (const term of terms) {
+      let id = vocabulary.get(term);
 
       if (id === undefined) {
         this.promoteIds();
         id = this.vocabularyLength;
-        vocabulary.set(this.stringInterner.intern(tagName), id);
-        this.reversedVocabulary.push(this.stringInterner.intern(tagName));
+        vocabulary.set(this.stringInterner.intern(term), id);
+        this.reversedVocabulary.push(this.stringInterner.intern(term));
         this.vocabularyLength += 1;
       }
-      this.ids[this.tagsLength] = id;
-      this.tagsLength += 1;
+      this.ids[this.termsLength] = id;
+      this.termsLength += 1;
     }
   }
 
   public read(slot: number): string[] {
     const offset = this.offsets[slot];
     const count = this.counts[slot];
-    const tagNames: string[] = [];
+    const terms: string[] = [];
 
     for (let i = 0; i < count; i += 1) {
-      tagNames.push(this.reversedVocabulary[this.readId(offset + i)]);
+      terms.push(this.reversedVocabulary[this.readId(offset + i)]);
     }
-    return tagNames;
+    return terms;
   }
 
   public trim(count: number): void {
@@ -95,14 +95,14 @@ export class TagPool {
 
   private packIds(): void {
     this.bitsPerId = Math.max(1, getBitWidth(this.vocabularyLength));
-    this.packedIds = packIntArray(this.ids, this.tagsLength, this.bitsPerId);
+    this.packedIds = packIntArray(this.ids, this.termsLength, this.bitsPerId);
     this.ids = new Uint16Array(0);
   }
 
   private unpackIds(packedIds: Uint8Array): void {
-    const restored = this.vocabularyLength >= 65_536 ? new Uint32Array(this.tagsLength) : new Uint16Array(this.tagsLength);
+    const restored = this.vocabularyLength >= 65_536 ? new Uint32Array(this.termsLength) : new Uint16Array(this.termsLength);
 
-    for (let i = 0; i < this.tagsLength; i += 1) {
+    for (let i = 0; i < this.termsLength; i += 1) {
       restored[i] = readPackedInt(packedIds, i, this.bitsPerId);
     }
     this.ids = restored;
@@ -110,7 +110,7 @@ export class TagPool {
     this.bitsPerId = 0;
   }
 
-  private ensureTagCapacity(required: number): void {
+  private ensureTermCapacity(required: number): void {
     if (required <= this.ids.length) {
       return;
     }
@@ -134,8 +134,8 @@ export class TagPool {
 }
 
 interface BitSpan {
-  readonly offset: number;
-  readonly count: number;
+  readonly start: number;
+  readonly length: number;
 }
 
 function getBitWidth(count: number): number {
@@ -151,30 +151,30 @@ function packIntArray(values: Uint16Array | Uint32Array, length: number, bitsPer
   const packed = new Uint8Array(Math.ceil((length * bitsPerValue) / 8));
 
   for (let i = 0; i < length; i += 1) {
-    writeBits(packed, { offset: i * bitsPerValue, count: bitsPerValue }, values[i]);
+    writeBits(packed, { start: i * bitsPerValue, length: bitsPerValue }, values[i]);
   }
   return packed;
 }
 
 function readPackedInt(packed: Uint8Array, index: number, bitsPerValue: number): number {
-  return readBits(packed, { offset: index * bitsPerValue, count: bitsPerValue });
+  return readBits(packed, { start: index * bitsPerValue, length: bitsPerValue });
 }
 
-function writeBits(bytes: Uint8Array, { offset, count }: BitSpan, value: number): void {
-  for (let i = 0; i < count; i += 1) {
+function writeBits(bytes: Uint8Array, { start, length }: BitSpan, value: number): void {
+  for (let i = 0; i < length; i += 1) {
     if (((value >>> i) & 1) === 1) {
-      const position = offset + i;
+      const position = start + i;
 
       bytes[position >>> 3] |= 1 << (position & 7);
     }
   }
 }
 
-function readBits(bytes: Uint8Array, { offset, count }: BitSpan): number {
+function readBits(bytes: Uint8Array, { start, length }: BitSpan): number {
   let value = 0;
 
-  for (let i = 0; i < count; i += 1) {
-    const position = offset + i;
+  for (let i = 0; i < length; i += 1) {
+    const position = start + i;
     const bit = (bytes[position >>> 3] >>> (position & 7)) & 1;
 
     value |= bit << i;

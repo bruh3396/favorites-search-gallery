@@ -9,7 +9,6 @@ import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
 import { MemoryLocalFavorites } from "@/adapters/memory/ports/local_favorites/memory_local_favorites";
 import { MemoryLocalPosts } from "@/adapters/memory/ports/local_posts/memory_local_posts";
-import { MemoryLocalTagCategories } from "@/adapters/memory/ports/local_tag_categories/memory_local_tag_categories";
 import { MemoryRemotePosts } from "@/adapters/memory/ports/remote_posts/memory_remote_posts";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { Post } from "@/core/domain/post/post";
@@ -54,7 +53,7 @@ function setup(fetcherSources: FetcherSources = {}): {
   const refreshedPosts: Post[] = [];
   const postLibrary = new PostLibrary({
     localPosts,
-    localTagCategories: new MemoryLocalTagCategories(),
+    tagCategoryLibrary: { save: (): Promise<void> => Promise.resolve() },
     remotePosts: new MemoryRemotePosts(new MemoryClient(fetcherSources.remotePosts ?? [])),
     remoteMedia: { probeDurationSeconds: (): Promise<number> => Promise.resolve(0) },
     tagDictionary: (): undefined => undefined,

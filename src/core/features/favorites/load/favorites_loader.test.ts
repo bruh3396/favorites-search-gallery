@@ -9,7 +9,6 @@ import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
 import { MemoryLocalFavorites } from "@/adapters/memory/ports/local_favorites/memory_local_favorites";
 import { MemoryLocalPosts } from "@/adapters/memory/ports/local_posts/memory_local_posts";
-import { MemoryLocalTagCategories } from "@/adapters/memory/ports/local_tag_categories/memory_local_tag_categories";
 import { MemoryRemoteFavorites } from "@/adapters/memory/ports/remote_favorites/memory_remote_favorites";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
 import { MemoryRemotePages } from "@/adapters/memory/ports/remote_pages/memory_remote_pages";
@@ -47,7 +46,7 @@ async function setup({ localFavoritePosts = [], remoteFavoritePosts }: LoadSourc
   const scheduler = new MemoryScheduler();
   const postLibrary = new PostLibrary({
     localPosts,
-    localTagCategories: new MemoryLocalTagCategories(),
+    tagCategoryLibrary: { save: (): Promise<void> => Promise.resolve() },
     remotePosts: new MemoryRemotePosts(memoryClient),
     remoteMedia: new MemoryRemoteMedia(),
     tagDictionary: (): undefined => undefined,

@@ -20,7 +20,7 @@ import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer"
 import { SkeletonGrid } from "@/core/ui/post_grid/skeleton_grid";
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { StoredValue } from "@/core/utils/storage/stored_value";
-import { TagCategoryResolver } from "@/core/features/tag_categories/tag_category_resolver";
+import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { Tile } from "@/core/ui/post_grid/tile/tile";
 import { TileHeart } from "@/core/ui/post_grid/tile/tile_heart";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
@@ -53,7 +53,7 @@ export interface FavoritesSearchPanelDependencies {
   openLightbox: (favorite: Favorite) => boolean;
   postActions: Pick<PostActions, "openOriginal">;
   snippetLibrary: Pick<SnippetLibrary, "snippets" | "recordUse">;
-  tagCategoryResolver: Pick<TagCategoryResolver, "resolveCommon">;
+  tagCategoryLibrary: Pick<TagCategoryLibrary, "get">;
   mediaResolver: Pick<MediaResolver, "corrected" | "readMedia">;
 }
 
@@ -65,10 +65,10 @@ export function composeFavoritesSearchPanel(
   const {
     favoritesService, favoritesPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteSizeRecorder,
     visibilityObserver, sizeObserver, imageLoaderService, remotePages, navigator, openLightbox, postActions, snippetLibrary,
-    tagCategoryResolver, mediaResolver
+    tagCategoryLibrary, mediaResolver
   } = dependencies;
   const { textAssist, activeDescendantElement, popupChild } = createFavoritesAutocomplete({
-    favoritesService, snippetLibrary, tagCategoryResolver, navigator
+    favoritesService, snippetLibrary, tagCategoryLibrary, navigator
   });
   const { changedSearchOptionCount } = favoritesTab.session;
   return h(FavoritesSearchPanel, {

@@ -8,15 +8,12 @@ const STORE_NAME: AppDatabaseStoreName = "tagCategories";
 export class IndexedDbLocalTagCategories implements LocalTagCategories {
   constructor(private readonly indexedDbClient: IndexedDbClient<AppDatabaseStoreName>) { }
 
-  public async getMany(tagNames: readonly string[]): Promise<ReadonlyMap<string, TagCategory>> {
-    const lookups = await this.indexedDbClient.runTransaction(
-      STORE_NAME,
-      "readonly",
-      store => tagNames.map(tagName => [tagName, store.get(tagName) as IDBRequest<TagCategory | undefined>] as const)
-    );
-    return new Map(lookups.flatMap(([tagName, request]) => (
-      request.result === undefined ? [] : [[tagName, request.result]]
-    )));
+  public async getAll(): Promise<ReadonlyMap<string, TagCategory>> {
+    const { tagNames, tagCategories } = await this.indexedDbClient.runTransaction(STORE_NAME, "readonly", store => ({
+      tagNames: store.getAllKeys() as IDBRequest<string[]>,
+      tagCategories: store.getAll() as IDBRequest<TagCategory[]>
+    }));
+    return new Map(tagNames.result.map((tagName, index) => [tagName, tagCategories.result[index]]));
   }
 
   public async setMany(tagCategories: ReadonlyMap<string, TagCategory>): Promise<void> {

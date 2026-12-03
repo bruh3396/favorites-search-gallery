@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { Autocomplete } from "@/core/features/autocomplete/autocomplete";
+import { AutocompleteSuggestion } from "@/core/features/autocomplete/autocomplete_suggestion";
 import { Suggestion } from "@/core/ui/components/suggestion_list/suggestion";
 import { TextEdit } from "@/core/ui/components/text_assist/text_edit";
 
@@ -216,11 +217,51 @@ describe("Autocomplete", () => {
       expect(press(setup().autocomplete, key)).toBe(false);
     });
 
-    test.each([{ shiftKey: true }, { ctrlKey: true }, { altKey: true }, { metaKey: true }, { isComposing: true }])("leaves Tab alone with %o", modifiers => {
+    test.each([{ ctrlKey: true }, { altKey: true }, { metaKey: true }, { isComposing: true }])("leaves Tab alone with %o", modifiers => {
       const { autocomplete, textEdits } = setup();
 
       type(autocomplete, "ca");
       expect([press(autocomplete, "Tab", modifiers), textEdits]).toEqual([false, []]);
+    });
+
+    test("accepts the wildcard form of the first row on Shift+Tab", () => {
+      const suggest = (): AutocompleteSuggestion[] => [{ text: "cat", acceptedText: "cat ", wildcardText: "*cat* " }];
+      const autocomplete = new Autocomplete({ suggesters: [{ suggest }] });
+      const textEdits: TextEdit[] = [];
+
+      autocomplete.textEdits.on(textEdit => textEdits.push(textEdit));
+      type(autocomplete, "-ca");
+      expect([press(autocomplete, "Tab", { shiftKey: true }), textEdits]).toEqual([true, [{ start: 1, end: 3, text: "*cat* " }]]);
+    });
+
+    test("accepts the highlighted row on Shift+Tab", () => {
+      const { autocomplete, textEdits } = setup();
+
+      type(autocomplete, "ca");
+      press(autocomplete, "ArrowDown");
+      press(autocomplete, "ArrowDown");
+      press(autocomplete, "Tab", { shiftKey: true });
+      expect(textEdits).toEqual([{ start: 0, end: 2, text: "cat_ears" }]);
+    });
+
+    test("tells the suggestion it was accepted on Shift+Tab", () => {
+      const onAccept = vi.fn();
+      const autocomplete = new Autocomplete({ suggesters: [{ suggest: (): AutocompleteSuggestion[] => [{ text: "no ai", onAccept }] }] });
+
+      type(autocomplete, "no");
+      press(autocomplete, "Tab", { shiftKey: true });
+      expect(onAccept).toHaveBeenCalledOnce();
+    });
+
+    test("leaves Shift+Tab alone with an empty list", () => {
+      expect(press(setup().autocomplete, "Tab", { shiftKey: true })).toBe(false);
+    });
+
+    test.each(["ArrowDown", "Enter", "Escape"])("leaves Shift+%s alone", key => {
+      const { autocomplete } = setup();
+
+      type(autocomplete, "ca");
+      expect([press(autocomplete, key, { shiftKey: true }), listTexts(autocomplete)]).toEqual([false, ["cat", "cat_ears", "cats"]]);
     });
   });
 

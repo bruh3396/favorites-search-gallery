@@ -5,7 +5,6 @@ import { FavoritesSession } from "@/core/features/favorites/session/favorites_se
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
 import { MemoryLocalFavorites } from "@/adapters/memory/ports/local_favorites/memory_local_favorites";
 import { MemoryLocalPosts } from "@/adapters/memory/ports/local_posts/memory_local_posts";
-import { MemoryLocalTagCategories } from "@/adapters/memory/ports/local_tag_categories/memory_local_tag_categories";
 import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";
 import { MemoryRemoteFavorites } from "@/adapters/memory/ports/remote_favorites/memory_remote_favorites";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
@@ -46,7 +45,7 @@ function create(posts: Post[], { userOwnsFavorites = true }: { userOwnsFavorites
     scheduler,
     postLibrary: new PostLibrary({
       localPosts: new MemoryLocalPosts(),
-      localTagCategories: new MemoryLocalTagCategories(),
+      tagCategoryLibrary: { save: (): Promise<void> => Promise.resolve() },
       remotePosts: new MemoryRemotePosts(memoryClient),
       remoteMedia: new MemoryRemoteMedia(),
       tagDictionary: (): undefined => undefined,

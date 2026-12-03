@@ -8,6 +8,7 @@ import { Post } from "@/core/domain/post/post";
 import { PostLibrary } from "@/core/features/favorites/load/post_library";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { TagCategory } from "@/core/domain/tag/tag_category";
+import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { createPost } from "@/testing/post";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
@@ -37,12 +38,13 @@ function setup(
   const probeDuration = vi.fn(probeDurationSeconds);
   const onRefresh = vi.fn();
   const tagNameSet = new Set(tagNames);
+  const tagDictionary = (tagName: string): TagCategory | undefined => (tagNameSet.has(tagName) ? "general" : undefined);
   const postLibrary = new PostLibrary({
     localPosts,
-    localTagCategories,
+    tagCategoryLibrary: new TagCategoryLibrary({ localTagCategories, tagDictionary }),
     remotePosts: new MemoryRemotePosts(new MemoryClient(remotePosts)),
     remoteMedia: { probeDurationSeconds: probeDuration },
-    tagDictionary: (tagName): TagCategory | undefined => (tagNameSet.has(tagName) ? "general" : undefined),
+    tagDictionary,
     scheduler
   });
 
@@ -204,7 +206,7 @@ describe("PostLibrary", () => {
     await postLibrary.refresh([createPost()]);
     await flushMicrotasks();
 
-    expect(await localTagCategories.getMany(["alice"])).toEqual(new Map([["alice", "artist"]]));
+    expect(await localTagCategories.getAll()).toEqual(new Map([["alice", "artist"]]));
   });
 
   test("writes a refreshed post once the write delay passes", async() => {

@@ -1,10 +1,10 @@
 import { Readable, computed, effect } from "@/core/utils/reactive/signal";
 import { LightboxMediaCache } from "@/core/features/lightbox/media/lightbox_media_cache";
-import { LightboxVideoPool } from "@/core/features/lightbox/media/lightbox_video_pool";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { MediaResolver } from "@/core/features/media/media_resolver";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { StoredValue } from "@/core/utils/storage/stored_value";
+import { VideoPool } from "@/core/features/lightbox/media/video_pool";
 import { currentDocument } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";
 import { playVideo } from "@/core/features/lightbox/media/video_utilities";
@@ -32,15 +32,15 @@ export class LightboxVideoPlayer {
     const ownerDocument = currentDocument();
 
     this.muted = muted;
-    const lightboxVideoPool = new LightboxVideoPool({ capacity: configuration.capacity }, () => this.createVideo(ownerDocument, volume));
+    const videoPool = new VideoPool({ capacity: configuration.capacity }, () => this.createVideo(ownerDocument, volume));
     const lightboxMediaCache = new LightboxMediaCache<HTMLVideoElement>({ kind: "video", capacity: configuration.capacity }, {
       load: async(media, signal): Promise<HTMLVideoElement> => {
         const url = await remoteMedia.resolveOriginalUrl(media);
 
         signal.throwIfAborted();
-        return lightboxVideoPool.acquire(url);
+        return videoPool.acquire(url);
       },
-      release: (video): void => lightboxVideoPool.release(video)
+      release: (video): void => videoPool.release(video)
     });
 
     this.video = computed(() => lightboxMediaCache.loaded.value.get(currentItem.value?.id ?? ""));

@@ -1,5 +1,5 @@
 import { Mock, describe, expect, test, vi } from "vitest";
-import { LightboxFullscreen } from "@/core/features/lightbox/lightbox_fullscreen";
+import { FullscreenToggle } from "@/core/features/lightbox/fullscreen_toggle";
 import { createScope } from "@/core/utils/reactive/scope";
 
 class FakeDocument extends EventTarget {
@@ -12,61 +12,61 @@ class FakeDocument extends EventTarget {
   }
 }
 
-function createLightboxFullscreen(fakeDocument: FakeDocument, requestFullscreen: () => Promise<void>): LightboxFullscreen {
-  return new LightboxFullscreen({ ownerDocument: fakeDocument as unknown as Document, requestFullscreen });
+function createFullscreenToggle(fakeDocument: FakeDocument, requestFullscreen: () => Promise<void>): FullscreenToggle {
+  return new FullscreenToggle({ ownerDocument: fakeDocument as unknown as Document, requestFullscreen });
 }
 
 function setup(): {
-  lightboxFullscreen: LightboxFullscreen;
+  fullscreenToggle: FullscreenToggle;
   fakeDocument: FakeDocument;
   requestFullscreen: Mock<() => Promise<void>>;
   dispose: () => void;
 } {
   const fakeDocument = new FakeDocument();
   const requestFullscreen = vi.fn(() => Promise.resolve());
-  const { result: lightboxFullscreen, dispose } = createScope(() => createLightboxFullscreen(fakeDocument, requestFullscreen));
-  return { lightboxFullscreen, fakeDocument, requestFullscreen, dispose };
+  const { result: fullscreenToggle, dispose } = createScope(() => createFullscreenToggle(fakeDocument, requestFullscreen));
+  return { fullscreenToggle, fakeDocument, requestFullscreen, dispose };
 }
 
-describe("LightboxFullscreen", () => {
+describe("FullscreenToggle", () => {
   test("starts in fullscreen when the document already is", () => {
     const fakeDocument = new FakeDocument();
 
     fakeDocument.fullscreenElement = document.createElement("div");
-    expect(createLightboxFullscreen(fakeDocument, () => Promise.resolve()).inFullscreen.value).toBe(true);
+    expect(createFullscreenToggle(fakeDocument, () => Promise.resolve()).inFullscreen.value).toBe(true);
   });
 
   test("follows the document's fullscreen changes", () => {
-    const { lightboxFullscreen, fakeDocument } = setup();
+    const { fullscreenToggle, fakeDocument } = setup();
 
-    expect(lightboxFullscreen.inFullscreen.value).toBe(false);
+    expect(fullscreenToggle.inFullscreen.value).toBe(false);
     fakeDocument.changeFullscreenElement(document.createElement("div"));
-    expect(lightboxFullscreen.inFullscreen.value).toBe(true);
+    expect(fullscreenToggle.inFullscreen.value).toBe(true);
     fakeDocument.changeFullscreenElement(null);
-    expect(lightboxFullscreen.inFullscreen.value).toBe(false);
+    expect(fullscreenToggle.inFullscreen.value).toBe(false);
   });
 
   test("stops following once its scope is disposed", () => {
-    const { lightboxFullscreen, fakeDocument, dispose } = setup();
+    const { fullscreenToggle, fakeDocument, dispose } = setup();
 
     dispose();
     fakeDocument.changeFullscreenElement(document.createElement("div"));
-    expect(lightboxFullscreen.inFullscreen.value).toBe(false);
+    expect(fullscreenToggle.inFullscreen.value).toBe(false);
   });
 
   describe("toggle", () => {
     test("enters fullscreen when not in it", () => {
-      const { lightboxFullscreen, requestFullscreen } = setup();
+      const { fullscreenToggle, requestFullscreen } = setup();
 
-      lightboxFullscreen.toggle();
+      fullscreenToggle.toggle();
       expect(requestFullscreen).toHaveBeenCalledOnce();
     });
 
     test("exits fullscreen when in it", () => {
-      const { lightboxFullscreen, fakeDocument, requestFullscreen } = setup();
+      const { fullscreenToggle, fakeDocument, requestFullscreen } = setup();
 
       fakeDocument.changeFullscreenElement(document.createElement("div"));
-      lightboxFullscreen.toggle();
+      fullscreenToggle.toggle();
       expect(fakeDocument.exitFullscreen).toHaveBeenCalledOnce();
       expect(requestFullscreen).not.toHaveBeenCalled();
     });
@@ -74,9 +74,9 @@ describe("LightboxFullscreen", () => {
 
   describe("exit", () => {
     test("does nothing when not in fullscreen", () => {
-      const { lightboxFullscreen, fakeDocument } = setup();
+      const { fullscreenToggle, fakeDocument } = setup();
 
-      lightboxFullscreen.exit();
+      fullscreenToggle.exit();
       expect(fakeDocument.exitFullscreen).not.toHaveBeenCalled();
     });
   });

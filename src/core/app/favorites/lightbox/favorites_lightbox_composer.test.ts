@@ -75,7 +75,7 @@ function setup(tagsByFavorite: readonly string[]): Setup {
       countFavoritesWithTag: tag => tagsByFavorite.filter(tags => tags.split(" ").includes(tag)).length,
       actions: { add, remove: (): Promise<boolean> => Promise.resolve(true) }
     },
-    tagCategoryResolver: { resolve: () => Promise.resolve(new Map()) },
+    tagCategoryLibrary: { getMany: () => Promise.resolve(new Map()) },
     navigator: { open },
     remotePages: { searchUrl: query => `search/${query}`, wikiUrl: tag => `wiki/${tag}` },
     copyText, announce

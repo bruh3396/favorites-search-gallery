@@ -28,7 +28,7 @@ function createFilters(literals: readonly string[]): ReadonlyMap<string, ExactSe
   }));
 }
 
-function setup(literals: readonly string[], resolve: () => Promise<ReadonlyMap<string, TagCategory>> = () => Promise.resolve(new Map())): Setup {
+function setup(literals: readonly string[], getMany: () => Promise<ReadonlyMap<string, TagCategory>> = () => Promise.resolve(new Map())): Setup {
   const anchorQuery = new Signal<string | null>(null);
   const filters = new Signal(createFilters(literals));
   const removeFilter: Mock<(tag: string) => void> = vi.fn();
@@ -37,7 +37,7 @@ function setup(literals: readonly string[], resolve: () => Promise<ReadonlyMap<s
   const undo: Mock<() => void> = vi.fn();
   const { result: element, dispose } = render(document, () => (
     <FavoriteLightboxFilters
-      anchorQuery={anchorQuery} filters={filters} tagCategoryResolver={{ resolve }} removeFilter={removeFilter} clearFilters={clearFilters}
+      anchorQuery={anchorQuery} filters={filters} tagCategoryLibrary={{ getMany }} removeFilter={removeFilter} clearFilters={clearFilters}
       undoCount={undoCount} undo={undo}
     />
   ));

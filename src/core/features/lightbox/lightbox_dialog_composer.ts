@@ -2,6 +2,7 @@ import { Child, currentDocument, h } from "@/core/ui/h/h";
 import { LIGHTBOX_COMMAND_DEFINITIONS, LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";
 import { LightboxOverlayDependencies, composeLightboxOverlay } from "@/core/features/lightbox/overlay/lightbox_overlay_composer";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
+import { FullscreenToggle } from "@/core/features/lightbox/fullscreen_toggle";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { LightboxActions } from "@/core/features/lightbox/lightbox_actions";
 import { LightboxAutoplay } from "@/core/features/lightbox/autoplay/lightbox_autoplay";
@@ -13,7 +14,6 @@ import { LightboxDetailsPanel } from "@/core/features/lightbox/details/lightbox_
 import { LightboxDialog } from "@/core/features/lightbox/lightbox_dialog";
 import { LightboxFavorite } from "@/core/features/lightbox/favorite/lightbox_favorite";
 import { LightboxFrame } from "@/core/features/lightbox/lightbox_frame";
-import { LightboxFullscreen } from "@/core/features/lightbox/lightbox_fullscreen";
 import { LightboxGif } from "@/core/features/lightbox/media/lightbox_gif";
 import { LightboxGifCache } from "@/core/features/lightbox/media/lightbox_gif_cache";
 import { LightboxImage } from "@/core/features/lightbox/media/lightbox_image";
@@ -106,7 +106,7 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
   });
   const lightboxOverlayVisibility = new LightboxOverlayVisibility({ idleDelay: OVERLAY_IDLE_DELAY, leaveDelay: OVERLAY_LEAVE_DELAY }, scheduler);
   let frame: HTMLElement | undefined;
-  const lightboxFullscreen = new LightboxFullscreen({ ownerDocument: currentDocument(), requestFullscreen: (): Promise<void> => frame!.requestFullscreen() });
+  const fullscreenToggle = new FullscreenToggle({ ownerDocument: currentDocument(), requestFullscreen: (): Promise<void> => frame!.requestFullscreen() });
   const lightboxZoom = new LightboxZoom(
     { minimumScale: ZOOM_MINIMUM_SCALE, maximumScale: ZOOM_MAXIMUM_SCALE },
     { frameSize, currentItem: lightboxNavigation.currentItem, mediaSize: lightboxStage.mediaSize, enabled: computed(() => !simple.value) }
@@ -125,10 +125,10 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
     scheduler, viewport, lightboxNavigation, locateItem, isMorphing,
     shownMedia: computed(() => lightboxZoomableImage.element.value ?? lightboxStage.shownMedia.value),
     morphDuration: computed(() => MORPH_DURATION),
-    canMorph: computed(() => !simple.value && !lightboxFullscreen.inFullscreen.value && !lightboxZoom.isZoomed.value)
+    canMorph: computed(() => !simple.value && !fullscreenToggle.inFullscreen.value && !lightboxZoom.isZoomed.value)
   });
   const handlers = limitLightboxCommandHandlers(createLightboxCommandHandlers({
-    lightboxNavigation, lightboxVideoPlayer, lightboxFullscreen, lightboxZoom,
+    lightboxNavigation, lightboxVideoPlayer, fullscreenToggle, lightboxZoom,
     lightboxAutoplay, lightboxCloser, lightboxActions, lightboxDetails, lightboxFavorite
   }), simple);
   const createLightboxCommandButton: LightboxOverlayDependencies<T>["createLightboxCommandButton"] = (lightboxCommand, {
@@ -140,7 +140,7 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
 
   effect(() => {
     if (!lightboxNavigation.isOpen.value) {
-      lightboxFullscreen.exit();
+      fullscreenToggle.exit();
     }
   });
   effect(() => {
@@ -167,7 +167,7 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
           ]
         }),
         composeLightboxOverlay({
-          visibility: lightboxOverlayVisibility, lightboxNavigation, lightboxVideoPlayer, lightboxZoom, lightboxAutoplay, lightboxFullscreen, muted,
+          visibility: lightboxOverlayVisibility, lightboxNavigation, lightboxVideoPlayer, lightboxZoom, lightboxAutoplay, fullscreenToggle, muted,
           lightboxKeyBindings, handlers, createLightboxCommandButton, lightboxDetails, lightboxFavorite,
           topStartChild: createTopStartChild?.(lightboxNavigation.currentItem), listMoreMenuItems,
           onMoreMenuOpenChange: isOpen => (isMoreMenuOpen.value = isOpen)

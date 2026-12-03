@@ -19,7 +19,7 @@ function setup(): {
   const lightboxCommandHandlersDependencies = {
     lightboxNavigation: { currentItem, goToNext: vi.fn(() => Promise.resolve()), goToPrevious: vi.fn(() => Promise.resolve()) },
     lightboxVideoPlayer: { togglePause: vi.fn(), toggleMute: vi.fn() },
-    lightboxFullscreen: { toggle: vi.fn() },
+    fullscreenToggle: { toggle: vi.fn() },
     lightboxZoom: { isZoomed, toggle: vi.fn(), zoomOut: vi.fn() },
     lightboxAutoplay: { toggle: vi.fn() },
     lightboxCloser: { close: vi.fn() },
@@ -35,7 +35,7 @@ describe("createLightboxCommandHandlers", () => {
     ["toggleAutoplay", (lightboxCommandHandlersDependencies): unknown => lightboxCommandHandlersDependencies.lightboxAutoplay.toggle],
     ["togglePause", (lightboxCommandHandlersDependencies): unknown => lightboxCommandHandlersDependencies.lightboxVideoPlayer.togglePause],
     ["toggleMute", (lightboxCommandHandlersDependencies): unknown => lightboxCommandHandlersDependencies.lightboxVideoPlayer.toggleMute],
-    ["toggleFullscreen", (lightboxCommandHandlersDependencies): unknown => lightboxCommandHandlersDependencies.lightboxFullscreen.toggle],
+    ["toggleFullscreen", (lightboxCommandHandlersDependencies): unknown => lightboxCommandHandlersDependencies.fullscreenToggle.toggle],
     ["toggleZoom", (lightboxCommandHandlersDependencies): unknown => lightboxCommandHandlersDependencies.lightboxZoom.toggle],
     ["close", (lightboxCommandHandlersDependencies): unknown => lightboxCommandHandlersDependencies.lightboxCloser.close]
   ];

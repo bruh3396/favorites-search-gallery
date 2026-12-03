@@ -9,13 +9,13 @@ import { MetatagSuggester } from "@/core/features/autocomplete/metatag_suggester
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { SuggestionList } from "@/core/ui/components/suggestion_list/suggestion_list";
-import { TagCategoryResolver } from "@/core/features/tag_categories/tag_category_resolver";
+import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
 
 export interface FavoritesAutocompleteDependencies {
   favoritesService: Pick<FavoritesService, "getTagsStartingWith" | "countFavoritesWithTag">;
   snippetLibrary: Pick<SnippetLibrary, "snippets" | "recordUse">;
-  tagCategoryResolver: Pick<TagCategoryResolver, "resolveCommon">;
+  tagCategoryLibrary: Pick<TagCategoryLibrary, "get">;
   navigator: Pick<Navigator, "open">;
 }
 
@@ -26,7 +26,7 @@ export interface FavoritesAutocomplete {
 }
 
 export function createFavoritesAutocomplete(dependencies: FavoritesAutocompleteDependencies): FavoritesAutocomplete {
-  const { favoritesService, snippetLibrary, tagCategoryResolver, navigator } = dependencies;
+  const { favoritesService, snippetLibrary, tagCategoryLibrary, navigator } = dependencies;
   const autocomplete = new Autocomplete({
     suggesters: [
       new SnippetSuggester(DEFAULT_SNIPPET_SUGGESTER_CONFIGURATION, { snippetLibrary }),
@@ -34,7 +34,7 @@ export function createFavoritesAutocomplete(dependencies: FavoritesAutocompleteD
       new TagSuggester(DEFAULT_TAG_SUGGESTER_CONFIGURATION, {
         getTagsStartingWith: favoritesService.getTagsStartingWith,
         countFavoritesWithTag: favoritesService.countFavoritesWithTag,
-        tagCategoryResolver
+        tagCategoryLibrary
       })
     ]
   });

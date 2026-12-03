@@ -1,7 +1,7 @@
+import { AutocompleteSuggestion } from "@/core/features/autocomplete/autocomplete_suggestion";
 import { Suggester } from "@/core/features/autocomplete/suggester";
-import { Suggestion } from "@/core/ui/components/suggestion_list/suggestion";
 import { TagCategory } from "@/core/domain/tag/tag_category";
-import { TagCategoryResolver } from "@/core/features/tag_categories/tag_category_resolver";
+import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 
 export const TagSuggesterClass = {
   artist: "fsg-TagSuggester-artist",
@@ -21,7 +21,7 @@ export const DEFAULT_TAG_SUGGESTER_CONFIGURATION: TagSuggesterConfiguration = {
 export interface TagSuggesterDependencies {
   getTagsStartingWith: (prefix: string) => readonly string[];
   countFavoritesWithTag: (tag: string) => number;
-  tagCategoryResolver: Pick<TagCategoryResolver, "resolveCommon">;
+  tagCategoryLibrary: Pick<TagCategoryLibrary, "get">;
 }
 
 export class TagSuggester implements Suggester {
@@ -30,16 +30,17 @@ export class TagSuggester implements Suggester {
     private readonly dependencies: TagSuggesterDependencies
   ) { }
 
-  public suggest(prefix: string): readonly Suggestion[] {
-    const { getTagsStartingWith, countFavoritesWithTag, tagCategoryResolver } = this.dependencies;
+  public suggest(prefix: string): readonly AutocompleteSuggestion[] {
+    const { getTagsStartingWith, countFavoritesWithTag, tagCategoryLibrary } = this.dependencies;
     return getTagsStartingWith(prefix)
       .map(tag => ({ tag, count: countFavoritesWithTag(tag) }))
       .toSorted((a, b) => b.count - a.count)
       .slice(0, this.configuration.maxSuggestionCount)
       .map(({ tag, count }) => ({
         text: tag,
-        textClassName: findTextClassName(tagCategoryResolver.resolveCommon(tag)),
+        textClassName: findTextClassName(tagCategoryLibrary.get(tag)),
         acceptedText: `${tag} `,
+        wildcardText: `*${tag}* `,
         icon: "tag",
         detail: String(count)
       }));

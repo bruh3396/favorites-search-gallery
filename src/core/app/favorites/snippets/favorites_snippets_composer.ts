@@ -12,13 +12,13 @@ const SNIPPET_QUERY_MAX_LINE_COUNT = 6;
 export interface FavoritesSnippetsDependencies {
   snippetLibrary: Pick<SnippetLibrary, "snippets" | "isNameTaken" | "save" | "remove" | "recordUse">;
   favoritesService: FavoritesAutocompleteDependencies["favoritesService"];
-  tagCategoryResolver: FavoritesAutocompleteDependencies["tagCategoryResolver"];
+  tagCategoryLibrary: FavoritesAutocompleteDependencies["tagCategoryLibrary"];
   navigator: FavoritesAutocompleteDependencies["navigator"];
   favoritesWorkspace: Pick<FavoritesWorkspace, "searchInNewTab">;
 }
 
 export function composeFavoritesSnippets(dependencies: FavoritesSnippetsDependencies): HTMLElement {
-  const { snippetLibrary, favoritesService, tagCategoryResolver, navigator, favoritesWorkspace } = dependencies;
+  const { snippetLibrary, favoritesService, tagCategoryLibrary, navigator, favoritesWorkspace } = dependencies;
   return h(SnippetsPane, {
     title: FAVORITES_TOOL_DEFINITIONS.snippets.label,
     snippets: snippetLibrary.snippets,
@@ -37,7 +37,7 @@ export function composeFavoritesSnippets(dependencies: FavoritesSnippetsDependen
       snippet, isNameTaken, save, cancel, remove,
       createQueryField: ({ label, value, onValueChange }) => {
         const { textAssist, activeDescendantElement, popupChild } = createFavoritesAutocomplete({
-          favoritesService, snippetLibrary, tagCategoryResolver, navigator
+          favoritesService, snippetLibrary, tagCategoryLibrary, navigator
         });
         return h(TextField, {
           label, value, maxLineCount: SNIPPET_QUERY_MAX_LINE_COUNT, onValueChange, textAssist, activeDescendantElement, popupChild

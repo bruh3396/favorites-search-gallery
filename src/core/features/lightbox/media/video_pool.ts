@@ -1,11 +1,11 @@
-export interface LightboxVideoPoolConfiguration {
+export interface VideoPoolConfiguration {
   readonly capacity: number;
 }
 
-export class LightboxVideoPool {
+export class VideoPool {
   private readonly free: HTMLVideoElement[];
 
-  constructor(configuration: LightboxVideoPoolConfiguration, createVideo: () => HTMLVideoElement) {
+  constructor(configuration: VideoPoolConfiguration, createVideo: () => HTMLVideoElement) {
     this.free = Array.from({ length: configuration.capacity }, createVideo);
   }
 

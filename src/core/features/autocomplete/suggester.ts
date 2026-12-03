@@ -1,5 +1,5 @@
-import { Suggestion } from "@/core/ui/components/suggestion_list/suggestion";
+import { AutocompleteSuggestion } from "@/core/features/autocomplete/autocomplete_suggestion";
 
 export interface Suggester {
-  suggest(prefix: string): readonly Suggestion[];
+  suggest(prefix: string): readonly AutocompleteSuggestion[];
 }

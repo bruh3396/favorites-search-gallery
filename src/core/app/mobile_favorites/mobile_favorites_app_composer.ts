@@ -34,7 +34,7 @@ import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
 import TAG_SUGGESTER_CSS from "@/core/features/autocomplete/tag_suggester.css?inline";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TabPanel } from "@/core/ui/components/tabs/tab_panel";
-import { TagCategoryResolver } from "@/core/features/tag_categories/tag_category_resolver";
+import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
 import UI_CSS from "@/core/ui/styles.css?inline";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
@@ -83,9 +83,9 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
   const searchHistory = new SearchHistory(DEFAULT_SEARCH_HISTORY_CONFIGURATION, { submittedQueries: favoritesSearchHistory });
   const fetchedTagDictionary = new Signal<TagDictionary>(() => undefined);
   const tagDictionary: TagDictionary = tagName => fetchedTagDictionary.value(tagName);
-  const tagCategoryResolver = new TagCategoryResolver({ localTagCategories, tagDictionary });
+  const tagCategoryLibrary = new TagCategoryLibrary({ localTagCategories, tagDictionary });
   const backStack = new BackStack({ history });
-  const postLibrary = new PostLibrary({ localPosts, localTagCategories, remotePosts, remoteMedia, tagDictionary, scheduler });
+  const postLibrary = new PostLibrary({ localPosts, tagCategoryLibrary, remotePosts, remoteMedia, tagDictionary, scheduler });
   const favoritesService = createFavoritesService({
     userOwnsFavorites: configuration.userOwnsFavorites, userLoggedIn: configuration.userLoggedIn, blacklistedTags: configuration.blacklistedTags
   }, {
@@ -127,7 +127,7 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
           favoritesLoadState: favoritesService.loadState,
           resultCount: computed(() => favoritesWorkspace.matchedFavorites.value.length)
         })),
-        bottomChild: composeMobileFavoritesSearchBar({ favoritesWorkspace, favoritesService, tagCategoryResolver, searchHistory, backStack, sizeObserver })
+        bottomChild: composeMobileFavoritesSearchBar({ favoritesWorkspace, favoritesService, tagCategoryLibrary, searchHistory, backStack, sizeObserver })
       })).result);
       bindMobileAppearance(appRoot.element, { sharedPreferences, hostPage });
       bindKeyboardHeight(appRoot.element, { viewport });
@@ -138,6 +138,7 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
       }, console.error);
       favoritesService.restored.wait().then(dependencies.onFavoritesRestored, console.error);
       favoritesService.load().catch(console.error);
+      tagCategoryLibrary.load().catch(console.error);
     }
   };
 }

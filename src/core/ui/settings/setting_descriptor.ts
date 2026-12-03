@@ -2,6 +2,7 @@ import { Icon } from "@/core/ui/components/icon/icon";
 import { Readable } from "@/core/utils/reactive/signal";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { SettingPreference } from "@/core/ui/settings/setting_preference";
+import { SteppedRange } from "@/core/utils/number/stepped_range";
 
 interface SettingBase {
   readonly label: string;
@@ -31,22 +32,16 @@ interface ChoicesSettingDescriptor<M extends string = string> extends SettingBas
   readonly labels: Readonly<Record<M, string>>;
 }
 
-interface NumberSettingDescriptor extends SettingBase {
+interface NumberSettingDescriptor extends SettingBase, SteppedRange {
   readonly kind: "number";
   readonly settingPreference: SettingPreference<number>;
-  readonly min: number;
-  readonly max: number;
-  readonly step: number;
   readonly writeOnEveryStep?: boolean;
   readonly scheduler: Pick<Scheduler, "schedule">;
 }
 
-interface SliderSettingDescriptor extends SettingBase {
+interface SliderSettingDescriptor extends SettingBase, SteppedRange {
   readonly kind: "slider";
   readonly settingPreference: SettingPreference<number>;
-  readonly min: number;
-  readonly max: number;
-  readonly step: number;
   readonly inverted?: boolean;
 }
 

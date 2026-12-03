@@ -41,7 +41,7 @@ function setup({ lightboxDetails, lightboxFavorite }: SetupOptions = {}): {
     lightboxVideoPlayer: { video },
     lightboxZoom: { isZoomed: new Signal(false), canZoom: new Signal(false) },
     lightboxAutoplay: { countdown: new Signal(undefined), isPlaying },
-    lightboxFullscreen: { inFullscreen },
+    fullscreenToggle: { inFullscreen },
     muted: new Signal(false),
     lightboxKeyBindings: new Signal(createKeyBindings(LIGHTBOX_COMMANDS, { showNext: ["ArrowRight"] })),
     handlers,

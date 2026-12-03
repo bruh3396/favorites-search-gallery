@@ -14,14 +14,16 @@ function createLocalTagCategories(): IndexedDbLocalTagCategories {
 }
 
 describe("IndexedDbLocalTagCategories", () => {
-  test("reads back what it wrote, skipping missing tags", async() => {
+  test("reads back everything it wrote", async() => {
     const localTagCategories = createLocalTagCategories();
 
     await localTagCategories.setMany(new Map([["alice", "character"], ["bob", "artist"]]));
 
-    const found = await localTagCategories.getMany(["bob", "missing", "alice"]);
+    expect(await localTagCategories.getAll()).toEqual(new Map([["alice", "character"], ["bob", "artist"]]));
+  });
 
-    expect(found).toEqual(new Map([["bob", "artist"], ["alice", "character"]]));
+  test("reads nothing from an empty store", async() => {
+    expect(await createLocalTagCategories().getAll()).toEqual(new Map());
   });
 
   test("overwrites a tag's category", async() => {
@@ -30,6 +32,6 @@ describe("IndexedDbLocalTagCategories", () => {
     await localTagCategories.setMany(new Map([["alice", "general"]]));
     await localTagCategories.setMany(new Map([["alice", "character"]]));
 
-    expect(await localTagCategories.getMany(["alice"])).toEqual(new Map([["alice", "character"]]));
+    expect(await localTagCategories.getAll()).toEqual(new Map([["alice", "character"]]));
   });
 });
