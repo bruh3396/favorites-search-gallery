@@ -1,4 +1,4 @@
-import { AssociatedTermRanker, AssociatedTermRankerConfiguration, DEFAULT_ASSOCIATED_TERM_RANKER_CONFIGURATION } from "@/core/features/similar_tags/associated_term_ranker";
+import { AssociatedTermRanker, AssociatedTermRankerConfiguration, DEFAULT_ASSOCIATED_TERM_RANKER_CONFIGURATION } from "@/core/features/query_expansion/associated_term_ranker";
 import { describe, expect, test } from "vitest";
 
 const docs = [

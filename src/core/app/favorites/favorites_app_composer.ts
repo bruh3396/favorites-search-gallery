@@ -34,10 +34,12 @@ import { MountableApp } from "@/core/app/mountable_app";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { PostActions } from "@/core/features/post_actions/post_actions";
 import { PostLibrary } from "@/core/features/favorites/load/post_library";
+import QUERY_EXPANSION_CSS from "@/core/features/query_expansion/styles.css?inline";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { RemoteTagDictionary } from "@/core/boundary/ports/remote_tag_dictionary/remote_tag_dictionary";
+import { SAMPLE_SNIPPETS } from "@/core/app/samples/sample_snippets";
 import SEARCH_PANEL_CSS from "@/core/app/favorites/search_panel/favorites_search_panel.css?inline";
 import SNIPPETS_CSS from "@/core/features/snippets/styles.css?inline";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
@@ -65,6 +67,7 @@ import { composeFavoritesSnippets } from "@/core/app/favorites/snippets/favorite
 import { composeFavoritesTabStrip } from "@/core/app/favorites/tab_strip/favorites_tab_strip_composer";
 import { createAppStorage } from "@/core/app/storage/app_storage";
 import { createFavoritesSettingDescriptors } from "@/core/app/favorites/settings/favorites_setting_descriptors";
+import { createSeededFlag } from "@/core/app/samples/seeded_flag";
 import { createSharedPreferences } from "@/core/app/storage/shared_preferences";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { fillWindow } from "@/core/ui/app_root/window_filler";
@@ -108,9 +111,9 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const { favorites: favoritesPreferences, postList: postListPreferences } = appPreferences;
   const appState = createStoredTree(
     APP_STORAGE_SCHEMA.state, appStorage.state,
-    ["favorites", "favoritesSearchHistory", "favoritesTabStripVisible", "favoritesSearchOptionsVisible"]
+    ["favorites", "favoritesSearchHistory", "favoritesTabStripVisible", "favoritesSearchOptionsVisible", "seededSamples"]
   );
-  const { favorites: favoritesState, favoritesSearchHistory, favoritesTabStripVisible, favoritesSearchOptionsVisible } = appState;
+  const { favorites: favoritesState, favoritesSearchHistory, favoritesTabStripVisible, favoritesSearchOptionsVisible, seededSamples } = appState;
   const ownerState = favoritesState.get(favoritesOwnerId);
   const searchHistory = new SearchHistory(DEFAULT_SEARCH_HISTORY_CONFIGURATION, { submittedQueries: favoritesSearchHistory });
   const fetchedTagDictionary = new Signal<TagDictionary>(() => undefined);
@@ -130,7 +133,9 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
     sizes: ownerState.sizes, scheduler,
     results: favoritesWorkspace.matchedFavorites
   });
-  const snippetLibrary = new SnippetLibrary({ localSnippets, scheduler });
+  const snippetLibrary = new SnippetLibrary({ sampleSnippets: SAMPLE_SNIPPETS }, {
+    localSnippets, scheduler, sampleSnippetsSeeded: createSeededFlag(seededSamples, "snippets")
+  });
   const postActions = new PostActions({ remoteMedia, remotePages, navigator, fileSaver });
   const mediaResolver = new MediaResolver(media => remoteMedia.resolveMedia(media));
   const lightboxKeyBindings = computed(() => applyKeyBindingOverrides(DEFAULT_LIGHTBOX_KEY_BINDINGS, sharedPreferences.lightboxKeyBindingOverrides.value));
@@ -177,7 +182,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         colorScheme: sharedPreferences.colorScheme.peek(), themeDefinition: THEME_DEFINITIONS[sharedPreferences.theme.peek()], appFont: DEFAULT_APP_FONT,
         styles: [
           UI_CSS, APP_CSS, SEARCH_PANEL_CSS, FAVORITES_SEARCH_OPTIONS_ROW_CSS, SNIPPETS_CSS,
-          LIGHTBOX_CSS, FAVORITE_LIGHTBOX_FILTERS_CSS, LIGHTBOX_TAGS_CSS, TAG_SUGGESTER_CSS
+          LIGHTBOX_CSS, FAVORITE_LIGHTBOX_FILTERS_CSS, LIGHTBOX_TAGS_CSS, TAG_SUGGESTER_CSS, QUERY_EXPANSION_CSS
         ]
       }, container.ownerDocument);
 

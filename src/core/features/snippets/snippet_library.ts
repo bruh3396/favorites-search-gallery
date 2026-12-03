@@ -2,23 +2,44 @@ import { Readable, Signal } from "@/core/utils/reactive/signal";
 import { LocalSnippets } from "@/core/boundary/ports/local_snippets/local_snippets";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { Snippet } from "@/core/domain/snippet/snippet";
+import { StoredValue } from "@/core/utils/storage/stored_value";
+
+export interface SnippetLibraryConfiguration {
+  readonly sampleSnippets: readonly Pick<Snippet, "name" | "query">[];
+}
 
 export interface SnippetLibraryDependencies {
   localSnippets: LocalSnippets;
   scheduler: Pick<Scheduler, "now">;
+  sampleSnippetsSeeded: Pick<StoredValue<boolean>, "value" | "set">;
 }
 
 export class SnippetLibrary {
   readonly #snippets = new Signal<readonly Snippet[]>([]);
 
-  constructor(private readonly dependencies: SnippetLibraryDependencies) { }
+  constructor(
+    private readonly configuration: SnippetLibraryConfiguration,
+    private readonly dependencies: SnippetLibraryDependencies
+  ) { }
 
   public get snippets(): Readable<readonly Snippet[]> {
     return this.#snippets;
   }
 
   public async load(): Promise<void> {
-    this.#snippets.value = sortSnippets(await this.dependencies.localSnippets.getAll());
+    const { localSnippets, sampleSnippetsSeeded } = this.dependencies;
+    const storedSnippets = await localSnippets.getAll();
+
+    this.#snippets.value = sortSnippets(storedSnippets);
+
+    if (sampleSnippetsSeeded.value) {
+      return;
+    }
+    sampleSnippetsSeeded.set(true);
+
+    if (storedSnippets.length === 0) {
+      await Promise.all(this.configuration.sampleSnippets.map(sampleSnippet => this.save(sampleSnippet)));
+    }
   }
 
   public isNameTaken(name: string, previousName?: string): boolean {

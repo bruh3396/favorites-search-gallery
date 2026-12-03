@@ -4,6 +4,7 @@ import { FAVORITES_TOOL_DEFINITIONS, FavoritesTool } from "@/core/app/favorites/
 import { GRID_LAYOUTS, GridLayout } from "@/core/ui/post_grid/layout/grid_layout";
 import { KeyBindingOverrides, isKeyBindingOverrides } from "@/core/ui/key_bindings/key_binding_overrides";
 import { LIGHTBOX_MODES, LightboxMode } from "@/core/features/lightbox/lightbox_mode";
+import { SAMPLES, Sample } from "@/core/app/samples/sample";
 import { TILE_HEART_VISIBILITIES, TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";
 import { TILE_QUALITIES, TileQuality } from "@/core/ui/post_grid/tile/image_loading/tile_quality";
 import { isInUnitInterval, isNumber, isString } from "@/core/utils/guard/unknown_utilities";
@@ -31,6 +32,7 @@ const LIGHTBOX = {
 
 const isSizeList = createListGuard(createFieldsGuard<Size>({ width: isNumber, height: isNumber }));
 const NO_QUERIES: readonly string[] = [];
+const NO_SAMPLES: readonly Sample[] = [];
 const PLACEHOLDER_FAVORITE_SIZES: readonly Size[] = Array.from({ length: 24 }, () => ({ width: 1, height: 1 }));
 
 export const APP_STORAGE_SCHEMA = {
@@ -72,7 +74,8 @@ export const APP_STORAGE_SCHEMA = {
     }),
     favoritesSearchHistory: createStoredValueDefinition(NO_QUERIES, createListGuard(isString)),
     favoritesTabStripVisible: createStoredValueDefinition(true),
-    favoritesSearchOptionsVisible: createStoredValueDefinition(true)
+    favoritesSearchOptionsVisible: createStoredValueDefinition(true),
+    seededSamples: createStoredValueDefinition(NO_SAMPLES, createListGuard(createOneOfGuard(SAMPLES)))
   }
 };
 

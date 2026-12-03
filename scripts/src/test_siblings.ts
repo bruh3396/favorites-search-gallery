@@ -17,6 +17,8 @@ const UNTESTED: Readonly<Record<string, string>> = {
   "src/core/app/favorites/settings/favorites_grid_layouts.ts": "a list of layouts; no behavior to test",
   "src/core/app/favorites/settings/favorites_setting_ranges.ts": "range constants; no behavior to test",
   "src/core/app/help_links.ts": "a table of help links; no behavior to test",
+  "src/core/app/samples/sample.ts": OPTION_LIST,
+  "src/core/app/samples/sample_snippets.ts": "a list of sample snippets; no behavior to test",
   "src/core/boundary/environment/color_scheme.ts": OPTION_LIST,
   "src/core/domain/media/media_kind.ts": OPTION_LIST,
   "src/core/domain/post/post_status.ts": OPTION_LIST,

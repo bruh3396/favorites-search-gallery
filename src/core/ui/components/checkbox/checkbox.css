@@ -1,0 +1,50 @@
+.fsg-Checkbox {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 16px;
+  block-size: 16px;
+  padding: 0;
+  border: 1.5px solid var(--fsg-color-outline);
+  border-radius: 4px;
+  background: none;
+  color: var(--fsg-color-on-primary);
+  cursor: pointer;
+  transition:
+    background-color var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard),
+    border-color var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard);
+}
+
+.fsg-Checkbox:is([aria-checked="true"], [aria-checked="mixed"]) {
+  border-color: var(--fsg-color-primary);
+  background: var(--fsg-color-primary);
+}
+
+.fsg-Checkbox:focus-visible {
+  outline: 2px solid var(--fsg-color-primary);
+  outline-offset: 2px;
+}
+
+.fsg-Checkbox:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.fsg-Checkbox-check,
+.fsg-Checkbox-mixed {
+  grid-area: 1 / 1;
+  inline-size: 12px;
+  block-size: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  visibility: hidden;
+}
+
+.fsg-Checkbox[aria-checked="true"] .fsg-Checkbox-check,
+.fsg-Checkbox[aria-checked="mixed"] .fsg-Checkbox-mixed {
+  visibility: visible;
+}

@@ -98,7 +98,7 @@ describe("Rule34CdnImageDecoder", () => {
   test("rejects the host's refusal when WIMG can't be read either", async() => {
     const { rule34CdnImageDecoder } = setup({ respond: refuseFetch });
 
-    await expect(decode(rule34CdnImageDecoder)).rejects.toThrow("Failed to fetch");
+    await expect(decode(rule34CdnImageDecoder)).rejects.toMatchObject({ reason: "network", cause: new TypeError("Failed to fetch") });
   });
 
   test("decodes WIMG's bytes in the worker when the host refuses", async() => {
@@ -149,8 +149,8 @@ describe("Rule34CdnImageDecoder", () => {
   test("tries the host again when WIMG failed too", async() => {
     const { rule34CdnImageDecoder, fetch } = setup({ respond: refuseFetch, fetchCrossOrigin: () => Promise.resolve(new Response(null, { status: 403 })) });
 
-    await expect(decode(rule34CdnImageDecoder)).rejects.toThrow(`${WIMG_URL} answered 403`);
-    await expect(decode(rule34CdnImageDecoder)).rejects.toThrow(`${WIMG_URL} answered 403`);
+    await expect(decode(rule34CdnImageDecoder)).rejects.toMatchObject({ reason: "http", status: 403, subject: WIMG_URL });
+    await expect(decode(rule34CdnImageDecoder)).rejects.toMatchObject({ reason: "http", status: 403, subject: WIMG_URL });
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 

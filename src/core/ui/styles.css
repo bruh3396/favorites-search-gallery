@@ -3,6 +3,7 @@
 @import "./reset.css" layer(reset);
 @import "./tokens.css" layer(tokens);
 @import "./components/switch/switch.css" layer(components);
+@import "./components/checkbox/checkbox.css" layer(components);
 @import "./components/segmented/segmented.css" layer(components);
 @import "./components/multi_select/multi_select.css" layer(components);
 @import "./components/stepper/stepper.css" layer(components);
@@ -13,6 +14,7 @@
 @import "./components/context_menu/context_menu.css" layer(components);
 @import "./components/chip/chip.css" layer(components);
 @import "./components/chip_menu/chip_menu.css" layer(components);
+@import "./components/input_chip/input_chip.css" layer(components);
 @import "./components/setting_row/setting_row.css" layer(components);
 @import "./components/disclosure/disclosure.css" layer(components);
 @import "./settings/settings_screen.css" layer(components);

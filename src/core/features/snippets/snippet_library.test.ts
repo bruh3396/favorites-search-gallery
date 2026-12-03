@@ -1,24 +1,38 @@
+import { SnippetLibrary, SnippetLibraryConfiguration, SnippetLibraryDependencies } from "@/core/features/snippets/snippet_library";
 import { describe, expect, test } from "vitest";
+import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
+import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryLocalSnippets } from "@/adapters/memory/ports/local_snippets/memory_local_snippets";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { Snippet } from "@/core/domain/snippet/snippet";
-import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { createSnippet } from "@/testing/snippet";
 
 const START_TIME = 1_000;
 
-async function setup(storedSnippets: readonly Snippet[] = []): Promise<{
+const SAMPLE_SNIPPET = { name: "portrait image", query: "-video -gif -animated" };
+
+interface SetupOptions {
+  sampleSnippets?: SnippetLibraryConfiguration["sampleSnippets"];
+  seeded?: boolean;
+}
+
+async function setup(storedSnippets: readonly Snippet[] = [], setupOptions: SetupOptions = {}): Promise<{
   snippetLibrary: SnippetLibrary;
   localSnippets: MemoryLocalSnippets;
   scheduler: MemoryScheduler;
+  sampleSnippetsSeeded: SnippetLibraryDependencies["sampleSnippetsSeeded"];
 }> {
   const localSnippets = new MemoryLocalSnippets();
   const scheduler = new MemoryScheduler(START_TIME);
-  const snippetLibrary = new SnippetLibrary({ localSnippets, scheduler });
+  const sampleSnippetsSeeded: SnippetLibraryDependencies["sampleSnippetsSeeded"] = new KeyedStoredValue(
+    { key: "sampleSnippetsSeeded", defaultValue: setupOptions.seeded ?? false },
+    { storedValueStorage: new MemoryLocalKeyedValues() }
+  );
+  const snippetLibrary = new SnippetLibrary({ sampleSnippets: setupOptions.sampleSnippets ?? [] }, { localSnippets, scheduler, sampleSnippetsSeeded });
 
   await Promise.all(storedSnippets.map(storedSnippet => localSnippets.set(storedSnippet)));
   await snippetLibrary.load();
-  return { snippetLibrary, localSnippets, scheduler };
+  return { snippetLibrary, localSnippets, scheduler, sampleSnippetsSeeded };
 }
 
 function getListedNames(snippetLibrary: SnippetLibrary): string[] {
@@ -35,6 +49,29 @@ describe("SnippetLibrary", () => {
       const { snippetLibrary } = await setup([createSnippet({ name: "pets" }), createSnippet({ name: "Fruits" }), createSnippet({ name: "apples" })]);
 
       expect(getListedNames(snippetLibrary)).toEqual(["apples", "Fruits", "pets"]);
+    });
+
+    test("seeds the sample snippets into an empty library on first load", async() => {
+      const { snippetLibrary, localSnippets, sampleSnippetsSeeded } = await setup([], { sampleSnippets: [SAMPLE_SNIPPET] });
+      const seededSnippet = createSnippet({ ...SAMPLE_SNIPPET, lastUsedAt: START_TIME, createdAt: START_TIME });
+
+      expect(snippetLibrary.snippets.value).toEqual([seededSnippet]);
+      expect(await localSnippets.getAll()).toEqual([seededSnippet]);
+      expect(sampleSnippetsSeeded.value).toBe(true);
+    });
+
+    test("leaves a library that already has snippets as it is, and never seeds it later", async() => {
+      const storedSnippet = createSnippet({ name: "pets" });
+      const { snippetLibrary, sampleSnippetsSeeded } = await setup([storedSnippet], { sampleSnippets: [SAMPLE_SNIPPET] });
+
+      expect(snippetLibrary.snippets.value).toEqual([storedSnippet]);
+      expect(sampleSnippetsSeeded.value).toBe(true);
+    });
+
+    test("does not seed again once the samples were seeded, even into an empty library", async() => {
+      const { snippetLibrary } = await setup([], { sampleSnippets: [SAMPLE_SNIPPET], seeded: true });
+
+      expect(snippetLibrary.snippets.value).toEqual([]);
     });
   });
 

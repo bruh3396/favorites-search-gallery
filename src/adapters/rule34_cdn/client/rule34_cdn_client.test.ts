@@ -201,7 +201,7 @@ describe("Rule34CdnClient", () => {
   test("rejects an original neither host will serve", async() => {
     const { rule34CdnClient } = setup(createFetchFindingOnly(""), rejectEveryImage, () => Promise.resolve(new Response(null, { status: 404 })));
 
-    await expect(rule34CdnClient.fetchOriginal(media("video", "1234/a1b2c3"))).rejects.toThrow("https://wimg.rule34.xxx/images//1234/a1b2c3.mp4 answered 404");
+    await expect(rule34CdnClient.fetchOriginal(media("video", "1234/a1b2c3"))).rejects.toMatchObject({ reason: "http", status: 404, subject: "https://wimg.rule34.xxx/images//1234/a1b2c3.mp4" });
   });
 
   test("probes a video's duration at its original", async() => {

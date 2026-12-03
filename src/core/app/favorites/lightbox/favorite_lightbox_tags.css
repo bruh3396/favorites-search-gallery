@@ -18,19 +18,19 @@
 }
 
 .fsg-FavoriteLightboxTags-group[data-category="artist"] {
-  --fsg-FavoriteLightboxTags-color: oklch(0.84 0.1 28);
+  --fsg-FavoriteLightboxTags-color: var(--fsg-color-tag-artist);
 }
 
 .fsg-FavoriteLightboxTags-group[data-category="character"] {
-  --fsg-FavoriteLightboxTags-color: oklch(0.86 0.11 100);
+  --fsg-FavoriteLightboxTags-color: var(--fsg-color-tag-character);
 }
 
 .fsg-FavoriteLightboxTags-group[data-category="copyright"] {
-  --fsg-FavoriteLightboxTags-color: oklch(0.84 0.1 320);
+  --fsg-FavoriteLightboxTags-color: var(--fsg-color-tag-copyright);
 }
 
 .fsg-FavoriteLightboxTags-group[data-category="metadata"] {
-  --fsg-FavoriteLightboxTags-color: oklch(0.84 0.09 215);
+  --fsg-FavoriteLightboxTags-color: var(--fsg-color-tag-metadata);
 }
 
 .fsg-FavoriteLightboxTags-tag {

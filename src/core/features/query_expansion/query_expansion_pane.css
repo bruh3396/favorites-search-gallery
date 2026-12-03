@@ -1,0 +1,112 @@
+.fsg-QueryExpansionPane-seedField {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.fsg-QueryExpansionPane-seedField > :last-child {
+  flex: 1;
+  min-inline-size: 80px;
+}
+
+.fsg-QueryExpansionPane-seedTerms {
+  display: contents;
+}
+
+.fsg-QueryExpansionPane-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  box-shadow: inset 0 -1px var(--fsg-color-outline-variant);
+  color: var(--fsg-color-on-surface-variant);
+  font-size: var(--fsg-typescale-label-medium-size);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.fsg-QueryExpansionPane-header > :nth-child(2) {
+  flex: 1;
+}
+
+.fsg-QueryExpansionPane-list {
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+
+.fsg-QueryExpansionPane-list > * + * {
+  border-block-start: 1px solid var(--fsg-color-outline-variant);
+}
+
+.fsg-QueryExpansionPane-list:focus-visible [aria-selected="true"] {
+  outline: 2px solid var(--fsg-color-primary);
+  outline-offset: -2px;
+}
+
+.fsg-QueryExpansionPane-more {
+  margin: 6px 8px;
+}
+
+.fsg-QueryExpansionPane-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  box-shadow: inset 0 1px var(--fsg-color-outline-variant);
+}
+
+.fsg-QueryExpansionPane-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  block-size: 240px;
+  overflow: hidden;
+}
+
+.fsg-QueryExpansionPane-previewHead {
+  display: flex;
+  gap: 8px;
+}
+
+.fsg-QueryExpansionPane-preview > :last-child {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.fsg-QueryExpansionPane-summary {
+  display: flex;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fsg-QueryExpansionPane-added {
+  color: var(--fsg-color-gain);
+  font-variant-numeric: tabular-nums;
+}
+
+.fsg-QueryExpansionPane-query {
+  block-size: calc(2lh + 8px);
+  padding: 4px 6px;
+  overflow: auto;
+  border-radius: var(--fsg-shape-corner-extra-small);
+  background: var(--fsg-color-surface-container);
+  font-family: ui-monospace, monospace;
+  font-size: var(--fsg-typescale-label-medium-size);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.fsg-QueryExpansionPane-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.fsg-QueryExpansionPane-actions > :first-child {
+  margin-inline-end: auto;
+}

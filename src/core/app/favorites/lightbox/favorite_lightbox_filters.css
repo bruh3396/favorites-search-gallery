@@ -43,43 +43,25 @@
 }
 
 .fsg-FavoriteLightboxFilters-filter[data-category="artist"] {
-  color: oklch(0.84 0.1 28);
+  color: var(--fsg-color-tag-artist);
 }
 
 .fsg-FavoriteLightboxFilters-filter[data-category="character"] {
-  color: oklch(0.86 0.11 100);
+  color: var(--fsg-color-tag-character);
 }
 
 .fsg-FavoriteLightboxFilters-filter[data-category="copyright"] {
-  color: oklch(0.84 0.1 320);
+  color: var(--fsg-color-tag-copyright);
 }
 
 .fsg-FavoriteLightboxFilters-filter[data-category="metadata"] {
-  color: oklch(0.84 0.09 215);
+  color: var(--fsg-color-tag-metadata);
 }
 
 .fsg-FavoriteLightboxFilters-minus {
   margin-inline-end: -6px;
   color: oklch(0.72 0.16 25);
   font-weight: 700;
-}
-
-.fsg-FavoriteLightboxFilters-remove {
-  display: grid;
-  place-items: center;
-  inline-size: 22px;
-  block-size: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: rgb(255 255 255 / 0.55);
-  cursor: pointer;
-}
-
-.fsg-FavoriteLightboxFilters-remove:hover {
-  background: rgb(255 255 255 / 0.14);
-  color: white;
 }
 
 .fsg-FavoriteLightboxFilters-action {

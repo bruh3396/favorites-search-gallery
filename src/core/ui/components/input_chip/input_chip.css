@@ -1,0 +1,50 @@
+.fsg-InputChip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  block-size: var(--fsg-control-size-small);
+  padding: 0 2px 0 10px;
+  border: 1px solid var(--fsg-color-outline);
+  border-radius: var(--fsg-shape-corner-full);
+  background-color: var(--fsg-color-surface-dim);
+  font-size: var(--fsg-typescale-label-medium-size);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.fsg-InputChip-remove {
+  display: grid;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--fsg-shape-corner-full);
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.fsg-InputChip-remove:hover {
+  background-color: color-mix(in oklab, currentColor 14%, transparent);
+  opacity: 1;
+}
+
+.fsg-InputChip-remove:focus-visible {
+  outline: 2px solid var(--fsg-color-primary);
+  outline-offset: 1px;
+  opacity: 1;
+}
+
+.fsg-InputChip-removeIcon {
+  inline-size: 12px;
+  block-size: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}

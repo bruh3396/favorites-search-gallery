@@ -1,6 +1,7 @@
 import { Readable, effect } from "@/core/utils/reactive/signal";
 import { Scoped, captureScope, onCleanup } from "@/core/utils/reactive/scope";
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
+import { InputChip } from "@/core/ui/components/input_chip/input_chip";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { createIcon } from "@/core/ui/components/icon/icon";
@@ -12,7 +13,6 @@ export const FavoriteLightboxFiltersClass = {
   query: "fsg-FavoriteLightboxFilters-query",
   filter: "fsg-FavoriteLightboxFilters-filter",
   minus: "fsg-FavoriteLightboxFilters-minus",
-  remove: "fsg-FavoriteLightboxFilters-remove",
   action: "fsg-FavoriteLightboxFilters-action",
   icon: "fsg-FavoriteLightboxFilters-icon"
 } as const;
@@ -58,20 +58,14 @@ export function FavoriteLightboxFilters({
       ]),
       ...exactSearchTerms.map(exactSearchTerm => {
         const filterElement = (
-          <li className={FavoriteLightboxFiltersClass.filter}>
+          <InputChip className={FavoriteLightboxFiltersClass.filter} label={exactSearchTerm.literal} remove={() => removeFilter(exactSearchTerm.value)}>
             {exactSearchTerm.isNegated ? <span className={FavoriteLightboxFiltersClass.minus}>-</span> : null}
             {exactSearchTerm.value}
-            <button
-              type="button" className={FavoriteLightboxFiltersClass.remove} aria-label={`Remove ${exactSearchTerm.literal}`}
-              onClick={() => removeFilter(exactSearchTerm.value)}
-            >
-              {createIcon("close", FavoriteLightboxFiltersClass.icon)}
-            </button>
-          </li>
+          </InputChip>
         ) as HTMLElement;
 
         filterElements.set(exactSearchTerm.value, filterElement);
-        return filterElement;
+        return <li>{filterElement}</li> as HTMLElement;
       }),
       ...(exactSearchTerms.length < CLEARABLE_FILTER_COUNT ? [] : [
         <li>

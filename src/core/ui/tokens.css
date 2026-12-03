@@ -7,6 +7,7 @@
   --fsg-color-primary: var(--fsg-theme-accent);
   --fsg-color-on-primary: var(--fsg-theme-on-accent);
   --fsg-color-error: light-dark(#c62828, #ef6b6b);
+  --fsg-color-gain: light-dark(#2e7d32, #6fcf7f);
   --fsg-color-secondary-container: light-dark(
     color-mix(in oklab, var(--fsg-theme-surface), var(--fsg-theme-accent) 16%),
     color-mix(in oklab, var(--fsg-theme-surface), var(--fsg-theme-accent) 20%)
@@ -43,6 +44,11 @@
     color-mix(in oklab, var(--fsg-theme-surface), var(--fsg-theme-text) 22%),
     color-mix(in oklab, var(--fsg-theme-surface), var(--fsg-theme-text) 16%)
   );
+
+  --fsg-color-tag-artist: light-dark(oklch(0.52 0.15 28), oklch(0.84 0.1 28));
+  --fsg-color-tag-character: light-dark(oklch(0.52 0.12 100), oklch(0.86 0.11 100));
+  --fsg-color-tag-copyright: light-dark(oklch(0.5 0.15 320), oklch(0.84 0.1 320));
+  --fsg-color-tag-metadata: light-dark(oklch(0.5 0.11 215), oklch(0.84 0.09 215));
 
   --fsg-app-background: var(--fsg-theme-sunken);
   --fsg-backdrop-filter: none;
