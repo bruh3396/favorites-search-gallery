@@ -28,7 +28,7 @@ export class Rule34CdnRemoteMedia implements RemoteMedia {
     return this.rule34CdnClient.loadOriginal(media, signal);
   }
 
-  public fetchOriginal(media: Media): Promise<Blob> {
+  public fetchOriginal(media: Media): Promise<File> {
     return this.rule34CdnClient.fetchOriginal(media);
   }
 

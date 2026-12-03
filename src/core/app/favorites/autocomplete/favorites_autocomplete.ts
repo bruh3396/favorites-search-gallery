@@ -5,6 +5,7 @@ import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { Autocomplete } from "@/core/features/autocomplete/autocomplete";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { HELP_LINKS } from "@/core/app/help_links";
+import { KeyHintList } from "@/core/ui/components/key_hint_list/key_hint_list";
 import { MetatagSuggester } from "@/core/features/autocomplete/metatag_suggester";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
@@ -46,6 +47,7 @@ export function createFavoritesAutocomplete(dependencies: FavoritesAutocompleteD
       suggestions: autocomplete.suggestions,
       highlightedIndex: autocomplete.highlightedIndex,
       footerLink: { label: HELP_LINKS.searchSyntax.label, onChoose: () => navigator.open(HELP_LINKS.searchSyntax.url) },
+      footerChild: h(KeyHintList, { hints: [{ key: "Tab", label: "Accept" }, { key: "Shift+Tab", label: "Accept as Wildcard" }] }),
       onAccept: autocomplete.accept,
       onActiveDescendantChange: currentActiveDescendantElement => {
         activeDescendantElement.value = currentActiveDescendantElement;

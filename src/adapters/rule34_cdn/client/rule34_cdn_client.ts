@@ -76,15 +76,12 @@ export class Rule34CdnClient {
     return image;
   }
 
-  public async fetchOriginal(media: Media): Promise<Blob> {
-    const url = await this.fileUrl(media);
+  public async fetchOriginal(media: Media): Promise<File> {
+    const rule34CdnFileExtension = await this.extension(media);
+    const url = RULE34_CDN_URLS.file(media.locator, rule34CdnFileExtension);
     const { fetch, fetchCrossOrigin } = this.dependencies;
-
-    try {
-      return await fetchRule34CdnBlob(fetch, url);
-    } catch {
-      return fetchRule34CdnBlob(fetchCrossOrigin, RULE34_CDN_URLS.wimg(url));
-    }
+    const blob = await fetchRule34CdnBlob(fetch, url).catch(() => fetchRule34CdnBlob(fetchCrossOrigin, RULE34_CDN_URLS.wimg(url)));
+    return new File([blob], `${readRule34CdnLocator(media.locator).stem}.${rule34CdnFileExtension}`, { type: blob.type });
   }
 
   public async probeDurationSeconds(media: Media): Promise<number> {

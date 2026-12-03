@@ -27,8 +27,10 @@ describe("MemoryRemoteMedia", () => {
     expect((await new MemoryRemoteMedia().loadOriginal(IMAGE)).src).toBe(IMAGE.locator);
   });
 
-  test("fetches every original as its locator's text", async() => {
-    expect(await (await new MemoryRemoteMedia().fetchOriginal(IMAGE)).text()).toBe(IMAGE.locator);
+  test("fetches every original as its locator's text, named for its locator", async() => {
+    const file = await new MemoryRemoteMedia().fetchOriginal(IMAGE);
+
+    expect([file.name, await file.text()]).toEqual([IMAGE.locator, IMAGE.locator]);
   });
 
   test("probes every duration as zero", async() => {

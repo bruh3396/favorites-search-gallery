@@ -6,7 +6,7 @@ import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 const POST = createPost({ id: "42", media: { kind: "video", locator: "42" } });
 
-function setup(fetchOriginal: () => Promise<Blob> = () => Promise.resolve(new Blob([], { type: "video/mp4" }))): {
+function setup(fetchOriginal: () => Promise<File> = () => Promise.resolve(new File([], "a1b2c3.mp4", { type: "video/mp4" }))): {
   postActions: PostActions;
   opened: string[];
   saved: { file: Blob; name: string }[];
@@ -63,7 +63,7 @@ describe("PostActions", () => {
   });
 
   describe("download", () => {
-    test("saves the original named by the post id and file type", async() => {
+    test("saves the original named by the post id and the fetched file's extension", async() => {
       const { postActions, saved } = setup();
 
       postActions.download(POST);
@@ -71,8 +71,8 @@ describe("PostActions", () => {
       expect(saved.map(file => file.name)).toEqual(["42.mp4"]);
     });
 
-    test("names a file with no type by the post id alone", async() => {
-      const { postActions, saved } = setup(() => Promise.resolve(new Blob([])));
+    test("names a file with no extension by the post id alone", async() => {
+      const { postActions, saved } = setup(() => Promise.resolve(new File([], "a1b2c3")));
 
       postActions.download(POST);
       await flushMicrotasks();

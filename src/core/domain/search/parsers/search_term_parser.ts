@@ -1,6 +1,7 @@
 import { MetricSearchTerm } from "@/core/domain/search/terms/metric_search_term";
 import { NumericSearchTerm } from "@/core/domain/search/terms/numeric_search_term";
 import { SearchTerm } from "@/core/domain/search/terms/search_term";
+import { isWildcardTerm } from "@/core/domain/search/parsers/wildcard_term";
 import { parseExactSearchTerm } from "@/core/domain/search/parsers/exact_search_term_parser";
 import { parseMetricComparison } from "@/core/domain/search/parsers/metric_comparison";
 import { parseSearchTermNegation } from "@/core/domain/search/parsers/search_term_negation_parser";
@@ -31,8 +32,4 @@ function parseMetricSearchTerm(term: string): MetricSearchTerm | null {
 
 function isNumericTerm(term: string): boolean {
   return (/^-?\d+$/).test(term);
-}
-
-function isWildcardTerm(term: string): boolean {
-  return term.includes("*");
 }

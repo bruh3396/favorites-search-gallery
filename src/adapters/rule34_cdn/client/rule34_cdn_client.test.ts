@@ -180,10 +180,11 @@ describe("Rule34CdnClient", () => {
     expect(fetch).toHaveBeenCalledExactlyOnceWith("https://rule34.xxx/images//1234/a1b2c3.png", { signal });
   });
 
-  test("fetches an original's file", async() => {
+  test("fetches an original's file, named for its URL", async() => {
     const { rule34CdnClient, fetch } = setup();
+    const file = await rule34CdnClient.fetchOriginal(media("video", "1234/a1b2c3"));
 
-    expect(await (await rule34CdnClient.fetchOriginal(media("video", "1234/a1b2c3"))).text()).toBe("bytes");
+    expect([file.name, await file.text()]).toEqual(["a1b2c3.mp4", "bytes"]);
     expect(fetch).toHaveBeenCalledExactlyOnceWith("https://ahrimp4.rule34.xxx/images//1234/a1b2c3.mp4", undefined);
   });
 
@@ -191,7 +192,9 @@ describe("Rule34CdnClient", () => {
     const fetchCrossOrigin = vi.fn<Fetch>(() => Promise.resolve(new Response("wimg bytes")));
     const { rule34CdnClient } = setup(refuseFetch, rejectEveryImage, fetchCrossOrigin);
 
-    expect(await (await rule34CdnClient.fetchOriginal(media("gif", "1234/a1b2c3"))).text()).toBe("wimg bytes");
+    const file = await rule34CdnClient.fetchOriginal(media("gif", "1234/a1b2c3"));
+
+    expect([file.name, await file.text()]).toEqual(["a1b2c3.gif", "wimg bytes"]);
     expect(fetchCrossOrigin).toHaveBeenCalledExactlyOnceWith(GIF_ON_WIMG, undefined);
   });
 

@@ -178,6 +178,15 @@ describe("SuggestionList", () => {
     expect([footerLink.textContent, press.defaultPrevented, onChoose.mock.calls.length]).toEqual(["Search Syntax", true, 1]);
   });
 
+  test("shows the footer child it is given", () => {
+    const footerChild = document.createElement("span");
+    const { result: list } = render(document, () => (
+      <SuggestionList suggestions={new Signal(SUGGESTIONS)} highlightedIndex={new Signal(null)} footerChild={footerChild} onAccept={vi.fn()} />
+    ));
+
+    expect([list.contains(footerChild), list.querySelector("button")]).toEqual([true, null]);
+  });
+
   test("stops following its suggestions once disposed", () => {
     const { list, suggestions, dispose } = setup();
 

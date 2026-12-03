@@ -126,6 +126,31 @@ describe("TextField", () => {
     expect(lineCounts).toEqual(["1", "3", "6"]);
   });
 
+  test("fits its text on focus", () => {
+    const { result: textField } = render(document, () => (
+      <TextField label="Query" value={new Signal("")} maxLineCount={6} onValueChange={vi.fn()} />
+    ));
+    const textarea = textField.querySelector("textarea")!;
+
+    document.body.append(textField);
+    textarea.style.lineHeight = "18px";
+    Object.defineProperty(textarea, "scrollHeight", { configurable: true, value: 54 });
+    textarea.dispatchEvent(new FocusEvent("focus"));
+    textField.remove();
+    expect(textarea.style.getPropertyValue("--fsg-TextField-line-count")).toBe("3");
+  });
+
+  test("scrolls back to its first line on blur", () => {
+    const { result: textField } = render(document, () => (
+      <TextField label="Query" value={new Signal("")} maxLineCount={6} onValueChange={vi.fn()} />
+    ));
+    const textarea = textField.querySelector("textarea")!;
+
+    Object.defineProperty(textarea, "scrollTop", { configurable: true, writable: true, value: 40 });
+    textarea.dispatchEvent(new FocusEvent("blur"));
+    expect(textarea.scrollTop).toBe(0);
+  });
+
   test("styles every class it sets", () => {
     expectClassesStyled(TextFieldClass, TEXT_FIELD_CSS);
   });

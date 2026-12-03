@@ -53,6 +53,13 @@ describe("createFavoritesAutocomplete", () => {
     expect(favoritesAutocomplete.activeDescendantElement.peek()).toBe(popup.querySelector("[role=option]"));
   });
 
+  test("names the keys that accept a suggestion in its footer", () => {
+    const { favoritesAutocomplete, popup } = setup();
+
+    favoritesAutocomplete.textAssist.update("sol", 3);
+    expect([...popup.querySelectorAll("kbd")].map(keyCap => keyCap.textContent)).toEqual(["Tab", "Shift+Tab"]);
+  });
+
   test("opens the search syntax help from its footer", () => {
     const { favoritesAutocomplete, popup, navigator } = setup();
 

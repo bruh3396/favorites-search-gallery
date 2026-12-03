@@ -26,8 +26,8 @@ export class MemoryRemoteMedia implements RemoteMedia {
     return Promise.resolve(image);
   }
 
-  public fetchOriginal(media: Media): Promise<Blob> {
-    return Promise.resolve(new Blob([media.locator]));
+  public fetchOriginal(media: Media): Promise<File> {
+    return Promise.resolve(new File([media.locator], media.locator));
   }
 
   public probeDurationSeconds(): Promise<number> {

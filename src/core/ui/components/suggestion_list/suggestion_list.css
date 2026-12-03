@@ -15,7 +15,12 @@
 }
 
 .fsg-SuggestionList-footer {
+  display: flex;
   flex: none;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: space-between;
+  align-items: center;
   margin-block-start: 4px;
   padding: 6px 8px 3px;
   border-block-start: 1px solid var(--fsg-color-outline-variant);

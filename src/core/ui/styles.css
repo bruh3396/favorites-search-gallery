@@ -44,6 +44,7 @@
 @import "./components/button/button.css" layer(components);
 @import "./components/count_badge/count_badge.css" layer(components);
 @import "./components/key_cap/key_cap.css" layer(components);
+@import "./components/key_hint_list/key_hint_list.css" layer(components);
 @import "./components/list_row/list_row.css" layer(components);
 @import "./components/key_binding_list/key_binding_list.css" layer(components);
 @import "./components/key_binding_list/key_binding_list_heading.css" layer(components);

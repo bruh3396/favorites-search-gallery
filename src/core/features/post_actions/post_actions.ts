@@ -3,6 +3,7 @@ import { MediaItem } from "@/core/domain/media/media_item";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
+import { getFileExtension } from "@/core/utils/file/file_utilities";
 
 export interface PostActionsDependencies {
   remoteMedia: Pick<RemoteMedia, "resolveOriginalUrl" | "fetchOriginal">;
@@ -31,7 +32,7 @@ export class PostActions {
   }
 }
 
-function nameDownload(postId: string, file: Blob): string {
-  const subtype = file.type.split("/")[1];
-  return subtype === undefined || subtype === "" ? postId : `${postId}.${subtype}`;
+function nameDownload(postId: string, file: File): string {
+  const extension = getFileExtension(file);
+  return extension === "" ? postId : `${postId}.${extension}`;
 }

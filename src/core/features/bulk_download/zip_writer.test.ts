@@ -1,0 +1,103 @@
+/* eslint-disable unicorn/numeric-separators-style */
+import { describe, expect, test } from "vitest";
+import { writeZip } from "@/core/features/bulk_download/zip_writer";
+
+interface ReadZipFile {
+  readonly name: string;
+  readonly text: string;
+  readonly flags: number;
+  readonly method: number;
+  readonly crc32: number;
+  readonly dosTime: number;
+  readonly dosDate: number;
+}
+
+async function readZip(zip: Blob): Promise<ReadZipFile[]> {
+  const bytes = new Uint8Array(await zip.arrayBuffer());
+  const dataView = new DataView(bytes.buffer);
+  const endOffset = bytes.length - 22;
+  const textDecoder = new TextDecoder();
+  const readZipFiles: ReadZipFile[] = [];
+
+  expect(dataView.getUint32(endOffset, true)).toBe(0x06054B50);
+  let headerOffset = dataView.getUint32(endOffset + 16, true);
+
+  for (let index = 0; index < dataView.getUint16(endOffset + 10, true); index += 1) {
+    expect(dataView.getUint32(headerOffset, true)).toBe(0x02014B50);
+    const nameLength = dataView.getUint16(headerOffset + 28, true);
+    const size = dataView.getUint32(headerOffset + 24, true);
+    const localOffset = dataView.getUint32(headerOffset + 42, true);
+
+    expect(dataView.getUint32(localOffset, true)).toBe(0x04034B50);
+    const dataOffset = localOffset + 30 + dataView.getUint16(localOffset + 26, true);
+
+    readZipFiles.push({
+      name: textDecoder.decode(bytes.subarray(headerOffset + 46, headerOffset + 46 + nameLength)),
+      text: textDecoder.decode(bytes.subarray(dataOffset, dataOffset + size)),
+      flags: dataView.getUint16(headerOffset + 8, true),
+      method: dataView.getUint16(headerOffset + 10, true),
+      crc32: dataView.getUint32(headerOffset + 16, true),
+      dosTime: dataView.getUint16(headerOffset + 12, true),
+      dosDate: dataView.getUint16(headerOffset + 14, true)
+    });
+    headerOffset += 46 + nameLength;
+  }
+  return readZipFiles;
+}
+
+describe("writeZip", () => {
+  test("writes an empty zip as its end record alone", async() => {
+    const zip = await writeZip([]);
+
+    expect(zip.size).toBe(22);
+    expect(await readZip(zip)).toEqual([]);
+  });
+
+  test("stores each file under its name", async() => {
+    const zip = await writeZip([new File(["one"], "1.jpg"), new File(["two"], "2.png")]);
+
+    expect(zip.type).toBe("application/zip");
+    expect((await readZip(zip)).map(({ name, text, method }) => ({ name, text, method })))
+      .toEqual([{ name: "1.jpg", text: "one", method: 0 }, { name: "2.png", text: "two", method: 0 }]);
+  });
+
+  test("flags a name as UTF-8", async() => {
+    const [readZipFile] = await readZip(await writeZip([new File([""], "pokémon.jpg")]));
+
+    expect(readZipFile.name).toBe("pokémon.jpg");
+    expect(readZipFile.flags & 0x0800).toBe(0x0800);
+  });
+
+  test("records each file's CRC-32", async() => {
+    const [readZipFile] = await readZip(await writeZip([new File(["123456789"], "check.txt")]));
+
+    expect(readZipFile.crc32).toBe(0xCBF43926);
+  });
+
+  test("records each file's local modification time to two seconds", async() => {
+    const lastModified = new Date(2026, 11, 2, 13, 45, 31).getTime();
+    const [readZipFile] = await readZip(await writeZip([new File([""], "a.jpg", { lastModified })]));
+
+    expect(readZipFile.dosTime).toBe((13 << 11) | (45 << 5) | 15);
+    expect(readZipFile.dosDate).toBe((46 << 9) | (12 << 5) | 2);
+  });
+
+  test("dates a file modified before 1980 to the start of 1980", async() => {
+    const [readZipFile] = await readZip(await writeZip([new File([""], "a.jpg", { lastModified: 0 })]));
+
+    expect([readZipFile.dosTime, readZipFile.dosDate]).toEqual([0, (1 << 5) | 1]);
+  });
+
+  test("rejects more files than a zip can count", async() => {
+    const files = Array.from({ length: 0x10000 }, () => new File([], "a"));
+
+    await expect(writeZip(files)).rejects.toThrow(RangeError);
+  });
+
+  test("rejects files past 4 GiB", async() => {
+    const file = new File([], "huge.mp4");
+
+    Object.defineProperty(file, "size", { value: 2 ** 32 });
+    await expect(writeZip([file])).rejects.toThrow(RangeError);
+  });
+});

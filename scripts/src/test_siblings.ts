@@ -22,6 +22,7 @@ const UNTESTED: Readonly<Record<string, string>> = {
   "src/core/domain/post/post_status.ts": OPTION_LIST,
   "src/core/domain/post/rating.ts": OPTION_LIST,
   "src/core/domain/search/terms/wildcard_match_type.ts": "an enum; no behavior to test",
+  "src/core/features/bulk_download/bulk_download_filename_category.ts": OPTION_LIST,
   "src/core/features/favorites/search/favorites_sort_key.ts": OPTION_LIST,
   "src/core/features/lightbox/commands/lightbox_command.ts": COMMAND_LIST,
   "src/core/features/lightbox/lightbox_mode.ts": OPTION_LIST,

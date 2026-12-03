@@ -12,7 +12,7 @@ const DECODED_STILL = createDecodedStill();
 const TARGET_SIZE = { width: 500, height: 400 };
 const CONTAIN_DECODE_TARGET: DecodeTarget = { size: TARGET_SIZE, objectFit: "contain", resizeQuality: "high" };
 const IMAGE = document.createElement("img");
-const FILE = new Blob(["video"], { type: "video/mp4" });
+const FILE = new File(["video"], "a1b2c3.mp4", { type: "video/mp4" });
 
 interface FakeRule34CdnClient {
   resolveMedia: ReturnType<typeof vi.fn<(media: Media) => Promise<Media>>>;
@@ -20,7 +20,7 @@ interface FakeRule34CdnClient {
   displayUrl: ReturnType<typeof vi.fn<(media: Media) => Promise<string>>>;
   decodeStill: ReturnType<typeof vi.fn<RemoteMedia["decodeStill"]>>;
   loadOriginal: ReturnType<typeof vi.fn<(media: Media, signal?: AbortSignal) => Promise<HTMLImageElement>>>;
-  fetchOriginal: ReturnType<typeof vi.fn<(media: Media) => Promise<Blob>>>;
+  fetchOriginal: ReturnType<typeof vi.fn<(media: Media) => Promise<File>>>;
   probeDurationSeconds: ReturnType<typeof vi.fn<(media: Media) => Promise<number>>>;
 }
 

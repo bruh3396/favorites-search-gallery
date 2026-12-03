@@ -1,9 +1,9 @@
+import { Child, h } from "@/core/ui/h/h";
 import { Readable, computed, effect } from "@/core/utils/reactive/signal";
 import { KeyedList } from "@/core/ui/h/keyed_list";
 import { ListboxClass } from "@/core/ui/components/listbox/listbox";
 import { Suggestion } from "@/core/ui/components/suggestion_list/suggestion";
 import { createIcon } from "@/core/ui/components/icon/icon";
-import { h } from "@/core/ui/h/h";
 
 export const SuggestionListClass = {
   root: "fsg-SuggestionList",
@@ -24,12 +24,13 @@ export interface SuggestionListProps {
   highlightedIndex: Readable<number | null>;
   size?: SuggestionListSize;
   footerLink?: { label: string; onChoose: () => void };
+  footerChild?: Child;
   onAccept: (suggestion: Suggestion) => void;
   onActiveDescendantChange?: (activeDescendantElement: HTMLElement | null) => void;
 }
 
 export function SuggestionList({
-  suggestions, highlightedIndex, size: suggestionListSize = "medium", footerLink, onAccept, onActiveDescendantChange
+  suggestions, highlightedIndex, size: suggestionListSize = "medium", footerLink, footerChild, onAccept, onActiveDescendantChange
 }: SuggestionListProps): HTMLElement {
   const renderedSuggestions = new KeyedList<Suggestion>({
     getKey: (suggestion): string => JSON.stringify(suggestion),
@@ -44,9 +45,12 @@ export function SuggestionList({
       onMousedown={event => event.preventDefault()}
     >
       {list}
-      {footerLink !== undefined && (
+      {(footerLink !== undefined || footerChild !== undefined) && (
         <div className={SuggestionListClass.footer}>
-          <button type="button" className={SuggestionListClass.footerLink} tabIndex={-1} onClick={footerLink.onChoose}>{footerLink.label}</button>
+          {footerLink !== undefined && (
+            <button type="button" className={SuggestionListClass.footerLink} tabIndex={-1} onClick={footerLink.onChoose}>{footerLink.label}</button>
+          )}
+          {footerChild}
         </div>
       )}
     </div>

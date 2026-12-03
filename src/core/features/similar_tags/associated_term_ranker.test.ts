@@ -54,6 +54,10 @@ describe("AssociatedTermRanker", () => {
       expect(rankA({ minLift: 4 })).toEqual(["a_variant"]);
     });
 
+    test("keeps terms too rare to score by NPMI", () => {
+      expect(rankA({ minNpmiCoOccurrenceCount: 11 })).toEqual(["a_variant", "a_related"]);
+    });
+
     test("returns at most the pool size", () => {
       expect(rankA({ poolSize: 1 })).toEqual(["a_variant"]);
     });

@@ -9,6 +9,7 @@ import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
 import { TextEdit } from "@/core/ui/components/text_assist/text_edit";
 import { findSearchTerm } from "@/core/domain/search/parsers/search_term_finder";
 import { isSearchExpressionOperator } from "@/core/domain/search/parsers/search_expression_operator";
+import { isWildcardTerm } from "@/core/domain/search/parsers/wildcard_term";
 
 export interface AutocompleteDependencies {
   suggesters: readonly Suggester[];
@@ -126,5 +127,5 @@ function hasForeignModifier(event: KeyboardEvent): boolean {
 }
 
 function isUnsuggestable(query: string, { start, end, prefix }: FoundSearchTerm): boolean {
-  return query.slice(start, end).includes("*") || isSearchExpressionOperator(prefix) || prefix === "-";
+  return isWildcardTerm(query.slice(start, end)) || isSearchExpressionOperator(prefix) || prefix === "-";
 }
