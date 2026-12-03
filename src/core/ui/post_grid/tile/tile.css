@@ -56,7 +56,6 @@
 .fsg-Tile-overlay {
   position: absolute;
   inset: 0;
-  container-type: inline-size;
   pointer-events: none;
 }
 

@@ -27,7 +27,7 @@ export function composeFavoritesSnippets(dependencies: FavoritesSnippetsDependen
       void snippetLibrary.save(draftSnippet, previousName);
     },
     remove: (name): void => {
-      void snippetLibrary.remove(name);
+      void snippetLibrary.remove([name]);
     },
     open: (snippet): void => {
       void snippetLibrary.recordUse(snippet.name);

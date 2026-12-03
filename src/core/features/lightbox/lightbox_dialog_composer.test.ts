@@ -82,6 +82,7 @@ function setup(mode: LightboxMode = "full", { locateItem = (): undefined => unde
       isOpen,
       currentItem,
       position: new Signal(undefined),
+      sequence: new Signal(undefined),
       goToNext,
       goToPrevious: vi.fn(() => Promise.resolve()),
       close

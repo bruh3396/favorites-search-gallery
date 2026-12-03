@@ -23,7 +23,7 @@ import { formatLightboxCommandTitle } from "@/core/features/lightbox/commands/li
 
 export interface LightboxOverlayDependencies<T extends MediaItem> {
   visibility: Pick<LightboxOverlayVisibility, "hold" | "release">;
-  lightboxNavigation: Pick<LightboxNavigation<T>, "currentItem" | "position">;
+  lightboxNavigation: Pick<LightboxNavigation<T>, "currentItem" | "position" | "sequence">;
   lightboxVideoPlayer: Pick<LightboxVideoPlayer, "video">;
   lightboxZoom: Pick<LightboxZoom, "isZoomed" | "canZoom">;
   lightboxAutoplay: Pick<LightboxAutoplay, "countdown" | "isPlaying">;
@@ -53,7 +53,7 @@ export function composeLightboxOverlay<T extends MediaItem>(dependencies: Lightb
   return h(LightboxOverlay, {
     onSlotEnter: () => lightboxOverlayVisibility.hold(), onSlotLeave: () => lightboxOverlayVisibility.release(),
     topEdgeChild: h(LightboxAutoplayBar, { countdown: lightboxAutoplay.countdown }),
-    topStartChild: [h(LightboxPosition, { position: lightboxNavigation.position }), topStartChild],
+    topStartChild: [h(LightboxPosition<T>, { position: lightboxNavigation.position, mediaSequence: lightboxNavigation.sequence }), topStartChild],
     topEndChild: [
       lightboxFavorite === undefined ? undefined : createLightboxCommandButton("addFavorite", {
         icon: computed(() => (isFavorited.value ? "heartFilled" : "heartPlus")),

@@ -37,8 +37,8 @@
 @keyframes fsg-LightboxPosition-glow {
   0%,
   35% {
-    color: #f2d16b;
-    text-shadow: 0 0 14px rgb(242 209 107 / 60%);
+    color: var(--fsg-LightboxPosition-glow-color, var(--fsg-theme-accent));
+    text-shadow: 0 0 14px color-mix(in srgb, var(--fsg-LightboxPosition-glow-color, var(--fsg-theme-accent)) 60%, transparent);
   }
 }
 

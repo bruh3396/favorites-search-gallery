@@ -1,9 +1,9 @@
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { Scoped, captureScope, onCleanup } from "@/core/utils/reactive/scope";
-import { ContextMenu } from "@/core/ui/components/context_menu/context_menu";
 import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
 import { Favorite } from "@/core/features/favorites/favorite";
+import { FavoriteLightboxTag } from "@/core/app/favorites/lightbox/favorite_lightbox_tag";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { Icon } from "@/core/ui/components/icon/icon";
@@ -13,8 +13,7 @@ import { h } from "@/core/ui/h/h";
 
 export const FavoriteLightboxTagsClass = {
   root: "fsg-FavoriteLightboxTags",
-  group: "fsg-FavoriteLightboxTags-group",
-  tag: "fsg-FavoriteLightboxTags-tag"
+  group: "fsg-FavoriteLightboxTags-group"
 } as const;
 
 const GROUP_ORDER = ["artist", "character", "copyright", "metadata", "general"] as const;
@@ -81,13 +80,10 @@ export function FavoriteLightboxTags<T extends Pick<Favorite, "tags">>({
       <ul className={FavoriteLightboxTagsClass.group} data-category={tagGroup.category}>
         {tagGroup.tags.map(tag => (
           <li>
-            {h(ContextMenu, {
-              target: (
-                <button type="button" className={FavoriteLightboxTagsClass.tag} dataset={{ filtered: computed(() => String(filters.value.has(tag))) }}>
-                  {tag}
-                </button>
-              ) as HTMLElement,
-              opensOn: "clickOrContextmenu",
+            {h(FavoriteLightboxTag, {
+              tag,
+              isFiltered: computed(() => filters.value.has(tag)),
+              openSearchPage: () => openSearchPage(tag),
               listItems: (): readonly ContextMenuItem[] => {
                 const favoriteCount = countFavoritesWithTag(tag);
                 const appliedExactSearchTerm = filters.peek().get(tag);
@@ -115,7 +111,7 @@ export function FavoriteLightboxTags<T extends Pick<Favorite, "tags">>({
                   createFilterItem("Exclude", "subtract", new ExactSearchTerm({ value: tag, isNegated: true })),
                   { label: "Search in Grid", icon: "layoutGrid", count: favoriteCount, startsGroup: true, onChoose: () => searchInGrid(tag) },
                   { label: "Copy", icon: "copy", onChoose: () => copyTag(tag) },
-                  { label: "Search Rule34", icon: "search", startsGroup: true, onChoose: () => openSearchPage(tag) },
+                  { label: "Search Rule34", icon: "search", shortcut: "Middle", startsGroup: true, onChoose: () => openSearchPage(tag) },
                   { label: "Rule34 Wiki", icon: "fileText", onChoose: () => openWikiPage(tag) }
                 ];
               }

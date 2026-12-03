@@ -1,6 +1,6 @@
-import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
+import { Icon, createIcon } from "@/core/ui/components/icon/icon";
+import { Readable, Signal, effect } from "@/core/utils/reactive/signal";
 import { TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";
-import { createIcon } from "@/core/ui/components/icon/icon";
 import { h } from "@/core/ui/h/h";
 
 export const TileHeartClass = {
@@ -18,50 +18,40 @@ export interface TileHeartProps {
   onFavoritedChange: (favorited: boolean) => void;
 }
 
+// One heart per tile, so its own click state is written straight to the DOM; only the outside sources are reactive.
 export function TileHeart({ favorited, tileHeartVisibility, marksFavorited, onFavoritedChange }: TileHeartProps): HTMLElement {
-  const shownFavorited = new Signal(favorited.peek());
-  const pressed = computed(() => String(shownFavorited.value));
-  const popping = new Signal(false);
-  const previewing = new Signal(true);
-
-  effect(() => {
-    shownFavorited.value = favorited.value;
-  });
-  const toggle = (): void => {
-    shownFavorited.value = !shownFavorited.peek();
-    popping.value = shownFavorited.peek();
-    previewing.value = false;
-    onFavoritedChange(shownFavorited.peek());
-  };
-  const stopPopping = (): void => {
-    popping.value = false;
-  };
-  const resumePreviewing = (): void => {
-    previewing.value = true;
-  };
-  return (
-    <div
-      className={TileHeartClass.root}
-      dataset={{
-        visibility: tileHeartVisibility,
-        favorited: pressed,
-        popping: computed(() => String(popping.value)),
-        previewing: computed(() => String(previewing.value))
-      }}
-    >
-      <button
-        className={TileHeartClass.button}
-        type="button"
-        aria-label="Favorite"
-        aria-pressed={pressed}
-        onClick={toggle}
-        onPointerleave={resumePreviewing}
-      >
-        <span className={TileHeartClass.disc} onAnimationend={stopPopping}>
-          {createIcon(computed(() => (shownFavorited.value ? "heartFilled" : "heart")), TileHeartClass.icon)}
-        </span>
-      </button>
+  const shownIcon = new Signal<Icon>("heart");
+  let isFavoritedShown = false;
+  const button = (
+    <button className={TileHeartClass.button} type="button" aria-label="Favorite">
+      <span className={TileHeartClass.disc}>{createIcon(shownIcon, TileHeartClass.icon)}</span>
+    </button>
+  ) as HTMLButtonElement;
+  const root = (
+    <div className={TileHeartClass.root} dataset={{ visibility: tileHeartVisibility, popping: "false", previewing: "true" }}>
+      {button}
       {marksFavorited && <span className={TileHeartClass.mark}>{createIcon("heartFilled", TileHeartClass.icon)}</span>}
     </div>
   );
+  const show = (isFavorited: boolean): void => {
+    isFavoritedShown = isFavorited;
+    root.dataset.favorited = String(isFavorited);
+    button.setAttribute("aria-pressed", String(isFavorited));
+    shownIcon.value = isFavorited ? "heartFilled" : "heart";
+  };
+
+  effect(() => show(favorited.value));
+  button.addEventListener("click", () => {
+    show(!isFavoritedShown);
+    root.dataset.popping = String(isFavoritedShown);
+    root.dataset.previewing = "false";
+    onFavoritedChange(isFavoritedShown);
+  });
+  button.addEventListener("pointerleave", () => {
+    root.dataset.previewing = "true";
+  });
+  button.firstElementChild!.addEventListener("animationend", () => {
+    root.dataset.popping = "false";
+  });
+  return root;
 }

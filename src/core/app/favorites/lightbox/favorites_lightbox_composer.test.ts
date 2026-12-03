@@ -1,5 +1,5 @@
 import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
-import { Mock, afterEach, describe, expect, test, vi } from "vitest";
+import { Mock, afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands/default_lightbox_key_bindings";
 import { FavoriteAddResult } from "@/core/features/favorites/actions/favorite_add_result";
@@ -9,6 +9,7 @@ import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
+import { LightboxPositionClass } from "@/core/features/lightbox/navigation/lightbox_position";
 import { MediaResolver } from "@/core/features/media/media_resolver";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";
@@ -18,6 +19,7 @@ import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StringInterner } from "@/core/utils/string/string_interner";
+import { TagCategory } from "@/core/domain/tag/tag_category";
 import { composeFavoritesLightbox } from "@/core/app/favorites/lightbox/favorites_lightbox_composer";
 import { createPost } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
@@ -75,7 +77,7 @@ function setup(tagsByFavorite: readonly string[]): Setup {
       countFavoritesWithTag: tag => tagsByFavorite.filter(tags => tags.split(" ").includes(tag)).length,
       actions: { add, remove: (): Promise<boolean> => Promise.resolve(true) }
     },
-    tagCategoryLibrary: { getMany: () => Promise.resolve(new Map()) },
+    tagCategoryLibrary: { get: (): TagCategory => "character", getMany: () => Promise.resolve(new Map()) },
     navigator: { open },
     remotePages: { searchUrl: query => `search/${query}`, wikiUrl: tag => `wiki/${tag}` },
     copyText, announce
@@ -104,6 +106,10 @@ async function chooseTagItem(view: HTMLElement, tag: string, itemText: string): 
 
 function readActiveQuery(favoritesWorkspace: FavoritesWorkspace): string {
   return favoritesWorkspace.activeFavoritesSession.peek().query.peek();
+}
+
+function readPositionElement(view: HTMLElement): HTMLElement {
+  return view.querySelector<HTMLElement>(`.${LightboxPositionClass.root}`)!;
 }
 
 function chooseMoreMenuItem(view: HTMLElement, itemText: string): void {
@@ -178,6 +184,62 @@ describe("composeFavoritesLightbox", () => {
     expect([readActiveQuery(favoritesWorkspace), readShownId(view, copyText)]).toEqual(["-solo", landingId]);
   });
 
+  test.each<{ itemName: string; tags: readonly string[]; itemText: string }>([
+    { itemName: "a search keeping the total", tags: ["solo", "solo"], itemText: "Search2" },
+    { itemName: "an inclusion", tags: ["solo", "duo"], itemText: "Include1" },
+    { itemName: "an exclusion dropping the favorite it shows", tags: ["solo", "smile", "smile"], itemText: "Exclude2" }
+  ])("shows the search change on the position after $itemName", async({ tags, itemText }) => {
+    const { view, openAt } = setup(tags);
+
+    openAt(0);
+    await chooseTagItem(view, "solo", itemText);
+    expect(readPositionElement(view).dataset.searchChanged).toBe("true");
+  });
+
+  test("shows the search change on the position again after removing a filter, undoing and clearing", async() => {
+    const { view, openAt } = setup(["solo smile", "solo", "duo"]);
+    const getAnimations = vi.spyOn(HTMLElement.prototype, "getAnimations");
+    const countRestarts = (): number => getAnimations.mock.contexts.filter(element => element === readPositionElement(view)).length;
+
+    onTestFinished(() => {
+      getAnimations.mockRestore();
+    });
+    openAt(0);
+    await chooseTagItem(view, "solo", "Include2");
+    await chooseTagItem(view, "smile", "Include1");
+    const filteredRestartCount = countRestarts();
+
+    view.querySelector<HTMLElement>("[aria-label='Remove smile']")!.click();
+    const removedRestartCount = countRestarts();
+
+    clickByText(view, "button", "Undo (3)");
+    const undoneRestartCount = countRestarts();
+
+    clickByText(view, "button", "Clear Filters");
+    expect([filteredRestartCount, removedRestartCount, undoneRestartCount, countRestarts()]).toEqual([2, 3, 4, 5]);
+  });
+
+  test("shows no search change on the position after stepping", async() => {
+    const { view, openAt } = setup(["solo", "duo"]);
+
+    openAt(0);
+    view.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+    await flushMicrotasks();
+    expect(readPositionElement(view).dataset.searchChanged).toBeUndefined();
+  });
+
+  test("glows the position in the searched tag's category color until the search is undone", async() => {
+    const { view, openAt } = setup(["solo", "solo smile", "smile"]);
+    const readGlowColor = (): string => view.style.getPropertyValue("--fsg-LightboxPosition-glow-color");
+
+    openAt(0);
+    await chooseTagItem(view, "solo", "Include2");
+    const filteredGlowColor = readGlowColor();
+
+    clickByText(view, "button", "Undo");
+    expect([filteredGlowColor, readGlowColor()]).toEqual(["var(--fsg-color-tag-character)", ""]);
+  });
+
   test("removes a filter, staying on the favorite it shows", async() => {
     const { favoritesWorkspace, view, copyText, openAt } = setup(["solo smile", "solo", "duo"]);
 
@@ -242,7 +304,7 @@ describe("composeFavoritesLightbox", () => {
     const { view, open, openAt } = setup(["solo"]);
 
     openAt(0);
-    await chooseTagItem(view, "solo", "Search Rule34");
+    await chooseTagItem(view, "solo", "Search Rule34Middle");
     await chooseTagItem(view, "solo", "Rule34 Wiki");
     expect(open.mock.calls).toEqual([["search/solo"], ["wiki/solo"]]);
   });

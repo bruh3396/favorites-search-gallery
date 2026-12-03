@@ -180,13 +180,23 @@ describe("SnippetLibrary", () => {
   });
 
   describe("remove", () => {
-    test("removes a snippet from the list and storage", async() => {
-      const { snippetLibrary, localSnippets } = await setup([createSnippet({ name: "fruits" }), createSnippet({ name: "pets" })]);
+    test("removes snippets from the list and storage", async() => {
+      const storedSnippets = [createSnippet({ name: "fruits" }), createSnippet({ name: "pets" }), createSnippet({ name: "produce" })];
+      const { snippetLibrary, localSnippets } = await setup(storedSnippets);
 
-      await snippetLibrary.remove("fruits");
+      await snippetLibrary.remove(["fruits", "produce"]);
 
       expect(getListedNames(snippetLibrary)).toEqual(["pets"]);
       expect(await localSnippets.getAll()).toEqual([createSnippet({ name: "pets" })]);
+    });
+
+    test("drops snippets from the list before storage finishes", async() => {
+      const { snippetLibrary } = await setup([createSnippet({ name: "fruits" }), createSnippet({ name: "pets" })]);
+
+      const removing = snippetLibrary.remove(["fruits", "pets"]);
+
+      expect(getListedNames(snippetLibrary)).toEqual([]);
+      await removing;
     });
   });
 

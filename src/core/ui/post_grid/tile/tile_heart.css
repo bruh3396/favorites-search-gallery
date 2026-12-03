@@ -11,7 +11,7 @@
 
 .fsg-TileHeart-button {
   display: block;
-  inline-size: min(clamp(40px, var(--fsg-TileHeart-reference-size) * 0.3, 80px), 100cqi);
+  inline-size: min(clamp(40px, var(--fsg-TileHeart-reference-size) * 0.3, 80px), var(--fsg-TileHeart-reference-size));
   aspect-ratio: 1;
   padding: 0;
   border: 0;

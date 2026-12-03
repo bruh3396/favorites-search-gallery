@@ -37,7 +37,7 @@ function setup({ lightboxDetails, lightboxFavorite }: SetupOptions = {}): {
   const onMoreMenuOpenChange = vi.fn();
   const { result: lightboxOverlay } = render(document, () => composeLightboxOverlay<Post>({
     visibility: lightboxOverlayVisibility,
-    lightboxNavigation: { currentItem, position: new Signal(undefined) },
+    lightboxNavigation: { currentItem, position: new Signal(undefined), sequence: new Signal(undefined) },
     lightboxVideoPlayer: { video },
     lightboxZoom: { isZoomed: new Signal(false), canZoom: new Signal(false) },
     lightboxAutoplay: { countdown: new Signal(undefined), isPlaying },

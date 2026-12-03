@@ -4,5 +4,5 @@ export interface LocalSnippets {
   getAll: () => Promise<readonly Readonly<Snippet>[]>;
   set: (snippet: Readonly<Snippet>) => Promise<void>;
   rename: (previousName: string, snippet: Readonly<Snippet>) => Promise<void>;
-  delete: (name: string) => Promise<void>;
+  delete: (names: readonly string[]) => Promise<void>;
 }

@@ -61,15 +61,14 @@ describe("IndexedDbLocalSnippets", () => {
     expect(await localSnippets.getAll()).toEqual([createSnippet({ name: "fruits", query: "banana" })]);
   });
 
-  test("deletes a snippet by name", async() => {
+  test("deletes snippets by name, ignoring missing names", async() => {
     const localSnippets = createLocalSnippets();
 
     await localSnippets.set(createSnippet({ name: "fruits" }));
     await localSnippets.set(createSnippet({ name: "pets" }));
-    await localSnippets.delete("fruits");
-    await localSnippets.delete("missing");
+    await localSnippets.set(createSnippet({ name: "produce" }));
+    await localSnippets.delete(["fruits", "produce", "missing"]);
 
     expect(await localSnippets.getAll()).toEqual([createSnippet({ name: "pets" })]);
   });
-
 });

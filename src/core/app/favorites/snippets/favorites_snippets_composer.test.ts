@@ -101,7 +101,7 @@ describe("composeFavoritesSnippets", () => {
 
     clickButton(element, "Edit fruits");
     clickButton(element, "Delete");
-    expect(remove).toHaveBeenCalledWith("fruits");
+    expect(remove).toHaveBeenCalledWith(["fruits"]);
   });
 
   test("searches a snippet's query in a new tab when its name is clicked", () => {

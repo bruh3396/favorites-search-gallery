@@ -67,7 +67,7 @@ export interface LightboxDialogDependencies<T extends MediaItem> {
   remoteMedia: Pick<RemoteMedia, "resolvePreviewUrl" | "resolveOriginalUrl" | "decodeStill" | "loadOriginal">;
   mediaResolver: Pick<MediaResolver, "resolve" | "readResolved" | "readMedia">;
   lightboxActions: LightboxActions;
-  lightboxNavigation: Pick<LightboxNavigation<T>, "isOpen" | "currentItem" | "position" | "goToNext" | "goToPrevious" | "close">;
+  lightboxNavigation: Pick<LightboxNavigation<T>, "isOpen" | "currentItem" | "position" | "sequence" | "goToNext" | "goToPrevious" | "close">;
   retainedItems: Readable<readonly T[]>;
   lightboxPreferences: LightboxPreferences;
   lightboxKeyBindings: Readable<KeyBindings<LightboxCommand>>;

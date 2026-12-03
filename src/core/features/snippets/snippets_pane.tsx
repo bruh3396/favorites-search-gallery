@@ -11,6 +11,7 @@ import { h } from "@/core/ui/h/h";
 
 export const SnippetsPaneClass = {
   body: "fsg-SnippetsPane-body",
+  newSnippet: "fsg-SnippetsPane-newSnippet",
   list: "fsg-SnippetsPane-list"
 } as const;
 
@@ -72,7 +73,7 @@ export function SnippetsPane({ title, snippets, isNameTaken, save, remove, open,
     },
     cancel: closeForm
   });
-  const newSnippetSlot = <div /> as HTMLElement;
+  const newSnippetSlot = <div className={SnippetsPaneClass.newSnippet} /> as HTMLElement;
   const list = <div className={SnippetsPaneClass.list} /> as HTMLElement;
   const createChildScope = captureScope();
   let shownNewSnippetForm: Scoped<HTMLElement[]> | undefined;

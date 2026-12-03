@@ -1,4 +1,6 @@
 import { Readable, computed, effect } from "@/core/utils/reactive/signal";
+import { MediaItem } from "@/core/domain/media/media_item";
+import { MediaSequence } from "@/core/features/lightbox/navigation/media_sequence";
 import { MediaSequencePosition } from "@/core/features/lightbox/navigation/media_sequence_position";
 import { h } from "@/core/ui/h/h";
 
@@ -8,11 +10,12 @@ export const LightboxPositionClass = {
   total: "fsg-LightboxPosition-total"
 } as const;
 
-export interface LightboxPositionProps {
+export interface LightboxPositionProps<T extends MediaItem> {
   position: Readable<MediaSequencePosition | undefined>;
+  mediaSequence: Readable<MediaSequence<T> | undefined>;
 }
 
-export function LightboxPosition({ position }: LightboxPositionProps): HTMLElement {
+export function LightboxPosition<T extends MediaItem>({ position, mediaSequence }: LightboxPositionProps<T>): HTMLElement {
   const index: HTMLElement = (
     <span className={LightboxPositionClass.index}>
       {computed(() => (position.value === undefined ? "" : (position.value.index + 1).toLocaleString()))}
@@ -24,21 +27,21 @@ export function LightboxPosition({ position }: LightboxPositionProps): HTMLEleme
     </span>
   );
   const root: HTMLElement = <span className={LightboxPositionClass.root}>{index}{total}</span>;
-  let shownTotal: number | undefined;
+  let shownMediaSequence: MediaSequence<T> | undefined;
 
   effect(() => {
-    const currentTotal = position.value?.total;
+    const currentMediaSequence = mediaSequence.value;
 
-    if (currentTotal === undefined) {
+    if (currentMediaSequence === undefined) {
       delete root.dataset.searchChanged;
-    } else if (shownTotal !== undefined && currentTotal !== shownTotal) {
+    } else if (shownMediaSequence !== undefined && currentMediaSequence !== shownMediaSequence) {
       root.dataset.searchChanged = "true";
       [root, index, total].flatMap(element => element.getAnimations()).forEach(animation => {
         animation.cancel();
         animation.play();
       });
     }
-    shownTotal = currentTotal;
+    shownMediaSequence = currentMediaSequence;
   });
   return root;
 }

@@ -26,6 +26,7 @@ import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
 import { HostPage } from "@/core/boundary/ports/host_page/host_page";
 import LIGHTBOX_CSS from "@/core/features/lightbox/styles.css?inline";
 import LIGHTBOX_TAGS_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_tags.css?inline";
+import LIGHTBOX_TAG_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_tag.css?inline";
 import { LocalPosts } from "@/core/boundary/ports/local_posts/local_posts";
 import { LocalSnippets } from "@/core/boundary/ports/local_snippets/local_snippets";
 import { LocalTagCategories } from "@/core/boundary/ports/local_tag_categories/local_tag_categories";
@@ -182,7 +183,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         colorScheme: sharedPreferences.colorScheme.peek(), themeDefinition: THEME_DEFINITIONS[sharedPreferences.theme.peek()], appFont: DEFAULT_APP_FONT,
         styles: [
           UI_CSS, APP_CSS, SEARCH_PANEL_CSS, FAVORITES_SEARCH_OPTIONS_ROW_CSS, SNIPPETS_CSS,
-          LIGHTBOX_CSS, FAVORITE_LIGHTBOX_FILTERS_CSS, LIGHTBOX_TAGS_CSS, TAG_SUGGESTER_CSS, QUERY_EXPANSION_CSS
+          LIGHTBOX_CSS, FAVORITE_LIGHTBOX_FILTERS_CSS, LIGHTBOX_TAGS_CSS, LIGHTBOX_TAG_CSS, TAG_SUGGESTER_CSS, QUERY_EXPANSION_CSS
         ]
       }, container.ownerDocument);
 
@@ -230,9 +231,11 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         fetchedTagDictionary.value = receivedTagDictionary;
       }, console.error);
       favoritesService.restored.wait().then(dependencies.onFavoritesRestored, console.error);
+      favoritesService.restored.wait().then(() => {
+        tagCategoryLibrary.load().catch(console.error);
+        snippetLibrary.load().catch(console.error);
+      }, console.error);
       favoritesService.load().catch(console.error);
-      tagCategoryLibrary.load().catch(console.error);
-      snippetLibrary.load().catch(console.error);
     }
   };
 }

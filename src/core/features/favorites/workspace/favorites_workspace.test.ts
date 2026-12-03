@@ -149,7 +149,7 @@ describe("FavoritesWorkspace", () => {
       expect(readFavoritesSearchOptions(favoritesWorkspace).map(favoritesSearchOptions => favoritesSearchOptions.shuffleSeed)).toEqual([0, 2 ** 30, 2 ** 31]);
     });
 
-    test("asks the new tab to focus its search once it is active", () => {
+    test("leaves the new tab's search unfocused", () => {
       const { favoritesWorkspace } = setup();
       const requestedFavoritesTabs: FavoritesTab[] = [];
 
@@ -159,7 +159,7 @@ describe("FavoritesWorkspace", () => {
         favoritesTab.focusSearch.on(() => requestedFavoritesTabs.push(favoritesTab));
       });
       favoritesWorkspace.openBlankTab();
-      expect(requestedFavoritesTabs).toEqual([findActiveFavoritesTab(favoritesWorkspace)]);
+      expect(requestedFavoritesTabs).toEqual([]);
     });
   });
 

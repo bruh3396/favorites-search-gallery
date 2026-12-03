@@ -18,8 +18,10 @@ export class MemoryLocalSnippets implements LocalSnippets {
     return this.set(snippet);
   }
 
-  public delete(name: string): Promise<void> {
-    this.snippets.delete(name);
+  public delete(names: readonly string[]): Promise<void> {
+    for (const name of names) {
+      this.snippets.delete(name);
+    }
     return Promise.resolve();
   }
 }

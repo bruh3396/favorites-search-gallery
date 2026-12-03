@@ -67,9 +67,11 @@ export class SnippetLibrary {
     await localSnippets.set(savedSnippet);
   }
 
-  public async remove(name: string): Promise<void> {
-    this.#snippets.value = this.#snippets.value.filter(snippet => snippet.name !== name);
-    await this.dependencies.localSnippets.delete(name);
+  public async remove(names: readonly string[]): Promise<void> {
+    const removedNames = new Set(names);
+
+    this.#snippets.value = this.#snippets.value.filter(snippet => !removedNames.has(snippet.name));
+    await this.dependencies.localSnippets.delete(names);
   }
 
   public async recordUse(name: string): Promise<void> {

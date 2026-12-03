@@ -24,7 +24,11 @@ export class IndexedDbLocalSnippets implements LocalSnippets {
     });
   }
 
-  public async delete(name: string): Promise<void> {
-    await this.indexedDbClient.runTransaction(STORE_NAME, "readwrite", store => store.delete(name));
+  public async delete(names: readonly string[]): Promise<void> {
+    await this.indexedDbClient.runTransaction(STORE_NAME, "readwrite", store => {
+      for (const name of names) {
+        store.delete(name);
+      }
+    });
   }
 }

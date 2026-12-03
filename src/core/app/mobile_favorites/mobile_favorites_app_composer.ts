@@ -137,8 +137,8 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
         fetchedTagDictionary.value = receivedTagDictionary;
       }, console.error);
       favoritesService.restored.wait().then(dependencies.onFavoritesRestored, console.error);
+      favoritesService.restored.wait().then(() => tagCategoryLibrary.load().catch(console.error), console.error);
       favoritesService.load().catch(console.error);
-      tagCategoryLibrary.load().catch(console.error);
     }
   };
 }

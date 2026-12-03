@@ -1,13 +1,21 @@
 import { LightboxPosition, LightboxPositionClass } from "@/core/features/lightbox/navigation/lightbox_position";
+import { Readable, Signal } from "@/core/utils/reactive/signal";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
+import { ListSequence } from "@/core/features/lightbox/navigation/list_sequence";
 import { MediaSequencePosition } from "@/core/features/lightbox/navigation/media_sequence_position";
 import POSITION_CSS from "@/core/features/lightbox/navigation/lightbox_position.css?inline";
-import { Signal } from "@/core/utils/reactive/signal";
+import { Post } from "@/core/domain/post/post";
+import { createPost } from "@/testing/post";
 import { expectClassesStyled } from "@/testing/css_utilities";
 
-function renderPosition(position: Signal<MediaSequencePosition | undefined>): HTMLElement {
-  const { result: element, dispose } = render(document, () => <LightboxPosition position={position} />);
+const POSTS = [createPost({ id: "1" }), createPost({ id: "2" })];
+
+function renderPosition(
+  position: Readable<MediaSequencePosition | undefined>,
+  mediaSequence: Readable<ListSequence<Post> | undefined> = new Signal(undefined)
+): HTMLElement {
+  const { result: element, dispose } = render(document, () => <LightboxPosition<Post> position={position} mediaSequence={mediaSequence} />);
 
   onTestFinished(dispose);
   return element as HTMLElement;
@@ -15,6 +23,14 @@ function renderPosition(position: Signal<MediaSequencePosition | undefined>): HT
 
 function renderStill(mediaSequencePosition: MediaSequencePosition | undefined): HTMLElement {
   return renderPosition(new Signal(mediaSequencePosition));
+}
+
+function renderSequenced(mediaSequence: Readable<ListSequence<Post> | undefined>): HTMLElement {
+  return renderPosition(new Signal({ index: 0, total: 1 }), mediaSequence);
+}
+
+function createListSequence(posts: Readable<readonly Post[]> = new Signal(POSTS)): ListSequence<Post> {
+  return new ListSequence({ wraps: false }, posts);
 }
 
 function stubAnimations(): Pick<Animation, "cancel" | "play">[] {
@@ -53,26 +69,34 @@ describe("LightboxPosition", () => {
     expect(renderStill(undefined).textContent).toBe("");
   });
 
-  test("marks a search change when the total changes, not on first show or a step", () => {
+  test("marks a search change whenever its sequence is replaced, even at the same total, not on first show", () => {
     stubAnimations();
-    const position = new Signal<MediaSequencePosition | undefined>({ index: 2, total: 10 });
-    const element = renderPosition(position);
-    const marks: (string | undefined)[] = [element.dataset.searchChanged];
+    const mediaSequence = new Signal<ListSequence<Post> | undefined>(undefined);
+    const element = renderSequenced(mediaSequence);
 
-    position.value = { index: 3, total: 10 };
-    marks.push(element.dataset.searchChanged);
-    position.value = { index: 0, total: 4 };
-    marks.push(element.dataset.searchChanged);
-    expect(marks).toEqual([undefined, undefined, "true"]);
+    mediaSequence.value = createListSequence();
+    const firstShownMark = element.dataset.searchChanged;
+
+    mediaSequence.value = createListSequence();
+    expect([firstShownMark, element.dataset.searchChanged]).toEqual([undefined, "true"]);
+  });
+
+  test("marks no search change while the list under its sequence changes", () => {
+    stubAnimations();
+    const posts = new Signal<readonly Post[]>(POSTS);
+    const element = renderSequenced(new Signal(createListSequence(posts)));
+
+    posts.value = POSTS.slice(1);
+    expect(element.dataset.searchChanged).toBeUndefined();
   });
 
   test("restarts its animations on every search change", () => {
     const restarts = stubAnimations();
-    const position = new Signal<MediaSequencePosition | undefined>({ index: 0, total: 10 });
+    const mediaSequence = new Signal<ListSequence<Post> | undefined>(createListSequence());
 
-    renderPosition(position);
-    position.value = { index: 0, total: 4 };
-    position.value = { index: 0, total: 7 };
+    renderSequenced(mediaSequence);
+    mediaSequence.value = createListSequence();
+    mediaSequence.value = createListSequence();
     const wasEachRestartedOnce = restarts.every(animation => (
       vi.mocked(animation.cancel).mock.calls.length === 1 && vi.mocked(animation.play).mock.calls.length === 1
     ));
@@ -80,14 +104,14 @@ describe("LightboxPosition", () => {
     expect([restarts.length, wasEachRestartedOnce]).toEqual([6, true]);
   });
 
-  test("clears the mark when the position goes, so reopening shows no change", () => {
+  test("clears the mark on close, so reopening shows no change", () => {
     stubAnimations();
-    const position = new Signal<MediaSequencePosition | undefined>({ index: 0, total: 10 });
-    const element = renderPosition(position);
+    const mediaSequence = new Signal<ListSequence<Post> | undefined>(createListSequence());
+    const element = renderSequenced(mediaSequence);
 
-    position.value = { index: 0, total: 4 };
-    position.value = undefined;
-    position.value = { index: 0, total: 9 };
+    mediaSequence.value = createListSequence();
+    mediaSequence.value = undefined;
+    mediaSequence.value = createListSequence();
     expect(element.dataset.searchChanged).toBeUndefined();
   });
 });

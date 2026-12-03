@@ -7,8 +7,6 @@
 }
 
 .fsg-FavoriteLightboxTags-group {
-  --fsg-FavoriteLightboxTags-color: #f3f3f4;
-
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
@@ -18,40 +16,17 @@
 }
 
 .fsg-FavoriteLightboxTags-group[data-category="artist"] {
-  --fsg-FavoriteLightboxTags-color: var(--fsg-color-tag-artist);
+  --fsg-FavoriteLightboxTag-color: var(--fsg-color-tag-artist);
 }
 
 .fsg-FavoriteLightboxTags-group[data-category="character"] {
-  --fsg-FavoriteLightboxTags-color: var(--fsg-color-tag-character);
+  --fsg-FavoriteLightboxTag-color: var(--fsg-color-tag-character);
 }
 
 .fsg-FavoriteLightboxTags-group[data-category="copyright"] {
-  --fsg-FavoriteLightboxTags-color: var(--fsg-color-tag-copyright);
+  --fsg-FavoriteLightboxTag-color: var(--fsg-color-tag-copyright);
 }
 
 .fsg-FavoriteLightboxTags-group[data-category="metadata"] {
-  --fsg-FavoriteLightboxTags-color: var(--fsg-color-tag-metadata);
-}
-
-.fsg-FavoriteLightboxTags-tag {
-  max-inline-size: 100%;
-  padding: 2px 9px;
-  border: 1px solid rgb(255 255 255 / 0.07);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.07);
-  color: var(--fsg-FavoriteLightboxTags-color);
-  font: inherit;
-  line-height: 1.35;
-  text-align: start;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-.fsg-FavoriteLightboxTags-tag[data-filtered="true"] {
-  border-color: var(--fsg-FavoriteLightboxTags-color);
-}
-
-.fsg-FavoriteLightboxTags-tag:hover,
-.fsg-FavoriteLightboxTags-tag[aria-expanded="true"] {
-  background: rgb(255 255 255 / 0.12);
+  --fsg-FavoriteLightboxTag-color: var(--fsg-color-tag-metadata);
 }

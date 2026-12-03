@@ -45,7 +45,6 @@ export class FavoritesWorkspace {
     const tab = this.openTab(this.createSearchOptions(DEFAULT_FAVORITES_SEARCH_OPTIONS.query));
 
     this.tabManager.activate(tab.id);
-    tab.value.focusSearch.emit();
   }
 
   public openActiveTab(favoritesSearchOptions: FavoritesSearchOptions): string {

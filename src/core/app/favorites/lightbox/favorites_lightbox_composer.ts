@@ -1,5 +1,5 @@
 import { Lightbox, LightboxDependencies, createLightbox } from "@/core/features/lightbox/lightbox";
-import { Signal, computed } from "@/core/utils/reactive/signal";
+import { Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS } from "@/core/features/favorites/search/favorites_search_options";
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
@@ -13,11 +13,14 @@ import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorite
 import { ListSequence } from "@/core/features/lightbox/navigation/list_sequence";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
+import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { announceFavoriteAdd } from "@/core/features/favorites/actions/favorite_add_announcer";
+import { describeLightboxPositionGlowColor } from "@/core/app/favorites/lightbox/lightbox_position_glow_color_describer";
 import { h } from "@/core/ui/h/h";
 
 const NO_FILTERS: ReadonlyMap<string, ExactSearchTerm> = new Map();
+const GLOW_COLOR_PROPERTY = "--fsg-LightboxPosition-glow-color";
 
 export interface FavoritesLightboxDependencies {
   scheduler: LightboxDependencies<Favorite>["scheduler"];
@@ -30,7 +33,7 @@ export interface FavoritesLightboxDependencies {
   favoritesPreferences: Pick<AppPreferences["favorites"], "lightbox" | "pagination">;
   favoritesWorkspace: FavoritesWorkspace;
   favoritesService: Pick<FavoritesService, "isFavorited" | "actions" | "countFavoritesWithTag">;
-  tagCategoryLibrary: Pick<TagCategoryLibrary, "getMany">;
+  tagCategoryLibrary: Pick<TagCategoryLibrary, "get" | "getMany">;
   navigator: Pick<Navigator, "open">;
   remotePages: Pick<RemotePages, "searchUrl" | "wikiUrl">;
   copyText: (text: string, message: string) => void;
@@ -49,6 +52,10 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
   const anchorQuery = computed(() => favoritesLightboxSearch.value?.anchorQuery.value ?? null);
   const undoCount = computed(() => favoritesLightboxSearch.value?.undoCount.value ?? 0);
   const readFavoritesLightboxSearch = (): FavoritesLightboxSearch => favoritesLightboxSearch.peek()!;
+  const tagCategory = new Signal<TagCategory | undefined>(undefined);
+  const recordSearchedTag = (tag: string | undefined): void => {
+    tagCategory.value = tag === undefined ? undefined : tagCategoryLibrary.get(tag);
+  };
   const show = (favoritesSession: Pick<FavoritesSession, "matchedFavorites">, favorite: Favorite): boolean => lightbox.open(
     new ListSequence({ wraps: !favoritesPreferences.pagination.infiniteScroll.peek() }, favoritesSession.matchedFavorites),
     favorite
@@ -76,10 +83,12 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
           addFilter: (exactSearchTerm, shownFavorite): void => {
             const previousFavorites = favoritesWorkspace.matchedFavorites.peek();
 
+            recordSearchedTag(exactSearchTerm.value);
             readFavoritesLightboxSearch().addFilter(exactSearchTerm, shownFavorite);
             reopen(shownFavorite, previousFavorites);
           },
           search: (query, shownFavorite): void => {
+            recordSearchedTag(query);
             readFavoritesLightboxSearch().search(query, shownFavorite);
             show(favoritesWorkspace.activeFavoritesSession.peek(), shownFavorite);
           },
@@ -105,14 +114,17 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
     createTopStartChild: favorite => h(FavoriteLightboxFilters, {
       anchorQuery, filters, tagCategoryLibrary, undoCount,
       removeFilter: (tag): void => {
+        recordSearchedTag(tag);
         readFavoritesLightboxSearch().removeFilter(tag, favorite.peek()!);
         reopen(favorite.peek()!);
       },
       clearFilters: (): void => {
+        recordSearchedTag(undefined);
         readFavoritesLightboxSearch().clearFilters(favorite.peek()!);
         reopen(favorite.peek()!);
       },
       undo: (): void => {
+        recordSearchedTag(undefined);
         reopen(readFavoritesLightboxSearch().undo()!);
       }
     }),
@@ -129,7 +141,24 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
     favoritesWorkspace.reveal(favorite);
     favoritesLightboxSearch.value = undefined;
   });
-  return { ...lightbox, open };
+  return {
+    ...lightbox,
+    open,
+    createView: (): HTMLElement => {
+      const view = lightbox.createView();
+
+      effect(() => {
+        const lightboxPositionGlowColor = describeLightboxPositionGlowColor(tagCategory.value);
+
+        if (lightboxPositionGlowColor === undefined) {
+          view.style.removeProperty(GLOW_COLOR_PROPERTY);
+        } else {
+          view.style.setProperty(GLOW_COLOR_PROPERTY, lightboxPositionGlowColor);
+        }
+      });
+      return view;
+    }
+  };
 }
 
 function findLandingFavorite(favorite: Favorite, previousFavorites: readonly Favorite[], matchedFavorites: readonly Favorite[]): Favorite {

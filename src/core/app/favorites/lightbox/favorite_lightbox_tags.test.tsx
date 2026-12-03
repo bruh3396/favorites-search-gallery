@@ -176,7 +176,7 @@ describe("FavoriteLightboxTags", () => {
 
     await flushMicrotasks();
     clickTag("smile");
-    expect(readMenu()).toEqual(["Search900", "Include40", "Exclude860", "Search in Grid900", "Copy", "Search Rule34", "Rule34 Wiki"]);
+    expect(readMenu()).toEqual(["Search900", "Include40", "Exclude860", "Search in Grid900", "Copy", "Search Rule34Middle", "Rule34 Wiki"]);
   });
 
   test("marks the filter it already has as applied, without choosing it", async() => {
@@ -298,6 +298,15 @@ describe("FavoriteLightboxTags", () => {
     tagsSetup.clickTag("solo");
     tagsSetup.chooseItem(label);
     expect(tagsSetup[handlerName].mock.calls).toEqual([["solo"]]);
+  });
+
+  test("searches Rule34 for a tag on a middle click", async() => {
+    const { openSearchPage } = setup(createFavorite(["solo"]));
+
+    await flushMicrotasks();
+    [...document.querySelectorAll("button")].find(button => button.textContent === "solo")!
+      .dispatchEvent(new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 }));
+    expect(openSearchPage.mock.calls).toEqual([["solo"]]);
   });
 
   test("shows a newer favorite's tags when an older lookup resolves late", async() => {
