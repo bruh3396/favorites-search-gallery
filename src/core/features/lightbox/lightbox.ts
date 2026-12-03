@@ -1,3 +1,4 @@
+import { LightboxDialogDependencies, composeLightboxDialog } from "@/core/features/lightbox/lightbox_dialog_composer";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { Child } from "@/core/ui/h/h";
 import { Emitter } from "@/core/utils/reactive/emitter";
@@ -17,7 +18,6 @@ import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
-import { composeLightboxDialog } from "@/core/features/lightbox/lightbox_dialog_composer";
 import { hasMedia } from "@/core/domain/media/media";
 import { onCleanup } from "@/core/utils/reactive/scope";
 
@@ -37,6 +37,7 @@ export interface LightboxDependencies<T extends MediaItem> {
   details?: LightboxDetails<T>;
   favorite?: LightboxFavorite<T>;
   createTopStartChild?: (currentItem: Readable<T | undefined>) => Child;
+  listMoreMenuItems?: LightboxDialogDependencies<T>["listMoreMenuItems"];
 }
 
 export interface Lightbox<T extends MediaItem> {
@@ -52,7 +53,7 @@ export interface Lightbox<T extends MediaItem> {
 
 export function createLightbox<T extends MediaItem>(dependencies: LightboxDependencies<T>): Lightbox<T> {
   const {
-    scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxKeyBindings, locateItem, createTopStartChild,
+    scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxKeyBindings, locateItem, createTopStartChild, listMoreMenuItems,
     actions: lightboxActions, preferences: lightboxPreferences, details: lightboxDetails, favorite: lightboxFavorite
   } = dependencies;
   const lightboxNavigation = new LightboxNavigation<T>({ settleDelay: SETTLE_DELAY }, scheduler);
@@ -86,7 +87,7 @@ export function createLightbox<T extends MediaItem>(dependencies: LightboxDepend
       });
       return composeLightboxDialog({
         scheduler, sizeObserver, viewport, remoteMedia, locateItem, closeRequested, lightboxActions, lightboxDetails, lightboxFavorite,
-        lightboxPreferences, lightboxKeyBindings, mediaResolver, lightboxNavigation, createTopStartChild,
+        lightboxPreferences, lightboxKeyBindings, mediaResolver, lightboxNavigation, createTopStartChild, listMoreMenuItems,
         retainedItems: lightboxRetentionList.items,
         isMorphing
       });

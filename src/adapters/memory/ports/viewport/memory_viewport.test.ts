@@ -28,6 +28,17 @@ describe("MemoryViewport", () => {
     expect(viewport.scrollLocked).toBe(false);
   });
 
+  test("reports the keyboard's height when observed and on every resize until unobserved", () => {
+    const viewport = new MemoryViewport();
+    const keyboardHeights: number[] = [];
+    const stopObserving = viewport.observeKeyboard(keyboardHeight => keyboardHeights.push(keyboardHeight));
+
+    viewport.resizeKeyboard(300);
+    stopObserving();
+    viewport.resizeKeyboard(0);
+    expect(keyboardHeights).toEqual([0, 300]);
+  });
+
   test("reads back the device pixel ratio it was given", () => {
     const viewport = new MemoryViewport();
 

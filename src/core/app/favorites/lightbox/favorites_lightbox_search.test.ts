@@ -1,5 +1,5 @@
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
-import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/app/favorites/workspace/favorites_workspace_snapshot";
+import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
 import { describe, expect, test } from "vitest";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
@@ -8,7 +8,7 @@ import { FavoritesCollection } from "@/core/features/favorites/collection/favori
 import { FavoritesLightboxSearch } from "@/core/app/favorites/lightbox/favorites_lightbox_search";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
-import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";

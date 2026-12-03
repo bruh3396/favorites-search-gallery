@@ -5,7 +5,7 @@ import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
 import { Favorite } from "@/core/features/favorites/favorite";
 import LIGHTBOX_TAGS_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_tags.css?inline";
 import { Signal } from "@/core/utils/reactive/signal";
-import { TagCategory } from "@/core/domain/tag_category/tag_category";
+import { TagCategory } from "@/core/domain/tag/tag_category";
 import { expectClassesStyled } from "@/testing/css_utilities";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 

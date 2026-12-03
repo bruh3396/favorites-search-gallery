@@ -32,7 +32,7 @@ import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { buildFavoritesSearchOptions } from "@/core/features/favorites/testing/favorites_search_options_builder";
 import { composeFavoritesSearchPanel } from "@/core/app/favorites/search_panel/favorites_search_panel_composer";
-import { createFavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
+import { createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { createImageLoaderService } from "@/testing/image_loader_service";
 import { createPost } from "@/testing/post";
 import { createSnippet } from "@/testing/snippet";

@@ -12,7 +12,7 @@ const TONE_COUNT = 3;
 export interface SearchBoxMirrorProps {
   text: Readable<string>;
   textSpans: Readable<readonly SearchBoxTextSpan[]>;
-  caretIndex: Readable<number | null>;
+  caretIndex?: Readable<number | null>;
   className?: string;
 }
 
@@ -24,7 +24,7 @@ export function SearchBoxMirror({ text, textSpans, caretIndex, className }: Sear
 
     showText(root, text.value, searchBoxTextSpans);
 
-    for (const index of findPairedIndexes(searchBoxTextSpans, caretIndex.value)) {
+    for (const index of findPairedIndexes(searchBoxTextSpans, caretIndex?.value ?? null)) {
       root.children[index].setAttribute("data-paired", "");
     }
   });

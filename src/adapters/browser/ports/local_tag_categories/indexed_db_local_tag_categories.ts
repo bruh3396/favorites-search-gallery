@@ -1,7 +1,7 @@
 import { AppDatabaseStoreName } from "@/adapters/browser/indexed_db/app_database_store_name";
 import { IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
 import { LocalTagCategories } from "@/core/boundary/ports/local_tag_categories/local_tag_categories";
-import { TagCategory } from "@/core/domain/tag_category/tag_category";
+import { TagCategory } from "@/core/domain/tag/tag_category";
 
 const STORE_NAME: AppDatabaseStoreName = "tagCategories";
 

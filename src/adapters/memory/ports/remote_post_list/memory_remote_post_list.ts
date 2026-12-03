@@ -21,7 +21,7 @@ export class MemoryRemotePostList implements RemotePostList {
   }
 
   public fetchPage(index: number): Promise<PostListPage> {
-    return Promise.resolve(index === this.initialPostListPage.index ? this.initialPostListPage : this.readPage(index));
+    return Promise.resolve(this.readPage(index));
   }
 
   private readPage(index: number): PostListPage {

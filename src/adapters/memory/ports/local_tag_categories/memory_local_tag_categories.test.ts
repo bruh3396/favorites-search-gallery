@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { MemoryLocalTagCategories } from "@/adapters/memory/ports/local_tag_categories/memory_local_tag_categories";
-import { TagCategory } from "@/core/domain/tag_category/tag_category";
+import { TagCategory } from "@/core/domain/tag/tag_category";
 
 describe("MemoryLocalTagCategories", () => {
   test("reads back what it wrote, skipping missing tags", async() => {

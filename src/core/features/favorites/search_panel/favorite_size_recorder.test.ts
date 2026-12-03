@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { Favorite } from "@/core/features/favorites/favorite";
-import { FavoriteSizeRecorder } from "@/core/app/favorites/search_panel/favorite_size_recorder";
+import { FavoriteSizeRecorder } from "@/core/features/favorites/search_panel/favorite_size_recorder";
 import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";

@@ -1,4 +1,5 @@
 import { DEFAULT_IMAGE_LOADER_SERVICE_CONFIGURATION, ImageLoaderService } from "@/core/ui/post_grid/tile/image_loading/image_loader_service";
+import { Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { AppRoot } from "@/core/ui/app_root/app_root";
@@ -9,7 +10,6 @@ import { FavoritesActions } from "@/core/features/favorites/actions/favorites_ac
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
 import { HostPage } from "@/core/boundary/ports/host_page/host_page";
 import LIGHTBOX_CSS from "@/core/features/lightbox/styles.css?inline";
-import { ListSequence } from "@/core/features/lightbox/navigation/list_sequence";
 import { LocalFavorites } from "@/core/boundary/ports/local_favorites/local_favorites";
 import { MediaResolver } from "@/core/features/media/media_resolver";
 import { MountableApp } from "@/core/app/mountable_app";
@@ -18,6 +18,7 @@ import { Post } from "@/core/domain/post/post";
 import { PostActions } from "@/core/features/post_actions/post_actions";
 import { PostGrid } from "@/core/ui/post_grid/post_grid";
 import { PostListApp } from "@/core/app/post_list/post_list_app";
+import { PostListSequence } from "@/core/features/post_list/post_list_sequence";
 import { RemoteFavorites } from "@/core/boundary/ports/remote_favorites/remote_favorites";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
@@ -29,12 +30,14 @@ import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { Tile } from "@/core/ui/post_grid/tile/tile";
 import { TileHeart } from "@/core/ui/post_grid/tile/tile_heart";
 import { TileLocator } from "@/core/ui/post_grid/tile_locator";
+import { Toast } from "@/core/ui/components/toast/toast";
+import { ToastNotice } from "@/core/ui/components/toast/toast_notice";
 import UI_CSS from "@/core/ui/styles.css?inline";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
+import { announceFavoriteAdd } from "@/core/features/favorites/actions/favorite_add_announcer";
 import { applyKeyBindingOverrides } from "@/core/ui/key_bindings/key_binding_overrides";
 import { bindHostAppearance } from "@/core/app/host_appearance_binder";
-import { computed } from "@/core/utils/reactive/signal";
 import { createAppStorage } from "@/core/app/storage/app_storage";
 import { createLightbox } from "@/core/features/lightbox/lightbox";
 import { createPostListService } from "@/core/features/post_list/post_list_service";
@@ -71,9 +74,9 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
   const sharedPreferences = createSharedPreferences(appStorage.preferences, configuration.colorScheme, hostPage);
   const { postList: postListPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, appStorage.preferences, ["postList"]);
   const gridPreferences = postListPreferences.grid;
-  const postListService = createPostListService({ remotePostList });
-  const posts = computed(() => postListService.page.value.posts);
-  const listSequence = new ListSequence({ wraps: false }, posts);
+  const postListService = createPostListService({ initialPostListPage: remotePostList.readInitialPage() }, { remotePostList });
+  const posts = computed(() => postListService.readPosts(postListService.shownIndex.value) ?? []);
+  const postListSequence = new PostListSequence({ pageSize: remotePostList.pageSize }, postListService);
   const tileLocator = new TileLocator<Post>();
   const postActions = new PostActions({ remoteMedia, remotePages, navigator, fileSaver });
   const mediaResolver = new MediaResolver(media => remoteMedia.resolveMedia(media));
@@ -81,6 +84,7 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
     remoteFavorites, localFavorites,
     acceptsChanges: (): boolean => true
   });
+  const toastNotice = new Signal<ToastNotice | undefined>(undefined);
   const lightbox = createLightbox<Post>({
     scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, actions: postActions,
     preferences: postListPreferences.lightbox,
@@ -88,9 +92,12 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
     locateItem: post => tileLocator.locate(post),
     favorite: {
       isFavorited: post => favoritesActions.isFavorited(post.id),
-      add: (post): void => {
-        favoritesActions.add(post.id).catch(console.error);
-      }
+      add: post => announceFavoriteAdd(post.id, {
+        favoritesActions,
+        announce: (message): void => {
+          toastNotice.value = { message };
+        }
+      })
     }
   });
 
@@ -120,7 +127,7 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
         ],
         visibilityObserver, scrollContainer: null, imageLoaderService,
         href: remotePages.postUrl(post.id),
-        onPlainClick: () => lightbox.open(listSequence, post)
+        onPlainClick: () => lightbox.open(postListSequence, post)
       })
     }),
     lightboxView: lightbox.createView()
@@ -135,8 +142,13 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
       }, container.ownerDocument);
 
       appRoot.mount(container);
-      appRoot.element.append(...render(container.ownerDocument, renderApp).result);
+      appRoot.element.append(
+        ...render(container.ownerDocument, renderApp).result,
+        render(container.ownerDocument, () => h(Toast, { toastNotice, scheduler, shownDuration: 3_000 })).result
+      );
       bindHostAppearance(appRoot.element, { sharedPreferences, hostPage });
+      effect(() => hostPage.reflectSearchPage(postListService.shownIndex.value));
+      postListService.load();
     }
   };
 }

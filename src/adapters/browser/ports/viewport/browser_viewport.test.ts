@@ -78,6 +78,37 @@ describe("BrowserViewport", () => {
     expect(document.documentElement.style.overflowY).toBe("");
   });
 
+  test("reports the keyboard's height as the part of the window below the visual viewport, on resize and scroll", () => {
+    const visualViewport = Object.assign(new EventTarget(), { height: 700, offsetTop: 0 });
+    const keyboardHeights: number[] = [];
+
+    vi.stubGlobal("visualViewport", visualViewport);
+    vi.stubGlobal("innerHeight", 700);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const stopObserving = new BrowserViewport().observeKeyboard(keyboardHeight => keyboardHeights.push(keyboardHeight));
+
+    visualViewport.height = 400;
+    visualViewport.dispatchEvent(new Event("resize"));
+    visualViewport.offsetTop = 100;
+    visualViewport.dispatchEvent(new Event("scroll"));
+    stopObserving();
+    visualViewport.dispatchEvent(new Event("resize"));
+    expect(keyboardHeights).toEqual([0, 300, 200]);
+  });
+
+  test("reports nothing where the browser has no visual viewport", () => {
+    const onKeyboardResize = vi.fn();
+
+    vi.stubGlobal("visualViewport", null);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    new BrowserViewport().observeKeyboard(onKeyboardResize)();
+    expect(onKeyboardResize).not.toHaveBeenCalled();
+  });
+
   test("reads the screen's device pixel ratio", () => {
     vi.stubGlobal("devicePixelRatio", 2);
     onTestFinished(() => {

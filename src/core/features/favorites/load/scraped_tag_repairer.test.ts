@@ -1,70 +1,37 @@
 import { describe, expect, test } from "vitest";
-import { ScrapedTagRepairer } from "@/core/features/favorites/load/scraped_tag_repairer";
+import { repairScrapedTags } from "@/core/features/favorites/load/scraped_tag_repairer";
 
-function createPrimedScrapedTagRepairer(tagNames: readonly string[]): ScrapedTagRepairer {
-  const scrapedTagRepairer = new ScrapedTagRepairer();
-
-  scrapedTagRepairer.prime(new Set(tagNames));
-  return scrapedTagRepairer;
+function repairWith(tagNames: readonly string[], tags: string): string {
+  const tagNameSet = new Set(tagNames);
+  return repairScrapedTags(tags, tagName => (tagNameSet.has(tagName) ? "general" : undefined));
 }
 
-describe("ScrapedTagRepairer", () => {
-  describe("repair", () => {
-    test("restores a truncated first tag and a truncated last tag", () => {
-      const scrapedTagRepairer = createPrimedScrapedTagRepairer(["tiefling", "turtleneck", "apple"]);
-
-      expect(scrapedTagRepairer.repair("iefling apple turtlenec")).toBe("tiefling apple turtleneck");
-    });
-
-    test("leaves middle tags alone", () => {
-      const scrapedTagRepairer = createPrimedScrapedTagRepairer(["tiefling", "turtleneck", "apple", "banana"]);
-
-      expect(scrapedTagRepairer.repair("apple iefling turtlenec banana")).toBe("apple iefling turtlenec banana");
-    });
-
-    test("leaves an end tag that is itself a tag", () => {
-      const scrapedTagRepairer = createPrimedScrapedTagRepairer(["wing", "wings", "apple"]);
-
-      expect(scrapedTagRepairer.repair("apple wing")).toBe("apple wing");
-    });
-
-    test("leaves an end tag that several tags truncate to", () => {
-      const scrapedTagRepairer = createPrimedScrapedTagRepairer(["1girls", "2girls", "3girls", "apple"]);
-
-      expect(scrapedTagRepairer.repair("girls apple")).toBe("girls apple");
-    });
-
-    test("leaves an end tag that no tag truncates to", () => {
-      const scrapedTagRepairer = createPrimedScrapedTagRepairer(["apple", "banana"]);
-
-      expect(scrapedTagRepairer.repair("ppl apple bana")).toBe("ppl apple bana");
-    });
-
-    test("never restores an empty name from a one-character tag", () => {
-      const scrapedTagRepairer = createPrimedScrapedTagRepairer(["d", "apple"]);
-
-      expect(scrapedTagRepairer.repair(" apple")).toBe(" apple");
-    });
-
-    test("leaves tags unchanged before it is primed", () => {
-      expect(new ScrapedTagRepairer().repair("iefling apple")).toBe("iefling apple");
-    });
+describe("repairScrapedTags", () => {
+  test("restores a truncated first tag and a truncated last tag", () => {
+    expect(repairWith(["tiefling", "turtleneck", "apple"], "iefling apple turtlenec")).toBe("tiefling apple turtleneck");
   });
 
-  describe("dispose", () => {
-    test("leaves tags unchanged afterwards", () => {
-      const scrapedTagRepairer = createPrimedScrapedTagRepairer(["tiefling", "apple"]);
+  test("leaves middle tags alone", () => {
+    expect(repairWith(["tiefling", "turtleneck", "apple", "banana"], "apple iefling turtlenec banana")).toBe("apple iefling turtlenec banana");
+  });
 
-      scrapedTagRepairer.dispose();
-      expect(scrapedTagRepairer.repair("iefling apple")).toBe("iefling apple");
-    });
+  test("leaves an end tag that is itself a tag", () => {
+    expect(repairWith(["wing", "wings", "apple"], "apple wing")).toBe("apple wing");
+  });
 
-    test("ignores a prime that arrives after it", () => {
-      const scrapedTagRepairer = new ScrapedTagRepairer();
+  test("leaves an end tag that several tags truncate to", () => {
+    expect(repairWith(["1girls", "2girls", "3girls", "apple"], "girls apple")).toBe("girls apple");
+  });
 
-      scrapedTagRepairer.dispose();
-      scrapedTagRepairer.prime(new Set(["tiefling", "apple"]));
-      expect(scrapedTagRepairer.repair("iefling apple")).toBe("iefling apple");
-    });
+  test("leaves an end tag that no tag truncates to", () => {
+    expect(repairWith(["apple", "banana"], "ppl apple bana")).toBe("ppl apple bana");
+  });
+
+  test("never restores an empty name from a one-character tag", () => {
+    expect(repairWith(["d", "apple"], " apple")).toBe(" apple");
+  });
+
+  test("leaves tags unchanged when the dictionary knows none", () => {
+    expect(repairWith([], "iefling apple")).toBe("iefling apple");
   });
 });

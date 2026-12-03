@@ -10,12 +10,12 @@
   min-inline-size: 168px;
   outline: none;
   transform-origin: top;
-  animation: fsg-Listbox-drop var(--fsg-motion-duration-short) ease-out;
+  animation: fsg-Popover-drop var(--fsg-motion-duration-short) ease-out;
 }
 
 .fsg-ContextMenu[data-placement="above"] {
   transform-origin: bottom;
-  animation-name: fsg-Listbox-rise;
+  animation-name: fsg-Popover-rise;
 }
 
 .fsg-ContextMenu-heading {

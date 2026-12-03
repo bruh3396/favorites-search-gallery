@@ -13,6 +13,7 @@ const ICON_PATHS = {
   appWindow: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM2 8h20M6 4v4M10 4v4",
   arrowDownUp: "M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4",
   arrowRightToLine: "M17 12H3M11 18l6-6l-6-6M21 5v14",
+  arrowUpLeft: "M17 17L7 7M7 15V7h8",
   bookmark: "M19 21l-7-4l-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z",
   check: "M20 6L9 17l-5-5",
   chevronDown: "M6 9l6 6l6-6",
@@ -32,6 +33,7 @@ const ICON_PATHS = {
   heart: HEART_PATH,
   heartFilled: HEART_PATH,
   heartPlus: `M14.479 19.374l-.971.939a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5${HEART_TOP_PATH}a5.2 5.2 0 0 1-.219 1.49M15 15h6M18 12v6`,
+  history: "M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M12 7v5l3 2",
   image: "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 15l4-4l4 4l3-3l5 5M15 9h.01",
   info: "M20.5 12a8.5 8.5 0 1 1-17 0a8.5 8.5 0 1 1 17 0M12 11v5M12 8h.01",
   keyboard: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" +

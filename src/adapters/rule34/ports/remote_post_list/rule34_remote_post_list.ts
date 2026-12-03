@@ -35,9 +35,6 @@ export class Rule34RemotePostList implements RemotePostList {
   }
 
   public fetchPage(index: number, onRetry: () => void): Promise<PostListPage> {
-    if (index === this.initialPostListPage.index) {
-      return Promise.resolve(this.initialPostListPage);
-    }
     return this.rateLimiter.run(() => this.fetchUntilLoaded(index, onRetry));
   }
 
@@ -47,7 +44,7 @@ export class Rule34RemotePostList implements RemotePostList {
         return { index, posts: await this.dependencies.rule34Client.fetchPostListPage(this.searchQuery, index) };
       } catch (error) {
         if (!(error instanceof Rule34Error)) {
-          throw error;
+          console.error(error);
         }
         onRetry();
         await this.dependencies.scheduler.sleep(RETRY_DELAY);

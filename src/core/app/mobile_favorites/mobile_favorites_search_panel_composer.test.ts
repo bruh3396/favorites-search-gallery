@@ -4,6 +4,7 @@ import { Emitter } from "@/core/utils/reactive/emitter";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesBlacklist } from "@/core/features/favorites/search/favorites_blacklist";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
+import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
@@ -12,13 +13,16 @@ import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory
 import { MemoryRemotePages } from "@/adapters/memory/ports/remote_pages/memory_remote_pages";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
+import { Milestone } from "@/core/utils/reactive/milestone";
 import { Post } from "@/core/domain/post/post";
+import { Signal } from "@/core/utils/reactive/signal";
+import { SkeletonGridClass } from "@/core/ui/post_grid/skeleton_grid";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { buildFavoritesSearchOptions } from "@/core/features/favorites/testing/favorites_search_options_builder";
 import { composeMobileFavoritesSearchPanel } from "@/core/app/mobile_favorites/mobile_favorites_search_panel_composer";
-import { createFavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
+import { createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { createImageLoaderService } from "@/testing/image_loader_service";
 import { createPosts } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
@@ -27,9 +31,11 @@ import { render } from "@/core/ui/h/h";
 interface Setup {
   panel: HTMLElement;
   scrollContainers: (Element | null)[];
+  loadState: Signal<FavoritesLoadState>;
 }
 
 function setup(posts: Post[]): Setup {
+  const loadState = new Signal<FavoritesLoadState>({ phase: "starting" });
   const favoritesSearchIndex = new FavoritesSearchIndex(new StringInterner());
   const favoritesPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
   const scrollContainers: (Element | null)[] = [];
@@ -50,8 +56,9 @@ function setup(posts: Post[]): Setup {
 
   favoritesSession.start();
   const { result: panel, dispose } = render(document, () => composeMobileFavoritesSearchPanel(createFavoritesTab(favoritesSession), {
-    favoritesService: { hydrated: new Emitter<Favorite>() },
+    favoritesService: { loadState, searchable: new Milestone(), hydrated: new Emitter<Favorite>() },
     favoritesPreferences,
+    favoriteSizeRecorder: { sizes: [{ width: 100, height: 100 }, { width: 100, height: 150 }] },
     visibilityObserver,
     sizeObserver: new MemorySizeObserver(),
     imageLoaderService: createImageLoaderService({ scheduler: new MemoryScheduler() }),
@@ -59,7 +66,12 @@ function setup(posts: Post[]): Setup {
   }));
 
   onTestFinished(dispose);
-  return { panel, scrollContainers };
+  return { panel, scrollContainers, loadState };
+}
+
+function isSkeletonShown(panel: HTMLElement): boolean {
+  const skeleton = panel.querySelector(`.${SkeletonGridClass.root}`)!;
+  return skeleton.closest("[hidden]") === null;
 }
 
 function readShownPostUrls(panel: HTMLElement): string[] {
@@ -80,5 +92,19 @@ describe("composeMobileFavoritesSearchPanel", () => {
     const { panel, scrollContainers } = setup(createPosts("1"));
 
     expect(scrollContainers).toEqual([panel]);
+  });
+
+  test("shows the skeleton while the first favorites load", () => {
+    const { panel, loadState } = setup([]);
+    const wasSkeletonShown = isSkeletonShown(panel);
+
+    loadState.value = { phase: "loaded", newCount: 0, unfavoritedCount: 0 };
+    expect([wasSkeletonShown, isSkeletonShown(panel)]).toEqual([true, false]);
+  });
+
+  test("hides the skeleton once favorites are shown", () => {
+    const { panel } = setup(createPosts("1"));
+
+    expect(isSkeletonShown(panel)).toBe(false);
   });
 });

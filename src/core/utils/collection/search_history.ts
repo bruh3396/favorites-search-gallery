@@ -1,5 +1,6 @@
 import { Readable } from "@/core/utils/reactive/signal";
 import { StoredValue } from "@/core/utils/storage/stored_value";
+import { removeExtraWhitespace } from "@/core/utils/string/string_utilities";
 
 export interface SearchHistoryConfiguration {
   readonly limit: number;
@@ -24,13 +25,13 @@ export class SearchHistory {
   }
 
   public record(query: string): void {
-    const trimmedQuery = query.trim();
+    const tidiedQuery = removeExtraWhitespace(query);
 
-    if (trimmedQuery === "") {
+    if (tidiedQuery === "") {
       return;
     }
-    const otherQueries = this.dependencies.submittedQueries.peek().filter(otherQuery => otherQuery !== trimmedQuery);
+    const otherQueries = this.dependencies.submittedQueries.peek().filter(otherQuery => otherQuery !== tidiedQuery);
 
-    this.dependencies.submittedQueries.set([trimmedQuery, ...otherQueries].slice(0, this.configuration.limit));
+    this.dependencies.submittedQueries.set([tidiedQuery, ...otherQueries].slice(0, this.configuration.limit));
   }
 }

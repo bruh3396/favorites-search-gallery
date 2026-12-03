@@ -1,31 +1,11 @@
 .fsg-Listbox {
-  box-sizing: border-box;
   margin: 0;
-  padding: 4px;
-  overflow-y: auto;
-  border: 1px solid var(--fsg-color-outline);
-  border-radius: calc(var(--fsg-shape-corner-small) + 4px);
-  background: var(--fsg-color-surface-container-high);
-  backdrop-filter: var(--fsg-backdrop-filter);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 28%), 0 2px 6px rgb(0 0 0 / 18%);
-  color: var(--fsg-color-on-surface);
   font-size: var(--fsg-typescale-label-large-size);
   list-style: none;
-  overscroll-behavior: contain;
 }
 
-@keyframes fsg-Listbox-drop {
-  from {
-    opacity: 0;
-    transform: translateY(-3px) scale(0.98);
-  }
-}
-
-@keyframes fsg-Listbox-rise {
-  from {
-    opacity: 0;
-    transform: translateY(3px) scale(0.98);
-  }
+.fsg-Listbox[data-size="large"] {
+  font-size: 15px;
 }
 
 .fsg-Listbox-option {
@@ -38,4 +18,11 @@
   line-height: 1;
   cursor: pointer;
   user-select: none;
+}
+
+:where(.fsg-Listbox[data-size="large"]) .fsg-Listbox-option {
+  gap: 12px;
+  block-size: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
 }

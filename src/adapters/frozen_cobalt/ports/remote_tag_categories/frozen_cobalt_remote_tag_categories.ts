@@ -1,7 +1,7 @@
 import { FrozenCobaltClient } from "@/adapters/frozen_cobalt/client/frozen_cobalt_client";
 import { FrozenCobaltError } from "@/adapters/frozen_cobalt/client/frozen_cobalt_error";
 import { RemoteTagCategories } from "@/core/boundary/ports/remote_tag_categories/remote_tag_categories";
-import { TagCategory } from "@/core/domain/tag_category/tag_category";
+import { TagCategory } from "@/core/domain/tag/tag_category";
 import { UnreachableError } from "@/core/utils/error/unreachable_error";
 
 export class FrozenCobaltRemoteTagCategories implements RemoteTagCategories {

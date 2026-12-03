@@ -77,12 +77,13 @@ export interface LightboxDialogDependencies<T extends MediaItem> {
   lightboxDetails?: LightboxDetails<T>;
   lightboxFavorite?: LightboxFavorite<T>;
   createTopStartChild?: (currentItem: Readable<T | undefined>) => Child;
+  listMoreMenuItems?: LightboxOverlayDependencies<T>["listMoreMenuItems"];
 }
 
 export function composeLightboxDialog<T extends MediaItem>(dependencies: LightboxDialogDependencies<T>): HTMLElement {
   const { scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions, lightboxNavigation, retainedItems } = dependencies;
   const { lightboxPreferences, lightboxKeyBindings, locateItem, closeRequested, isMorphing, lightboxDetails, lightboxFavorite } = dependencies;
-  const { createTopStartChild } = dependencies;
+  const { createTopStartChild, listMoreMenuItems } = dependencies;
   const { mode, volume, muted } = lightboxPreferences;
   const simple = computed(() => mode.value === "simple");
   const frameSize = new Signal<Size>({ width: 0, height: 0 });
@@ -149,7 +150,7 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
       lightboxOverlayVisibility.wake();
     }
   });
-  const lightboxDetailsContent = lightboxDetails?.createContent(lightboxNavigation.currentItem);
+  const lightboxDetailsChild = lightboxDetails?.createChild(lightboxNavigation.currentItem);
   const lightboxDialog = h(LightboxDialog, {
     isOpen: lightboxNavigation.isOpen, simple, detailsOpen: lightboxDetails?.isOpen, lightboxOverlayVisibility, handlers,
     lightboxMouseListeners: createLightboxMouseListeners(handlers),
@@ -168,13 +169,13 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
         composeLightboxOverlay({
           visibility: lightboxOverlayVisibility, lightboxNavigation, lightboxVideoPlayer, lightboxZoom, lightboxAutoplay, lightboxFullscreen, muted,
           lightboxKeyBindings, handlers, createLightboxCommandButton, lightboxDetails, lightboxFavorite,
-          topStartChild: createTopStartChild?.(lightboxNavigation.currentItem),
+          topStartChild: createTopStartChild?.(lightboxNavigation.currentItem), listMoreMenuItems,
           onMoreMenuOpenChange: isOpen => (isMoreMenuOpen.value = isOpen)
         }),
         h(LightboxZoomChip, { pixelScale: lightboxZoom.pixelScale }),
         h(LightboxMinimap, { previewUrl: lightboxStage.previewUrl, lightboxZoom }),
-        lightboxDetails === undefined || lightboxDetailsContent === undefined ? undefined : h(LightboxDetailsPanel, {
-          isOpen: lightboxDetails.isOpen, titleChild: lightboxDetailsContent.titleChild, contentChild: lightboxDetailsContent.bodyChild,
+        lightboxDetails === undefined ? undefined : h(LightboxDetailsPanel, {
+          isOpen: lightboxDetails.isOpen, contentChild: lightboxDetailsChild,
           onPointerenter: () => lightboxOverlayVisibility.hold(), onPointerleave: () => lightboxOverlayVisibility.release()
         })
       ]

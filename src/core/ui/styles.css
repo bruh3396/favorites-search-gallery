@@ -6,6 +6,7 @@
 @import "./components/segmented/segmented.css" layer(components);
 @import "./components/multi_select/multi_select.css" layer(components);
 @import "./components/stepper/stepper.css" layer(components);
+@import "./components/popover/popover.css" layer(components);
 @import "./components/listbox/listbox.css" layer(components);
 @import "./components/dropdown/dropdown.css" layer(components);
 @import "./components/option_menu/option_menu.css" layer(components);
@@ -31,6 +32,7 @@
 @import "./components/search_field/search_field.css" layer(components);
 @import "./components/text_field/text_field.css" layer(components);
 @import "./components/suggestion_list/suggestion_list.css" layer(components);
+@import "./components/recent_search_list/recent_search_list.css" layer(components);
 @import "./components/tabs/tab_strip.css" layer(components);
 @import "./components/tabs/tab_panel.css" layer(components);
 @import "./components/tabs/tab_list.css" layer(components);

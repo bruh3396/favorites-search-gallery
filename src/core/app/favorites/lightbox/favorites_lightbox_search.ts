@@ -2,7 +2,7 @@ import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
-import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { UndoStack } from "@/core/utils/collection/undo_stack";
 
 interface Anchor {

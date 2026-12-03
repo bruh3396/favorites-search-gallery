@@ -47,7 +47,6 @@
   --fsg-app-background: var(--fsg-theme-sunken);
   --fsg-backdrop-filter: none;
   --fsg-pane-shadow: none;
-  --fsg-surface-opacity: 1;
 
   --fsg-state-hover-state-layer-opacity: 8%;
 
@@ -84,7 +83,6 @@
     radial-gradient(circle at 25% 85%, color-mix(in oklab, var(--fsg-theme-surface), transparent 1%) 0, transparent 58.5%),
     var(--fsg-theme-sunken);
   --fsg-backdrop-filter: blur(40px) saturate(220%) brightness(105%);
-  --fsg-surface-opacity: 0.6;
   --fsg-pane-shadow:
     inset 0 1px 0 light-dark(rgb(255 255 255 / 95%), rgb(255 255 255 / 14%)),
     0 8px 32px light-dark(rgb(0 0 0 / 12%), rgb(0 0 0 / 40%));

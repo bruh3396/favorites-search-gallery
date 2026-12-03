@@ -2,12 +2,12 @@
   position: fixed;
   z-index: 10;
   transform-origin: top;
-  animation: fsg-Listbox-drop var(--fsg-motion-duration-short) ease-out;
+  animation: fsg-Popover-drop var(--fsg-motion-duration-short) ease-out;
 }
 
 .fsg-OptionMenu[data-placement="above"] {
   transform-origin: bottom;
-  animation-name: fsg-Listbox-rise;
+  animation-name: fsg-Popover-rise;
 }
 
 .fsg-OptionMenu[data-size="small"] {

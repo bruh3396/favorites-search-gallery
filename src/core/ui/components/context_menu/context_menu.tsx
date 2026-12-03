@@ -1,6 +1,7 @@
 import { h, render } from "@/core/ui/h/h";
 import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
 import { ListboxClass } from "@/core/ui/components/listbox/listbox";
+import { PopoverClass } from "@/core/ui/components/popover/popover";
 import { createIcon } from "@/core/ui/components/icon/icon";
 import { onCleanup } from "@/core/utils/reactive/scope";
 
@@ -43,7 +44,7 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
   const scrim: HTMLElement = <div className={ContextMenuClass.scrim} />;
   const popup: HTMLElement = (
     <ul
-      className={`${ListboxClass.root} ${ContextMenuClass.root}`}
+      className={`${PopoverClass.root} ${ListboxClass.root} ${ContextMenuClass.root}`}
       role="menu"
       tabIndex={-1}
       onKeydown={handleKey}

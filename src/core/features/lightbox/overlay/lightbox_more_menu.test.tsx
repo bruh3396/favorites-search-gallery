@@ -2,6 +2,7 @@ import { LIGHTBOX_COMMAND_DEFINITIONS, LightboxCommand } from "@/core/features/l
 import { LightboxMoreMenu, LightboxMoreMenuProps } from "@/core/features/lightbox/overlay/lightbox_more_menu";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
+import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
 import { Signal } from "@/core/utils/reactive/signal";
 import { createKeyBindings } from "@/testing/key_bindings";
 
@@ -12,9 +13,10 @@ interface SetupOptions {
   canZoom?: boolean;
   isMuted?: boolean;
   canMute?: boolean;
+  extraContextMenuItems?: readonly ContextMenuItem[];
 }
 
-function setup({ isZoomed = false, canZoom = false, isMuted = false, canMute = false }: SetupOptions = {}): {
+function setup({ isZoomed = false, canZoom = false, isMuted = false, canMute = false, extraContextMenuItems = [] }: SetupOptions = {}): {
   lightboxMoreMenu: HTMLElement;
   handlers: LightboxMoreMenuProps["handlers"];
   onOpenChange: (isOpen: boolean) => void;
@@ -27,6 +29,7 @@ function setup({ isZoomed = false, canZoom = false, isMuted = false, canMute = f
     lightboxZoom: { isZoomed: new Signal(isZoomed), canZoom: new Signal(canZoom) },
     muted: new Signal(isMuted),
     canMute: new Signal(canMute),
+    listExtraItems: () => extraContextMenuItems,
     onOpenChange
   }));
 
@@ -36,6 +39,10 @@ function setup({ isZoomed = false, canZoom = false, isMuted = false, canMute = f
 
 function listMenuItems(): HTMLElement[] {
   return [...document.querySelectorAll<HTMLElement>("[role^=menuitem]")];
+}
+
+function findMenuItem(label: string): HTMLElement {
+  return listMenuItems().find(item => item.textContent === label)!;
 }
 
 function describeMenuItems(): Array<Array<string | null>> {
@@ -90,6 +97,21 @@ describe("LightboxMoreMenu", () => {
     const mute = listMenuItems().at(-1)!;
 
     expect([mute.textContent, mute.getAttribute("aria-checked")]).toEqual(["Mute", "true"]);
+  });
+
+  test("lists the extra items as their own group", () => {
+    const copy = vi.fn();
+    const { lightboxMoreMenu } = setup({
+      canMute: true, extraContextMenuItems: [{ label: "Copy ID", onChoose: copy }, { label: "Find in All", onChoose: vi.fn() }]
+    });
+
+    lightboxMoreMenu.click();
+    const copyId = findMenuItem("Copy ID");
+    const findInAll = findMenuItem("Find in All");
+
+    copyId.click();
+    expect([copyId.dataset.startsGroup, findInAll.dataset.startsGroup]).toEqual(["true", "false"]);
+    expect(copy).toHaveBeenCalledOnce();
   });
 
   test("reports opening and closing", () => {

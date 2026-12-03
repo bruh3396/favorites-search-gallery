@@ -9,10 +9,11 @@ import { Post } from "@/core/domain/post/post";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
-import { ScrapedTagRepairer } from "@/core/features/favorites/load/scraped_tag_repairer";
-import { TagCategory } from "@/core/domain/tag_category/tag_category";
+import { TagCategory } from "@/core/domain/tag/tag_category";
+import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
 import { daysToMilliseconds } from "@/core/utils/number/number_utilities";
 import { partition } from "@/core/utils/collection/array_utilities";
+import { repairScrapedTags } from "@/core/features/favorites/load/scraped_tag_repairer";
 
 const WRITE_COALESCING = { flushSize: 25, flushTimeout: 2_000 };
 const POST_TIME_TO_LIVE_DAYS = 28;
@@ -46,7 +47,7 @@ export interface PostLibraryDependencies {
   localTagCategories: Pick<LocalTagCategories, "setMany">;
   remotePosts: Pick<RemotePosts, "fetch">;
   remoteMedia: Pick<RemoteMedia, "probeDurationSeconds">;
-  scrapedTagRepairer: Pick<ScrapedTagRepairer, "repair">;
+  tagDictionary: TagDictionary;
   scheduler: Scheduler;
 }
 
@@ -74,8 +75,8 @@ export class PostLibrary {
   }
 
   public async adopt(posts: readonly Readonly<Post>[]): Promise<Post[]> {
-    const { localPosts, scrapedTagRepairer } = this.dependencies;
-    const repairedPosts = posts.map(post => ({ ...post, tags: scrapedTagRepairer.repair(post.tags) }));
+    const { localPosts, tagDictionary } = this.dependencies;
+    const repairedPosts = posts.map(post => ({ ...post, tags: repairScrapedTags(post.tags, tagDictionary) }));
 
     await localPosts.setManyIfAbsent(repairedPosts);
     const local = await this.getLocalPostsById(repairedPosts.map(post => post.id));

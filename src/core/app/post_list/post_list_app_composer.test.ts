@@ -7,6 +7,7 @@ import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_valu
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
 import { MemoryRemotePages } from "@/adapters/memory/ports/remote_pages/memory_remote_pages";
+import { MemoryRemotePostList } from "@/adapters/memory/ports/remote_post_list/memory_remote_post_list";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
@@ -17,10 +18,16 @@ import { SkeletonGridClass } from "@/core/ui/post_grid/skeleton_grid";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { composePostListApp } from "@/core/app/post_list/post_list_app_composer";
 import { createPost } from "@/testing/post";
+import { flushMicrotasks } from "@/testing/microtask_utilities";
 
-function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = []): ShadowRoot {
+interface MountOverrides {
+  remotePostList?: RemotePostList;
+  hostPage?: MemoryHostPage;
+}
+
+function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = [], mountOverrides: MountOverrides = {}): ShadowRoot {
   const container = document.createElement("div");
-  const remotePostList: RemotePostList = {
+  const remotePostList: RemotePostList = mountOverrides.remotePostList ?? {
     pageSize: 42,
     readInitialPage: () => ({ index: 0, posts }),
     fetchPage: index => Promise.resolve({ index, posts: [] })
@@ -39,7 +46,7 @@ function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = 
     storedValueStorage: localKeyedValues,
     navigator: new MemoryNavigator(),
     fileSaver: new MemoryFileSaver(),
-    hostPage: new MemoryHostPage()
+    hostPage: mountOverrides.hostPage ?? new MemoryHostPage()
   }).mount(container);
   return container.firstElementChild!.shadowRoot!;
 }
@@ -88,5 +95,21 @@ describe("composePostListApp", () => {
 
     root.querySelector(`.${TileClass.link}`)!.dispatchEvent(click);
     expect([click.defaultPrevented, root.querySelector("dialog")!.open]).toEqual([false, false]);
+  });
+
+  test("reflects the shown page on the host page as the lightbox steps into the next one", async() => {
+    const hostPage = new MemoryHostPage();
+    const firstPost = createPost({ id: "1", media: { kind: "image", locator: "images/1" } });
+    const secondPost = createPost({ id: "2", media: { kind: "image", locator: "images/2" } });
+    const root = mount(new MemoryLocalKeyedValues(), [], {
+      hostPage,
+      remotePostList: new MemoryRemotePostList({ pageSize: 1, initialPageIndex: 0 }, new MemoryClient([firstPost, secondPost]))
+    });
+    const reflectedAtMount = hostPage.searchPageIndex;
+
+    root.querySelector<HTMLAnchorElement>(`.${TileClass.link}`)!.click();
+    root.querySelector("dialog")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    await flushMicrotasks();
+    expect([reflectedAtMount, hostPage.searchPageIndex]).toEqual([0, 1]);
   });
 });

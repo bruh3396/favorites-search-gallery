@@ -5,16 +5,16 @@ import { DEFAULT_FAVORITES_SEARCH_OPTIONS } from "@/core/features/favorites/sear
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoriteLightboxFilters } from "@/core/app/favorites/lightbox/favorite_lightbox_filters";
-import { FavoriteLightboxId } from "@/core/app/favorites/lightbox/favorite_lightbox_id";
 import { FavoriteLightboxTags } from "@/core/app/favorites/lightbox/favorite_lightbox_tags";
 import { FavoritesLightboxSearch } from "@/core/app/favorites/lightbox/favorites_lightbox_search";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
-import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { ListSequence } from "@/core/features/lightbox/navigation/list_sequence";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { TagCategoryResolver } from "@/core/features/tag_categories/tag_category_resolver";
+import { announceFavoriteAdd } from "@/core/features/favorites/actions/favorite_add_announcer";
 import { h } from "@/core/ui/h/h";
 
 const NO_FILTERS: ReadonlyMap<string, ExactSearchTerm> = new Map();
@@ -34,6 +34,7 @@ export interface FavoritesLightboxDependencies {
   navigator: Pick<Navigator, "open">;
   remotePages: Pick<RemotePages, "searchUrl" | "wikiUrl">;
   copyText: (text: string, message: string) => void;
+  announce: (message: string) => void;
 }
 
 export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependencies): Omit<Lightbox<Favorite>, "open"> & {
@@ -41,7 +42,7 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
 } {
   const {
     scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions, lightboxKeyBindings, favoritesPreferences, favoritesWorkspace,
-    favoritesService, tagCategoryResolver, navigator, remotePages, copyText
+    favoritesService, tagCategoryResolver, navigator, remotePages, copyText, announce
   } = dependencies;
   const favoritesLightboxSearch = new Signal<FavoritesLightboxSearch | undefined>(undefined);
   const filters = computed(() => favoritesLightboxSearch.value?.filters.value ?? NO_FILTERS);
@@ -66,17 +67,7 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
     locateItem: favorite => favoritesWorkspace.locate(favorite),
     details: {
       isOpen: favoritesPreferences.lightbox.details.isOpen,
-      createContent: favorite => ({
-        titleChild: h(FavoriteLightboxId, {
-          postId: computed(() => favorite.value?.id),
-          copyPostId: postId => copyText(postId, `Copied ID ${postId}`),
-          findInAll: (): void => {
-            favoritesWorkspace.searchInMatchingTab(DEFAULT_FAVORITES_SEARCH_OPTIONS.query);
-            lightbox.close();
-          },
-          openPostPage: () => lightboxActions.openPostPage(favorite.peek()!)
-        }),
-        bodyChild: h(FavoriteLightboxTags<Favorite>, {
+      createChild: favorite => h(FavoriteLightboxTags<Favorite>, {
           favorite, filters, tagCategoryResolver,
           countFavoritesWithTag: favoritesService.countFavoritesWithTag,
           countMatchedFavorites: () => favoritesWorkspace.matchedFavorites.peek().length,
@@ -100,8 +91,17 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
           openSearchPage: query => navigator.open(remotePages.searchUrl(query)),
           openWikiPage: tag => navigator.open(remotePages.wikiUrl(tag))
         })
-      })
     },
+    listMoreMenuItems: favorite => [
+      { label: "Copy ID", icon: "copy", onChoose: (): void => copyText(favorite.id, `Copied ID ${favorite.id}`) },
+      {
+        label: "Find in All", icon: "locate",
+        onChoose: (): void => {
+          favoritesWorkspace.searchInMatchingTab(DEFAULT_FAVORITES_SEARCH_OPTIONS.query);
+          lightbox.close();
+        }
+      }
+    ],
     createTopStartChild: favorite => h(FavoriteLightboxFilters, {
       anchorQuery, filters, tagCategoryResolver, undoCount,
       removeFilter: (tag): void => {
@@ -118,9 +118,9 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
     }),
     favorite: {
       isFavorited: favorite => favoritesService.isFavorited(favorite.id),
-      add: (favorite): void => {
-        favoritesService.actions.add(favorite.id).catch(console.error);
-      }
+      add: favorite => announceFavoriteAdd(favorite.id, {
+        favoritesActions: { add: postId => favoritesService.actions.add(postId), isFavorited: postId => favoritesService.isFavorited(postId) }, announce
+      })
     }
   });
 

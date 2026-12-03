@@ -1,5 +1,6 @@
 import { Child, h } from "@/core/ui/h/h";
 import { Readable, computed } from "@/core/utils/reactive/signal";
+import { PopoverClass } from "@/core/ui/components/popover/popover";
 import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
 import { bindTextAssist } from "@/core/ui/components/text_assist/text_assist_binder";
 
@@ -42,7 +43,7 @@ export function TextField({ label, value, supportingText, textAssist, activeDesc
       <span className={TextFieldClass.control}>
         {input}
         {popupChild !== undefined && (
-          <div className={TextFieldClass.popup} onClick={event => event.preventDefault()}>{popupChild}</div>
+          <div className={`${PopoverClass.root} ${TextFieldClass.popup}`} onClick={event => event.preventDefault()}>{popupChild}</div>
         )}
       </span>
       {supportingText && (

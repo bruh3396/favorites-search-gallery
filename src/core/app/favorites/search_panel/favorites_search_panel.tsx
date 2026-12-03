@@ -8,7 +8,7 @@ import { Paginator } from "@/core/ui/components/paginator/paginator";
 import { SearchBox } from "@/core/ui/components/search_box/search_box";
 import { SearchBoxTextSpan } from "@/core/ui/components/search_box/search_box_text_span";
 import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
-import { describeFavoritesSearchPanelBody } from "@/core/app/favorites/search_panel/favorites_search_panel_body_describer";
+import { describeFavoritesSearchPanelBody } from "@/core/features/favorites/search_panel/favorites_search_panel_body_describer";
 import { onCleanup } from "@/core/utils/reactive/scope";
 
 export const FavoritesSearchPanelClass = {

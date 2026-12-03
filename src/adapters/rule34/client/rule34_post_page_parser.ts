@@ -1,4 +1,4 @@
-import { TagCategory, isTagCategory } from "@/core/domain/tag_category/tag_category";
+import { TagCategory, isTagCategory } from "@/core/domain/tag/tag_category";
 import { CategorizedPost } from "@/core/domain/post/categorized_post";
 import { Media } from "@/core/domain/media/media";
 import { MediaMinter } from "@/core/domain/media/media_minter";

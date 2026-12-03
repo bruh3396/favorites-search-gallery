@@ -1,9 +1,8 @@
 .fsg-Segmented {
   display: inline-flex;
   flex: none;
-  gap: 2px;
+  overflow: hidden;
   block-size: var(--fsg-control-size-medium);
-  padding: 2px;
   border: 1px solid var(--fsg-color-outline);
   border-radius: var(--fsg-shape-corner-small);
   background: var(--fsg-color-surface-dim);
@@ -11,7 +10,6 @@
 
 .fsg-Segmented-option {
   padding: 0 12px;
-  border-radius: var(--fsg-shape-corner-extra-small);
   color: var(--fsg-color-on-surface-variant);
   font-size: var(--fsg-typescale-label-large-size);
   line-height: 1;
@@ -65,9 +63,18 @@
   color: var(--fsg-color-on-primary);
 }
 
+.fsg-Segmented-option + .fsg-Segmented-option {
+  border-inline-start: 1px solid var(--fsg-color-outline);
+}
+
+.fsg-Segmented-option[aria-checked="true"],
+.fsg-Segmented-option[aria-checked="true"] + .fsg-Segmented-option {
+  border-inline-start-color: transparent;
+}
+
 .fsg-Segmented-option:focus-visible {
   outline: 2px solid var(--fsg-color-primary);
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 
 .fsg-Segmented-option:disabled {

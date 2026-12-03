@@ -3,8 +3,8 @@ import { Readable, computed, effect, untracked } from "@/core/utils/reactive/sig
 import { Scoped, captureScope } from "@/core/utils/reactive/scope";
 import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
-import { FavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
-import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
+import { FavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
+import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { KeyCap } from "@/core/ui/components/key_cap/key_cap";
 import { Progress } from "@/core/ui/components/progress_line/progress";
 import { ProgressLine } from "@/core/ui/components/progress_line/progress_line";

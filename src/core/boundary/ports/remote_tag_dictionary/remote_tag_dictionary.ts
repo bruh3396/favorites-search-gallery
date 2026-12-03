@@ -1,5 +1,5 @@
-import { TagCategory } from "@/core/domain/tag_category/tag_category";
+import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
 
 export interface RemoteTagDictionary {
-  fetch: () => Promise<ReadonlyMap<string, TagCategory>>;
+  fetch: () => Promise<TagDictionary>;
 }

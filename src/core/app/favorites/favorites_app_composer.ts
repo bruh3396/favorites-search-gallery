@@ -1,3 +1,4 @@
+import { DEFAULT_FAVORITE_SIZE_RECORDER_CONFIGURATION, FavoriteSizeRecorder } from "@/core/features/favorites/search_panel/favorite_size_recorder";
 import { DEFAULT_IMAGE_LOADER_SERVICE_CONFIGURATION, ImageLoaderService } from "@/core/ui/post_grid/tile/image_loading/image_loader_service";
 import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
 import { FAVORITES_COMMAND_DEFINITIONS, FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
@@ -17,12 +18,10 @@ import { DEFAULT_FAVORITES_KEY_BINDINGS } from "@/core/app/favorites/commands/de
 import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands/default_lightbox_key_bindings";
 import FAVORITES_SEARCH_OPTIONS_ROW_CSS from "@/core/app/favorites/search_options/favorites_search_options_row.css?inline";
 import FAVORITE_LIGHTBOX_FILTERS_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_filters.css?inline";
-import FAVORITE_LIGHTBOX_ID_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_id.css?inline";
-import { FavoriteSizeRecorder } from "@/core/app/favorites/search_panel/favorite_size_recorder";
 import { FavoritesApp } from "@/core/app/favorites/favorites_app";
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { FavoritesTool } from "@/core/app/favorites/favorites_tool";
-import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
 import { HostPage } from "@/core/boundary/ports/host_page/host_page";
 import LIGHTBOX_CSS from "@/core/features/lightbox/styles.css?inline";
@@ -41,13 +40,13 @@ import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { RemoteTagDictionary } from "@/core/boundary/ports/remote_tag_dictionary/remote_tag_dictionary";
 import SEARCH_PANEL_CSS from "@/core/app/favorites/search_panel/favorites_search_panel.css?inline";
 import SNIPPETS_CSS from "@/core/features/snippets/styles.css?inline";
-import { ScrapedTagRepairer } from "@/core/features/favorites/load/scraped_tag_repairer";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
 import TAG_SUGGESTER_CSS from "@/core/features/autocomplete/tag_suggester.css?inline";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TagCategoryResolver } from "@/core/features/tag_categories/tag_category_resolver";
+import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
 import { Theme } from "@/core/ui/theme/theme";
 import { Toast } from "@/core/ui/components/toast/toast";
 import { ToastNotice } from "@/core/ui/components/toast/toast_notice";
@@ -114,8 +113,9 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const { favorites: favoritesState, favoritesSearchHistory, favoritesTabStripVisible, favoritesSearchOptionsVisible } = appState;
   const ownerState = favoritesState.get(favoritesOwnerId);
   const searchHistory = new SearchHistory(DEFAULT_SEARCH_HISTORY_CONFIGURATION, { submittedQueries: favoritesSearchHistory });
-  const scrapedTagRepairer = new ScrapedTagRepairer();
-  const postLibrary = new PostLibrary({ localPosts, localTagCategories, remotePosts, remoteMedia, scrapedTagRepairer, scheduler });
+  const fetchedTagDictionary = new Signal<TagDictionary>(() => undefined);
+  const tagDictionary: TagDictionary = tagName => fetchedTagDictionary.value(tagName);
+  const postLibrary = new PostLibrary({ localPosts, localTagCategories, remotePosts, remoteMedia, tagDictionary, scheduler });
   const favoritesService = createFavoritesService({
     userOwnsFavorites: configuration.userOwnsFavorites, userLoggedIn: configuration.userLoggedIn, blacklistedTags: configuration.blacklistedTags
   }, {
@@ -125,23 +125,24 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
     favoritesWorkspaceSnapshot: ownerState.workspace, randomSource,
     createSession: (favoritesSearchOptions): FavoritesSession => favoritesService.createSession({ favoritesSearchOptions })
   });
-  const favoriteSizeRecorder = new FavoriteSizeRecorder({ measuredCount: 50, recordDelay: 500 }, {
+  const favoriteSizeRecorder = new FavoriteSizeRecorder(DEFAULT_FAVORITE_SIZE_RECORDER_CONFIGURATION, {
     sizes: ownerState.sizes, scheduler,
     results: favoritesWorkspace.matchedFavorites
   });
   const snippetLibrary = new SnippetLibrary({ localSnippets, scheduler });
-  const tagCategoryResolver = new TagCategoryResolver({ localTagCategories });
+  const tagCategoryResolver = new TagCategoryResolver({ localTagCategories, tagDictionary });
   const postActions = new PostActions({ remoteMedia, remotePages, navigator, fileSaver });
   const mediaResolver = new MediaResolver(media => remoteMedia.resolveMedia(media));
   const lightboxKeyBindings = computed(() => applyKeyBindingOverrides(DEFAULT_LIGHTBOX_KEY_BINDINGS, sharedPreferences.lightboxKeyBindingOverrides.value));
   const toastNotice = new Signal<ToastNotice | undefined>(undefined);
+  const announce = (message: string): void => {
+    toastNotice.value = { message };
+  };
   const favoritesLightbox = composeFavoritesLightbox({
     scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions: postActions, lightboxKeyBindings, favoritesPreferences, favoritesWorkspace,
-    favoritesService, tagCategoryResolver, navigator, remotePages,
+    favoritesService, tagCategoryResolver, navigator, remotePages, announce,
     copyText: (text, message): void => {
-      clipboard.write(text).then(() => {
-        toastNotice.value = { message };
-      }, console.error);
+      clipboard.write(text).then(() => announce(message), console.error);
     }
   });
   const imageLoaderService = new ImageLoaderService(DEFAULT_IMAGE_LOADER_SERVICE_CONFIGURATION, {
@@ -176,7 +177,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         colorScheme: sharedPreferences.colorScheme.peek(), themeDefinition: THEME_DEFINITIONS[sharedPreferences.theme.peek()], appFont: DEFAULT_APP_FONT,
         styles: [
           UI_CSS, APP_CSS, SEARCH_PANEL_CSS, FAVORITES_SEARCH_OPTIONS_ROW_CSS, SNIPPETS_CSS,
-          LIGHTBOX_CSS, FAVORITE_LIGHTBOX_ID_CSS, FAVORITE_LIGHTBOX_FILTERS_CSS, LIGHTBOX_TAGS_CSS, TAG_SUGGESTER_CSS
+          LIGHTBOX_CSS, FAVORITE_LIGHTBOX_FILTERS_CSS, LIGHTBOX_TAGS_CSS, TAG_SUGGESTER_CSS
         ]
       }, container.ownerDocument);
 
@@ -210,9 +211,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
           favoritesWorkspace, favoritesPreferences, sharedPreferences, favoritesTabStripVisible, favoritesSearchOptionsVisible, zenEnabled,
           openLightbox: favoritesLightbox.open
         });
-        return announceFavoritesCommandResults(handlers, favoritesSettingDescriptors, (message): void => {
-          toastNotice.value = { message };
-        });
+        return announceFavoritesCommandResults(handlers, favoritesSettingDescriptors, announce);
       };
 
       listenForKeyBindings({ keyBindings, commandDefinitionByCommand: FAVORITES_COMMAND_DEFINITIONS }, {
@@ -222,12 +221,11 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         hostPage.setHeaderVisible(favoritesPreferences.nativeHeaderVisible.value);
         windowFill.refit();
       });
-      remoteTagDictionary.fetch().then(tagDictionary => {
-        scrapedTagRepairer.prime(new Set(tagDictionary.keys()));
-        tagCategoryResolver.prime(tagDictionary);
+      remoteTagDictionary.fetch().then(receivedTagDictionary => {
+        fetchedTagDictionary.value = receivedTagDictionary;
       }, console.error);
       favoritesService.restored.wait().then(dependencies.onFavoritesRestored, console.error);
-      favoritesService.load().catch(console.error).finally(() => scrapedTagRepairer.dispose());
+      favoritesService.load().catch(console.error);
       snippetLibrary.load().catch(console.error);
     }
   };

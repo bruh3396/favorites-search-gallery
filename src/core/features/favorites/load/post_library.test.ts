@@ -7,7 +7,7 @@ import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_schedu
 import { Post } from "@/core/domain/post/post";
 import { PostLibrary } from "@/core/features/favorites/load/post_library";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
-import { ScrapedTagRepairer } from "@/core/features/favorites/load/scraped_tag_repairer";
+import { TagCategory } from "@/core/domain/tag/tag_category";
 import { createPost } from "@/testing/post";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
@@ -19,11 +19,14 @@ const STORED_MEDIA: Partial<Post> = { media: { kind: "image", locator: "1/a.jpg"
 const DAY = 24 * 60 * 60 * 1_000;
 const NOW = 100 * DAY;
 
-function setup(remotePosts: Post[] = [], probeDurationSeconds: RemoteMedia["probeDurationSeconds"] = () => Promise.resolve(12)): {
+function setup(
+  remotePosts: Post[] = [],
+  probeDurationSeconds: RemoteMedia["probeDurationSeconds"] = () => Promise.resolve(12),
+  tagNames: readonly string[] = []
+): {
   postLibrary: PostLibrary;
   localPosts: MemoryLocalPosts;
   localTagCategories: MemoryLocalTagCategories;
-  scrapedTagRepairer: ScrapedTagRepairer;
   scheduler: MemoryScheduler;
   probeDurationSeconds: ReturnType<typeof vi.fn<RemoteMedia["probeDurationSeconds"]>>;
   onRefresh: ReturnType<typeof vi.fn>;
@@ -33,18 +36,18 @@ function setup(remotePosts: Post[] = [], probeDurationSeconds: RemoteMedia["prob
   const scheduler = new MemoryScheduler(NOW);
   const probeDuration = vi.fn(probeDurationSeconds);
   const onRefresh = vi.fn();
-  const scrapedTagRepairer = new ScrapedTagRepairer();
+  const tagNameSet = new Set(tagNames);
   const postLibrary = new PostLibrary({
     localPosts,
     localTagCategories,
     remotePosts: new MemoryRemotePosts(new MemoryClient(remotePosts)),
     remoteMedia: { probeDurationSeconds: probeDuration },
-    scrapedTagRepairer,
+    tagDictionary: (tagName): TagCategory | undefined => (tagNameSet.has(tagName) ? "general" : undefined),
     scheduler
   });
 
   postLibrary.refreshed.on(onRefresh);
-  return { postLibrary, localPosts, localTagCategories, scrapedTagRepairer, scheduler, probeDurationSeconds: probeDuration, onRefresh };
+  return { postLibrary, localPosts, localTagCategories, scheduler, probeDurationSeconds: probeDuration, onRefresh };
 }
 
 async function readLocalPostIds(localPosts: MemoryLocalPosts, postIds: string[]): Promise<string[]> {
@@ -134,9 +137,7 @@ describe("PostLibrary", () => {
   });
 
   test("stores and returns repaired scraped tags when adopting", async() => {
-    const { postLibrary, localPosts, scrapedTagRepairer } = setup();
-
-    scrapedTagRepairer.prime(new Set(["tiefling", "apple", "turtleneck"]));
+    const { postLibrary, localPosts } = setup([], undefined, ["tiefling", "apple", "turtleneck"]);
     const adoptedPosts = await postLibrary.adopt([createPost({ id: "1", tags: "iefling apple turtlenec" })]);
 
     expect(adoptedPosts.map(post => post.tags)).toEqual(["tiefling apple turtleneck"]);
@@ -144,9 +145,8 @@ describe("PostLibrary", () => {
   });
 
   test("keeps a stored post's tags when adopting", async() => {
-    const { postLibrary, localPosts, scrapedTagRepairer } = setup();
+    const { postLibrary, localPosts } = setup([], undefined, ["tiefling", "apple"]);
 
-    scrapedTagRepairer.prime(new Set(["tiefling", "apple"]));
     await localPosts.setMany([createPost({ id: "1", tags: "iefling apple" })]);
     const adoptedPosts = await postLibrary.adopt([createPost({ id: "1", tags: "iefling apple" })]);
 

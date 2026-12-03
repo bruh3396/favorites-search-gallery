@@ -3,10 +3,13 @@ import { Readable, Signal, effect } from "@/core/utils/reactive/signal";
 import { HistoryNavigator } from "@/core/ui/components/search_box/history_navigator";
 import { IconButton } from "@/core/ui/components/icon_button/icon_button";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
+import { PopoverClass } from "@/core/ui/components/popover/popover";
 import { SearchBoxTextSpan } from "@/core/ui/components/search_box/search_box_text_span";
 import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
 import { bindTextAssist } from "@/core/ui/components/text_assist/text_assist_binder";
+import { countTextareaLines } from "@/core/ui/components/search_box/textarea_line_counter";
 import { createSearchBoxInput } from "@/core/ui/components/search_box/search_box_input";
+import { fitSearchBox } from "@/core/ui/components/search_box/search_box_fitter";
 import { onCleanup } from "@/core/utils/reactive/scope";
 
 export const SearchBoxClass = {
@@ -18,7 +21,6 @@ export const SearchBoxClass = {
 } as const;
 
 const MAX_LINE_COUNT = 8;
-const LINE_COUNT_PROPERTY = "--fsg-SearchBox-line-count";
 
 export interface SearchBoxProps {
   label: string;
@@ -62,7 +64,7 @@ export function SearchBox({
         onClick={() => {
           text.value = "";
           historyNavigator?.stopRecalling();
-          fitToText(textarea, root);
+          fitSearchBox(textarea, root, MAX_LINE_COUNT);
           textarea.focus();
         }}
       />
@@ -96,8 +98,8 @@ export function SearchBox({
   effect(() => {
     text.value = query.value;
   });
-  textarea.addEventListener("input", () => fitToText(textarea, root));
-  textarea.addEventListener("focus", () => fitToText(textarea, root));
+  textarea.addEventListener("input", () => fitSearchBox(textarea, root, MAX_LINE_COUNT));
+  textarea.addEventListener("focus", () => fitSearchBox(textarea, root, MAX_LINE_COUNT));
 
   if (historyNavigator !== undefined) {
     textarea.addEventListener("keydown", event => {
@@ -112,7 +114,7 @@ export function SearchBox({
 
         text.value = recalledText;
         textarea.setSelectionRange(caret, caret);
-        fitToText(textarea, root);
+        fitSearchBox(textarea, root, MAX_LINE_COUNT);
       }
     });
     textarea.addEventListener("input", () => historyNavigator.stopRecalling());
@@ -134,7 +136,7 @@ export function SearchBox({
       }
     });
   }
-  root.append(field, <div className={SearchBoxClass.popup}>{fieldPopupChild}</div>);
+  root.append(field, <div className={`${PopoverClass.root} ${SearchBoxClass.popup}`}>{fieldPopupChild}</div>);
   return root;
 }
 
@@ -149,19 +151,8 @@ function recall(historyNavigator: HistoryNavigator, key: string, textarea: HTMLT
   }
 }
 
-function fitToText(textarea: HTMLTextAreaElement, root: HTMLElement): void {
-  root.style.setProperty(LINE_COUNT_PROPERTY, "1");
-  const lineCount = countLines(textarea);
-
-  root.style.setProperty(LINE_COUNT_PROPERTY, String(lineCount > 1 ? Math.min(lineCount, MAX_LINE_COUNT) : 1));
-}
-
 function isWrapped(textarea: HTMLTextAreaElement): boolean {
-  return countLines(textarea) > 1;
-}
-
-function countLines(textarea: HTMLTextAreaElement): number {
-  return Math.round(textarea.scrollHeight / parseFloat(textarea.ownerDocument.defaultView!.getComputedStyle(textarea).lineHeight));
+  return countTextareaLines(textarea) > 1;
 }
 
 function isCaretAt(textarea: HTMLTextAreaElement, index: number): boolean {

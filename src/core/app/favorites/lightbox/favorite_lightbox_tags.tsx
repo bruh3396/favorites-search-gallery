@@ -5,9 +5,9 @@ import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
-import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { Icon } from "@/core/ui/components/icon/icon";
-import { TagCategory } from "@/core/domain/tag_category/tag_category";
+import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryResolver } from "@/core/features/tag_categories/tag_category_resolver";
 import { h } from "@/core/ui/h/h";
 

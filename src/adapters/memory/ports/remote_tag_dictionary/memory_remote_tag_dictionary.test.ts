@@ -3,14 +3,14 @@ import { MemoryRemoteTagDictionary } from "@/adapters/memory/ports/remote_tag_di
 
 describe("MemoryRemoteTagDictionary", () => {
   describe("fetch", () => {
-    test("returns the dictionary it was given", async() => {
-      const tagDictionary = new Map([["alice", "character" as const]]);
+    test("finds the categories it was given", async() => {
+      const tagDictionary = await new MemoryRemoteTagDictionary(new Map([["alice", "character" as const]])).fetch();
 
-      expect(await new MemoryRemoteTagDictionary(tagDictionary).fetch()).toEqual(tagDictionary);
+      expect([tagDictionary("alice"), tagDictionary("bob")]).toEqual(["character", undefined]);
     });
 
-    test("returns an empty dictionary by default", async() => {
-      expect(await new MemoryRemoteTagDictionary().fetch()).toEqual(new Map());
+    test("finds nothing by default", async() => {
+      expect((await new MemoryRemoteTagDictionary().fetch())("alice")).toBeUndefined();
     });
   });
 });

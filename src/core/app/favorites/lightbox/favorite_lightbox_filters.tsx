@@ -1,7 +1,7 @@
 import { Readable, effect } from "@/core/utils/reactive/signal";
 import { Scoped, captureScope, onCleanup } from "@/core/utils/reactive/scope";
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
-import { TagCategory } from "@/core/domain/tag_category/tag_category";
+import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryResolver } from "@/core/features/tag_categories/tag_category_resolver";
 import { createIcon } from "@/core/ui/components/icon/icon";
 import { h } from "@/core/ui/h/h";

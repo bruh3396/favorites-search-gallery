@@ -1,15 +1,13 @@
-import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/app/favorites/workspace/favorites_workspace_snapshot";
+import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
 import { Mock, afterEach, describe, expect, test, vi } from "vitest";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands/default_lightbox_key_bindings";
-import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoriteAddResult } from "@/core/features/favorites/actions/favorite_add_result";
-import { FavoriteLightboxIdClass } from "@/core/app/favorites/lightbox/favorite_lightbox_id";
 import { FavoritesBlacklist } from "@/core/features/favorites/search/favorites_blacklist";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
-import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
 import { MediaResolver } from "@/core/features/media/media_resolver";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
@@ -36,7 +34,7 @@ interface Setup {
   add: Mock<(favoriteId: string) => Promise<FavoriteAddResult>>;
   open: Mock<(url: string) => void>;
   copyText: Mock<(text: string, message: string) => void>;
-  openPostPage: Mock<(favorite: Favorite) => void>;
+  announce: Mock<(message: string) => void>;
   openAt: (index: number) => void;
 }
 
@@ -48,7 +46,7 @@ function setup(tagsByFavorite: readonly string[]): Setup {
   const add = vi.fn<(favoriteId: string) => Promise<FavoriteAddResult>>(() => Promise.resolve("added"));
   const open = vi.fn<(url: string) => void>();
   const copyText = vi.fn<(text: string, message: string) => void>();
-  const openPostPage = vi.fn<(favorite: Favorite) => void>();
+  const announce = vi.fn<(message: string) => void>();
 
   favoritesSearchIndex.rebuild(new FavoritesCollection(new StringInterner()).append(posts));
   favoritesPreferences.pagination.pageSize.set(2);
@@ -69,7 +67,7 @@ function setup(tagsByFavorite: readonly string[]): Setup {
   const favoritesLightbox = composeFavoritesLightbox({
     scheduler, sizeObserver: new MemorySizeObserver(), viewport: new MemoryViewport(), remoteMedia: new MemoryRemoteMedia(),
     mediaResolver: new MediaResolver(media => Promise.resolve(media)),
-    lightboxActions: { openPostPage, openOriginal: vi.fn(), download: vi.fn() },
+    lightboxActions: { openPostPage: vi.fn(), openOriginal: vi.fn(), download: vi.fn() },
     lightboxKeyBindings: new Signal({ ...DEFAULT_LIGHTBOX_KEY_BINDINGS, addFavorite: ["e"] }),
     favoritesPreferences, favoritesWorkspace,
     favoritesService: {
@@ -80,14 +78,14 @@ function setup(tagsByFavorite: readonly string[]): Setup {
     tagCategoryResolver: { resolve: () => Promise.resolve(new Map()) },
     navigator: { open },
     remotePages: { searchUrl: query => `search/${query}`, wikiUrl: tag => `wiki/${tag}` },
-    copyText
+    copyText, announce
   });
   const { result: view } = render(document, () => favoritesLightbox.createView());
   const favorites = favoritesWorkspace.activeFavoritesSession.peek().matchedFavorites.peek();
 
   document.body.append(view);
   return {
-    favoritesLightbox, favoritesWorkspace, scheduler, view, add, open, copyText, openPostPage,
+    favoritesLightbox, favoritesWorkspace, scheduler, view, add, open, copyText, announce,
     openAt: (index): void => {
       favoritesLightbox.open(favoritesWorkspace.activeFavoritesSession.peek(), favorites[index]!);
     }
@@ -108,8 +106,14 @@ function readActiveQuery(favoritesWorkspace: FavoritesWorkspace): string {
   return favoritesWorkspace.activeFavoritesSession.peek().query.peek();
 }
 
-function readShownId(view: HTMLElement): string | null {
-  return view.querySelector(`.${FavoriteLightboxIdClass.button}`)?.textContent ?? null;
+function chooseMoreMenuItem(view: HTMLElement, itemText: string): void {
+  view.querySelector<HTMLElement>("[aria-label=More]")!.click();
+  clickByText(view, "[role^=menuitem]", itemText);
+}
+
+function readShownId(view: HTMLElement, copyText: Setup["copyText"]): string | undefined {
+  chooseMoreMenuItem(view, "Copy ID");
+  return copyText.mock.lastCall?.[0];
 }
 
 afterEach(() => {
@@ -119,12 +123,12 @@ afterEach(() => {
 describe("composeFavoritesLightbox", () => {
   describe("open", () => {
     test("steps through the given session's favorites", async() => {
-      const { view, openAt } = setup(["solo", "duo"]);
+      const { view, copyText, openAt } = setup(["solo", "duo"]);
 
       openAt(0);
       view.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
       await flushMicrotasks();
-      expect(readShownId(view)).toBe("2");
+      expect(readShownId(view, copyText)).toBe("2");
     });
   });
 
@@ -136,20 +140,22 @@ describe("composeFavoritesLightbox", () => {
     expect(favoritesWorkspace.activeFavoritesSession.peek().pageFavorites.peek().map(favorite => favorite.id)).toEqual(["3"]);
   });
 
-  test("adds the favorite it shows through the favorites service", () => {
-    const { view, add, openAt } = setup(["solo"]);
+  test("adds the favorite it shows through the favorites service, announcing the result", async() => {
+    const { view, add, announce, openAt } = setup(["solo"]);
 
     openAt(0);
     view.dispatchEvent(new KeyboardEvent("keydown", { key: "e" }));
     expect(add).toHaveBeenCalledWith("1");
+    await flushMicrotasks();
+    expect(announce).toHaveBeenCalledWith("Favorite added");
   });
 
   test("searches a tag of the favorite it shows, staying on it", async() => {
-    const { favoritesLightbox, favoritesWorkspace, view, openAt } = setup(["solo", "duo"]);
+    const { favoritesLightbox, favoritesWorkspace, view, copyText, openAt } = setup(["solo", "duo"]);
 
     openAt(0);
     await chooseTagItem(view, "solo", "Search1");
-    expect([readActiveQuery(favoritesWorkspace), favoritesLightbox.isOpen.peek(), readShownId(view)]).toEqual(["solo", true, "1"]);
+    expect([readActiveQuery(favoritesWorkspace), favoritesLightbox.isOpen.peek(), readShownId(view, copyText)]).toEqual(["solo", true, "1"]);
   });
 
   test("closes into a search of a tag in the grid", async() => {
@@ -164,63 +170,62 @@ describe("composeFavoritesLightbox", () => {
     { landingName: "the next favorite still matched, skipping the ones dropped with it", tags: ["smile", "solo", "solo", "smile"], index: 1, landingId: "4" },
     { landingName: "the nearest earlier favorite when none after it is still matched", tags: ["smile", "smile", "solo"], index: 2, landingId: "2" }
   ])("lands on $landingName after filtering out a tag of the favorite it shows", async({ tags, index, landingId }) => {
-    const { favoritesWorkspace, view, openAt } = setup(tags);
+    const { favoritesWorkspace, view, copyText, openAt } = setup(tags);
 
     openAt(index);
     await chooseTagItem(view, "solo", "Exclude2");
     await flushMicrotasks();
-    expect([readActiveQuery(favoritesWorkspace), readShownId(view)]).toEqual(["-solo", landingId]);
+    expect([readActiveQuery(favoritesWorkspace), readShownId(view, copyText)]).toEqual(["-solo", landingId]);
   });
 
   test("removes a filter, staying on the favorite it shows", async() => {
-    const { favoritesWorkspace, view, openAt } = setup(["solo smile", "solo", "duo"]);
+    const { favoritesWorkspace, view, copyText, openAt } = setup(["solo smile", "solo", "duo"]);
 
     openAt(0);
     await chooseTagItem(view, "solo", "Include2");
     await chooseTagItem(view, "smile", "Include1");
     view.querySelector<HTMLElement>("[aria-label='Remove smile']")!.click();
-    expect([readActiveQuery(favoritesWorkspace), readShownId(view)]).toEqual(["solo", "1"]);
+    expect([readActiveQuery(favoritesWorkspace), readShownId(view, copyText)]).toEqual(["solo", "1"]);
   });
 
   test("undoes the last change, returning to the favorite shown before it", async() => {
-    const { favoritesWorkspace, view, openAt } = setup(["solo", "solo smile", "smile"]);
+    const { favoritesWorkspace, view, copyText, openAt } = setup(["solo", "solo smile", "smile"]);
 
     openAt(0);
     await chooseTagItem(view, "solo", "Include2");
     await chooseTagItem(view, "solo", "Flip to Exclude1");
-    const flippedShownId = readShownId(view);
+    const flippedShownId = readShownId(view, copyText);
 
     clickByText(view, "button", "Undo (2)");
-    expect([flippedShownId, readActiveQuery(favoritesWorkspace), readShownId(view)]).toEqual(["3", "solo", "1"]);
+    expect([flippedShownId, readActiveQuery(favoritesWorkspace), readShownId(view, copyText)]).toEqual(["3", "solo", "1"]);
   });
 
   test("clears the filters, staying on the favorite it shows", async() => {
-    const { favoritesWorkspace, view, openAt } = setup(["solo smile", "solo", "duo"]);
+    const { favoritesWorkspace, view, copyText, openAt } = setup(["solo smile", "solo", "duo"]);
 
     openAt(0);
     await chooseTagItem(view, "solo", "Include2");
     await chooseTagItem(view, "smile", "Include1");
     clickByText(view, "button", "Clear Filters");
-    expect([readActiveQuery(favoritesWorkspace), readShownId(view)]).toEqual(["", "1"]);
+    expect([readActiveQuery(favoritesWorkspace), readShownId(view, copyText)]).toEqual(["", "1"]);
   });
 
   test("flips a filter to its exclusion, landing on the first favorite when none it saw is still matched", async() => {
-    const { favoritesWorkspace, view, openAt } = setup(["solo smile", "solo", "smile"]);
+    const { favoritesWorkspace, view, copyText, openAt } = setup(["solo smile", "solo", "smile"]);
 
     openAt(0);
     await chooseTagItem(view, "smile", "Include2");
     await chooseTagItem(view, "smile", "Flip to Exclude1");
-    expect([readActiveQuery(favoritesWorkspace), readShownId(view)]).toEqual(["-smile", "2"]);
+    expect([readActiveQuery(favoritesWorkspace), readShownId(view, copyText)]).toEqual(["-smile", "2"]);
   });
 
-  test("finds the favorite in all favorites from the ID menu, closing", async() => {
+  test("finds the favorite in all favorites from the more menu, closing", async() => {
     const { favoritesLightbox, favoritesWorkspace, view, openAt } = setup(["solo", "duo"]);
 
     favoritesWorkspace.searchInNewTab("solo");
     openAt(0);
     await flushMicrotasks();
-    clickByText(view, "button", "1");
-    clickByText(view, "[role^=menuitem]", "Find in All");
+    chooseMoreMenuItem(view, "Find in All");
     expect([readActiveQuery(favoritesWorkspace), favoritesLightbox.isOpen.peek()]).toEqual(["", false]);
   });
 
@@ -229,19 +234,8 @@ describe("composeFavoritesLightbox", () => {
 
     openAt(0);
     await chooseTagItem(view, "solo", "Copy");
-    clickByText(view, "button", "1");
-    clickByText(view, "[role^=menuitem]", "Copy");
+    chooseMoreMenuItem(view, "Copy ID");
     expect(copyText.mock.calls).toEqual([["solo", "Copied solo"], ["1", "Copied ID 1"]]);
-  });
-
-  test("opens the post page of the favorite it shows from the ID menu", async() => {
-    const { view, openPostPage, openAt } = setup(["solo"]);
-
-    openAt(0);
-    await flushMicrotasks();
-    clickByText(view, "button", "1");
-    clickByText(view, "[role^=menuitem]", "Post Page");
-    expect(openPostPage.mock.calls.map(([favorite]) => favorite.id)).toEqual(["1"]);
   });
 
   test("opens the Rule34 search and wiki pages of a tag", async() => {

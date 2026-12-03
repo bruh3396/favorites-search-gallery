@@ -9,13 +9,15 @@ export const MobileFavoritesAppClass = {
 export interface MobileFavoritesAppProps {
   searchPanels: Node;
   topEndChild: Child;
+  bottomChild: Child;
 }
 
-export function MobileFavoritesApp({ searchPanels, topEndChild }: MobileFavoritesAppProps): HTMLElement {
+export function MobileFavoritesApp({ searchPanels, topEndChild, bottomChild }: MobileFavoritesAppProps): HTMLElement {
   return (
     <div className={MobileFavoritesAppClass.root}>
       <div className={MobileFavoritesAppClass.panels}>{searchPanels}</div>
       <div className={MobileFavoritesAppClass.top}>{topEndChild}</div>
+      {bottomChild}
     </div>
   );
 }

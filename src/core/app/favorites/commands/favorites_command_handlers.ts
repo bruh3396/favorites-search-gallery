@@ -13,7 +13,7 @@ import { FavoritesSearchOptions } from "@/core/features/favorites/search/favorit
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { FavoritesSettingRange } from "@/core/app/favorites/settings/favorites_setting_range";
 import { FavoritesTool } from "@/core/app/favorites/favorites_tool";
-import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { LIGHTBOX_MODES } from "@/core/features/lightbox/lightbox_mode";
 import { SharedPreferences } from "@/core/app/storage/shared_preferences";
 import { Signal } from "@/core/utils/reactive/signal";

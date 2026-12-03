@@ -1,4 +1,4 @@
-import { FavoritesTab, createFavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
+import { FavoritesTab, createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { describe, expect, test } from "vitest";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { FavoritesBlacklist } from "@/core/features/favorites/search/favorites_blacklist";

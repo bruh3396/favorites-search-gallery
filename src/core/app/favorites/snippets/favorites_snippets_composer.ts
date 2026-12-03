@@ -1,6 +1,6 @@
 import { FavoritesAutocompleteDependencies, createFavoritesAutocomplete } from "@/core/app/favorites/autocomplete/favorites_autocomplete";
 import { FAVORITES_TOOL_DEFINITIONS } from "@/core/app/favorites/favorites_tool";
-import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { SnippetForm } from "@/core/features/snippets/snippet_form";
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { SnippetsPane } from "@/core/features/snippets/snippets_pane";

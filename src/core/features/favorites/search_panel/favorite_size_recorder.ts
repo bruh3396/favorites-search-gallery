@@ -10,6 +10,8 @@ export interface FavoriteSizeRecorderConfiguration {
   readonly recordDelay: number;
 }
 
+export const DEFAULT_FAVORITE_SIZE_RECORDER_CONFIGURATION: FavoriteSizeRecorderConfiguration = { measuredCount: 50, recordDelay: 500 };
+
 export interface FavoriteSizeRecorderDependencies {
   sizes: StoredValue<readonly Size[]>;
   scheduler: Pick<Scheduler, "schedule">;

@@ -1,7 +1,6 @@
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { ActivityBarClass } from "@/core/ui/components/activity_bar/activity_bar";
 import { AppRootClass } from "@/core/ui/app_root/app_root";
-import { FavoriteLightboxIdClass } from "@/core/app/favorites/lightbox/favorite_lightbox_id";
 import { FavoritesAppClass } from "@/core/app/favorites/favorites_app";
 import { FavoritesSearchPanelClass } from "@/core/app/favorites/search_panel/favorites_search_panel";
 import { KeyBindingListItemClass } from "@/core/ui/components/key_binding_list/key_binding_list_item";
@@ -96,6 +95,17 @@ function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = 
     }
   });
   return container.firstElementChild!.shadowRoot!;
+}
+
+function chooseLightboxMoreMenuItem(root: ShadowRoot, itemText: string): void {
+  root.querySelector<HTMLButtonElement>(`.${LightboxButtonClass.root}[aria-label="More"]`)!.click();
+  [...root.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent === itemText)!.click();
+}
+
+async function readShownId(root: ShadowRoot, clipboard: MemoryClipboard): Promise<string> {
+  chooseLightboxMoreMenuItem(root, "Copy ID");
+  await flushMicrotasks();
+  return clipboard.text;
 }
 
 function findStandIn(): HTMLCanvasElement | null {
@@ -755,8 +765,7 @@ describe("composeFavoritesApp", () => {
     }
     await flushMicrotasks();
     root.querySelector<HTMLAnchorElement>(`.${PostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)!.click();
-    root.querySelector<HTMLButtonElement>(`.${FavoriteLightboxIdClass.button}`)!.click();
-    [...root.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent === "Copy")!.click();
+    chooseLightboxMoreMenuItem(root, "Copy ID");
     await flushMicrotasks();
     expect([clipboard.text, root.querySelector(`.${ToastClass.message}`)!.textContent]).toEqual([copiedText, message]);
   });
@@ -788,9 +797,10 @@ describe("composeFavoritesApp", () => {
       tags: ["smile", "smile", "solo"], tileIndex: 2, landing: ["2", "2 / 2"]
     }
   ])("lands on $landingName after excluding a tag", async({ tags, tileIndex, landing }) => {
+    const clipboard = new MemoryClipboard();
     const root = mount(new MemoryLocalKeyedValues(), tags.map((tag, index) => createPost({
       id: String(index + 1), tags: tag, media: { kind: "image", locator: `images/${index + 1}` }
-    })));
+    })), { clipboard });
 
     await flushMicrotasks();
     root.querySelectorAll<HTMLAnchorElement>(`.${PostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)[tileIndex]!.click();
@@ -798,15 +808,17 @@ describe("composeFavoritesApp", () => {
     [...root.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "solo")!.click();
     [...root.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent === "Exclude2")!.click();
     await flushMicrotasks();
-    expect([root.querySelector(`.${FavoriteLightboxIdClass.button}`)!.textContent, root.querySelector(`.${LightboxPositionClass.root}`)!.textContent])
-      .toEqual(landing);
+    const position = root.querySelector(`.${LightboxPositionClass.root}`)!.textContent;
+
+    expect([await readShownId(root, clipboard), position]).toEqual(landing);
   });
 
   test("excludes a tag of the lightbox favorite, landing on the next one", async() => {
+    const clipboard = new MemoryClipboard();
     const root = mount(new MemoryLocalKeyedValues(), [
       createPost({ id: "1", tags: "solo", media: { kind: "image", locator: "images/1" } }),
       createPost({ id: "2", tags: "smile", media: { kind: "image", locator: "images/2" } })
-    ]);
+    ], { clipboard });
     const readSelectedTab = (): string | null | undefined => root.querySelector("[role=tab][aria-selected=true]")?.textContent;
 
     await flushMicrotasks();
@@ -815,7 +827,7 @@ describe("composeFavoritesApp", () => {
     [...root.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "solo")!.click();
     [...root.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent === "Exclude1")!.click();
     await flushMicrotasks();
-    expect([readSelectedTab(), root.querySelector(`.${FavoriteLightboxIdClass.button}`)!.textContent]).toEqual(["-solo", "2"]);
+    expect([readSelectedTab(), await readShownId(root, clipboard)]).toEqual(["-solo", "2"]);
     expect(root.querySelector(`.${LightboxPositionClass.root}`)!.textContent).toBe("1 / 1");
   });
 });

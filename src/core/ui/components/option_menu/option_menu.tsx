@@ -2,6 +2,7 @@ import { Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { ControlSize } from "@/core/ui/components/control/control_size";
 import { ListboxClass } from "@/core/ui/components/listbox/listbox";
 import { OptionMenuItem } from "@/core/ui/components/option_menu/option_menu_item";
+import { PopoverClass } from "@/core/ui/components/popover/popover";
 import { createIcon } from "@/core/ui/components/icon/icon";
 import { h } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";
@@ -51,7 +52,7 @@ export function OptionMenu({ trigger, items: optionMenuItems, controlSize = "med
   ));
   const popup = (
     <ul
-      className={`${ListboxClass.root} ${OptionMenuClass.root}`}
+      className={`${PopoverClass.root} ${ListboxClass.root} ${OptionMenuClass.root}`}
       role="listbox"
       dataset={{ size: controlSize }}
       onPointerleave={() => activate(NO_OPTION)}

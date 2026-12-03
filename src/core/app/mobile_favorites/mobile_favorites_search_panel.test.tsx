@@ -3,20 +3,32 @@ import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import { Emitter } from "@/core/utils/reactive/emitter";
+import { Favorite } from "@/core/features/favorites/favorite";
+import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
 import MOBILE_FAVORITES_SEARCH_PANEL_CSS from "@/core/app/mobile_favorites/mobile_favorites_search_panel.css?inline";
+import { Milestone } from "@/core/utils/reactive/milestone";
 import { PageStepperClass } from "@/core/ui/components/page_stepper/page_stepper";
 import { expectClassesStyled } from "@/testing/css_utilities";
 
 interface FakeSession {
+  matchedFavorites: Signal<readonly Favorite[]>;
+  isFiltered: Readable<boolean>;
   pageNumber: Signal<number>;
   pageCount: Readable<number>;
   searched: Emitter<void>;
   goTo: (pageNumber: number) => void;
 }
 
+interface FakeService {
+  loadState: Signal<FavoritesLoadState>;
+  searchable: Milestone;
+}
+
 function createSession(pageCount: number): FakeSession {
   const pageNumber = new Signal(1);
   return {
+    matchedFavorites: new Signal<readonly Favorite[]>([]),
+    isFiltered: computed(() => false),
     pageNumber,
     pageCount: computed(() => pageCount),
     searched: new Emitter<void>(),
@@ -26,14 +38,35 @@ function createSession(pageCount: number): FakeSession {
   };
 }
 
+function createService(): FakeService {
+  return { loadState: new Signal<FavoritesLoadState>({ phase: "starting" }), searchable: new Milestone() };
+}
+
 function renderPanel(fakeSession: FakeSession, infiniteScroll = new Signal(false)): HTMLElement {
   return render(document, () => (
-    <MobileFavoritesSearchPanel favoritesSession={fakeSession} infiniteScroll={infiniteScroll} createGrid={() => <div />} />
+    <MobileFavoritesSearchPanel
+      favoritesService={createService()} favoritesSession={fakeSession} infiniteScroll={infiniteScroll} skeleton={<div />} createGrid={() => <div />}
+    />
   )).result;
 }
 
+function renderSkeleton(fakeSession: FakeSession, fakeService: FakeService): HTMLElement {
+  const skeleton = document.createElement("div");
+
+  render(document, () => (
+    <MobileFavoritesSearchPanel
+      favoritesService={fakeService} favoritesSession={fakeSession} infiniteScroll={new Signal(false)} skeleton={skeleton} createGrid={() => <div />}
+    />
+  ));
+  return skeleton;
+}
+
+function isHidden(element: Element): boolean {
+  return element.closest("[hidden]") !== null;
+}
+
 function isPagerHidden(panel: HTMLElement): boolean {
-  return panel.querySelector(`.${PageStepperClass.root}`)!.closest("[hidden]") !== null;
+  return isHidden(panel.querySelector(`.${PageStepperClass.root}`)!);
 }
 
 function scrollNearEnd(panel: HTMLElement): void {
@@ -48,13 +81,33 @@ describe("MobileFavoritesSearchPanel", () => {
     expectClassesStyled(MobileFavoritesSearchPanelClass, MOBILE_FAVORITES_SEARCH_PANEL_CSS);
   });
 
+  test("shows the skeleton while the first favorites load, and hides it once loading finishes", () => {
+    const fakeService = createService();
+    const skeleton = renderSkeleton(createSession(1), fakeService);
+    const wasSkeletonShown = !isHidden(skeleton);
+
+    fakeService.loadState.value = { phase: "loaded", newCount: 0, unfavoritedCount: 0 };
+    expect([wasSkeletonShown, !isHidden(skeleton)]).toEqual([true, false]);
+  });
+
+  test("hides the skeleton once favorites match", () => {
+    const fakeSession = createSession(1);
+    const skeleton = renderSkeleton(fakeSession, createService());
+
+    fakeSession.matchedFavorites.value = [{} as Favorite];
+    expect(isHidden(skeleton)).toBe(true);
+  });
+
   test("hands the grid its own scroller", () => {
     let scrollContainer: HTMLElement | null = null;
     const panel = render(document, () => (
-      <MobileFavoritesSearchPanel favoritesSession={createSession(1)} infiniteScroll={new Signal(false)} createGrid={currentScrollContainer => {
-        scrollContainer = currentScrollContainer;
-        return <div />;
-      }} />
+      <MobileFavoritesSearchPanel
+        favoritesService={createService()} favoritesSession={createSession(1)} infiniteScroll={new Signal(false)} skeleton={<div />}
+        createGrid={currentScrollContainer => {
+          scrollContainer = currentScrollContainer;
+          return <div />;
+        }}
+      />
     )).result;
 
     expect(scrollContainer).toBe(panel);
@@ -116,7 +169,9 @@ describe("MobileFavoritesSearchPanel", () => {
   test("stops turning pages near the end once disposed", () => {
     const fakeSession = createSession(3);
     const { result: panel, dispose } = render(document, () => (
-      <MobileFavoritesSearchPanel favoritesSession={fakeSession} infiniteScroll={new Signal(true)} createGrid={() => <div />} />
+      <MobileFavoritesSearchPanel
+        favoritesService={createService()} favoritesSession={fakeSession} infiniteScroll={new Signal(true)} skeleton={<div />} createGrid={() => <div />}
+      />
     ));
 
     dispose();

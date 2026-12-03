@@ -1,4 +1,4 @@
-import { Mock, describe, expect, test, vi } from "vitest";
+import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { Post } from "@/core/domain/post/post";
 import { Rule34Error } from "@/adapters/rule34/client/rule34_error";
@@ -44,19 +44,18 @@ describe("Rule34RemotePostList", () => {
     expect(remotePostList.readInitialPage()).toEqual({ index: 2, posts: LANDING_PAGE });
   });
 
-  test("captures the native page when constructed and reuses it", async() => {
-    const { remotePostList, readPostListPage, fetchPostListPage } = setup();
+  test("reads the native page once, when constructed", () => {
+    const { remotePostList, readPostListPage } = setup();
 
+    remotePostList.readInitialPage();
+    remotePostList.readInitialPage();
     expect(readPostListPage).toHaveBeenCalledExactlyOnceWith(2);
-    expect(await remotePostList.fetchPage(2, ignoreRetry)).toBe(remotePostList.readInitialPage());
-    expect(fetchPostListPage).not.toHaveBeenCalled();
   });
 
-  test("keeps an empty native page as the initial page", async() => {
-    const { remotePostList, fetchPostListPage } = setup(undefined, []);
+  test("keeps an empty native page as the initial page", () => {
+    const { remotePostList } = setup(undefined, []);
 
-    expect(await remotePostList.fetchPage(2, ignoreRetry)).toEqual({ index: 2, posts: [] });
-    expect(fetchPostListPage).not.toHaveBeenCalled();
+    expect(remotePostList.readInitialPage()).toEqual({ index: 2, posts: [] });
   });
 
   test("fetches any other page of the same search", async() => {
@@ -102,11 +101,16 @@ describe("Rule34RemotePostList", () => {
     expect(fetchPostListPage.mock.calls.map(([, pageIndex]) => pageIndex)).toEqual([5]);
   });
 
-  test("passes on an error that is not the site's", async() => {
-    const fetchPostListPage = createFailingFetch(new TypeError("bug"));
-    const { remotePostList } = setup(fetchPostListPage);
+  test("retries an error that is not the site's too, logging it", async() => {
+    const bug = new TypeError("bug");
+    const fetchPostListPage = createFailingFetch(bug);
+    const { remotePostList, scheduler } = setup(fetchPostListPage);
+    const logError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const onRetry = vi.fn();
+    const fetched = remotePostList.fetchPage(5, onRetry);
 
-    await expect(remotePostList.fetchPage(5, ignoreRetry)).rejects.toThrow(TypeError);
-    expect(fetchPostListPage).toHaveBeenCalledOnce();
+    onTestFinished(() => logError.mockRestore());
+    await advanceAndSettle(scheduler, RETRY_DELAY + 10);
+    expect([logError.mock.calls, onRetry.mock.calls.length, await fetched]).toEqual([[[bug]], 1, { index: 5, posts: OTHER_PAGE }]);
   });
 });

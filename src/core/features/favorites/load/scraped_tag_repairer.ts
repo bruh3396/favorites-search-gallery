@@ -1,61 +1,35 @@
-const EMPTY_TAG_NAME_MAP: ReadonlyMap<string, string> = new Map();
+import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
 
-export class ScrapedTagRepairer {
-  private tagNameByTruncatedFirstTag = EMPTY_TAG_NAME_MAP;
-  private tagNameByTruncatedLastTag = EMPTY_TAG_NAME_MAP;
-  private disposed = false;
+const RESTORABLE_CHARACTERS = Array.from({ length: 0x7E - 0x21 + 1 }, (_, index) => String.fromCharCode(0x21 + index));
 
-  public prime(tagNames: ReadonlySet<string>): void {
-    if (this.disposed) {
-      return;
+export function repairScrapedTags(tags: string, tagDictionary: TagDictionary): string {
+  const tagNames = tags.split(" ");
+  const lastIndex = tagNames.length - 1;
+  return tagNames.map((tagName, index) => {
+    if (index === 0) {
+      return restoreTagName(tagName, character => character + tagName, tagDictionary);
     }
-    this.tagNameByTruncatedFirstTag = mapTruncatedNamesToTagNames(tagNames, removeFirstCharacter);
-    this.tagNameByTruncatedLastTag = mapTruncatedNamesToTagNames(tagNames, removeLastCharacter);
-  }
-
-  public repair(tags: string): string {
-    const tagNames = tags.split(" ");
-    const lastIndex = tagNames.length - 1;
-    return tagNames.map((tagName, index) => {
-      if (index === 0) {
-        return this.tagNameByTruncatedFirstTag.get(tagName) ?? tagName;
-      }
-      return index === lastIndex ? this.tagNameByTruncatedLastTag.get(tagName) ?? tagName : tagName;
-    }).join(" ");
-  }
-
-  public dispose(): void {
-    this.disposed = true;
-    this.tagNameByTruncatedFirstTag = EMPTY_TAG_NAME_MAP;
-    this.tagNameByTruncatedLastTag = EMPTY_TAG_NAME_MAP;
-  }
+    return index === lastIndex ? restoreTagName(tagName, character => tagName + character, tagDictionary) : tagName;
+  }).join(" ");
 }
 
-function removeFirstCharacter(tagName: string): string {
-  return tagName.slice(1);
-}
+function restoreTagName(truncatedName: string, extend: (character: string) => string, tagDictionary: TagDictionary): string {
+  if (truncatedName === "" || tagDictionary(truncatedName) !== undefined) {
+    return truncatedName;
+  }
+  let restoredName: string | undefined;
 
-function removeLastCharacter(tagName: string): string {
-  return tagName.slice(0, -1);
-}
+  for (const character of RESTORABLE_CHARACTERS) {
+    const extendedName = extend(character);
 
-function mapTruncatedNamesToTagNames(tagNames: ReadonlySet<string>, truncate: (tagName: string) => string): Map<string, string> {
-  const tagNameByTruncatedName = new Map<string, string>();
-  const ambiguousTruncatedNames = new Set<string>();
-
-  for (const tagName of tagNames) {
-    const truncatedName = truncate(tagName);
-
-    if (truncatedName === "" || tagNames.has(truncatedName) || ambiguousTruncatedNames.has(truncatedName)) {
+    if (tagDictionary(extendedName) === undefined) {
       continue;
     }
 
-    if (tagNameByTruncatedName.has(truncatedName)) {
-      tagNameByTruncatedName.delete(truncatedName);
-      ambiguousTruncatedNames.add(truncatedName);
-      continue;
+    if (restoredName !== undefined) {
+      return truncatedName;
     }
-    tagNameByTruncatedName.set(truncatedName, tagName);
+    restoredName = extendedName;
   }
-  return tagNameByTruncatedName;
+  return restoredName ?? truncatedName;
 }

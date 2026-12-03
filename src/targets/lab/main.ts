@@ -78,7 +78,7 @@ function startFavoritesApp(container: HTMLElement, indexedDbClient: IndexedDbCli
     localPosts: new IndexedDbLocalPosts(indexedDbClient),
     localSnippets: new IndexedDbLocalSnippets(indexedDbClient),
     localTagCategories: new IndexedDbLocalTagCategories(indexedDbClient),
-    remoteTagDictionary: { fetch: () => Promise.resolve(new Map()) },
+    remoteTagDictionary: { fetch: () => Promise.resolve(() => undefined) },
     remoteFavorites: {
       fetchCount: () => Promise.resolve(0),
       fetchAll: () => Promise.resolve(),

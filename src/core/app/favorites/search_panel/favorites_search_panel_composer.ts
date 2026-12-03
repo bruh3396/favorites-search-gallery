@@ -2,11 +2,11 @@ import { Readable, computed } from "@/core/utils/reactive/signal";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { CountToggleButton } from "@/core/ui/components/count_toggle_button/count_toggle_button";
 import { Favorite } from "@/core/features/favorites/favorite";
-import { FavoriteSizeRecorder } from "@/core/app/favorites/search_panel/favorite_size_recorder";
+import { FavoriteSizeRecorder } from "@/core/features/favorites/search_panel/favorite_size_recorder";
 import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
 import { FavoritesSearchPanel } from "@/core/app/favorites/search_panel/favorites_search_panel";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
-import { FavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
+import { FavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { ImageLoaderService } from "@/core/ui/post_grid/tile/image_loading/image_loader_service";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { MediaItem } from "@/core/domain/media/media_item";
@@ -29,7 +29,7 @@ import { createFavoritesAutocomplete } from "@/core/app/favorites/autocomplete/f
 import { formatCommandTitle } from "@/core/ui/key_bindings/command_title_formatter";
 import { h } from "@/core/ui/h/h";
 import { mergeOccurrences } from "@/core/utils/reactive/occurrence_merger";
-import { scanSearchSyntax } from "@/core/domain/search/parsers/search_syntax_scanner";
+import { scanSearchBoxTextSpans } from "@/core/app/search_box_text_span_scanner";
 
 export interface FavoritesSearchPanelConfiguration {
   readonly userOwnsFavorites: boolean;
@@ -96,9 +96,7 @@ export function composeFavoritesSearchPanel(
     fieldPopupChild: popupChild,
     textAssist,
     activeDescendantElement,
-    getSearchBoxTextSpans: query => scanSearchSyntax(query).flatMap(({ start, end, depth, matchedStart }) => (
-      depth === 0 ? [] : [{ start, end, tone: depth - 1, matchedStart }]
-    )),
+    getSearchBoxTextSpans: scanSearchBoxTextSpans,
     skeleton: h(SkeletonGrid, {
       sizes: favoriteSizeRecorder.sizes,
       layout: favoritesPreferences.grid.layout,

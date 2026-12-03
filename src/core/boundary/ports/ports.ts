@@ -1,3 +1,4 @@
+import { History } from "@/core/boundary/ports/history/history";
 import { HostPage } from "@/core/boundary/ports/host_page/host_page";
 import { LocalFavorites } from "@/core/boundary/ports/local_favorites/local_favorites";
 import { LocalKeyedValues } from "@/core/boundary/ports/local_keyed_values/local_keyed_values";
@@ -19,6 +20,7 @@ import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 
 export interface Ports {
+  readonly history: History;
   readonly hostPage: HostPage;
   readonly localFavorites: LocalFavorites;
   readonly localKeyedValues: LocalKeyedValues;

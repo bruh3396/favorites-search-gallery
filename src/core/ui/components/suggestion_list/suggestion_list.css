@@ -1,13 +1,12 @@
 .fsg-SuggestionList {
   display: flex;
   flex-direction: column;
-  max-inline-size: 440px;
+  min-block-size: 0;
 }
 
 .fsg-SuggestionList-rows {
   flex: 0 1 auto;
   min-block-size: 0;
-  max-block-size: calc(10.5 * 30px);
   margin: 0;
   padding: 0;
   overflow-y: auto;

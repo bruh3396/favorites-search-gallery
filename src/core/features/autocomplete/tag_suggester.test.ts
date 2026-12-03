@@ -1,7 +1,7 @@
 import { TagSuggester, TagSuggesterClass } from "@/core/features/autocomplete/tag_suggester";
 import { describe, expect, test } from "vitest";
 import TAG_SUGGESTER_CSS from "@/core/features/autocomplete/tag_suggester.css?inline";
-import { TagCategory } from "@/core/domain/tag_category/tag_category";
+import { TagCategory } from "@/core/domain/tag/tag_category";
 import { expectClassesStyled } from "@/testing/css_utilities";
 
 const TAG_COUNTS: Record<string, number> = { cat: 2, cat_ears: 7, cats: 2, catgirl: 40 };

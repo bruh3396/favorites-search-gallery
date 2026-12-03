@@ -35,6 +35,20 @@
   z-index: 2;
   inset-block-start: calc(var(--fsg-SearchBox-height) + (var(--fsg-SearchBox-line-count, 1) - 1) * var(--fsg-SearchBox-line-height) + 4px);
   inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  max-inline-size: 440px;
+  max-block-size: 360px;
+}
+
+.fsg-SearchBox-popup > :not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.fsg-SearchBox-popup:not(:has(> :not([hidden]))) {
+  display: none;
 }
 
 .fsg-SearchBox-submit {

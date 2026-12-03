@@ -111,7 +111,7 @@ function pressKey(view: HTMLElement, key: string): void {
 function createDetails(): LightboxDetails<Post> & { isOpen: KeyedStoredValue<boolean> } {
   return {
     isOpen: new KeyedStoredValue({ key: "detailsOpen", defaultValue: false }, { storedValueStorage: new MemoryLocalKeyedValues() }),
-    createContent: () => ({ bodyChild: "details content" })
+    createChild: () => "details content"
   };
 }
 
@@ -428,6 +428,14 @@ describe("composeLightboxDialog", () => {
     const { view } = setup(mode, { lightboxFavorite });
 
     findFavoriteButton(view)!.click();
+    expect(lightboxFavorite.add).toHaveBeenCalledWith(IMAGE);
+  });
+
+  test.each<LightboxMode>(["full", "simple"])("adds the current item by key in %s mode", mode => {
+    const lightboxFavorite = createFavorite(new Signal([]));
+    const { view } = setup(mode, { lightboxFavorite });
+
+    pressKey(view, "e");
     expect(lightboxFavorite.add).toHaveBeenCalledWith(IMAGE);
   });
 

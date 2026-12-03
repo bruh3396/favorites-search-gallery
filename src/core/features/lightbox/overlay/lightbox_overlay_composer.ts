@@ -3,6 +3,7 @@ import { LIGHTBOX_COMMAND_DEFINITIONS, LightboxCommand } from "@/core/features/l
 import { LightboxMoreMenu, LightboxMoreMenuProps } from "@/core/features/lightbox/overlay/lightbox_more_menu";
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { CommandHandlers } from "@/core/ui/key_bindings/command_handlers";
+import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { LightboxArrow } from "@/core/features/lightbox/navigation/lightbox_arrow";
 import { LightboxAutoplay } from "@/core/features/lightbox/autoplay/lightbox_autoplay";
@@ -38,12 +39,13 @@ export interface LightboxOverlayDependencies<T extends MediaItem> {
   lightboxDetails?: Pick<LightboxDetails<T>, "isOpen">;
   lightboxFavorite?: Pick<LightboxFavorite<T>, "isFavorited">;
   topStartChild?: Child;
+  listMoreMenuItems?: (currentItem: T) => readonly ContextMenuItem[];
 }
 
 export function composeLightboxOverlay<T extends MediaItem>(dependencies: LightboxOverlayDependencies<T>): HTMLElement {
   const { visibility: lightboxOverlayVisibility, lightboxNavigation, lightboxVideoPlayer, lightboxZoom, lightboxAutoplay, lightboxFullscreen } = dependencies;
   const { muted, lightboxKeyBindings, handlers, createLightboxCommandButton, onMoreMenuOpenChange, lightboxDetails, lightboxFavorite } = dependencies;
-  const { topStartChild } = dependencies;
+  const { topStartChild, listMoreMenuItems } = dependencies;
   const isFavorited = computed(() => {
     const currentItem = lightboxNavigation.currentItem.value;
     return currentItem !== undefined && lightboxFavorite?.isFavorited(currentItem) === true;
@@ -69,6 +71,10 @@ export function composeLightboxOverlay<T extends MediaItem>(dependencies: Lightb
       }),
       h(LightboxMoreMenu, {
         handlers, lightboxKeyBindings, lightboxZoom, muted, canMute: computed(() => lightboxVideoPlayer.video.value !== undefined),
+        listExtraItems: (): readonly ContextMenuItem[] => {
+          const currentItem = lightboxNavigation.currentItem.peek();
+          return currentItem === undefined || listMoreMenuItems === undefined ? [] : listMoreMenuItems(currentItem);
+        },
         onOpenChange: isOpen => {
           onMoreMenuOpenChange(isOpen);
 

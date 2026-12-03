@@ -6,6 +6,7 @@ import { AppMode } from "@/core/boundary/environment/app_mode";
 import { BrowserClipboard } from "@/adapters/browser/ports/clipboard/browser_clipboard";
 import { BrowserConfirmer } from "@/adapters/browser/ports/confirmer/browser_confirmer";
 import { BrowserFileSaver } from "@/adapters/browser/ports/file_saver/browser_file_saver";
+import { BrowserHistory } from "@/adapters/browser/ports/history/browser_history";
 import { BrowserLocalKeyedValues } from "@/adapters/browser/ports/local_keyed_values/browser_local_keyed_values";
 import { BrowserNavigator } from "@/adapters/browser/ports/navigator/browser_navigator";
 import { BrowserRandomSource } from "@/adapters/browser/ports/random_source/browser_random_source";
@@ -232,6 +233,7 @@ function startMobileFavoritesApp(environment: Environment, rule34Dependencies: R
     randomSource,
     storedValueStorage: localKeyedValues,
     hostPage,
+    history: new BrowserHistory(),
     sizeObserver: new BrowserSizeObserver(),
     viewport: new BrowserViewport(),
     localFavorites: new IndexedDbLocalFavorites({ ownerId: environment.favoritesOwnerId }, indexedDbClient),

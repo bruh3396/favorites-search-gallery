@@ -17,15 +17,20 @@ export const SuggestionListClass = {
   footerLink: "fsg-SuggestionList-footerLink"
 } as const;
 
+type SuggestionListSize = "medium" | "large";
+
 export interface SuggestionListProps {
   suggestions: Readable<readonly Suggestion[]>;
   highlightedIndex: Readable<number | null>;
+  size?: SuggestionListSize;
   footerLink?: { label: string; onChoose: () => void };
   onAccept: (suggestion: Suggestion) => void;
   onActiveDescendantChange?: (activeDescendantElement: HTMLElement | null) => void;
 }
 
-export function SuggestionList({ suggestions, highlightedIndex, footerLink, onAccept, onActiveDescendantChange }: SuggestionListProps): HTMLElement {
+export function SuggestionList({
+  suggestions, highlightedIndex, size: suggestionListSize = "medium", footerLink, onAccept, onActiveDescendantChange
+}: SuggestionListProps): HTMLElement {
   const renderedSuggestions = new KeyedList<Suggestion>({
     getKey: (suggestion): string => JSON.stringify(suggestion),
     create: (suggestion): HTMLElement => <Row suggestion={suggestion} onAccept={onAccept} />
@@ -33,7 +38,11 @@ export function SuggestionList({ suggestions, highlightedIndex, footerLink, onAc
   const rowElements = computed(() => renderedSuggestions.reconcile(suggestions.value));
   const list = <ul className={SuggestionListClass.rows} role="listbox" />;
   const root = (
-    <div className={`${ListboxClass.root} ${SuggestionListClass.root}`} onMousedown={event => event.preventDefault()}>
+    <div
+      className={`${ListboxClass.root} ${SuggestionListClass.root}`}
+      data-size={suggestionListSize}
+      onMousedown={event => event.preventDefault()}
+    >
       {list}
       {footerLink !== undefined && (
         <div className={SuggestionListClass.footer}>

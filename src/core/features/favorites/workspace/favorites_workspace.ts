@@ -1,9 +1,9 @@
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
-import { FavoritesTab, createFavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
+import { FavoritesTab, createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { Readable, batch, computed, effect } from "@/core/utils/reactive/signal";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
-import { FavoritesWorkspaceSnapshot } from "@/core/app/favorites/workspace/favorites_workspace_snapshot";
+import { FavoritesWorkspaceSnapshot } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
 import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { Tab } from "@/core/ui/components/tabs/tab";

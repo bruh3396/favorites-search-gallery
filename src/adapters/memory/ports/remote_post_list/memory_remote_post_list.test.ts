@@ -14,14 +14,13 @@ async function pageAt(index: number): Promise<{ index: number; postIds: string[]
 }
 
 describe("MemoryRemotePostList", () => {
-  test("reads the configured initial page", async() => {
+  test("reads the configured initial page", () => {
     const remotePostList = createPostList();
     const postListPage = remotePostList.readInitialPage();
 
     expect(postListPage.index).toBe(1);
     expect(postListPage.posts.map(post => post.id)).toEqual(["3", "4"]);
     expect(remotePostList.readInitialPage()).toBe(postListPage);
-    await expect(remotePostList.fetchPage(1)).resolves.toBe(postListPage);
   });
 
   test("serves each page of posts in order, with a short last page and empty pages past it", async() => {

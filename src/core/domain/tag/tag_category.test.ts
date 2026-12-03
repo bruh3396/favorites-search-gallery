@@ -1,4 +1,4 @@
-import { TAG_CATEGORIES, isTagCategory } from "@/core/domain/tag_category/tag_category";
+import { TAG_CATEGORIES, isTagCategory } from "@/core/domain/tag/tag_category";
 import { describe, expect, test } from "vitest";
 
 describe("isTagCategory", () => {

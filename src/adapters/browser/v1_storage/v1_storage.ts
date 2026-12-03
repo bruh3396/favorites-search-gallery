@@ -1,4 +1,4 @@
-import { TagCategory, isTagCategory } from "@/core/domain/tag_category/tag_category";
+import { TagCategory, isTagCategory } from "@/core/domain/tag/tag_category";
 import { isNumber, isString } from "@/core/utils/guard/unknown_utilities";
 import { LocalKeyedValues } from "@/core/boundary/ports/local_keyed_values/local_keyed_values";
 import { Media } from "@/core/domain/media/media";

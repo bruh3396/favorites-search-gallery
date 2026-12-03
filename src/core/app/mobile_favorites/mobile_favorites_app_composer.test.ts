@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { AppRootClass } from "@/core/ui/app_root/app_root";
 import { FavoritesResultCountClass } from "@/core/app/mobile_favorites/favorites_result_count";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
+import { MemoryHistory } from "@/adapters/memory/ports/history/memory_history";
 import { MemoryHostPage } from "@/adapters/memory/ports/host_page/memory_host_page";
 import { MemoryLocalFavorites } from "@/adapters/memory/ports/local_favorites/memory_local_favorites";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
@@ -16,6 +17,7 @@ import { MemoryRemoteTagDictionary } from "@/adapters/memory/ports/remote_tag_di
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
+import { MobileFavoritesSearchBarClass } from "@/core/app/mobile_favorites/mobile_favorites_search_bar";
 import { Post } from "@/core/domain/post/post";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
@@ -27,6 +29,7 @@ interface Setup {
   root: ShadowRoot;
   hostPage: MemoryHostPage;
   viewport: MemoryViewport;
+  history: MemoryHistory;
 }
 
 function mount(posts: Post[] = []): Setup {
@@ -34,6 +37,7 @@ function mount(posts: Post[] = []): Setup {
   const memoryClient = new MemoryClient(posts);
   const hostPage = new MemoryHostPage(true);
   const viewport = new MemoryViewport();
+  const history = new MemoryHistory();
 
   composeMobileFavoritesApp({ userOwnsFavorites: true, userLoggedIn: true, blacklistedTags: [], favoritesOwnerId: "1", colorScheme: "dark" }, {
     localFavorites: new MemoryLocalFavorites(),
@@ -51,9 +55,10 @@ function mount(posts: Post[] = []): Setup {
     randomSource: new MemoryRandomSource(),
     storedValueStorage: new MemoryLocalKeyedValues(),
     hostPage,
+    history,
     onFavoritesRestored: (): void => { }
   }).mount(container);
-  return { root: container.firstElementChild!.shadowRoot!, hostPage, viewport };
+  return { root: container.firstElementChild!.shadowRoot!, hostPage, viewport, history };
 }
 
 describe("composeMobileFavoritesApp", () => {
@@ -75,11 +80,32 @@ describe("composeMobileFavoritesApp", () => {
     expect(hostPage.chromeColor).toBe(THEME_DEFINITIONS.rule34.darkColors.sunken);
   });
 
+  test("follows the keyboard's height in the app's styles", () => {
+    const { root, viewport } = mount();
+
+    viewport.resizeKeyboard(300);
+    expect(root.querySelector<HTMLElement>(`.${AppRootClass.root}`)!.style.getPropertyValue("--fsg-keyboard-height")).toBe("300px");
+  });
+
+  test("searches from the search bar, narrowing the grid, and Back closes the typing layer", async() => {
+    const { root, history } = mount(createPosts("1", "2", "3"));
+
+    await flushMicrotasks();
+    root.querySelector<HTMLElement>(`.${MobileFavoritesSearchBarClass.query}`)!.click();
+    const textarea = root.querySelector("textarea")!;
+    const typingDepths = [...history.depths];
+
+    textarea.value = "id:2";
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    textarea.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect([typingDepths, history.depths, root.querySelectorAll(`.${TileClass.link}`).length]).toEqual([[0, 1], [0], 1]);
+  });
+
   test("shows the loaded favorites in the grid and counts them", async() => {
     const { root } = mount(createPosts("1", "2", "3"));
 
     await flushMicrotasks();
-    expect([root.querySelectorAll(`.${TileClass.root}`).length, root.querySelector(`.${FavoritesResultCountClass.root}`)!.textContent])
+    expect([root.querySelectorAll(`.${TileClass.link}`).length, root.querySelector(`.${FavoritesResultCountClass.root}`)!.textContent])
       .toEqual([3, "3Results"]);
   });
 });

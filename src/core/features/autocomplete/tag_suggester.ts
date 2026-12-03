@@ -1,6 +1,6 @@
 import { Suggester } from "@/core/features/autocomplete/suggester";
 import { Suggestion } from "@/core/ui/components/suggestion_list/suggestion";
-import { TagCategory } from "@/core/domain/tag_category/tag_category";
+import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryResolver } from "@/core/features/tag_categories/tag_category_resolver";
 
 export const TagSuggesterClass = {

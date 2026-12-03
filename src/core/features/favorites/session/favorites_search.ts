@@ -9,7 +9,6 @@ import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
 import { compileFavoritesSearchRequest } from "@/core/features/favorites/search/favorites_search_request_compiler";
 import { randomUint32 } from "@/core/utils/random/random_utilities";
-
 export interface FavoritesSearchConfiguration {
   readonly favoritesSearchOptions: FavoritesSearchOptions;
 }

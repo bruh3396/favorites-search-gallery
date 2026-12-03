@@ -15,6 +15,7 @@ export interface LightboxMoreMenuProps {
   lightboxZoom: Pick<LightboxZoom, "isZoomed" | "canZoom">;
   muted: Readable<boolean>;
   canMute: Readable<boolean>;
+  listExtraItems: () => readonly ContextMenuItem[];
   onOpenChange: (isOpen: boolean) => void;
 }
 
@@ -25,16 +26,20 @@ interface MoreMenuState {
   readonly canMute: boolean;
 }
 
-export function LightboxMoreMenu({ handlers, lightboxKeyBindings, lightboxZoom, muted, canMute, onOpenChange }: LightboxMoreMenuProps): HTMLElement {
+export function LightboxMoreMenu(props: LightboxMoreMenuProps): HTMLElement {
+  const { handlers, lightboxKeyBindings, lightboxZoom, muted, canMute, listExtraItems, onOpenChange } = props;
   return h(ContextMenu, {
     target: h(LightboxButton, { icon: "more", label: "More" }),
     opensOn: "click",
-    listItems: () => listMoreMenuItems(handlers, lightboxKeyBindings.peek(), {
-      isZoomed: lightboxZoom.isZoomed.peek(),
-      canZoom: lightboxZoom.canZoom.peek(),
-      isMuted: muted.peek(),
-      canMute: canMute.peek()
-    }),
+    listItems: (): readonly ContextMenuItem[] => [
+      ...listMoreMenuItems(handlers, lightboxKeyBindings.peek(), {
+        isZoomed: lightboxZoom.isZoomed.peek(),
+        canZoom: lightboxZoom.canZoom.peek(),
+        isMuted: muted.peek(),
+        canMute: canMute.peek()
+      }),
+      ...listExtraItems().map((contextMenuItem, index) => (index === 0 ? { ...contextMenuItem, startsGroup: true } : contextMenuItem))
+    ],
     onOpenChange
   });
 }

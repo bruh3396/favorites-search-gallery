@@ -186,6 +186,14 @@ describe("SuggestionList", () => {
     expect(queryOptions(list)).toHaveLength(3);
   });
 
+  test("takes the size it was given, medium by default", () => {
+    const { result: largeList } = render(document, () => (
+      <SuggestionList suggestions={new Signal(SUGGESTIONS)} highlightedIndex={new Signal(null)} size="large" onAccept={vi.fn()} />
+    ));
+
+    expect([setup().list.dataset.size, largeList.dataset.size]).toEqual(["medium", "large"]);
+  });
+
   test("styles every class it sets", () => {
     expectClassesStyled(SuggestionListClass, SUGGESTION_LIST_CSS);
   });

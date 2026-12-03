@@ -31,10 +31,6 @@ describe("LightboxDetailsPanel", () => {
     expect(setup().panel.textContent).toContain("content");
   });
 
-  test("shows its title", () => {
-    expect(setup({ titleChild: "#12" }).panel.textContent).toContain("#12");
-  });
-
   test("stays inert while closed and turns interactive while open", () => {
     const { panel, isOpen } = setup();
 

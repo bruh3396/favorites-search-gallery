@@ -52,5 +52,19 @@ describe("SearchHistory", () => {
       searchHistory.record("  cat ");
       expect(searchHistory.submittedQueries.value).toEqual(["cat", "dog"]);
     });
+
+    test("collapses runs of whitespace inside a query", () => {
+      const searchHistory = createSearchHistory(["cat dog"]);
+
+      searchHistory.record("cat   dog");
+      expect(searchHistory.submittedQueries.value).toEqual(["cat dog"]);
+    });
+
+    test("ignores an empty query", () => {
+      const searchHistory = createSearchHistory(["cat"]);
+
+      searchHistory.record("   ");
+      expect(searchHistory.submittedQueries.value).toEqual(["cat"]);
+    });
   });
 });

@@ -1,5 +1,4 @@
 .fsg-IconButton {
-  --fsg-IconButton-size: var(--fsg-control-size-medium);
   --fsg-IconButton-icon-size: 18px;
 
   display: grid;
@@ -7,14 +6,15 @@
   place-items: center;
   position: relative;
   box-sizing: border-box;
-  inline-size: var(--fsg-IconButton-size);
-  block-size: var(--fsg-IconButton-size);
+  inline-size: var(--fsg-IconButton-size, var(--fsg-control-size-medium));
+  block-size: var(--fsg-IconButton-size, var(--fsg-control-size-medium));
   padding: 0;
-  border: 0;
+  border: var(--fsg-IconButton-border, 0);
   border-radius: var(--fsg-IconButton-corner, var(--fsg-shape-corner-small));
   background: none;
-  color: var(--fsg-color-on-surface-variant);
+  color: var(--fsg-IconButton-color, var(--fsg-color-on-surface-variant));
   cursor: pointer;
+  transition: opacity var(--fsg-motion-duration-short);
 }
 
 .fsg-IconButton[data-size="small"] {
