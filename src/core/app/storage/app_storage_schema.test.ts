@@ -38,6 +38,17 @@ describe("APP_STORAGE_SCHEMA", () => {
     expect(createFavorites(localKeyedValues).pagination.pageSize.value).toBe(createFavorites().pagination.pageSize.value);
   });
 
+  test("falls back to 4 columns for a stored count outside 1 to 8", () => {
+    const localKeyedValues = new MemoryLocalKeyedValues();
+    const columnCounts: number[] = [];
+
+    for (const columnCount of [12, 0, 2.5, 8]) {
+      localKeyedValues.set("favorites", { grid: { columnCount } });
+      columnCounts.push(createFavorites(localKeyedValues).grid.columnCount.value);
+    }
+    expect(columnCounts).toEqual([4, 4, 4, 8]);
+  });
+
   test("keeps the post list's grid and lightbox apart from the favorites'", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const { favorites, postList } = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites", "postList"]);

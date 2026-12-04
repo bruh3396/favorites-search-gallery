@@ -8,8 +8,11 @@ import { postProcess } from "./post_process";
 async function buildBundle(target: Target, bundle: Bundle): Promise<void> {
   const result = await build(createBuildOptions(target, bundle));
 
-  if (target.userscript === true) {
+  if (bundle.platform !== "node") {
     writeFileSync(bundle.outfile, postProcess(readFileSync(bundle.outfile, "utf8")), "utf8");
+  }
+
+  if (target.userscript === true) {
     writeFileSync(join(dirname(bundle.outfile), "meta.json"), JSON.stringify(filterMetafile(result.metafile!), null, 2), "utf8");
   }
 }

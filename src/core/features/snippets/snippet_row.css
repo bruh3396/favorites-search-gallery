@@ -5,6 +5,15 @@
   border-radius: 0;
 }
 
+.fsg-SnippetRow-select {
+  position: relative;
+  display: flex;
+}
+
+.fsg-SnippetRow-select[hidden] {
+  display: none;
+}
+
 .fsg-SnippetRow-name {
   flex: 1;
   min-inline-size: 0;

@@ -175,7 +175,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
       keyBindings, keyBindingOverrides: favoritesPreferences.keyBindingOverrides,
       lightboxKeyBindings, lightboxKeyBindingOverrides: sharedPreferences.lightboxKeyBindingOverrides, confirmer
     }),
-    snippets: () => composeFavoritesSnippets({ snippetLibrary, favoritesService, tagCategoryLibrary, navigator, favoritesWorkspace })
+    snippets: () => composeFavoritesSnippets({ snippetLibrary, favoritesService, tagCategoryLibrary, navigator, favoritesWorkspace, confirmer })
   };
   return {
     mount: (container): void => {

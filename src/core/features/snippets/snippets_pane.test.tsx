@@ -19,6 +19,7 @@ function setup(snippets: Signal<readonly Snippet[]>, partialSnippetsPaneProps: P
       isNameTaken={name => snippets.value.some(snippet => snippet.name === name)}
       save={vi.fn()}
       remove={vi.fn()}
+      confirm={() => true}
       open={vi.fn()}
       createForm={createSnippetForm}
       {...partialSnippetsPaneProps}
@@ -56,6 +57,23 @@ function readShownFormNames(snippetsPane: HTMLElement): string[] {
     .map(textField => textField.querySelector("input")!.value);
 }
 
+function readShownCheckboxLabels(snippetsPane: HTMLElement): string[] {
+  return [...snippetsPane.querySelectorAll<HTMLElement>("[role=checkbox]")]
+    .filter(checkbox => checkbox.closest("[hidden]") === null)
+    .map(checkbox => checkbox.getAttribute("aria-label")!);
+}
+
+function readShownButtonLabels(snippetsPane: HTMLElement, labelStart: string): string[] {
+  return [...snippetsPane.querySelectorAll<HTMLElement>("button[aria-label]")]
+    .filter(button => button.closest("[hidden]") === null)
+    .map(button => button.getAttribute("aria-label")!)
+    .filter(label => label.startsWith(labelStart));
+}
+
+function readSelectedCount(snippetsPane: HTMLElement): string {
+  return [...snippetsPane.querySelectorAll("span")].find(span => span.textContent.endsWith(" selected"))!.textContent;
+}
+
 function searchSnippets(snippetsPane: HTMLElement, searchText: string): void {
   const input = snippetsPane.querySelector<HTMLInputElement>("input[aria-label=\"Search Snippets\"]")!;
 
@@ -64,7 +82,9 @@ function searchSnippets(snippetsPane: HTMLElement, searchText: string): void {
 }
 
 function clickButton(snippetsPane: HTMLElement, label: string): void {
-  [...snippetsPane.querySelectorAll("button")].find(button => button.getAttribute("aria-label") === label || button.textContent === label)!.click();
+  [...snippetsPane.querySelectorAll("button")]
+    .find(button => (button.getAttribute("aria-label") === label || button.textContent === label) && button.closest("[hidden]") === null)!
+    .click();
 }
 
 function typeName(snippetsPane: HTMLElement, name: string): void {
@@ -179,7 +199,82 @@ describe("SnippetsPane", () => {
 
     clickButton(snippetsPane, "Edit fruits");
     clickButton(snippetsPane, "Delete");
-    expect([remove.mock.calls, readShownFormNames(snippetsPane)]).toEqual([[["fruits"]], []]);
+    expect([remove.mock.calls, readShownFormNames(snippetsPane)]).toEqual([[[["fruits"]]], []]);
+  });
+
+  test("closes an open form and swaps the rows' pencils for checkboxes once selecting starts", () => {
+    const snippetsPane = setup(createSnippets());
+
+    clickButton(snippetsPane, "Edit fruits");
+    clickButton(snippetsPane, "Select Snippets");
+    const shownCheckboxLabels = ["Select All", "Select fruits", "Select landscape hq", "Select no ai"];
+    const shownEditLabels = readShownButtonLabels(snippetsPane, "Edit ");
+
+    expect([readShownFormNames(snippetsPane), readShownCheckboxLabels(snippetsPane), shownEditLabels]).toEqual([[], shownCheckboxLabels, []]);
+  });
+
+  test("toggles a snippet instead of opening it when its name is clicked while selecting", () => {
+    const open = vi.fn();
+    const snippetsPane = setup(createSnippets(), { open });
+
+    clickButton(snippetsPane, "Select Snippets");
+    clickButton(snippetsPane, "no ai");
+    expect([open.mock.calls, readSelectedCount(snippetsPane)]).toEqual([[], "1 selected"]);
+  });
+
+  test("deletes the selected snippets once confirmed, then stops selecting", () => {
+    const remove = vi.fn();
+    const confirm = vi.fn(() => true);
+    const snippetsPane = setup(createSnippets(), { remove, confirm });
+
+    clickButton(snippetsPane, "Select Snippets");
+    clickButton(snippetsPane, "Select no ai");
+    clickButton(snippetsPane, "Select fruits");
+    clickButton(snippetsPane, "Delete");
+    expect([confirm.mock.calls, remove.mock.calls, readShownCheckboxLabels(snippetsPane)]).toEqual([[["Delete 2 snippets?"]], [[["fruits", "no ai"]]], []]);
+  });
+
+  test("keeps the selection when deleting the selected snippets is declined", () => {
+    const remove = vi.fn();
+    const snippetsPane = setup(createSnippets(), { remove, confirm: () => false });
+
+    clickButton(snippetsPane, "Select Snippets");
+    clickButton(snippetsPane, "Select fruits");
+    clickButton(snippetsPane, "Delete");
+    expect([remove.mock.calls, readSelectedCount(snippetsPane)]).toEqual([[], "1 selected"]);
+  });
+
+  test("selects all and deletes only the selected snippets the search matches", () => {
+    const remove = vi.fn();
+    const snippetsPane = setup(createSnippets(), { remove });
+
+    clickButton(snippetsPane, "Select Snippets");
+    searchSnippets(snippetsPane, "no");
+    clickButton(snippetsPane, "Select All");
+    clickButton(snippetsPane, "Delete");
+    expect(remove.mock.calls).toEqual([[["no ai"]]]);
+  });
+
+  test("stops selecting and forgets the selection on Cancel", () => {
+    const snippetsPane = setup(createSnippets());
+
+    clickButton(snippetsPane, "Select Snippets");
+    clickButton(snippetsPane, "Select fruits");
+    clickButton(snippetsPane, "Cancel");
+    const stoppedCheckboxLabels = readShownCheckboxLabels(snippetsPane);
+
+    clickButton(snippetsPane, "Select Snippets");
+    expect([stoppedCheckboxLabels, readSelectedCount(snippetsPane)]).toEqual([[], "0 selected"]);
+  });
+
+  test("stops selecting on Escape", () => {
+    const snippetsPane = setup(createSnippets());
+
+    clickButton(snippetsPane, "Select Snippets");
+    const escapeEvent = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+
+    snippetsPane.querySelector(`.${SnippetsPaneClass.body} button`)!.dispatchEvent(escapeEvent);
+    expect(readShownCheckboxLabels(snippetsPane)).toEqual([]);
   });
 
   test("closes a form on Cancel", () => {
@@ -207,6 +302,7 @@ describe("SnippetsPane", () => {
         isNameTaken={() => false}
         save={vi.fn()}
         remove={vi.fn()}
+        confirm={() => true}
         open={vi.fn()}
         createForm={createSnippetForm}
       />

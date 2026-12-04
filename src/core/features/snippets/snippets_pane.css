@@ -21,8 +21,8 @@
   border-start-end-radius: inherit;
 }
 
-.fsg-SnippetsPane-list > :not([hidden]):not(:has(~ :not([hidden]))),
-.fsg-SnippetsPane-list > :not([hidden]):not(:has(~ :not([hidden]))) > * {
+.fsg-SnippetsPane-list > :nth-last-child(1 of :not([hidden])),
+.fsg-SnippetsPane-list > :nth-last-child(1 of :not([hidden])) > * {
   border-end-start-radius: inherit;
   border-end-end-radius: inherit;
 }

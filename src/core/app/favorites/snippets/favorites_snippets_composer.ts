@@ -1,4 +1,5 @@
 import { FavoritesAutocompleteDependencies, createFavoritesAutocomplete } from "@/core/app/favorites/autocomplete/favorites_autocomplete";
+import { Confirmer } from "@/core/boundary/ports/confirmer/confirmer";
 import { FAVORITES_TOOL_DEFINITIONS } from "@/core/app/favorites/favorites_tool";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { SnippetForm } from "@/core/features/snippets/snippet_form";
@@ -15,10 +16,11 @@ export interface FavoritesSnippetsDependencies {
   tagCategoryLibrary: FavoritesAutocompleteDependencies["tagCategoryLibrary"];
   navigator: FavoritesAutocompleteDependencies["navigator"];
   favoritesWorkspace: Pick<FavoritesWorkspace, "searchInNewTab">;
+  confirmer: Pick<Confirmer, "confirm">;
 }
 
 export function composeFavoritesSnippets(dependencies: FavoritesSnippetsDependencies): HTMLElement {
-  const { snippetLibrary, favoritesService, tagCategoryLibrary, navigator, favoritesWorkspace } = dependencies;
+  const { snippetLibrary, favoritesService, tagCategoryLibrary, navigator, favoritesWorkspace, confirmer } = dependencies;
   return h(SnippetsPane, {
     title: FAVORITES_TOOL_DEFINITIONS.snippets.label,
     snippets: snippetLibrary.snippets,
@@ -26,9 +28,10 @@ export function composeFavoritesSnippets(dependencies: FavoritesSnippetsDependen
     save: (draftSnippet, previousName): void => {
       void snippetLibrary.save(draftSnippet, previousName);
     },
-    remove: (name): void => {
-      void snippetLibrary.remove([name]);
+    remove: (snippetNames): void => {
+      void snippetLibrary.remove(snippetNames);
     },
+    confirm: message => confirmer.confirm(message),
     open: (snippet): void => {
       void snippetLibrary.recordUse(snippet.name);
       favoritesWorkspace.searchInNewTab(snippet.query);

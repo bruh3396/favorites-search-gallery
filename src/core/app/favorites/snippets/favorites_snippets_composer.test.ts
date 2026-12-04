@@ -1,4 +1,5 @@
 import { describe, expect, onTestFinished, test, vi } from "vitest";
+import { MemoryConfirmer } from "@/adapters/memory/ports/confirmer/memory_confirmer";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
 import { Signal } from "@/core/utils/reactive/signal";
 import { Snippet } from "@/core/domain/snippet/snippet";
@@ -11,12 +12,14 @@ interface Setup {
   save: ReturnType<typeof vi.fn>;
   remove: ReturnType<typeof vi.fn>;
   searchInNewTab: ReturnType<typeof vi.fn>;
+  confirmer: MemoryConfirmer;
 }
 
 function setup(snippets: Snippet[]): Setup {
   const save = vi.fn(() => Promise.resolve());
   const remove = vi.fn(() => Promise.resolve());
   const searchInNewTab = vi.fn();
+  const confirmer = new MemoryConfirmer();
   const { result: element } = render(document, () => composeFavoritesSnippets({
     snippetLibrary: {
       snippets: new Signal<readonly Snippet[]>(snippets),
@@ -28,16 +31,19 @@ function setup(snippets: Snippet[]): Setup {
     favoritesService: { getTagsStartingWith: () => [], countFavoritesWithTag: () => 0 },
     tagCategoryLibrary: { get: () => undefined },
     navigator: new MemoryNavigator(),
-    favoritesWorkspace: { searchInNewTab }
+    favoritesWorkspace: { searchInNewTab },
+    confirmer
   }));
 
   document.body.append(element);
   onTestFinished(() => element.remove());
-  return { element, save, remove, searchInNewTab };
+  return { element, save, remove, searchInNewTab, confirmer };
 }
 
 function clickButton(element: HTMLElement, label: string): void {
-  [...element.querySelectorAll("button")].find(button => button.getAttribute("aria-label") === label || button.textContent === label)!.click();
+  [...element.querySelectorAll("button")]
+    .find(button => (button.getAttribute("aria-label") === label || button.textContent === label) && button.closest("[hidden]") === null)!
+    .click();
 }
 
 function readField(element: HTMLElement, label: string): HTMLInputElement | HTMLTextAreaElement {
@@ -102,6 +108,15 @@ describe("composeFavoritesSnippets", () => {
     clickButton(element, "Edit fruits");
     clickButton(element, "Delete");
     expect(remove).toHaveBeenCalledWith(["fruits"]);
+  });
+
+  test("deletes selected snippets once the user confirms", () => {
+    const { element, remove, confirmer } = setup([createSnippet({ name: "fruits" }), createSnippet({ name: "pets" })]);
+
+    clickButton(element, "Select Snippets");
+    clickButton(element, "Select All");
+    clickButton(element, "Delete");
+    expect([confirmer.questions, remove.mock.calls]).toEqual([["Delete 2 snippets?"], [[["fruits", "pets"]]]]);
   });
 
   test("searches a snippet's query in a new tab when its name is clicked", () => {

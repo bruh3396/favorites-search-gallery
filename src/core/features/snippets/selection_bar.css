@@ -1,0 +1,11 @@
+.fsg-SelectionBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 14px;
+}
+
+.fsg-SelectionBar-count {
+  flex: 1;
+  font-size: 13px;
+}

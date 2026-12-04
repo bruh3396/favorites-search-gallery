@@ -8,6 +8,7 @@ import { SAMPLES, Sample } from "@/core/app/samples/sample";
 import { TILE_HEART_VISIBILITIES, TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";
 import { TILE_QUALITIES, TileQuality } from "@/core/ui/post_grid/tile/image_loading/tile_quality";
 import { isInUnitInterval, isNumber, isString } from "@/core/utils/guard/unknown_utilities";
+import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/settings/favorites_setting_ranges";
 import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
 import { LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";
 import { Size } from "@/core/utils/geometry/size";
@@ -19,7 +20,7 @@ import { createStoredValueDefinition } from "@/core/utils/storage/stored_value_d
 
 const POST_GRID = {
   layout: createStoredValueDefinition<GridLayoutKind>("column", createOneOfGuard(GRID_LAYOUT_KINDS)),
-  columnCount: createStoredValueDefinition(4),
+  columnCount: createStoredValueDefinition(4, isColumnCount),
   tileQuality: createStoredValueDefinition<TileQuality>("high", createOneOfGuard(TILE_QUALITIES)),
   tileHeartVisibility: createStoredValueDefinition<TileHeartVisibility>("off", createOneOfGuard(TILE_HEART_VISIBILITIES))
 };
@@ -78,6 +79,11 @@ export const APP_STORAGE_SCHEMA = {
     seededSamples: createStoredValueDefinition(NO_SAMPLES, createListGuard(createOneOfGuard(SAMPLES)))
   }
 };
+
+function isColumnCount(stored: unknown): stored is number {
+  const { min, max } = FAVORITES_SETTING_RANGES.columnCount;
+  return Number.isInteger(stored) && (stored as number) >= min && (stored as number) <= max;
+}
 
 function isPageSize(stored: unknown): stored is number {
   return Number.isInteger(stored) && (stored as number) >= 1;
