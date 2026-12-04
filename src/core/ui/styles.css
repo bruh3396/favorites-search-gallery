@@ -18,6 +18,7 @@
 @import "./components/setting_row/setting_row.css" layer(components);
 @import "./components/disclosure/disclosure.css" layer(components);
 @import "./settings/settings_screen.css" layer(components);
+@import "./virtual_grid/virtual_grid.css" layer(components);
 @import "./post_grid/post_grid.css" layer(components);
 @import "./post_grid/tile/tile.css" layer(components);
 @import "./post_grid/tile/tile_heart.css" layer(components);

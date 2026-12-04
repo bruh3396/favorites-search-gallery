@@ -13,6 +13,7 @@ import { FavoritesSearchPanelClass } from "@/core/app/favorites/search_panel/fav
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
+import { LegacyPostGridClass } from "@/core/ui/post_grid/legacy/legacy_post_grid";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
@@ -21,9 +22,9 @@ import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory
 import { MemoryRemotePages } from "@/adapters/memory/ports/remote_pages/memory_remote_pages";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
+import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { Milestone } from "@/core/utils/reactive/milestone";
 import { Post } from "@/core/domain/post/post";
-import { PostGridClass } from "@/core/ui/post_grid/post_grid";
 import { Signal } from "@/core/utils/reactive/signal";
 import { SkeletonGridClass } from "@/core/ui/post_grid/skeleton_grid";
 import { Snippet } from "@/core/domain/snippet/snippet";
@@ -107,6 +108,7 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [] }: 
     keyBindings,
     searchHistory,
     favoriteSizeRecorder: { sizes: [] },
+    viewport: new MemoryViewport(),
     visibilityObserver,
     sizeObserver: new MemorySizeObserver(),
     imageLoaderService: createImageLoaderService({ scheduler }),
@@ -122,7 +124,7 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [] }: 
 }
 
 function queryTileLinks(element: HTMLElement): HTMLAnchorElement[] {
-  return [...element.querySelectorAll<HTMLAnchorElement>(`.${PostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)];
+  return [...element.querySelectorAll<HTMLAnchorElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)];
 }
 
 function readShownPostUrls(element: HTMLElement): string[] {
@@ -331,7 +333,7 @@ describe("composeFavoritesSearchPanel", () => {
 
   test("stops watching its tiles once disposed", () => {
     const { element, dispose, watched } = setup([createPost({ id: "1" })]);
-    const tiles = [...element.querySelectorAll(`.${PostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.root}`)];
+    const tiles = [...element.querySelectorAll(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.root}`)];
     const countWatched = (): number => tiles.filter(tile => watched.has(tile)).length;
     const before = countWatched();
 

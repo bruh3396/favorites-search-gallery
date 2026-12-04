@@ -1,0 +1,15 @@
+.fsg-VirtualGrid {
+  position: relative;
+}
+
+.fsg-VirtualGrid-cell {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  contain: layout style;
+}
+
+.fsg-VirtualGrid-cell > * {
+  inline-size: 100%;
+  block-size: 100%;
+}

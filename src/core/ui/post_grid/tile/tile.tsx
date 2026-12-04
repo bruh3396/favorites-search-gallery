@@ -1,10 +1,10 @@
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
-import { GridSizing } from "@/core/ui/post_grid/layout/grid_sizing";
 import { ImageLoaderService } from "@/core/ui/post_grid/tile/image_loading/image_loader_service";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { ObjectFit } from "@/core/utils/geometry/object_fit";
 import { PlainPress } from "@/core/ui/post_grid/tile/plain_press";
 import { Size } from "@/core/utils/geometry/size";
+import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { h } from "@/core/ui/h/h";
 import { hasMedia } from "@/core/domain/media/media";
@@ -25,9 +25,11 @@ export const TileClass = {
 export interface TileProps {
   mediaItem: MediaItem;
   size: Size;
-  sizing: Readable<GridSizing>;
+  tileSize: Readable<Size>;
+  objectFit: Readable<ObjectFit>;
   actions: readonly Node[];
   isNew?: boolean;
+  viewport: Pick<Viewport, "readDevicePixelRatio">;
   visibilityObserver: VisibilityObserver;
   scrollContainer: Element | null;
   imageLoaderService: Pick<ImageLoaderService, "resolvePreviewUrl" | "createLoader" | "oversample">;
@@ -42,7 +44,7 @@ interface PreviewElements {
 }
 
 export function Tile(props: TileProps): HTMLElement {
-  const { mediaItem, size, sizing, actions, isNew = false, href, onPlainClick, onCtrlClick } = props;
+  const { mediaItem, size, tileSize, objectFit, actions, isNew = false, viewport, imageLoaderService, href, onPlainClick, onCtrlClick } = props;
   const visible = new Signal(false);
   const preview = <img className={TileClass.preview} decoding="async" alt="" /> as HTMLImageElement;
   const canvas = <canvas className={TileClass.image} hidden /> as HTMLCanvasElement;
@@ -76,11 +78,15 @@ export function Tile(props: TileProps): HTMLElement {
   }
 
   if (hasMedia(mediaItem.media)) {
-    showPreview({ root, preview }, props.imageLoaderService.resolvePreviewUrl(mediaItem.media));
-    const targetWidth = computed(() => pickDecodeWidth(sizing.value, size, props.imageLoaderService.oversample.value));
-    const objectFit = computed((): ObjectFit => (sizing.value.layout === "square" ? "cover" : "contain"));
+    showPreview({ root, preview }, imageLoaderService.resolvePreviewUrl(mediaItem.media));
+    const targetWidth = computed(() => pickDecodeWidth({
+      tileWidth: tileSize.value.width,
+      pixelRatio: viewport.readDevicePixelRatio(),
+      size,
+      oversample: imageLoaderService.oversample.value
+    }));
 
-    onCleanup(props.imageLoaderService.createLoader(canvas, mediaItem.media, { targetWidth, objectFit }).trackVisibility(visible));
+    onCleanup(imageLoaderService.createLoader(canvas, mediaItem.media, { targetWidth, objectFit }).trackVisibility(visible));
   }
   return root;
 }

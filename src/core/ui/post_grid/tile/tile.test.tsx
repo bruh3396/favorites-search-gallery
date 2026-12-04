@@ -1,17 +1,18 @@
 import { Tile, TileClass, TileProps } from "@/core/ui/post_grid/tile/tile";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import { GridSizing } from "@/core/ui/post_grid/layout/grid_sizing";
 import { ImageLoader } from "@/core/ui/post_grid/tile/image_loading/image_loader";
 import { ImageLoaderService } from "@/core/ui/post_grid/tile/image_loading/image_loader_service";
 import { MediaItem } from "@/core/domain/media/media_item";
+import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { NO_MEDIA } from "@/core/domain/media/media";
+import { ObjectFit } from "@/core/utils/geometry/object_fit";
 import { Signal } from "@/core/utils/reactive/signal";
+import { Size } from "@/core/utils/geometry/size";
 import { TileQuality } from "@/core/ui/post_grid/tile/image_loading/tile_quality";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { createImageLoaderService } from "@/testing/image_loader_service";
 import { doNothing } from "@/core/utils/function/function_utilities";
-import { pickDecodeWidth } from "@/core/ui/post_grid/tile/image_loading/decode_width_picker";
 
 const IMAGE: MediaItem = { id: "123", media: { kind: "image", locator: "images/123" } };
 const PLACEHOLDER: MediaItem = { id: "456", media: NO_MEDIA };
@@ -25,13 +26,15 @@ function setPreviewCached(complete: boolean): void {
   });
 }
 
-type TileOptions = Omit<TileProps, "onPlainClick" | "visibilityObserver" | "scrollContainer" | "imageLoaderService" | "sizing"> &
-  Partial<Pick<TileProps, "onPlainClick" | "visibilityObserver" | "scrollContainer" | "imageLoaderService" | "sizing">>;
+type DefaultedProp = "onPlainClick" | "viewport" | "visibilityObserver" | "scrollContainer" | "imageLoaderService" | "tileSize" | "objectFit";
+type TileOptions = Omit<TileProps, DefaultedProp> & Partial<Pick<TileProps, DefaultedProp>>;
 
 function drawTile(tileOptions: TileOptions): HTMLElement {
   return render(document, () => (
     <Tile
-      sizing={new Signal<GridSizing>({ layout: "column", columnCount: 4, gridWidth: 1_000 })}
+      tileSize={new Signal<Size>({ width: 250, height: 375 })}
+      objectFit={new Signal<ObjectFit>("contain")}
+      viewport={new MemoryViewport()}
       visibilityObserver={{ observe: () => () => { } }}
       scrollContainer={null}
       imageLoaderService={createImageLoaderService()}
@@ -278,49 +281,53 @@ describe("Tile", () => {
     expect(observe).toHaveBeenCalledExactlyOnceWith(tile, scrollContainer, expect.any(Function));
   });
 
-  test("sizes the HD image from the grid's sizing and the post's size", () => {
+  test("sizes the HD image from its tile's width in device pixels", () => {
     const createLoader = vi.spyOn(ImageLoaderService.prototype, "createLoader");
-    const sizing = new Signal<GridSizing>({ layout: "row", columnCount: 4, gridWidth: 1_000 });
+    const tileSize = new Signal<Size>({ width: 300, height: 450 });
+    const viewport = new MemoryViewport();
 
     onTestFinished(() => {
       vi.restoreAllMocks();
     });
-    drawTile({ mediaItem: IMAGE, size: PORTRAIT, actions: [], sizing });
+    viewport.devicePixelRatio = 2;
+    drawTile({ mediaItem: IMAGE, size: PORTRAIT, actions: [], tileSize, viewport });
     const { targetWidth } = createLoader.mock.calls[0][2];
 
-    expect(targetWidth.value).toBe(pickDecodeWidth(sizing.value, PORTRAIT, 1));
-    sizing.value = { layout: "row", columnCount: 1, gridWidth: 1_000 };
-    expect(targetWidth.value).toBe(pickDecodeWidth(sizing.value, PORTRAIT, 1));
+    expect(targetWidth.value).toBe(768);
+    tileSize.value = { width: 200, height: 300 };
+    expect(targetWidth.value).toBe(512);
   });
 
   test("sizes the HD image at the oversample its tile quality asks for", () => {
     const createLoader = vi.spyOn(ImageLoaderService.prototype, "createLoader");
-    const sizing = new Signal<GridSizing>({ layout: "row", columnCount: 4, gridWidth: 1_000 });
     const tileQuality = new Signal<TileQuality>("medium");
 
     onTestFinished(() => {
       vi.restoreAllMocks();
     });
-    drawTile({ mediaItem: IMAGE, size: PORTRAIT, actions: [], sizing, imageLoaderService: createImageLoaderService({ tileQuality }, { highOversample: 3 }) });
+    drawTile({
+      mediaItem: IMAGE,
+      size: PORTRAIT,
+      actions: [],
+      tileSize: new Signal<Size>({ width: 300, height: 450 }),
+      imageLoaderService: createImageLoaderService({ tileQuality }, { highOversample: 3 })
+    });
     const { targetWidth } = createLoader.mock.calls[0][2];
 
     tileQuality.value = "high";
-    expect(targetWidth.value).toBe(pickDecodeWidth(sizing.value, PORTRAIT, 3));
+    expect(targetWidth.value).toBe(1_024);
   });
 
-  test("covers a square tile with a crop, and fits every other layout", () => {
+  test("fits the HD image the way it is told", () => {
     const createLoader = vi.spyOn(ImageLoaderService.prototype, "createLoader");
-    const sizing = new Signal<GridSizing>({ layout: "square", columnCount: 4, gridWidth: 1_000 });
+    const objectFit = new Signal<ObjectFit>("cover");
 
     onTestFinished(() => {
       vi.restoreAllMocks();
     });
-    drawTile({ mediaItem: IMAGE, size: PORTRAIT, actions: [], sizing });
-    const { objectFit } = createLoader.mock.calls[0][2];
+    drawTile({ mediaItem: IMAGE, size: PORTRAIT, actions: [], objectFit });
 
-    expect(objectFit.value).toBe("cover");
-    sizing.value = { layout: "grid", columnCount: 4, gridWidth: 1_000 };
-    expect(objectFit.value).toBe("contain");
+    expect(createLoader.mock.calls[0][2].objectFit).toBe(objectFit);
   });
 
   test("leaves a placeholder's preview without an address", () => {

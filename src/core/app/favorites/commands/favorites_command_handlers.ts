@@ -4,7 +4,7 @@ import { COLOR_SCHEMES, ColorScheme } from "@/core/boundary/environment/color_sc
 import { clamp, roundDownToMultiple, roundUpToMultiple } from "@/core/utils/number/number_utilities";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { CommandHandlers } from "@/core/ui/key_bindings/command_handlers";
-import { FAVORITES_GRID_LAYOUTS } from "@/core/app/favorites/settings/favorites_grid_layouts";
+import { FAVORITES_GRID_LAYOUT_KINDS } from "@/core/app/favorites/settings/favorites_grid_layout_kinds";
 import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/settings/favorites_setting_ranges";
 import { FAVORITES_SORT_KEYS } from "@/core/features/favorites/search/favorites_sort_key";
 import { Favorite } from "@/core/features/favorites/favorite";
@@ -83,7 +83,7 @@ export function createFavoritesCommandHandlers(
     decreasePageSize: () => stepDown(favoritesPaginationPreferences.pageSize, FAVORITES_SETTING_RANGES.pageSize),
     increaseTileSize: () => stepDown(favoritesGridPreferences.columnCount, FAVORITES_SETTING_RANGES.columnCount),
     decreaseTileSize: () => stepUp(favoritesGridPreferences.columnCount, FAVORITES_SETTING_RANGES.columnCount),
-    cycleLayout: () => favoritesGridPreferences.layout.set(findCycled(FAVORITES_GRID_LAYOUTS, favoritesGridPreferences.layout.peek())),
+    cycleLayout: () => favoritesGridPreferences.layout.set(findCycled(FAVORITES_GRID_LAYOUT_KINDS, favoritesGridPreferences.layout.peek())),
     cycleTileQuality: () => favoritesGridPreferences.tileQuality.set(findCycled(TILE_QUALITIES, favoritesGridPreferences.tileQuality.peek())),
     cycleTileHeartVisibility: (): void => {
       favoritesGridPreferences.tileHeartVisibility.set(findCycled(TILE_HEART_VISIBILITIES, favoritesGridPreferences.tileHeartVisibility.peek()));

@@ -1,162 +1,106 @@
-import { Mock, describe, expect, test, vi } from "vitest";
-import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
+import { Readable, Signal } from "@/core/utils/reactive/signal";
+import { describe, expect, test } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import { Emitter } from "@/core/utils/reactive/emitter";
-import { GridLayout } from "@/core/ui/post_grid/layout/grid_layout";
-import { GridSizing } from "@/core/ui/post_grid/layout/grid_sizing";
 import { MediaItem } from "@/core/domain/media/media_item";
+import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { PostGrid } from "@/core/ui/post_grid/post_grid";
+import { Size } from "@/core/utils/geometry/size";
 import { TileLocator } from "@/core/ui/post_grid/tile_locator";
+import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
+
+type PostGridLayout = "column" | "row" | "square";
 
 interface Setup {
   element: HTMLElement;
-  dispose: () => void;
-  posts: Signal<readonly MediaItem[]>;
   changed: Emitter<MediaItem>;
   tileLocator: TileLocator<MediaItem>;
-  layout: Signal<GridLayout>;
-  columnCount: Signal<number>;
-  sizeObserver: MemorySizeObserver;
-  createTile: Mock<(mediaItem: MediaItem, sizing: Readable<GridSizing>) => HTMLElement>;
+  tileSizes: Map<string, Readable<Size>>;
+  createdPostIds: string[];
 }
+
+const POST_SIZES: Readonly<Record<string, Size>> = {
+  1: { width: 100, height: 200 },
+  2: { width: 200, height: 100 },
+  3: { width: 100, height: 100 },
+  4: { width: 100, height: 100 }
+};
 
 function createPost(postId: string): MediaItem {
   return { id: postId, media: { kind: "image", locator: `images/${postId}` } };
 }
 
-function setup(...postIds: string[]): Setup {
-  const posts = new Signal<readonly MediaItem[]>(postIds.map(createPost));
+function setup(postGridLayout: PostGridLayout, width = 210): Setup {
   const changed = new Emitter<MediaItem>();
   const tileLocator = new TileLocator<MediaItem>();
-  const layout = new Signal<GridLayout>("grid");
-  const columnCount = new Signal(2);
+  const scrollContainer = document.createElement("div");
   const sizeObserver = new MemorySizeObserver();
-  const createTile = vi.fn<(mediaItem: MediaItem, sizing: Readable<GridSizing>) => HTMLElement>(mediaItem => <div dataset={{ postId: mediaItem.id }} />);
-  const { result: element, dispose } = render(document, () => (
-    <PostGrid
-      posts={posts}
+  const tileSizes = new Map<string, Readable<Size>>();
+  const createdPostIds: string[] = [];
+  const { result: element } = render(document, () => (
+    <PostGrid<MediaItem>
+      posts={new Signal(Object.keys(POST_SIZES).map(createPost))}
       changed={changed}
       tileLocator={tileLocator}
-      settings={{ layout, columnCount }}
+      settings={{ layout: new Signal(postGridLayout), columnCount: new Signal(2) }}
+      readSize={mediaItem => POST_SIZES[mediaItem.id]}
+      scrollContainer={scrollContainer}
       sizeObserver={sizeObserver}
-      createTile={createTile}
+      scheduler={new MemoryScheduler()}
+      virtualGridHandle={new VirtualGridHandle()}
+      createTile={(mediaItem, tileSize) => {
+        tileSizes.set(mediaItem.id, tileSize);
+        createdPostIds.push(mediaItem.id);
+        return <div dataset={{ postId: mediaItem.id }} />;
+      }}
     />
   ));
-  return { element, dispose, posts, changed, tileLocator, layout, columnCount, sizeObserver, createTile };
+
+  element.getBoundingClientRect = (): DOMRect => ({ top: 0 }) as DOMRect;
+  sizeObserver.resize(element, { width, height: 0 });
+  sizeObserver.resize(scrollContainer, { width, height: 1_000 });
+  return { element, changed, tileLocator, tileSizes, createdPostIds };
+}
+
+function readTileSizes({ tileSizes }: Setup): Size[] {
+  return Object.keys(POST_SIZES).map(postId => tileSizes.get(postId)!.value);
 }
 
 describe("PostGrid", () => {
-  test("draws the tile made for each post", () => {
-    const { element } = setup("1", "2", "3");
+  test("crops every post to the same square for the square layout", () => {
+    const sizes = readTileSizes(setup("square"));
 
-    expect(element.dataset.layout).toBe("grid");
-    expect([...element.children].map(tile => (tile as HTMLElement).dataset.postId)).toEqual(["1", "2", "3"]);
+    expect(sizes.every(size => size.width === sizes[0].width && size.height === sizes[0].width)).toBe(true);
   });
 
-  test("redraws when the posts change, keeping the tiles of posts still shown", () => {
-    const { element, posts } = setup("1", "2");
-    const second = element.children[1];
+  test("keeps each post's shape in a column for the column layout", () => {
+    const sizes = readTileSizes(setup("column"));
 
-    posts.value = [createPost("2"), createPost("3")];
-    expect(element.children).toHaveLength(2);
-    expect(element.children[0]).toBe(second);
+    expect(sizes.map(size => Math.round(size.height / size.width * 10) / 10)).toEqual([2, 0.5, 1, 1]);
   });
 
-  test("retiles the same tiles when the layout changes", () => {
-    const { element, layout } = setup("1", "2", "3");
-    const tiles = [...element.children];
+  test("keeps each post's shape across a row for the row layout", () => {
+    const sizes = readTileSizes(setup("row", 206));
 
-    layout.value = "column";
-    expect(element.dataset.layout).toBe("column");
-    expect([...element.children[0].children, ...element.children[1].children]).toEqual([tiles[0], tiles[2], tiles[1]]);
+    expect(sizes.map(size => Math.round(size.width / size.height * 10) / 10)).toEqual([0.5, 2, 1, 1]);
   });
 
-  test("resizes the tiles without moving them", () => {
-    const { element, columnCount } = setup("1", "2");
-    const tiles = [...element.children];
+  test("spaces tiles by 3% of a tile, between 2 and 6 px", () => {
+    const gaps = [210, 1_000, 40].map(width => width - (2 * readTileSizes(setup("square", width))[0].width));
 
-    columnCount.value = 3;
-    expect(element.style.getPropertyValue("--fsg-GridTiler-columnCount")).toBe("3");
-    expect([...element.children]).toEqual(tiles);
+    expect(gaps.map(gap => Math.round(gap * 100) / 100)).toEqual([3.15, 6, 2]);
   });
 
-  test("gives each tile a sizing that follows its measured device pixel width and its settings", () => {
-    const { element, sizeObserver, columnCount, createTile } = setup("1");
-    const sizing = createTile.mock.calls[0][1];
+  test("builds a post's tile again when the post changes", () => {
+    const { changed, createdPostIds, tileLocator } = setup("square");
+    const tile = tileLocator.locate(createPost("2"));
 
-    expect(sizing.value).toEqual({ layout: "grid", columnCount: 2, gridWidth: 0 });
-    sizeObserver.resize(element, { width: 500, height: 800, devicePixelWidth: 1_000 });
-    expect(sizing.value).toEqual({ layout: "grid", columnCount: 2, gridWidth: 1_000 });
-    columnCount.value = 1;
-    expect(sizing.value).toEqual({ layout: "grid", columnCount: 1, gridWidth: 1_000 });
+    changed.emit(createPost("2"));
+    expect([createdPostIds.filter(postId => postId === "2"), tileLocator.locate(createPost("2")) === tile]).toEqual([["2", "2"], false]);
   });
 
-  test("exposes its measured width so the gap can follow the tile size", () => {
-    const { element, sizeObserver } = setup("1");
-
-    sizeObserver.resize(element, { width: 500, height: 800, devicePixelWidth: 1_000 });
-    expect(element.style.getPropertyValue("--fsg-PostGrid-width")).toBe("500px");
-  });
-
-  test("redraws the tile of a post that changed in place, keeping the others", () => {
-    const { element, changed } = setup("1", "2");
-    const [first, second] = [...element.children];
-
-    changed.emit(createPost("1"));
-    expect(element.children[0]).not.toBe(first);
-    expect(element.children[1]).toBe(second);
-  });
-
-  test("lets its locator find the tile of each shown post", () => {
-    const { element, posts, tileLocator } = setup("1", "2");
-
-    posts.value = [createPost("2"), createPost("3")];
-    expect([tileLocator.locate(createPost("3")), tileLocator.locate(createPost("1"))]).toEqual([element.children[1], undefined]);
-  });
-
-  test("detaches from its locator once disposed", () => {
-    const { tileLocator, dispose } = setup("1");
-
-    dispose();
-    expect(tileLocator.locate(createPost("1"))).toBeUndefined();
-  });
-
-  test("stops redrawing once disposed", () => {
-    const { element, posts, changed, layout, dispose } = setup("1");
-    const [tile] = [...element.children];
-
-    dispose();
-    posts.value = [createPost("2"), createPost("3")];
-    layout.value = "row";
-    changed.emit(createPost("1"));
-    expect([...element.children]).toEqual([tile]);
-    expect(element.dataset.layout).toBe("grid");
-  });
-
-  test("stops what a tile follows once the tile is gone", () => {
-    const label = new Signal("a");
-    const posts = new Signal<readonly MediaItem[]>([createPost("1")]);
-    const seen: string[] = [];
-
-    render(document, () => (
-      <PostGrid
-        posts={posts}
-        changed={new Emitter<MediaItem>()}
-        settings={{ layout: new Signal<GridLayout>("grid"), columnCount: new Signal(2) }}
-        sizeObserver={new MemorySizeObserver()}
-        createTile={() => (
-          <button>
-            {computed(() => {
-              seen.push(label.value);
-              return label.value;
-            })}
-          </button>
-        )}
-      />
-    ));
-    posts.value = [];
-    label.value = "b";
-    expect(seen).toEqual(["a"]);
+  test("locates a shown post's tile", () => {
+    expect(setup("square").tileLocator.locate(createPost("3"))?.dataset.postId).toBe("3");
   });
 });

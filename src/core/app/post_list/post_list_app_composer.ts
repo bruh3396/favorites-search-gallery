@@ -10,13 +10,13 @@ import { FavoritesActions } from "@/core/features/favorites/actions/favorites_ac
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
 import { HostPage } from "@/core/boundary/ports/host_page/host_page";
 import LIGHTBOX_CSS from "@/core/features/lightbox/styles.css?inline";
+import { LegacyPostGrid } from "@/core/ui/post_grid/legacy/legacy_post_grid";
 import { LocalFavorites } from "@/core/boundary/ports/local_favorites/local_favorites";
 import { MediaResolver } from "@/core/features/media/media_resolver";
 import { MountableApp } from "@/core/app/mountable_app";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { Post } from "@/core/domain/post/post";
 import { PostActions } from "@/core/features/post_actions/post_actions";
-import { PostGrid } from "@/core/ui/post_grid/post_grid";
 import { PostListApp } from "@/core/app/post_list/post_list_app";
 import { PostListSequence } from "@/core/features/post_list/post_list_sequence";
 import { RemoteFavorites } from "@/core/boundary/ports/remote_favorites/remote_favorites";
@@ -43,6 +43,7 @@ import { createLightbox } from "@/core/features/lightbox/lightbox";
 import { createPostListService } from "@/core/features/post_list/post_list_service";
 import { createSharedPreferences } from "@/core/app/storage/shared_preferences";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
+import { readObjectFit } from "@/core/ui/post_grid/object_fit_reader";
 
 export interface PostListAppConfiguration {
   readonly colorScheme: ColorScheme;
@@ -104,17 +105,20 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
   const imageLoaderService = new ImageLoaderService(DEFAULT_IMAGE_LOADER_SERVICE_CONFIGURATION, {
     remoteMedia, scheduler, tileQuality: gridPreferences.tileQuality, paused: lightbox.isPresent
   });
+  const objectFit = computed(() => readObjectFit(gridPreferences.layout.value));
   const renderApp = (): HTMLElement[] => h(PostListApp, {
-    grid: h(PostGrid<Post>, {
+    grid: h(LegacyPostGrid<Post>, {
       posts,
       changed: mediaResolver.corrected,
       tileLocator,
       settings: gridPreferences,
+      readSize: post => post,
       sizeObserver,
-      createTile: (post, sizing) => h(Tile, {
+      createTile: (post, tileSize) => h(Tile, {
         mediaItem: { id: post.id, media: mediaResolver.readMedia(post.id) ?? post.media },
-        size: { width: post.width, height: post.height },
-        sizing,
+        size: post,
+        tileSize,
+        objectFit,
         actions: [
           h(TileHeart, {
             favorited: computed(() => favoritesActions.isFavorited(post.id)),
@@ -125,7 +129,7 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
             }
           })
         ],
-        visibilityObserver, scrollContainer: null, imageLoaderService,
+        viewport, visibilityObserver, scrollContainer: null, imageLoaderService,
         href: remotePages.postUrl(post.id),
         onPlainClick: () => lightbox.open(postListSequence, post)
       })

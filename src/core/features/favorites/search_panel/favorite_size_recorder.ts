@@ -4,6 +4,7 @@ import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { Size } from "@/core/utils/geometry/size";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { createDebouncedTask } from "@/core/utils/async/debounced_task";
+import { readFavoriteSize } from "@/core/features/favorites/favorite_size_reader";
 
 export interface FavoriteSizeRecorderConfiguration {
   readonly measuredCount: number;
@@ -46,7 +47,7 @@ export class FavoriteSizeRecorder {
   }
 
   public record(favorites: readonly Favorite[]): void {
-    const sizes = measure(favorites.slice(0, this.measuredCount));
+    const sizes = favorites.slice(0, this.measuredCount).map(readFavoriteSize);
 
     if (sizes.length > 0 && !sameSizes(sizes, this.#sizes.peek())) {
       this.#sizes.set(sizes);
@@ -57,8 +58,4 @@ export class FavoriteSizeRecorder {
 function sameSizes(firstSizes: readonly Size[], secondSizes: readonly Size[]): boolean {
   return firstSizes.length === secondSizes.length &&
     firstSizes.every((size, index) => size.width === secondSizes[index].width && size.height === secondSizes[index].height);
-}
-
-function measure(favorites: readonly Favorite[]): Size[] {
-  return favorites.map(favorite => ({ width: favorite.getMetric("width"), height: favorite.getMetric("height") }));
 }

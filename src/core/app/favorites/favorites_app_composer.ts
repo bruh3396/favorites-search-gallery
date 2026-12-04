@@ -205,7 +205,8 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         ),
         renderPanel: favoritesTab => composeFavoritesSearchPanel(favoritesTab, { userOwnsFavorites: configuration.userOwnsFavorites }, {
           favoritesService, favoritesPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteSizeRecorder,
-          visibilityObserver, sizeObserver, imageLoaderService, remotePages, navigator, postActions, snippetLibrary, tagCategoryLibrary, mediaResolver,
+          viewport, visibilityObserver, sizeObserver, imageLoaderService, remotePages, navigator, postActions, snippetLibrary, tagCategoryLibrary,
+          mediaResolver,
           openLightbox: favorite => favoritesLightbox.open(favoritesTab.session, favorite)
         })
       })).result, render(container.ownerDocument, () => h(Toast, { toastNotice, scheduler, shownDuration: 3_000 })).result);

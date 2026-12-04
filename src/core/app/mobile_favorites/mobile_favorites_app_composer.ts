@@ -62,7 +62,7 @@ export interface MobileFavoritesAppDependencies extends Omit<FavoritesServiceDep
   remotePages: Pick<RemotePages, "postExists" | "postUrl">;
   visibilityObserver: VisibilityObserver;
   sizeObserver: SizeObserver;
-  viewport: Pick<Viewport, "lockZoom" | "pinDocument" | "observeKeyboard">;
+  viewport: Pick<Viewport, "lockZoom" | "pinDocument" | "observeKeyboard" | "readDevicePixelRatio">;
   storedValueStorage: StoredValueStorage;
   hostPage: HostPage;
   history: History;
@@ -120,7 +120,7 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
         searchPanels: h(TabPanel<FavoritesTab>, {
           tabManager: favoritesWorkspace.tabManager,
           renderPanel: ({ value: favoritesTab }) => composeMobileFavoritesSearchPanel(favoritesTab, {
-            favoritesService, favoritesPreferences, favoriteSizeRecorder, visibilityObserver, sizeObserver, imageLoaderService, remotePages
+            favoritesService, favoritesPreferences, favoriteSizeRecorder, viewport, visibilityObserver, sizeObserver, imageLoaderService, remotePages
           })
         }),
         topEndChild: h(FloatingPill, {}, h(FavoritesResultCount, {

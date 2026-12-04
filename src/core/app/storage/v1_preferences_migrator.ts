@@ -1,6 +1,6 @@
 import { isBoolean, isRecord } from "@/core/utils/guard/unknown_utilities";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
-import { GRID_LAYOUTS } from "@/core/ui/post_grid/layout/grid_layout";
+import { GRID_LAYOUT_KINDS } from "@/core/ui/post_grid/grid_layout_kind";
 import { Guard } from "@/core/utils/guard/guard";
 import { LocalKeyedValues } from "@/core/boundary/ports/local_keyed_values/local_keyed_values";
 import { StoredValue } from "@/core/utils/storage/stored_value";
@@ -11,7 +11,7 @@ import { createStoredTree } from "@/core/utils/storage/stored_tree";
 
 const V1_PREFERENCES_KEY = "preferences";
 const isTheme = createOneOfGuard(THEMES);
-const isGridLayout = createOneOfGuard(GRID_LAYOUTS);
+const isGridLayoutKind = createOneOfGuard(GRID_LAYOUT_KINDS);
 
 export function migrateV1Preferences(localKeyedValues: LocalKeyedValues): void {
   const v1Preferences = localKeyedValues.get(V1_PREFERENCES_KEY);
@@ -28,8 +28,8 @@ export function migrateV1Preferences(localKeyedValues: LocalKeyedValues): void {
   setIfValid(shared.theme, v1Preferences.appTheme === "native" ? "rule34" : v1Preferences.appTheme, isTheme);
   setIfValid(shared.postListEnabled, v1Preferences.postListEnabled, isBoolean);
   setIfValid(favorites.nativeHeaderVisible, v1Preferences.favoritesHeaderEnabled, isBoolean);
-  setIfValid(favorites.grid.layout, v1Preferences.favoritesLayout, isGridLayout);
-  setIfValid(postList.grid.layout, v1Preferences.postListLayout, isGridLayout);
+  setIfValid(favorites.grid.layout, v1Preferences.favoritesLayout, isGridLayoutKind);
+  setIfValid(postList.grid.layout, v1Preferences.postListLayout, isGridLayoutKind);
   localKeyedValues.remove(V1_PREFERENCES_KEY);
 }
 

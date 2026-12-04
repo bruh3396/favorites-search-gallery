@@ -13,6 +13,7 @@ import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory
 import { MemoryRemotePages } from "@/adapters/memory/ports/remote_pages/memory_remote_pages";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
+import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { Milestone } from "@/core/utils/reactive/milestone";
 import { Post } from "@/core/domain/post/post";
 import { Signal } from "@/core/utils/reactive/signal";
@@ -59,6 +60,7 @@ function setup(posts: Post[]): Setup {
     favoritesService: { loadState, searchable: new Milestone(), hydrated: new Emitter<Favorite>() },
     favoritesPreferences,
     favoriteSizeRecorder: { sizes: [{ width: 100, height: 100 }, { width: 100, height: 150 }] },
+    viewport: new MemoryViewport(),
     visibilityObserver,
     sizeObserver: new MemorySizeObserver(),
     imageLoaderService: createImageLoaderService({ scheduler: new MemoryScheduler() }),

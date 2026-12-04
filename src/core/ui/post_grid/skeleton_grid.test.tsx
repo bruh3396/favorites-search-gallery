@@ -1,17 +1,17 @@
 import { SkeletonGrid, SkeletonGridClass, SkeletonGridProps } from "@/core/ui/post_grid/skeleton_grid";
 import { describe, expect, test } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import { GridLayout } from "@/core/ui/post_grid/layout/grid_layout";
-import { GridTilerClass } from "@/core/ui/post_grid/layout/grid_tiler";
+import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
+import { LegacyGridTilerClass } from "@/core/ui/post_grid/legacy/legacy_grid_tiler";
+import { LegacyPostGridClass } from "@/core/ui/post_grid/legacy/legacy_post_grid";
 import POST_GRID_CSS from "@/core/ui/post_grid/post_grid.css?inline";
-import { PostGridClass } from "@/core/ui/post_grid/post_grid";
 import { Scoped } from "@/core/utils/reactive/scope";
 import { Signal } from "@/core/utils/reactive/signal";
 import { Size } from "@/core/utils/geometry/size";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { expectClassesStyled } from "@/testing/css_utilities";
 
-function setup({ sizes = [{ width: 4, height: 3 }, { width: 1, height: 2 }], layout = new Signal<GridLayout>("grid"),
+function setup({ sizes = [{ width: 4, height: 3 }, { width: 1, height: 2 }], layout = new Signal<GridLayoutKind>("grid"),
   columnCount = new Signal(2), count = 50 }: Partial<SkeletonGridProps> = {}): Scoped<HTMLElement> {
   return render(document, () => <SkeletonGrid sizes={sizes} layout={layout} columnCount={columnCount} count={count} />);
 }
@@ -25,7 +25,7 @@ describe("SkeletonGrid", () => {
     const { result: element } = setup();
     const tiles = [...element.querySelectorAll<HTMLElement>(`.${TileClass.root}`)];
 
-    expect(element.classList.contains(PostGridClass.root)).toBe(true);
+    expect(element.classList.contains(LegacyPostGridClass.root)).toBe(true);
     expect(tiles.map(tile => tile.style.getPropertyValue("--fsg-Tile-aspect-ratio"))).toEqual(["4 / 3", "1 / 2"]);
   });
 
@@ -42,15 +42,15 @@ describe("SkeletonGrid", () => {
   });
 
   test("tiles again when the layout or column count changes", () => {
-    const layout = new Signal<GridLayout>("grid");
+    const layout = new Signal<GridLayoutKind>("grid");
     const columnCount = new Signal(2);
     const { result: element } = setup({ sizes: createSquares(6), layout, columnCount });
 
     layout.value = "column";
-    expect(element.querySelectorAll(`.${GridTilerClass.column}`)).toHaveLength(2);
+    expect(element.querySelectorAll(`.${LegacyGridTilerClass.column}`)).toHaveLength(2);
     columnCount.value = 3;
-    expect(element.querySelectorAll(`.${GridTilerClass.column}`)).toHaveLength(3);
-    expect(element.style.getPropertyValue("--fsg-GridTiler-columnCount")).toBe("3");
+    expect(element.querySelectorAll(`.${LegacyGridTilerClass.column}`)).toHaveLength(3);
+    expect(element.style.getPropertyValue("--fsg-LegacyGridTiler-columnCount")).toBe("3");
   });
 
   test("hides itself from assistive technology", () => {
@@ -65,7 +65,7 @@ describe("SkeletonGrid", () => {
 
     dispose();
     columnCount.value = 5;
-    expect(element.style.getPropertyValue("--fsg-GridTiler-columnCount")).toBe("2");
+    expect(element.style.getPropertyValue("--fsg-LegacyGridTiler-columnCount")).toBe("2");
   });
 
   test("styles every class it sets", () => {

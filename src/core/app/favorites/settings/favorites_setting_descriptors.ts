@@ -4,9 +4,9 @@ import { THEMES, Theme } from "@/core/ui/theme/theme";
 import { TILE_HEART_VISIBILITIES, TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";
 import { TILE_QUALITIES, TileQuality } from "@/core/ui/post_grid/tile/image_loading/tile_quality";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
-import { FAVORITES_GRID_LAYOUTS } from "@/core/app/favorites/settings/favorites_grid_layouts";
+import { FAVORITES_GRID_LAYOUT_KINDS } from "@/core/app/favorites/settings/favorites_grid_layout_kinds";
 import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/settings/favorites_setting_ranges";
-import { GridLayout } from "@/core/ui/post_grid/layout/grid_layout";
+import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { Icon } from "@/core/ui/components/icon/icon";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { SettingDescriptor } from "@/core/ui/settings/setting_descriptor";
@@ -33,8 +33,8 @@ const THEME_LABELS: Readonly<Record<Theme, string>> = {
 const LIGHTBOX_MODE_LABELS: Readonly<Record<LightboxMode, string>> = { off: "Off", simple: "Simple", full: "Full" };
 const TILE_QUALITY_LABELS: Readonly<Record<TileQuality, string>> = { low: "Low", medium: "Medium", high: "High" };
 const TILE_HEART_VISIBILITY_LABELS: Readonly<Record<TileHeartVisibility, string>> = { off: "Off", hover: "Hover", always: "Always" };
-const LAYOUT_LABELS: Readonly<Record<GridLayout, string>> = { row: "Row", square: "Square", grid: "Grid", column: "Column", native: "Native" };
-const LAYOUT_ICONS: Readonly<Record<GridLayout, Icon>> = {
+const LAYOUT_LABELS: Readonly<Record<GridLayoutKind, string>> = { row: "Row", square: "Square", grid: "Grid", column: "Column", native: "Native" };
+const LAYOUT_ICONS: Readonly<Record<GridLayoutKind, Icon>> = {
   row: "layoutRow", square: "layoutSquare", grid: "layoutGrid", column: "layoutColumn", native: "layoutNative"
 };
 
@@ -69,7 +69,7 @@ export function createFavoritesSettingDescriptors({
     },
     layout: {
       kind: "choice", label: "Layout", control: "segmented",
-      settingPreference: favoritesPreferences.grid.layout, members: FAVORITES_GRID_LAYOUTS, labels: LAYOUT_LABELS, icons: LAYOUT_ICONS
+      settingPreference: favoritesPreferences.grid.layout, members: FAVORITES_GRID_LAYOUT_KINDS, labels: LAYOUT_LABELS, icons: LAYOUT_ICONS
     },
     tileSize: {
       kind: "slider", label: "Size",

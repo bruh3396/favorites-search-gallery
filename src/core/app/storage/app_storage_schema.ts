@@ -1,7 +1,7 @@
 import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
 import { DEFAULT_THEME, THEMES, Theme } from "@/core/ui/theme/theme";
 import { FAVORITES_TOOL_DEFINITIONS, FavoritesTool } from "@/core/app/favorites/favorites_tool";
-import { GRID_LAYOUTS, GridLayout } from "@/core/ui/post_grid/layout/grid_layout";
+import { GRID_LAYOUT_KINDS, GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { KeyBindingOverrides, isKeyBindingOverrides } from "@/core/ui/key_bindings/key_binding_overrides";
 import { LIGHTBOX_MODES, LightboxMode } from "@/core/features/lightbox/lightbox_mode";
 import { SAMPLES, Sample } from "@/core/app/samples/sample";
@@ -18,7 +18,7 @@ import { createOneOfGuard } from "@/core/utils/guard/one_of_guard";
 import { createStoredValueDefinition } from "@/core/utils/storage/stored_value_definition";
 
 const POST_GRID = {
-  layout: createStoredValueDefinition<GridLayout>("column", createOneOfGuard(GRID_LAYOUTS)),
+  layout: createStoredValueDefinition<GridLayoutKind>("column", createOneOfGuard(GRID_LAYOUT_KINDS)),
   columnCount: createStoredValueDefinition(4),
   tileQuality: createStoredValueDefinition<TileQuality>("high", createOneOfGuard(TILE_QUALITIES)),
   tileHeartVisibility: createStoredValueDefinition<TileHeartVisibility>("off", createOneOfGuard(TILE_HEART_VISIBILITIES))
