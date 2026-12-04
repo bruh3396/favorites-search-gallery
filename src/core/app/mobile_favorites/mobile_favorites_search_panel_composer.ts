@@ -1,3 +1,4 @@
+import { Signal, computed } from "@/core/utils/reactive/signal";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoriteSizeRecorder } from "@/core/features/favorites/search_panel/favorite_size_recorder";
@@ -12,7 +13,6 @@ import { SkeletonGrid } from "@/core/ui/post_grid/skeleton_grid";
 import { Tile } from "@/core/ui/post_grid/tile/tile";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
-import { computed } from "@/core/utils/reactive/signal";
 import { h } from "@/core/ui/h/h";
 import { readFavoriteSize } from "@/core/features/favorites/favorite_size_reader";
 import { readObjectFit } from "@/core/ui/post_grid/object_fit_reader";
@@ -52,7 +52,7 @@ export function composeMobileFavoritesSearchPanel(favoritesTab: FavoritesTab, de
       readSize: readFavoriteSize,
       sizeObserver,
       createTile: (favorite, tileSize) => h(Tile, {
-        mediaItem: favorite,
+        media: new Signal(favorite.media),
         size: readFavoriteSize(favorite),
         tileSize,
         objectFit,

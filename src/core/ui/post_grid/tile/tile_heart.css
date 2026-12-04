@@ -1,9 +1,8 @@
 .fsg-TileHeart {
-  --fsg-TileHeart-reference-size: var(--fsg-PostGrid-tile-size, 100cqi);
-  --fsg-TileHeart-inset: clamp(4.9px, var(--fsg-TileHeart-reference-size) * 0.0318, 9.1px);
-  --fsg-TileHeart-disc-size: clamp(26.6px, var(--fsg-TileHeart-reference-size) * 0.1727, 49.4px);
-  --fsg-TileHeart-icon-size: clamp(13.3px, var(--fsg-TileHeart-reference-size) * 0.0864, 24.7px);
-  --fsg-TileHeart-mark-icon-size: clamp(9.1px, var(--fsg-TileHeart-reference-size) * 0.0591, 16.9px);
+  --fsg-TileHeart-inset: clamp(4.9px, var(--fsg-TileHeart-reference-size, 100cqmin) * 0.0318, 9.1px);
+  --fsg-TileHeart-disc-size: clamp(26.6px, var(--fsg-TileHeart-reference-size, 100cqmin) * 0.1727, 49.4px);
+  --fsg-TileHeart-icon-size: clamp(13.3px, var(--fsg-TileHeart-reference-size, 100cqmin) * 0.0864, 24.7px);
+  --fsg-TileHeart-mark-icon-size: clamp(9.1px, var(--fsg-TileHeart-reference-size, 100cqmin) * 0.0591, 16.9px);
   --fsg-TileHeart-favorited-color: #ff6b86;
 
   position: relative;
@@ -11,7 +10,7 @@
 
 .fsg-TileHeart-button {
   display: block;
-  inline-size: min(clamp(40px, var(--fsg-TileHeart-reference-size) * 0.3, 80px), var(--fsg-TileHeart-reference-size));
+  inline-size: min(clamp(40px, var(--fsg-TileHeart-reference-size, 100cqmin) * 0.3, 80px), var(--fsg-TileHeart-reference-size, 100cqmin));
   aspect-ratio: 1;
   padding: 0;
   border: 0;

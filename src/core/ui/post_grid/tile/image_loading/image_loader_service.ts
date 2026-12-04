@@ -45,7 +45,7 @@ export class ImageLoaderService {
 
   public createLoader(
     canvas: HTMLCanvasElement,
-    media: Media,
+    media: Readable<Media>,
     { targetWidth, objectFit }: Pick<ImageLoaderDependencies, "targetWidth" | "objectFit">
   ): ImageLoader {
     const { maxCanvasHeight, resizeQuality } = this.configuration;

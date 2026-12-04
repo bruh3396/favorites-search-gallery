@@ -14,7 +14,7 @@ import { flushMicrotasks } from "@/testing/microtask_utilities";
 const MEDIA: Media = { kind: "image", locator: "images/123" };
 
 function createLoaders(imageLoaderService: ImageLoaderService, count: number): ImageLoader[] {
-  return Array.from({ length: count }, () => imageLoaderService.createLoader(document.createElement("canvas"), MEDIA, {
+  return Array.from({ length: count }, () => imageLoaderService.createLoader(document.createElement("canvas"), new Signal(MEDIA), {
     targetWidth: new Signal(500),
     objectFit: new Signal<ObjectFit>("contain")
   }));

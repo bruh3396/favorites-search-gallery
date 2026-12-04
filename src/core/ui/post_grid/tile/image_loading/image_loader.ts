@@ -1,6 +1,6 @@
+import { Media, hasMedia } from "@/core/domain/media/media";
 import { Readable, effect } from "@/core/utils/reactive/signal";
 import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
-import { Media } from "@/core/domain/media/media";
 import { ObjectFit } from "@/core/utils/geometry/object_fit";
 
 export interface ImageLoaderConfiguration {
@@ -10,7 +10,7 @@ export interface ImageLoaderConfiguration {
 
 export interface ImageLoaderDependencies {
   canvas: HTMLCanvasElement;
-  media: Media;
+  media: Readable<Media>;
   targetWidth: Readable<number>;
   objectFit: Readable<ObjectFit>;
   decodeForDraw: (media: Media, signal: AbortSignal, decodeTarget: DecodeTarget) => Promise<ImageBitmap>;
@@ -22,13 +22,17 @@ export class ImageLoader {
   private requestVersion: number;
   private abortController: AbortController | undefined;
   private requestedWidth: number;
+  private requestedMedia: Media | undefined;
   private drawnWidth: number;
+  private drawnMedia: Media | undefined;
 
   constructor(private readonly configuration: ImageLoaderConfiguration, private readonly dependencies: ImageLoaderDependencies) {
     this.requestVersion = 0;
     this.abortController = undefined;
     this.requestedWidth = 0;
+    this.requestedMedia = undefined;
     this.drawnWidth = 0;
+    this.drawnMedia = undefined;
   }
 
   public trackVisibility(visible: Readable<boolean>): () => void {
@@ -48,22 +52,23 @@ export class ImageLoader {
 
   public show(): void {
     const width = this.dependencies.targetWidth.value;
+    const media = this.dependencies.media.value;
 
     if (this.drawnWidth > 0) {
       this.dependencies.canvas.hidden = false;
     }
 
     if (this.abortController !== undefined) {
-      if (width === this.requestedWidth) {
+      if (width === this.requestedWidth && media === this.requestedMedia) {
         return;
       }
       this.cancel();
     }
 
-    if (width === 0 || width === this.drawnWidth) {
+    if (width === 0 || !hasMedia(media) || (width === this.drawnWidth && media === this.drawnMedia)) {
       return;
     }
-    this.decode(width);
+    this.decode(width, media);
   }
 
   public cancel(): void {
@@ -87,7 +92,7 @@ export class ImageLoader {
     }
   }
 
-  private decode(width: number): void {
+  private decode(width: number, media: Media): void {
     this.requestVersion += 1;
     const version = this.requestVersion;
     const controller = new AbortController();
@@ -95,11 +100,12 @@ export class ImageLoader {
 
     this.abortController = controller;
     this.requestedWidth = width;
+    this.requestedMedia = media;
     const objectFit = this.dependencies.objectFit.peek();
     const { maxCanvasHeight, resizeQuality } = this.configuration;
     const decodeTarget: DecodeTarget = { size: { width, height: objectFit === "cover" ? width : maxCanvasHeight }, objectFit, resizeQuality };
 
-    this.dependencies.decodeForDraw(this.dependencies.media, controller.signal, decodeTarget)
+    this.dependencies.decodeForDraw(media, controller.signal, decodeTarget)
       .then(bitmap => {
         if (!isCurrent()) {
           bitmap.close();
@@ -107,6 +113,7 @@ export class ImageLoader {
         }
         drawBitmap(this.dependencies.canvas, bitmap, { width, maxHeight: this.configuration.maxCanvasHeight });
         this.drawnWidth = width;
+        this.drawnMedia = media;
         this.abortController = undefined;
       })
       .catch(error => {

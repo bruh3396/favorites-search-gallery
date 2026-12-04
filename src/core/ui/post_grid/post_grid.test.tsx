@@ -2,6 +2,7 @@ import { Readable, Signal } from "@/core/utils/reactive/signal";
 import { describe, expect, test } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import { Emitter } from "@/core/utils/reactive/emitter";
+import { Media } from "@/core/domain/media/media";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
@@ -17,7 +18,9 @@ interface Setup {
   changed: Emitter<MediaItem>;
   tileLocator: TileLocator<MediaItem>;
   tileSizes: Map<string, Readable<Size>>;
+  tileMedia: Map<string, Readable<Media>>;
   createdPostIds: string[];
+  mediaByPostId: Map<string, Media>;
 }
 
 const POST_SIZES: Readonly<Record<string, Size>> = {
@@ -26,17 +29,19 @@ const POST_SIZES: Readonly<Record<string, Size>> = {
   3: { width: 100, height: 100 },
   4: { width: 100, height: 100 }
 };
+const CORRECTED_MEDIA: Media = { kind: "video", locator: "videos/2" };
 
 function createPost(postId: string): MediaItem {
   return { id: postId, media: { kind: "image", locator: `images/${postId}` } };
 }
 
-function setup(postGridLayout: PostGridLayout, width = 210): Setup {
+function setup(postGridLayout: PostGridLayout, width = 210, mediaByPostId = new Map<string, Media>()): Setup {
   const changed = new Emitter<MediaItem>();
   const tileLocator = new TileLocator<MediaItem>();
   const scrollContainer = document.createElement("div");
   const sizeObserver = new MemorySizeObserver();
   const tileSizes = new Map<string, Readable<Size>>();
+  const tileMedia = new Map<string, Readable<Media>>();
   const createdPostIds: string[] = [];
   const { result: element } = render(document, () => (
     <PostGrid<MediaItem>
@@ -49,8 +54,10 @@ function setup(postGridLayout: PostGridLayout, width = 210): Setup {
       sizeObserver={sizeObserver}
       scheduler={new MemoryScheduler()}
       virtualGridHandle={new VirtualGridHandle()}
-      createTile={(mediaItem, tileSize) => {
+      readMedia={mediaItem => mediaByPostId.get(mediaItem.id) ?? mediaItem.media}
+      createTile={(mediaItem, tileSize, media) => {
         tileSizes.set(mediaItem.id, tileSize);
+        tileMedia.set(mediaItem.id, media);
         createdPostIds.push(mediaItem.id);
         return <div dataset={{ postId: mediaItem.id }} />;
       }}
@@ -60,7 +67,7 @@ function setup(postGridLayout: PostGridLayout, width = 210): Setup {
   element.getBoundingClientRect = (): DOMRect => ({ top: 0 }) as DOMRect;
   sizeObserver.resize(element, { width, height: 0 });
   sizeObserver.resize(scrollContainer, { width, height: 1_000 });
-  return { element, changed, tileLocator, tileSizes, createdPostIds };
+  return { element, changed, tileLocator, tileSizes, tileMedia, createdPostIds, mediaByPostId };
 }
 
 function readTileSizes({ tileSizes }: Setup): Size[] {
@@ -92,12 +99,20 @@ describe("PostGrid", () => {
     expect(gaps.map(gap => Math.round(gap * 100) / 100)).toEqual([3.15, 6, 2]);
   });
 
-  test("builds a post's tile again when the post changes", () => {
-    const { changed, createdPostIds, tileLocator } = setup("square");
+  test("hands a tile its post's media", () => {
+    const { tileMedia } = setup("square", 210, new Map([["2", CORRECTED_MEDIA]]));
+
+    expect([tileMedia.get("1")?.value, tileMedia.get("2")?.value]).toEqual([createPost("1").media, CORRECTED_MEDIA]);
+  });
+
+  test("updates a post's tile in place when the post changes", () => {
+    const { changed, createdPostIds, tileLocator, tileMedia, mediaByPostId } = setup("square");
     const tile = tileLocator.locate(createPost("2"));
 
+    mediaByPostId.set("2", CORRECTED_MEDIA);
     changed.emit(createPost("2"));
-    expect([createdPostIds.filter(postId => postId === "2"), tileLocator.locate(createPost("2")) === tile]).toEqual([["2", "2"], false]);
+    expect(tileMedia.get("2")?.value).toEqual(CORRECTED_MEDIA);
+    expect([createdPostIds.filter(postId => postId === "2"), tileLocator.locate(createPost("2")) === tile]).toEqual([["2"], true]);
   });
 
   test("locates a shown post's tile", () => {

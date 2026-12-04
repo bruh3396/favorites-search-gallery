@@ -1,6 +1,7 @@
-import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
+import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { GridLayoutComputer } from "@/core/ui/virtual_grid/grid_layout_computer";
 import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
+import { Media } from "@/core/domain/media/media";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
@@ -14,7 +15,6 @@ import { computeMasonryLayout } from "@/core/ui/virtual_grid/masonry_layout_comp
 import { computeSquareLayout } from "@/core/ui/virtual_grid/square_layout_computer";
 import { h } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";
-import { readColumnWidth } from "@/core/ui/virtual_grid/column_width_reader";
 
 const COMPUTE_GRID_LAYOUTS = {
   column: computeMasonryLayout,
@@ -26,7 +26,6 @@ const OVERSCAN = 600;
 const MIN_GAP = 2;
 const MAX_GAP = 6;
 const GAP_FRACTION = 0.03;
-const TILE_SIZE_PROPERTY = "--fsg-PostGrid-tile-size";
 
 interface PostGridSettings {
   readonly layout: Readable<keyof typeof COMPUTE_GRID_LAYOUTS>;
@@ -43,37 +42,44 @@ export interface PostGridProps<T extends MediaItem> {
   scrollContainer: Element;
   sizeObserver: SizeObserver;
   scheduler: Pick<Scheduler, "requestFrame">;
-  virtualGridHandle: Pick<VirtualGridHandle, "attach" | "recreate" | "locate">;
-  createTile: (post: T, tileSize: Readable<Size>) => HTMLElement;
+  virtualGridHandle: Pick<VirtualGridHandle, "attach" | "locate">;
+  readMedia: (post: T) => Media;
+  createTile: (post: T, tileSize: Readable<Size>, media: Readable<Media>) => HTMLElement;
 }
 
 export function PostGrid<T extends MediaItem>(props: PostGridProps<T>): HTMLElement {
-  const { posts, changed, tileLocator, settings: { layout, columnCount }, sizeObserver, virtualGridHandle } = props;
-  const width = new Signal(0);
-  const gap = computed(() => Math.min(MAX_GAP, Math.max(MIN_GAP, width.value / columnCount.value * GAP_FRACTION)));
+  const { posts, changed, tileLocator, settings: { layout, columnCount }, virtualGridHandle, readMedia, createTile } = props;
+  const refreshMediaByPostId: Map<string, () => void> = new Map();
   const root = h(VirtualGrid<T>, {
     values: posts,
     readKey: post => post.id,
     readSize: props.readSize,
     computeLayout: computed(() => COMPUTE_GRID_LAYOUTS[layout.value]),
     columnCount,
-    gap,
+    readGap: ({ width, columnCount: currentColumnCount }) => Math.min(MAX_GAP, Math.max(MIN_GAP, width / currentColumnCount * GAP_FRACTION)),
     overscan: OVERSCAN,
     pinnedKeys: props.pinnedPostIds ?? new Signal<ReadonlySet<string>>(new Set()),
     scrollContainer: props.scrollContainer,
-    sizeObserver,
+    sizeObserver: props.sizeObserver,
     scheduler: props.scheduler,
     handle: virtualGridHandle,
-    createCell: props.createTile
+    createCell: (post, tileSize) => {
+      const media = new Signal(readMedia(post));
+      const refreshMedia = (): void => {
+        media.value = readMedia(post);
+      };
+
+      refreshMediaByPostId.set(post.id, refreshMedia);
+      onCleanup(() => {
+        if (refreshMediaByPostId.get(post.id) === refreshMedia) {
+          refreshMediaByPostId.delete(post.id);
+        }
+      });
+      return createTile(post, tileSize, media);
+    }
   });
 
-  onCleanup(sizeObserver.observe(root, observedSize => {
-    width.value = observedSize.width;
-  }));
-  effect(() => {
-    root.style.setProperty(TILE_SIZE_PROPERTY, `${readColumnWidth({ width: width.value, columnCount: columnCount.value, gap: gap.value })}px`);
-  });
-  onCleanup(changed.on(({ id }) => virtualGridHandle.recreate(id)));
+  onCleanup(changed.on(({ id }) => refreshMediaByPostId.get(id)?.()));
 
   if (tileLocator !== undefined) {
     onCleanup(tileLocator.attach(post => virtualGridHandle.locate(post.id)));

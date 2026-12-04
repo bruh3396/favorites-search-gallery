@@ -1,6 +1,8 @@
 .fsg-LegacyPostGrid {
-  --fsg-PostGrid-tile-size: calc(var(--fsg-LegacyPostGrid-width, 100cqi) / var(--fsg-LegacyGridTiler-columnCount, 1));
-  --fsg-LegacyPostGrid-gap: clamp(2px, var(--fsg-PostGrid-tile-size) * 0.03, 6px);
+  --fsg-LegacyPostGrid-tile-size: calc(var(--fsg-LegacyPostGrid-width, 100cqi) / var(--fsg-LegacyGridTiler-columnCount, 1));
+  --fsg-LegacyPostGrid-gap: clamp(2px, var(--fsg-LegacyPostGrid-tile-size) * 0.03, 6px);
+  --fsg-Tile-reference-size: var(--fsg-LegacyPostGrid-tile-size);
+  --fsg-TileHeart-reference-size: var(--fsg-LegacyPostGrid-tile-size);
 
   container-type: inline-size;
   gap: var(--fsg-LegacyPostGrid-gap);

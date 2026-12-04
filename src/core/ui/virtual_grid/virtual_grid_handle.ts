@@ -5,7 +5,6 @@ type ScrollBlock = Extract<ScrollLogicalPosition, "start" | "center">;
 interface VirtualGridControls {
   readonly topIndex: Readable<number>;
   scrollToIndex: (index: number, scrollBlock: ScrollBlock) => void;
-  recreate: (key: string) => void;
   locate: (key: string) => HTMLElement | undefined;
 }
 
@@ -19,10 +18,6 @@ export class VirtualGridHandle {
 
   public scrollToIndex(index: number, scrollBlock: ScrollBlock = "start"): void {
     this.attached.peek()?.scrollToIndex(index, scrollBlock);
-  }
-
-  public recreate(key: string): void {
-    this.attached.peek()?.recreate(key);
   }
 
   public locate(key: string): HTMLElement | undefined {

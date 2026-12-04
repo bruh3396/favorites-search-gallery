@@ -1,13 +1,12 @@
-import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
+import { Media, hasMedia } from "@/core/domain/media/media";
+import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { ImageLoaderService } from "@/core/ui/post_grid/tile/image_loading/image_loader_service";
-import { MediaItem } from "@/core/domain/media/media_item";
 import { ObjectFit } from "@/core/utils/geometry/object_fit";
 import { PlainPress } from "@/core/ui/post_grid/tile/plain_press";
 import { Size } from "@/core/utils/geometry/size";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { h } from "@/core/ui/h/h";
-import { hasMedia } from "@/core/domain/media/media";
 import { onCleanup } from "@/core/utils/reactive/scope";
 import { pickDecodeWidth } from "@/core/ui/post_grid/tile/image_loading/decode_width_picker";
 import { setTileAspectRatio } from "@/core/ui/post_grid/tile/tile_aspect_ratio_setter";
@@ -23,7 +22,7 @@ export const TileClass = {
 } as const;
 
 export interface TileProps {
-  mediaItem: MediaItem;
+  media: Readable<Media>;
   size: Size;
   tileSize: Readable<Size>;
   objectFit: Readable<ObjectFit>;
@@ -44,7 +43,7 @@ interface PreviewElements {
 }
 
 export function Tile(props: TileProps): HTMLElement {
-  const { mediaItem, size, tileSize, objectFit, actions, isNew = false, viewport, imageLoaderService, href, onPlainClick, onCtrlClick } = props;
+  const { media, size, tileSize, objectFit, actions, isNew = false, viewport, imageLoaderService, href, onPlainClick, onCtrlClick } = props;
   const visible = new Signal(false);
   const preview = <img className={TileClass.preview} decoding="async" alt="" /> as HTMLImageElement;
   const canvas = <canvas className={TileClass.image} hidden /> as HTMLCanvasElement;
@@ -59,7 +58,7 @@ export function Tile(props: TileProps): HTMLElement {
       {preview}{canvas}
     </a> as HTMLAnchorElement;
   const root = (
-    <div className={TileClass.root} dataset={{ mediaKind: mediaItem.media.kind }}>
+    <div className={TileClass.root} dataset={{ mediaKind: computed(() => media.value.kind) }}>
       {link}
       <div className={TileClass.overlay}>
         {isNew && <span className={TileClass.newDot} role="img" aria-label="New" />}
@@ -77,17 +76,22 @@ export function Tile(props: TileProps): HTMLElement {
     setHrefOnInteraction(link, href);
   }
 
-  if (hasMedia(mediaItem.media)) {
-    showPreview({ root, preview }, imageLoaderService.resolvePreviewUrl(mediaItem.media));
-    const targetWidth = computed(() => pickDecodeWidth({
-      tileWidth: tileSize.value.width,
-      pixelRatio: viewport.readDevicePixelRatio(),
-      size,
-      oversample: imageLoaderService.oversample.value
-    }));
+  const previewUrl = computed(() => (hasMedia(media.value) ? imageLoaderService.resolvePreviewUrl(media.value) : undefined));
+  const targetWidth = computed(() => pickDecodeWidth({
+    tileWidth: tileSize.value.width,
+    pixelRatio: viewport.readDevicePixelRatio(),
+    size,
+    oversample: imageLoaderService.oversample.value
+  }));
 
-    onCleanup(imageLoaderService.createLoader(canvas, mediaItem.media, { targetWidth, objectFit }).trackVisibility(visible));
-  }
+  effect(() => {
+    const currentPreviewUrl = previewUrl.value;
+
+    if (currentPreviewUrl !== undefined) {
+      showPreview({ root, preview }, currentPreviewUrl);
+    }
+  });
+  onCleanup(imageLoaderService.createLoader(canvas, media, { targetWidth, objectFit }).trackVisibility(visible));
   return root;
 }
 

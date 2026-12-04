@@ -1,10 +1,10 @@
 import { Readable, Signal } from "@/core/utils/reactive/signal";
+import { VirtualGrid, VirtualGridProps } from "@/core/ui/virtual_grid/virtual_grid";
 import { describe, expect, test } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { Size } from "@/core/utils/geometry/size";
-import { VirtualGrid } from "@/core/ui/virtual_grid/virtual_grid";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 import { computeSquareLayout } from "@/core/ui/virtual_grid/square_layout_computer";
 
@@ -17,7 +17,7 @@ interface Setup {
   scrollTo: (top: number) => void;
 }
 
-function setup(pinnedKeys: ReadonlySet<string> = new Set()): Setup {
+function setup(pinnedKeys: ReadonlySet<string> = new Set(), readGap: VirtualGridProps<string>["readGap"] = () => 10): Setup {
   const values = new Signal<readonly string[]>(Array.from({ length: 20 }, (_, index) => String(index)));
   const columnCount = new Signal(2);
   const scrollContainer = document.createElement("div");
@@ -33,7 +33,7 @@ function setup(pinnedKeys: ReadonlySet<string> = new Set()): Setup {
       readSize={() => ({ width: 1, height: 1 })}
       computeLayout={new Signal(computeSquareLayout)}
       columnCount={columnCount}
-      gap={new Signal(10)}
+      readGap={readGap}
       overscan={0}
       pinnedKeys={new Signal(pinnedKeys)}
       scrollContainer={scrollContainer}
@@ -66,6 +66,15 @@ function readMountedKeys(element: HTMLElement): string[] {
 describe("VirtualGrid", () => {
   test("mounts only the cells crossing the viewport", () => {
     expect(readMountedKeys(setup().element)).toEqual(["0", "1", "2", "3"]);
+  });
+
+  test("spaces cells by the gap it reads from its frame", () => {
+    const { columnCount, cellSizes } = setup(new Set(), ({ width, columnCount: currentColumnCount }) => width / currentColumnCount / 10);
+    const cellWidths = [cellSizes.get("0")!.value.width];
+
+    columnCount.value = 3;
+    cellWidths.push(cellSizes.get("0")!.value.width);
+    expect(cellWidths).toEqual([(210 - 10.5) / 2, (210 - (2 * 7)) / 3]);
   });
 
   test("mounts the cells scrolled into view, keeping only the latest that left", () => {

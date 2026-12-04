@@ -115,7 +115,7 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
       readSize: post => post,
       sizeObserver,
       createTile: (post, tileSize) => h(Tile, {
-        mediaItem: { id: post.id, media: mediaResolver.readMedia(post.id) ?? post.media },
+        media: new Signal(mediaResolver.readMedia(post.id) ?? post.media),
         size: post,
         tileSize,
         objectFit,

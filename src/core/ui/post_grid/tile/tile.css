@@ -60,7 +60,7 @@
 }
 
 .fsg-Tile-newDot {
-  --fsg-Tile-newDot-reference-size: var(--fsg-PostGrid-tile-size, 100cqi);
+  --fsg-Tile-newDot-reference-size: var(--fsg-Tile-reference-size, 100cqmin);
 
   position: absolute;
   inset-block-start: clamp(4.9px, var(--fsg-Tile-newDot-reference-size) * 0.0318, 9.1px);

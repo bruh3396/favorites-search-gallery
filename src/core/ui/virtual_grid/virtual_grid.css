@@ -7,6 +7,7 @@
   inset-block-start: 0;
   inset-inline-start: 0;
   contain: layout style;
+  container-type: size;
 }
 
 .fsg-VirtualGrid-cell > * {

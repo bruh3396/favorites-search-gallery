@@ -1,4 +1,5 @@
 import { Readable, Signal, computed, effect, untracked } from "@/core/utils/reactive/signal";
+import { GridFrame } from "@/core/ui/virtual_grid/grid_frame";
 import { GridLayout } from "@/core/ui/virtual_grid/grid_layout";
 import { GridLayoutComputer } from "@/core/ui/virtual_grid/grid_layout_computer";
 import { KeyedList } from "@/core/ui/h/keyed_list";
@@ -22,7 +23,7 @@ export interface VirtualGridProps<T> {
   readSize: (value: T) => Size;
   computeLayout: Readable<GridLayoutComputer>;
   columnCount: Readable<number>;
-  gap: Readable<number>;
+  readGap: (gridFrame: Pick<GridFrame, "width" | "columnCount">) => number;
   overscan: number;
   pinnedKeys: Readable<ReadonlySet<string>>;
   scrollContainer: Element;
@@ -33,12 +34,17 @@ export interface VirtualGridProps<T> {
 }
 
 export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
-  const { values, readKey, readSize, computeLayout, columnCount, gap, overscan, pinnedKeys, scrollContainer, sizeObserver, scheduler, createCell } = props;
+  const { values, readKey, readSize, computeLayout, columnCount, readGap, overscan, pinnedKeys, scrollContainer, sizeObserver, scheduler, createCell } = props;
   const root = <div className={VirtualGridClass.root} /> as HTMLElement;
   const width = new Signal(0);
   const viewportTop = new Signal(0);
   const viewportHeight = new Signal(0);
-  const gridLayout = computed(() => computeLayout.value(values.value.map(readSize), { width: width.value, columnCount: columnCount.value, gap: gap.value }));
+  const gridLayout = computed(() => {
+    const currentWidth = width.value;
+    const currentColumnCount = columnCount.value;
+    const gap = readGap({ width: currentWidth, columnCount: currentColumnCount });
+    return computeLayout.value(values.value.map(readSize), { width: currentWidth, columnCount: currentColumnCount, gap });
+  });
   const indexByKey = computed(() => new Map(values.value.map((value, index) => [readKey(value), index])));
   const topIndex = computed(() => findTopIndex(gridLayout.value, viewportTop.value));
   const cellSizes = new Map<string, Signal<Size>>();
@@ -144,22 +150,6 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
 
       scrollContainer.scrollTo({ top: Math.max(0, gridTop + currentGridLayout.tops[index] - centering), behavior: "instant" });
       readViewportTop();
-    },
-    recreate: (key): void => {
-      const index = indexByKey.peek().get(key);
-      const value = index === undefined ? undefined : values.peek()[index];
-      const previous = value === undefined ? undefined : cells.get(value);
-
-      if (index === undefined || value === undefined || previous === undefined) {
-        return;
-      }
-      cells.recreate(key);
-      const next = cells.get(value)!;
-
-      mountedElements.delete(previous);
-      mountedElements.add(next);
-      placeCell(next, readRect(gridLayout.peek(), index), cellSizes.get(key));
-      placedLayouts.set(next, gridLayout.peek());
     },
     locate: (key): HTMLElement | undefined => {
       const index = indexByKey.peek().get(key);

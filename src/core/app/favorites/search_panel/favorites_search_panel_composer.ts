@@ -1,4 +1,4 @@
-import { Readable, computed } from "@/core/utils/reactive/signal";
+import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { CountToggleButton } from "@/core/ui/components/count_toggle_button/count_toggle_button";
 import { Favorite } from "@/core/features/favorites/favorite";
@@ -116,7 +116,7 @@ export function composeFavoritesSearchPanel(
       readSize: readFavoriteSize,
       sizeObserver,
       createTile: (favorite, tileSize) => h(Tile, {
-        mediaItem: { id: favorite.id, media: mediaResolver.readMedia(favorite.id) ?? favorite.media },
+        media: new Signal(mediaResolver.readMedia(favorite.id) ?? favorite.media),
         size: readFavoriteSize(favorite),
         tileSize,
         objectFit,
