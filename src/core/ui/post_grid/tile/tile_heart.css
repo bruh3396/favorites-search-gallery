@@ -113,7 +113,6 @@
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 60%));
 }
 
-/* Off hides the button; On hover shows it while the tile is hovered or the button has keyboard focus */
 .fsg-TileHeart[data-visibility="off"] .fsg-TileHeart-button {
   display: none;
 }
@@ -127,7 +126,6 @@
   opacity: 1;
 }
 
-/* The mark stands in for the button wherever the button isn't showing */
 .fsg-TileHeart[data-favorited="false"] .fsg-TileHeart-mark,
 .fsg-TileHeart[data-visibility="always"] .fsg-TileHeart-mark,
 .fsg-Tile:hover .fsg-TileHeart[data-visibility="hover"] .fsg-TileHeart-mark,
@@ -135,7 +133,6 @@
   display: none;
 }
 
-/* Touch has no hover, so On hover acts as Off */
 @media (hover: none) {
   .fsg-TileHeart[data-visibility="hover"] .fsg-TileHeart-button {
     display: none;

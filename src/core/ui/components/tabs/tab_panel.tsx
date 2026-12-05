@@ -1,7 +1,7 @@
-import { Scoped, captureScope, onCleanup } from "@/core/utils/reactive/scope";
-import { computed, effect, untracked } from "@/core/utils/reactive/signal";
+import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
 import { Tab } from "@/core/ui/components/tabs/tab";
 import { TabManager } from "@/core/ui/components/tabs/tab_manager";
+import { computed } from "@/core/utils/reactive/signal";
 import { h } from "@/core/ui/h/h";
 
 export const TabPanelClass = {
@@ -14,18 +14,10 @@ export interface TabPanelProps<T> {
 }
 
 export function TabPanel<T>({ tabManager, renderPanel }: TabPanelProps<T>): HTMLElement {
-  const createPanelScope = captureScope();
   const activeTab = computed(() => tabManager.tabs.value.find(tab => tab.id === tabManager.activeTabId.value) ?? null);
-  const panel = <div className={TabPanelClass.root} role="tabpanel" />;
-  let shown: Scoped<HTMLElement> | null = null;
-
-  effect(() => {
-    const tab = activeTab.value;
-
-    shown?.dispose();
-    shown = tab === null ? null : createPanelScope(() => untracked(() => renderPanel(tab)));
-    panel.replaceChildren(...shown === null ? [] : [shown.result]);
-  });
-  onCleanup(() => shown?.dispose());
-  return panel;
+  return (
+    <div className={TabPanelClass.root} role="tabpanel">
+      <SwitchedView<Tab<T>> value={activeTab} render={renderPanel} />
+    </div>
+  );
 }

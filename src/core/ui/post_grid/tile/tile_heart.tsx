@@ -18,7 +18,6 @@ export interface TileHeartProps {
   onFavoritedChange: (favorited: boolean) => void;
 }
 
-// One heart per tile, so its own click state is written straight to the DOM; only the outside sources are reactive.
 export function TileHeart({ favorited, tileHeartVisibility, marksFavorited, onFavoritedChange }: TileHeartProps): HTMLElement {
   const shownIcon = new Signal<Icon>("heart");
   let isFavoritedShown = false;

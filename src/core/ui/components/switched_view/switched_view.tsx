@@ -2,22 +2,26 @@ import { Readable, effect, untracked } from "@/core/utils/reactive/signal";
 import { Scoped, captureScope, onCleanup } from "@/core/utils/reactive/scope";
 import { h } from "@/core/ui/h/h";
 
-export interface SwitchedViewProps<Id extends string> {
-  value: Readable<Id>;
-  renderById: Readonly<Record<Id, () => HTMLElement>>;
+export const SwitchedViewClass = {
+  root: "fsg-SwitchedView"
+} as const;
+
+export interface SwitchedViewProps<T> {
+  value: Readable<T | null>;
+  render: (value: T) => HTMLElement;
 }
 
-export function SwitchedView<Id extends string>({ value, renderById }: SwitchedViewProps<Id>): HTMLElement {
+export function SwitchedView<T>({ value, render }: SwitchedViewProps<T>): HTMLElement {
   const createViewScope = captureScope();
-  const root = <div />;
-  let shown: Scoped<HTMLElement> | undefined;
+  const root = <div className={SwitchedViewClass.root} />;
+  let shown: Scoped<HTMLElement> | null = null;
 
   effect(() => {
-    const id = value.value;
+    const currentValue = value.value;
 
     shown?.dispose();
-    shown = createViewScope(() => untracked(() => renderById[id]()));
-    root.replaceChildren(shown.result);
+    shown = currentValue === null ? null : createViewScope(() => untracked(() => render(currentValue)));
+    root.replaceChildren(...shown === null ? [] : [shown.result]);
   });
   onCleanup(() => shown?.dispose());
   return root;

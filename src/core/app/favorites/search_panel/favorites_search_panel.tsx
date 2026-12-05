@@ -8,6 +8,7 @@ import { Paginator } from "@/core/ui/components/paginator/paginator";
 import { SearchBox } from "@/core/ui/components/search_box/search_box";
 import { SearchBoxTextSpan } from "@/core/ui/components/search_box/search_box_text_span";
 import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
+import { ToggledView } from "@/core/ui/components/toggled_view/toggled_view";
 import { describeFavoritesSearchPanelBody } from "@/core/features/favorites/search_panel/favorites_search_panel_body_describer";
 import { onCleanup } from "@/core/utils/reactive/scope";
 
@@ -33,7 +34,7 @@ export interface FavoritesSearchPanelProps {
   textAssist?: TextAssist;
   activeDescendantElement?: Readable<HTMLElement | null>;
   getSearchBoxTextSpans?: (query: string) => readonly SearchBoxTextSpan[];
-  createSkeleton: (scrollContainer: Element) => Node;
+  createSkeleton: (scrollContainer: Element) => HTMLElement;
   createGrid: (scrollContainer: Element) => Node;
   searchElsewhere: (query: string) => void;
 }
@@ -48,10 +49,8 @@ export function FavoritesSearchPanel({
     loadPhase: favoritesService.loadState.value.phase,
     isFiltered: favoritesSession.isFiltered.value
   }));
-  const skeletonSlot = <div hidden={computed(() => panelBody.value.kind !== "skeleton")} /> as HTMLElement;
   const body: HTMLElement = (
     <div className={FavoritesSearchPanelClass.body}>
-      {skeletonSlot}
       <div hidden={computed(() => panelBody.value.kind !== "empty")}>
         <EmptyState
           message={computed(() => (panelBody.value.kind === "empty" ? panelBody.value.message : ""))}
@@ -67,7 +66,7 @@ export function FavoritesSearchPanel({
     </div>
   );
 
-  skeletonSlot.append(createSkeleton(body));
+  body.prepend(<ToggledView when={computed(() => panelBody.value.kind === "skeleton")} render={() => createSkeleton(body)} />);
   body.append(createGrid(body));
 
   onCleanup(favoritesSession.searched.on(() => {

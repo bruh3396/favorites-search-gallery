@@ -6,7 +6,6 @@
     grid-template-columns: minmax(0, 1fr);
     block-size: 100%;
     background: var(--fsg-app-background);
-    /* zoom: 0.95; */
   }
 
   .fsg-FavoritesApp[data-native-header-visible] {

@@ -9,6 +9,7 @@ import { SelectionBar } from "@/core/features/snippets/selection_bar";
 import { Snippet } from "@/core/domain/snippet/snippet";
 import { SnippetFormProps } from "@/core/features/snippets/snippet_form";
 import { SnippetRow } from "@/core/features/snippets/snippet_row";
+import { ToggledView } from "@/core/ui/components/toggled_view/toggled_view";
 import { ViewPane } from "@/core/ui/components/view_pane/view_pane";
 import { h } from "@/core/ui/h/h";
 
@@ -100,31 +101,19 @@ export function SnippetsPane({ title, snippets, isNameTaken, save, remove, confi
     },
     cancel: closeForm
   });
-  const newSnippetSlot = <div className={SnippetsPaneClass.newSnippet} /> as HTMLElement;
   const list = <div className={SnippetsPaneClass.list} /> as HTMLElement;
-  const createChildScope = captureScope();
-  let shownNewSnippetForm: Scoped<HTMLElement[]> | undefined;
+  const createSnippetsScope = captureScope();
   let shownSnippets: Scoped<HTMLElement[]> | undefined;
 
-  effect(() => {
-    const isCreating = isCreatingSnippet.value;
-
-    shownNewSnippetForm?.dispose();
-    shownNewSnippetForm = createChildScope(() => (isCreating ? [renderNewSnippetForm()] : []));
-    newSnippetSlot.replaceChildren(...shownNewSnippetForm.result);
-  });
   effect(() => {
     const currentSnippets = snippets.value;
     const currentEditedSnippetName = editedSnippetName.value;
 
     shownSnippets?.dispose();
-    shownSnippets = createChildScope(() => currentSnippets.map(snippet => renderSnippet(snippet, currentEditedSnippetName)));
+    shownSnippets = createSnippetsScope(() => currentSnippets.map(snippet => renderSnippet(snippet, currentEditedSnippetName)));
     list.replaceChildren(...shownSnippets.result);
   });
-  onCleanup(() => {
-    shownNewSnippetForm?.dispose();
-    shownSnippets?.dispose();
-  });
+  onCleanup(() => shownSnippets?.dispose());
   return (
     <ViewPane
       title={title}
@@ -183,7 +172,10 @@ export function SnippetsPane({ title, snippets, isNameTaken, save, remove, confi
           }
         }}
       >
-        {newSnippetSlot}
+        <ToggledView
+          when={isCreatingSnippet}
+          render={() => <div className={SnippetsPaneClass.newSnippet}>{renderNewSnippetForm()}</div>}
+        />
         <div hidden={computed(() => snippets.value.length === 0)}>
           {list}
         </div>

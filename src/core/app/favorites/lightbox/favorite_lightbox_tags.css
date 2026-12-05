@@ -1,9 +1,12 @@
 .fsg-FavoriteLightboxTags {
+  font-size: 13px;
+  user-select: none;
+}
+
+.fsg-FavoriteLightboxTags-groups {
   display: flex;
   flex-direction: column;
   gap: 9px;
-  font-size: 13px;
-  user-select: none;
 }
 
 .fsg-FavoriteLightboxTags-group {

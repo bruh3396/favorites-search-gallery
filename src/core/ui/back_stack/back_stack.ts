@@ -42,7 +42,6 @@ export class BackStack {
     }
   }
 
-  // An entry deeper than the open layers is left over from a reload or reached by Forward: no layer stands behind it
   private leaveStaleEntries(depth: number): void {
     if (depth <= this.closes.length) {
       return;

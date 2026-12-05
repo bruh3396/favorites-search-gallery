@@ -11,6 +11,7 @@ import { Milestone } from "@/core/utils/reactive/milestone";
 import { PageSlotClass } from "@/core/ui/components/paginator/page_slot";
 import SEARCH_PANEL_CSS from "@/core/app/favorites/search_panel/favorites_search_panel.css?inline";
 import { expectClassesStyled } from "@/testing/css_utilities";
+import { onCleanup } from "@/core/utils/reactive/scope";
 
 const PAGE_SIZE = 2;
 
@@ -27,6 +28,7 @@ interface Setup {
   clearSearch: Mock<() => void>;
   favoritesSearchOptions: Signal<FavoritesSearchOptions>;
   skeleton: HTMLElement;
+  disposeSkeleton: Mock<() => void>;
   emptyState: HTMLElement;
   grid: HTMLElement;
   createGrid: Mock<(scrollContainer: Element) => Node>;
@@ -58,6 +60,7 @@ function setup(): Setup {
   const clearSearch = vi.fn<() => void>();
   const favoritesSearchOptions = new Signal(DEFAULT_FAVORITES_SEARCH_OPTIONS);
   const skeleton = document.createElement("div");
+  const disposeSkeleton = vi.fn<() => void>();
   const grid = document.createElement("div");
   const createGrid = vi.fn<(scrollContainer: Element) => Node>(() => grid);
   const fieldTrailingChild = document.createElement("button");
@@ -81,14 +84,17 @@ function setup(): Setup {
     focusSearch: new Emitter<void>(),
     fieldTrailingChild,
     subheaderChild,
-    createSkeleton: () => skeleton,
+    createSkeleton: () => {
+      onCleanup(disposeSkeleton);
+      return skeleton;
+    },
     createGrid,
     searchElsewhere: vi.fn()
   }));
   const emptyState = element.querySelector<HTMLElement>(`.${EmptyStateClass.root}`)!;
   return {
-    element, dispose, searchResults, searched, pageNumber, loadState, searchable, submit, goTo, clearSearch, favoritesSearchOptions, skeleton, emptyState, grid,
-    createGrid, fieldTrailingChild, subheaderChild
+    element, dispose, searchResults, searched, pageNumber, loadState, searchable, submit, goTo, clearSearch, favoritesSearchOptions, skeleton, disposeSkeleton,
+    emptyState, grid, createGrid, fieldTrailingChild, subheaderChild
   };
 }
 
@@ -108,26 +114,33 @@ describe("FavoritesSearchPanel", () => {
   });
 
   test("shows the skeleton until the first favorites arrive", () => {
-    const { searchResults, skeleton } = setup();
+    const { element, searchResults, skeleton } = setup();
+    const wasSkeletonShown = element.contains(skeleton);
 
-    expect(isHidden(skeleton)).toBe(false);
     searchResults.value = [createFavorite("1")];
-    expect(isHidden(skeleton)).toBe(true);
+    expect([wasSkeletonShown, element.contains(skeleton)]).toEqual([true, false]);
   });
 
-  test("hides the skeleton once loading finishes without favorites", () => {
-    const { loadState, skeleton } = setup();
+  test("disposes the skeleton once the first favorites arrive", () => {
+    const { searchResults, disposeSkeleton } = setup();
+
+    searchResults.value = [createFavorite("1")];
+    expect(disposeSkeleton).toHaveBeenCalledOnce();
+  });
+
+  test("removes the skeleton once loading finishes without favorites", () => {
+    const { element, loadState, skeleton } = setup();
 
     loadState.value = LOADED;
-    expect(isHidden(skeleton)).toBe(true);
+    expect(element.contains(skeleton)).toBe(false);
   });
 
   test("says nothing matched, rather than showing the skeleton, while favorites still load", () => {
-    const { searchable, favoritesSearchOptions, skeleton, emptyState } = setup();
+    const { element, searchable, favoritesSearchOptions, skeleton, emptyState } = setup();
 
     searchable.reach();
     favoritesSearchOptions.value = { ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "cat" };
-    expect([isHidden(skeleton), isHidden(emptyState), emptyState.querySelector("p")!.textContent]).toEqual([true, false, "No matching favorites yet"]);
+    expect([element.contains(skeleton), isHidden(emptyState), emptyState.querySelector("p")!.textContent]).toEqual([false, false, "No matching favorites yet"]);
   });
 
   test("hides the empty state once results arrive", () => {
@@ -283,10 +296,10 @@ describe("FavoritesSearchPanel", () => {
   });
 
   test("stops following the favorites once disposed", () => {
-    const { searchResults, skeleton, dispose } = setup();
+    const { element, searchResults, skeleton, dispose } = setup();
 
     dispose();
     searchResults.value = [createFavorite("1")];
-    expect(isHidden(skeleton)).toBe(false);
+    expect(element.contains(skeleton)).toBe(true);
   });
 });

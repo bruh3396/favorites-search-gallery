@@ -51,16 +51,15 @@ function renderPanel(fakeSession: FakeSession, infiniteScroll = new Signal(false
   )).result;
 }
 
-function renderSkeleton(fakeSession: FakeSession, fakeService: FakeService): HTMLElement {
+function renderWithSkeleton(fakeSession: FakeSession, fakeService: FakeService): () => boolean {
   const skeleton = document.createElement("div");
-
-  render(document, () => (
+  const panel = render(document, () => (
     <MobileFavoritesSearchPanel
       favoritesService={fakeService} favoritesSession={fakeSession} infiniteScroll={new Signal(false)}
       createSkeleton={() => skeleton} createGrid={() => <div />}
     />
-  ));
-  return skeleton;
+  )).result;
+  return () => panel.contains(skeleton);
 }
 
 function isHidden(element: Element): boolean {
@@ -83,21 +82,21 @@ describe("MobileFavoritesSearchPanel", () => {
     expectClassesStyled(MobileFavoritesSearchPanelClass, MOBILE_FAVORITES_SEARCH_PANEL_CSS);
   });
 
-  test("shows the skeleton while the first favorites load, and hides it once loading finishes", () => {
+  test("shows the skeleton while the first favorites load, and removes it once loading finishes", () => {
     const fakeService = createService();
-    const skeleton = renderSkeleton(createSession(1), fakeService);
-    const wasSkeletonShown = !isHidden(skeleton);
+    const isSkeletonShown = renderWithSkeleton(createSession(1), fakeService);
+    const wasSkeletonShown = isSkeletonShown();
 
     fakeService.loadState.value = { phase: "loaded", newCount: 0, unfavoritedCount: 0 };
-    expect([wasSkeletonShown, !isHidden(skeleton)]).toEqual([true, false]);
+    expect([wasSkeletonShown, isSkeletonShown()]).toEqual([true, false]);
   });
 
-  test("hides the skeleton once favorites match", () => {
+  test("removes the skeleton once favorites match", () => {
     const fakeSession = createSession(1);
-    const skeleton = renderSkeleton(fakeSession, createService());
+    const isSkeletonShown = renderWithSkeleton(fakeSession, createService());
 
     fakeSession.matchedFavorites.value = [{} as Favorite];
-    expect(isHidden(skeleton)).toBe(true);
+    expect(isSkeletonShown()).toBe(false);
   });
 
   test("hands the grid its own scroller", () => {

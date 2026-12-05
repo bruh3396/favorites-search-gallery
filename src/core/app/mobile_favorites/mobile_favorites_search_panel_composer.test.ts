@@ -87,8 +87,7 @@ function setup(posts: Post[], layout?: GridLayoutKind): Setup {
 }
 
 function isSkeletonShown(panel: HTMLElement): boolean {
-  const skeleton = panel.querySelector(`.${SkeletonGridClass.root}`)!;
-  return skeleton.closest("[hidden]") === null;
+  return panel.querySelector(`.${SkeletonGridClass.root}`) !== null;
 }
 
 function readShownPostUrls(panel: HTMLElement): string[] {

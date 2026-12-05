@@ -1,10 +1,11 @@
+import { KeyBindingListItemNotice, KeyBindingListItemNoticeProps } from "@/core/ui/components/key_binding_list/key_binding_list_item_notice";
 import { Readable, Signal, computed, effect, untracked } from "@/core/utils/reactive/signal";
 import { Scoped, captureScope } from "@/core/utils/reactive/scope";
 import { Chip } from "@/core/ui/components/chip/chip";
 import { IconButton } from "@/core/ui/components/icon_button/icon_button";
-import { KeyBindingListItemNotice } from "@/core/ui/components/key_binding_list/key_binding_list_item_notice";
 import { KeyCap } from "@/core/ui/components/key_cap/key_cap";
 import { ListRow } from "@/core/ui/components/list_row/list_row";
+import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
 import { h } from "@/core/ui/h/h";
 import { listHeldKeyPressModifiers } from "@/core/ui/key_bindings/key_press_modifier";
 import { normalizeKeyPress } from "@/core/ui/key_bindings/key_press_normalizer";
@@ -53,15 +54,12 @@ export function KeyBindingListItem({
   label, keys, maxKeyCount, formatKey, findKeyOwnerLabel, onKeyChange, onKeyRemove
 }: KeyBindingListItemProps): HTMLElement {
   const createKeysScope = captureScope();
-  const createNoticeScope = captureScope();
   const capturedKeyIndex = new Signal<number | null>(null);
   const heldModifiersDescription = new Signal("");
   const refusedKey = new Signal<string | null>(null);
   const keyConflict = new Signal<KeyConflict | null>(null);
   const keysElement = <span className={KeyBindingListItemClass.keys} />;
-  const noticeSlot = <div className={KeyBindingListItemClass.notice} />;
   let shown: Scoped<readonly HTMLElement[]> | null = null;
-  let shownNotice: Scoped<HTMLElement | null> | null = null;
   let capture: HTMLElement | null = null;
 
   const endCapture = (): void => {
@@ -85,30 +83,31 @@ export function KeyBindingListItem({
     return heldModifiersDescription.value === "" ? "Press a key…" : `${heldModifiersDescription.value}+…`;
   };
 
-  const createNotice = (currentRefusedKey: string | null, currentKeyConflict: KeyConflict | null): HTMLElement | null => {
+  const notice = computed((): KeyBindingListItemNoticeProps | null => {
+    const currentRefusedKey = refusedKey.value;
+    const currentKeyConflict = keyConflict.value;
+
     if (currentRefusedKey !== null) {
-      return <KeyBindingListItemNotice message={`${formatKey(currentRefusedKey)} is used by the browser`} actions={[]} />;
+      return { message: `${formatKey(currentRefusedKey)} is used by the browser`, actions: [] };
     }
 
     if (currentKeyConflict === null) {
       return null;
     }
-    return (
-      <KeyBindingListItemNotice
-        message={`${formatKey(currentKeyConflict.key)} is used by ${currentKeyConflict.keyOwnerLabel}`}
-        actions={[
-          {
-            label: "Overwrite",
-            onClick: (): void => {
-              endCapture();
-              onKeyChange(currentKeyConflict.keyIndex, currentKeyConflict.key);
-            }
-          },
-          { label: "Cancel", onClick: endCapture }
-        ]}
-      />
-    );
-  };
+    return {
+      message: `${formatKey(currentKeyConflict.key)} is used by ${currentKeyConflict.keyOwnerLabel}`,
+      actions: [
+        {
+          label: "Overwrite",
+          onClick: (): void => {
+            endCapture();
+            onKeyChange(currentKeyConflict.keyIndex, currentKeyConflict.key);
+          }
+        },
+        { label: "Cancel", onClick: endCapture }
+      ]
+    };
+  });
 
   const createCaptureGroup = (keyIndex: number): HTMLElement => {
     const isRemovable = keyIndex < keys.peek().length;
@@ -234,15 +233,6 @@ export function KeyBindingListItem({
       replacedElement.remove();
     }
   });
-  effect(() => {
-    const currentRefusedKey = refusedKey.value;
-    const currentKeyConflict = keyConflict.value;
-
-    shownNotice?.dispose();
-    shownNotice = createNoticeScope(() => untracked(() => createNotice(currentRefusedKey, currentKeyConflict)));
-    noticeSlot.hidden = shownNotice.result === null;
-    noticeSlot.replaceChildren(...shownNotice.result === null ? [] : [shownNotice.result]);
-  });
   const root: HTMLElement = (
     <ListRow
       className={KeyBindingListItemClass.root}
@@ -265,7 +255,14 @@ export function KeyBindingListItem({
       <span className={KeyBindingListItemClass.label} title={label}>{label}</span>
       {addSlot}
       {keysElement}
-      {noticeSlot}
+      <SwitchedView<KeyBindingListItemNoticeProps>
+        value={notice}
+        render={keyBindingListItemNoticeProps => (
+          <div className={KeyBindingListItemClass.notice}>
+            <KeyBindingListItemNotice {...keyBindingListItemNoticeProps} />
+          </div>
+        )}
+      />
     </ListRow>
   );
   return root;

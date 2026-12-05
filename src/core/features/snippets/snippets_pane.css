@@ -2,7 +2,7 @@
   padding: 8px 8px 12px;
 }
 
-.fsg-SnippetsPane-newSnippet:not(:empty) {
+.fsg-SnippetsPane-newSnippet {
   margin-block-end: 8px;
   border-radius: var(--fsg-shape-corner-small);
   background: var(--fsg-color-surface-container-high);

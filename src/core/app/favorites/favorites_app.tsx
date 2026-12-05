@@ -1,6 +1,5 @@
 import { Child, h } from "@/core/ui/h/h";
-import { Readable, computed, effect, untracked } from "@/core/utils/reactive/signal";
-import { Scoped, captureScope } from "@/core/utils/reactive/scope";
+import { Readable, computed } from "@/core/utils/reactive/signal";
 import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
@@ -8,6 +7,7 @@ import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorite
 import { KeyCap } from "@/core/ui/components/key_cap/key_cap";
 import { Progress } from "@/core/ui/components/progress_line/progress";
 import { ProgressLine } from "@/core/ui/components/progress_line/progress_line";
+import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
 import { TabPanel } from "@/core/ui/components/tabs/tab_panel";
 import { formatKeyLabel } from "@/core/ui/key_bindings/key_label_formatter";
 
@@ -35,17 +35,6 @@ export function FavoritesApp({
   favoritesService, favoritesWorkspace, lightboxView, activityBar, tabsHeaderChild,
   zenEnabled, zenExitKeys, nativeHeaderVisible, renderPanel
 }: FavoritesAppProps): HTMLElement[] {
-  const zenExitKeyList = <span />;
-  const createZenExitKeysScope = captureScope();
-  let shownZenExitKeys: Scoped<(Node | string)[]> | null = null;
-
-  effect(() => {
-    const currentZenExitKeys = zenExitKeys.value;
-
-    shownZenExitKeys?.dispose();
-    shownZenExitKeys = createZenExitKeysScope(() => untracked(() => listZenExitKeyNodes(currentZenExitKeys)));
-    zenExitKeyList.replaceChildren(...shownZenExitKeys.result);
-  });
   activityBar.setAttribute("data-zen-hidden", "");
   return [
     <div
@@ -68,7 +57,10 @@ export function FavoritesApp({
         role="status"
         hidden={computed(() => !zenEnabled.value || zenExitKeys.value.length === 0)}
       >
-        Press {zenExitKeyList} to exit Zen
+        Press <SwitchedView<readonly string[]>
+          value={zenExitKeys}
+          render={currentZenExitKeys => <span>{listZenExitKeyNodes(currentZenExitKeys)}</span>}
+        /> to exit Zen
       </div>
     </div>,
     lightboxView

@@ -1,5 +1,4 @@
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
-import { Scoped, captureScope, onCleanup } from "@/core/utils/reactive/scope";
 import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
 import { Favorite } from "@/core/features/favorites/favorite";
@@ -7,12 +6,14 @@ import { FavoriteLightboxTag } from "@/core/app/favorites/lightbox/favorite_ligh
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { Icon } from "@/core/ui/components/icon/icon";
+import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { h } from "@/core/ui/h/h";
 
 export const FavoriteLightboxTagsClass = {
   root: "fsg-FavoriteLightboxTags",
+  groups: "fsg-FavoriteLightboxTags-groups",
   group: "fsg-FavoriteLightboxTags-group"
 } as const;
 
@@ -50,10 +51,7 @@ export function FavoriteLightboxTags<T extends Pick<Favorite, "tags">>({
   favorite, filters, tagCategoryLibrary, countFavoritesWithTag, countMatchedFavorites, countFilteredFavorites, isPlainSearch, addFilter, search, searchInGrid,
   copyTag, openSearchPage, openWikiPage
 }: FavoriteLightboxTagsProps<T>): HTMLElement {
-  const shownTags = new Signal<ShownTags<T> | undefined>(undefined);
-  const root = <div className={FavoriteLightboxTagsClass.root} /> as HTMLElement;
-  const createGroupsScope = captureScope();
-  let shown: Scoped<HTMLElement[]> | undefined;
+  const shownTags = new Signal<ShownTags<T> | null>(null);
 
   effect(() => {
     const currentFavorite = favorite.value;
@@ -63,7 +61,7 @@ export function FavoriteLightboxTags<T extends Pick<Favorite, "tags">>({
       }
     };
 
-    shownTags.value = undefined;
+    shownTags.value = null;
 
     if (currentFavorite !== undefined) {
       tagCategoryLibrary.getMany([...currentFavorite.tags]).then(showGroups, (error: unknown) => {
@@ -72,11 +70,9 @@ export function FavoriteLightboxTags<T extends Pick<Favorite, "tags">>({
       });
     }
   });
-  effect(() => {
-    const currentShownTags = shownTags.value;
-
-    shown?.dispose();
-    shown = createGroupsScope(() => (currentShownTags === undefined ? [] : currentShownTags.tagGroups.map(tagGroup => (
+  const renderGroups = (currentShownTags: ShownTags<T>): HTMLElement => (
+    <div className={FavoriteLightboxTagsClass.groups}>
+      {currentShownTags.tagGroups.map(tagGroup => (
       <ul className={FavoriteLightboxTagsClass.group} data-category={tagGroup.category}>
         {tagGroup.tags.map(tag => (
           <li>
@@ -119,11 +115,14 @@ export function FavoriteLightboxTags<T extends Pick<Favorite, "tags">>({
           </li>
         ))}
       </ul>
-    ) as HTMLElement)));
-    root.replaceChildren(...shown.result);
-  });
-  onCleanup(() => shown?.dispose());
-  return root;
+      ))}
+    </div>
+  );
+  return (
+    <div className={FavoriteLightboxTagsClass.root}>
+      <SwitchedView<ShownTags<T>> value={shownTags} render={renderGroups} />
+    </div>
+  );
 }
 
 function groupTagsByCategory(

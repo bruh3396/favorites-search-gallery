@@ -1,8 +1,8 @@
 import { Child, h } from "@/core/ui/h/h";
-import { Readable, computed, effect, untracked } from "@/core/utils/reactive/signal";
-import { Scoped, captureScope, onCleanup } from "@/core/utils/reactive/scope";
+import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { Icon } from "@/core/ui/components/icon/icon";
 import { IconButton } from "@/core/ui/components/icon_button/icon_button";
+import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
 
 export const ActivityBarClass = {
   root: "fsg-ActivityBar",
@@ -21,32 +21,27 @@ export interface ActivityBarProps<Id extends string> {
 }
 
 export function ActivityBar<Id extends string>({ items, value, renderViewById, onValueChange, footerChild }: ActivityBarProps<Id>): HTMLElement {
-  const createViewScope = captureScope();
   const ids = Object.keys(items) as Id[];
   const activeId = computed(() => ids.find(id => id === value.value) ?? null);
+  const mountedId = new Signal<Id | null>(null);
+
+  effect(() => {
+    const currentActiveId = activeId.value;
+
+    if (currentActiveId !== null) {
+      mountedId.value = currentActiveId;
+    }
+  });
   const view = (
     <div
       className={ActivityBarClass.view}
       role="region"
       aria-label={computed(() => (activeId.value === null ? "" : items[activeId.value].label))}
       hidden={computed(() => activeId.value === null)}
-    />
+    >
+      <SwitchedView<Id> value={mountedId} render={id => renderViewById[id]()} />
+    </div>
   );
-  let shown: Scoped<HTMLElement> | null = null;
-  let shownId: Id | null = null;
-
-  effect(() => {
-    const id = activeId.value;
-
-    if (id === null || id === shownId) {
-      return;
-    }
-    shown?.dispose();
-    shown = createViewScope(() => untracked(() => renderViewById[id]()));
-    shownId = id;
-    view.replaceChildren(shown.result);
-  });
-  onCleanup(() => shown?.dispose());
 
   const buttons = ids.map(id => {
     const button = (

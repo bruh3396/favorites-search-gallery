@@ -37,6 +37,7 @@
 @import "./components/text_field/text_field.css" layer(components);
 @import "./components/suggestion_list/suggestion_list.css" layer(components);
 @import "./components/recent_search_list/recent_search_list.css" layer(components);
+@import "./components/switched_view/switched_view.css" layer(components);
 @import "./components/tabs/tab_strip.css" layer(components);
 @import "./components/tabs/tab_panel.css" layer(components);
 @import "./components/tabs/tab_list.css" layer(components);

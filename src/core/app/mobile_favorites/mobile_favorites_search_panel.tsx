@@ -3,6 +3,7 @@ import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { FloatingPill } from "@/core/ui/components/floating_pill/floating_pill";
 import { PageStepper } from "@/core/ui/components/page_stepper/page_stepper";
+import { ToggledView } from "@/core/ui/components/toggled_view/toggled_view";
 import { describeFavoritesSearchPanelBody } from "@/core/features/favorites/search_panel/favorites_search_panel_body_describer";
 import { h } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";
@@ -16,7 +17,7 @@ export interface MobileFavoritesSearchPanelProps {
   favoritesService: Pick<FavoritesService, "loadState" | "searchable">;
   favoritesSession: Pick<FavoritesSession, "isFiltered" | "matchedFavorites" | "pageNumber" | "pageCount" | "goTo" | "searched">;
   infiniteScroll: Readable<boolean>;
-  createSkeleton: (scrollContainer: HTMLElement) => Node;
+  createSkeleton: (scrollContainer: HTMLElement) => HTMLElement;
   createGrid: (scrollContainer: HTMLElement) => Node;
 }
 
@@ -42,7 +43,7 @@ export function MobileFavoritesSearchPanel({
   };
 
   root.append(
-    <div hidden={computed(() => panelBody.value.kind !== "skeleton")}>{createSkeleton(root)}</div>,
+    <ToggledView when={computed(() => panelBody.value.kind === "skeleton")} render={() => createSkeleton(root)} />,
     createGrid(root),
     <div className={MobileFavoritesSearchPanelClass.pager} hidden={computed(() => infiniteScroll.value || pageCount.value <= 1)}>
       <FloatingPill>
