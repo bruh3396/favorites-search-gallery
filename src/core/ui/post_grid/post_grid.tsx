@@ -1,38 +1,27 @@
 import { Media, hasMedia } from "@/core/domain/media/media";
-import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
-import { GridLayoutComputer } from "@/core/ui/virtual_grid/grid_layout_computer";
+import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
+import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { ObjectFit } from "@/core/utils/geometry/object_fit";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
+import { POST_GRID_LAYOUT_COMPUTERS } from "@/core/ui/post_grid/post_grid_layout_computers";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { Size } from "@/core/utils/geometry/size";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { ThumbnailRequest } from "@/core/features/thumbnails/thumbnail_request";
 import { VirtualGrid } from "@/core/ui/virtual_grid/virtual_grid";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
-import { VirtualizedLayoutKind } from "@/core/ui/post_grid/virtualized_layout_kind";
-import { computeJustifiedLayout } from "@/core/ui/virtual_grid/justified_layout_computer";
-import { computeMasonryLayout } from "@/core/ui/virtual_grid/masonry_layout_computer";
-import { computeSquareLayout } from "@/core/ui/virtual_grid/square_layout_computer";
 import { h } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";
-
-const COMPUTE_GRID_LAYOUTS = {
-  column: computeMasonryLayout,
-  row: computeJustifiedLayout,
-  square: computeSquareLayout
-} as const satisfies Record<VirtualizedLayoutKind, GridLayoutComputer>;
+import { readPostGridGap } from "@/core/ui/post_grid/post_grid_gap_reader";
 
 const OVERSCAN = 600;
 const PREFETCH_DISTANCE = 4_000;
 const MAX_PREFETCH_COLUMN_COUNT = 4;
 const MOUNT_BUDGET = 12;
-const MIN_GAP = 2;
-const MAX_GAP = 6;
-const GAP_FRACTION = 0.03;
 
 interface PostGridSettings {
-  readonly layout: Readable<VirtualizedLayoutKind>;
+  readonly layout: Readable<GridLayoutKind>;
   readonly columnCount: Readable<number>;
 }
 
@@ -63,9 +52,9 @@ export function PostGrid<T extends MediaItem>(props: PostGridProps<T>): HTMLElem
     values: posts,
     readKey: post => post.id,
     readSize,
-    computeLayout: computed(() => COMPUTE_GRID_LAYOUTS[layout.value]),
+    computeLayout: computed(() => POST_GRID_LAYOUT_COMPUTERS[layout.value]),
     columnCount,
-    readGap: ({ width, columnCount: currentColumnCount }) => Math.min(MAX_GAP, Math.max(MIN_GAP, width / currentColumnCount * GAP_FRACTION)),
+    readGap: readPostGridGap,
     overscan: OVERSCAN,
     prefetchDistance: PREFETCH_DISTANCE,
     mountBudget: MOUNT_BUDGET,
@@ -93,6 +82,9 @@ export function PostGrid<T extends MediaItem>(props: PostGridProps<T>): HTMLElem
     }
   });
 
+  effect(() => {
+    root.dataset.layout = layout.value;
+  });
   onCleanup(changed.on(({ id }) => refreshMediaByPostId.get(id)?.()));
   return root;
 }

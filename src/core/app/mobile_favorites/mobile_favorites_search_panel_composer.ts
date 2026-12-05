@@ -38,11 +38,12 @@ export function composeMobileFavoritesSearchPanel(favoritesTab: FavoritesTab, de
     favoritesService,
     favoritesSession,
     infiniteScroll: favoritesPreferences.pagination.infiniteScroll,
-    skeleton: h(SkeletonGrid, {
+    createSkeleton: scrollContainer => h(SkeletonGrid, {
       sizes: favoriteSizeRecorder.sizes,
       layout,
       columnCount,
-      count: favoritesPreferences.pagination.pageSize.peek()
+      count: favoritesPreferences.pagination.pageSize.peek(),
+      scrollContainer, sizeObserver, scheduler
     }),
     createGrid: scrollContainer => composePostGrid<Favorite>({
       posts: favoritesSession.pageFavorites,

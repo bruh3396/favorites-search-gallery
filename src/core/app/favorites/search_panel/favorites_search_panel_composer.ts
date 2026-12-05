@@ -101,11 +101,12 @@ export function composeFavoritesSearchPanel(
     textAssist,
     activeDescendantElement,
     getSearchBoxTextSpans: scanSearchBoxTextSpans,
-    skeleton: h(SkeletonGrid, {
+    createSkeleton: scrollContainer => h(SkeletonGrid, {
       sizes: favoriteSizeRecorder.sizes,
       layout: favoritesPreferences.grid.layout,
       columnCount: favoritesPreferences.grid.columnCount,
-      count: favoritesPreferences.pagination.pageSize.peek()
+      count: favoritesPreferences.pagination.pageSize.peek(),
+      scrollContainer, sizeObserver, scheduler
     }),
     createGrid: scrollContainer => composePostGrid<Favorite>({
       posts: favoritesTab.session.pageFavorites,

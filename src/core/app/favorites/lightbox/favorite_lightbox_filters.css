@@ -29,6 +29,11 @@
   white-space: nowrap;
 }
 
+.fsg-FavoriteLightboxFilters .fsg-FavoriteLightboxFilters-filter {
+  font-size: inherit;
+  line-height: inherit;
+}
+
 .fsg-FavoriteLightboxFilters-anchor {
   padding-inline-end: 12px;
   color: rgb(255 255 255 / 0.65);

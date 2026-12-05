@@ -7,6 +7,6 @@ describe("readObjectFit", () => {
   });
 
   test("fits every other layout whole", () => {
-    expect((["column", "row", "grid", "native"] as const).map(readObjectFit)).toEqual(["contain", "contain", "contain", "contain"]);
+    expect((["column", "row", "flow"] as const).map(readObjectFit)).toEqual(["contain", "contain", "contain"]);
   });
 });

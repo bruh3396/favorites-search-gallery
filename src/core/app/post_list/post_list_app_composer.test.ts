@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vitest";
 import { AppRootClass } from "@/core/ui/app_root/app_root";
-import { LegacyPostGridClass } from "@/core/ui/post_grid/legacy/legacy_post_grid";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
 import { MemoryFileSaver } from "@/adapters/memory/ports/file_saver/memory_file_saver";
 import { MemoryHostPage } from "@/adapters/memory/ports/host_page/memory_host_page";
@@ -69,8 +68,10 @@ describe("composePostListApp", () => {
   test("lays the grid out in the layout kept in the post list preferences, not the favorites'", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
 
-    localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { grid: { layout: "native" } }, favorites: { grid: { layout: "square" } } } });
-    expect(mount(localKeyedValues).querySelector<HTMLElement>(`.${LegacyPostGridClass.root}`)!.dataset.layout).toBe("native");
+    localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { grid: { layout: "flow" } }, favorites: { grid: { layout: "square" } } } });
+    const cell = mount(localKeyedValues, [createPost({ id: "1", width: 100, height: 100 })]).querySelector<HTMLElement>(`.${VirtualGridClass.cell}`)!;
+
+    expect(cell.style.width).toBe("200px");
   });
 
   test("links each post's tile to its page", () => {

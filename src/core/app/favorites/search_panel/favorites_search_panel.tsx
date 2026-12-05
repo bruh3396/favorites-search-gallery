@@ -33,14 +33,14 @@ export interface FavoritesSearchPanelProps {
   textAssist?: TextAssist;
   activeDescendantElement?: Readable<HTMLElement | null>;
   getSearchBoxTextSpans?: (query: string) => readonly SearchBoxTextSpan[];
-  skeleton: Node;
+  createSkeleton: (scrollContainer: Element) => Node;
   createGrid: (scrollContainer: Element) => Node;
   searchElsewhere: (query: string) => void;
 }
 
 export function FavoritesSearchPanel({
   favoritesService, favoritesSession, submittedQueries, submit, focusSearch, fieldTrailingChild, subheaderChild, fieldPopupChild,
-  textAssist, activeDescendantElement, getSearchBoxTextSpans, skeleton, createGrid, searchElsewhere
+  textAssist, activeDescendantElement, getSearchBoxTextSpans, createSkeleton, createGrid, searchElsewhere
 }: FavoritesSearchPanelProps): HTMLElement {
   const panelBody = computed(() => describeFavoritesSearchPanelBody({
     resultCount: favoritesSession.matchedFavorites.value.length,
@@ -48,9 +48,10 @@ export function FavoritesSearchPanel({
     loadPhase: favoritesService.loadState.value.phase,
     isFiltered: favoritesSession.isFiltered.value
   }));
+  const skeletonSlot = <div hidden={computed(() => panelBody.value.kind !== "skeleton")} /> as HTMLElement;
   const body: HTMLElement = (
     <div className={FavoritesSearchPanelClass.body}>
-      <div hidden={computed(() => panelBody.value.kind !== "skeleton")}>{skeleton}</div>
+      {skeletonSlot}
       <div hidden={computed(() => panelBody.value.kind !== "empty")}>
         <EmptyState
           message={computed(() => (panelBody.value.kind === "empty" ? panelBody.value.message : ""))}
@@ -66,6 +67,7 @@ export function FavoritesSearchPanel({
     </div>
   );
 
+  skeletonSlot.append(createSkeleton(body));
   body.append(createGrid(body));
 
   onCleanup(favoritesSession.searched.on(() => {

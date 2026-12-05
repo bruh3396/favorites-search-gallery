@@ -45,7 +45,8 @@ function createService(): FakeService {
 function renderPanel(fakeSession: FakeSession, infiniteScroll = new Signal(false)): HTMLElement {
   return render(document, () => (
     <MobileFavoritesSearchPanel
-      favoritesService={createService()} favoritesSession={fakeSession} infiniteScroll={infiniteScroll} skeleton={<div />} createGrid={() => <div />}
+      favoritesService={createService()} favoritesSession={fakeSession} infiniteScroll={infiniteScroll}
+      createSkeleton={() => <div />} createGrid={() => <div />}
     />
   )).result;
 }
@@ -55,7 +56,8 @@ function renderSkeleton(fakeSession: FakeSession, fakeService: FakeService): HTM
 
   render(document, () => (
     <MobileFavoritesSearchPanel
-      favoritesService={fakeService} favoritesSession={fakeSession} infiniteScroll={new Signal(false)} skeleton={skeleton} createGrid={() => <div />}
+      favoritesService={fakeService} favoritesSession={fakeSession} infiniteScroll={new Signal(false)}
+      createSkeleton={() => skeleton} createGrid={() => <div />}
     />
   ));
   return skeleton;
@@ -102,7 +104,7 @@ describe("MobileFavoritesSearchPanel", () => {
     let scrollContainer: HTMLElement | null = null;
     const panel = render(document, () => (
       <MobileFavoritesSearchPanel
-        favoritesService={createService()} favoritesSession={createSession(1)} infiniteScroll={new Signal(false)} skeleton={<div />}
+        favoritesService={createService()} favoritesSession={createSession(1)} infiniteScroll={new Signal(false)} createSkeleton={() => <div />}
         createGrid={currentScrollContainer => {
           scrollContainer = currentScrollContainer;
           return <div />;
@@ -170,7 +172,8 @@ describe("MobileFavoritesSearchPanel", () => {
     const fakeSession = createSession(3);
     const { result: panel, dispose } = render(document, () => (
       <MobileFavoritesSearchPanel
-        favoritesService={createService()} favoritesSession={fakeSession} infiniteScroll={new Signal(true)} skeleton={<div />} createGrid={() => <div />}
+        favoritesService={createService()} favoritesSession={fakeSession} infiniteScroll={new Signal(true)}
+        createSkeleton={() => <div />} createGrid={() => <div />}
       />
     ));
 

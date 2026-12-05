@@ -28,9 +28,13 @@ export function migrateV1Preferences(localKeyedValues: LocalKeyedValues): void {
   setIfValid(shared.theme, v1Preferences.appTheme === "native" ? "rule34" : v1Preferences.appTheme, isTheme);
   setIfValid(shared.postListEnabled, v1Preferences.postListEnabled, isBoolean);
   setIfValid(favorites.nativeHeaderVisible, v1Preferences.favoritesHeaderEnabled, isBoolean);
-  setIfValid(favorites.grid.layout, v1Preferences.favoritesLayout, isGridLayoutKind);
-  setIfValid(postList.grid.layout, v1Preferences.postListLayout, isGridLayoutKind);
+  setIfValid(favorites.grid.layout, renameV1Layout(v1Preferences.favoritesLayout), isGridLayoutKind);
+  setIfValid(postList.grid.layout, renameV1Layout(v1Preferences.postListLayout), isGridLayoutKind);
   localKeyedValues.remove(V1_PREFERENCES_KEY);
+}
+
+function renameV1Layout(v1Layout: unknown): unknown {
+  return v1Layout === "native" ? "flow" : v1Layout;
 }
 
 function setIfValid<T>(storedValue: StoredValue<T>, v1Value: unknown, isValue: Guard<T>): void {

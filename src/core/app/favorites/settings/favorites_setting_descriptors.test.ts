@@ -39,7 +39,7 @@ describe("createFavoritesSettingDescriptors", () => {
     const { favoritesSettingDescriptors, favoritesPreferences } = setup();
     const { disabled } = favoritesSettingDescriptors.tileSize;
 
-    favoritesPreferences.grid.layout.set("native");
+    favoritesPreferences.grid.layout.set("flow");
     expect(disabled?.value).toBe(true);
     favoritesPreferences.grid.layout.set("row");
     expect(disabled?.value).toBe(false);

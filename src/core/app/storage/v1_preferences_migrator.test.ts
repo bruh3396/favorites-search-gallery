@@ -38,7 +38,7 @@ describe("migrateV1Preferences", () => {
       postListEnabled: true,
       favoritesHeaderEnabled: false,
       favoritesLayout: "row",
-      postListLayout: "grid",
+      postListLayout: "square",
       favoritesUpscaleThumbs: false,
       postListUpscaleThumbs: false
     });
@@ -50,7 +50,7 @@ describe("migrateV1Preferences", () => {
       postListEnabled: true,
       favoritesNativeHeaderVisible: false,
       favoritesLayout: "row",
-      postListLayout: "grid",
+      postListLayout: "square",
       favoritesThumbnailQuality: "high",
       postListThumbnailQuality: "high"
     });

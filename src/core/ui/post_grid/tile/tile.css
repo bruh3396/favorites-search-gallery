@@ -1,7 +1,6 @@
 .fsg-Tile {
   position: relative;
   overflow: hidden;
-  aspect-ratio: var(--fsg-Tile-aspect-ratio, 1);
   border-radius: var(--fsg-shape-corner-small);
   background: color-mix(in srgb, currentColor 5%, transparent);
 }

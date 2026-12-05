@@ -16,14 +16,14 @@ export interface MobileFavoritesSearchPanelProps {
   favoritesService: Pick<FavoritesService, "loadState" | "searchable">;
   favoritesSession: Pick<FavoritesSession, "isFiltered" | "matchedFavorites" | "pageNumber" | "pageCount" | "goTo" | "searched">;
   infiniteScroll: Readable<boolean>;
-  skeleton: Node;
+  createSkeleton: (scrollContainer: HTMLElement) => Node;
   createGrid: (scrollContainer: HTMLElement) => Node;
 }
 
 const NEAR_END_DISTANCE = 400;
 
 export function MobileFavoritesSearchPanel({
-  favoritesService, favoritesSession, infiniteScroll, skeleton, createGrid
+  favoritesService, favoritesSession, infiniteScroll, createSkeleton, createGrid
 }: MobileFavoritesSearchPanelProps): HTMLElement {
   const { pageNumber, pageCount } = favoritesSession;
   const panelBody = computed(() => describeFavoritesSearchPanelBody({
@@ -42,7 +42,7 @@ export function MobileFavoritesSearchPanel({
   };
 
   root.append(
-    <div hidden={computed(() => panelBody.value.kind !== "skeleton")}>{skeleton}</div>,
+    <div hidden={computed(() => panelBody.value.kind !== "skeleton")}>{createSkeleton(root)}</div>,
     createGrid(root),
     <div className={MobileFavoritesSearchPanelClass.pager} hidden={computed(() => infiniteScroll.value || pageCount.value <= 1)}>
       <FloatingPill>

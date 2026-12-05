@@ -288,7 +288,7 @@ describe("createFavoritesCommandHandlers", () => {
       return favoritesPreferences.grid.layout.peek();
     });
 
-    expect(layouts).toEqual(["row", "square", "native", "column"]);
+    expect(layouts).toEqual(["row", "square", "flow", "column"]);
   });
 
   test("toggles the settings pane", () => {

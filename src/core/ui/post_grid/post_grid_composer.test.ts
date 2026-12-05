@@ -11,7 +11,6 @@ import { Post } from "@/core/domain/post/post";
 import { Signal } from "@/core/utils/reactive/signal";
 import { ThumbnailQuality } from "@/core/features/thumbnails/thumbnail_quality";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
-import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 import { createPost } from "@/testing/post";
 import { render } from "@/core/ui/h/h";
@@ -92,20 +91,14 @@ function setup(initialLayout: GridLayoutKind, { posts = POSTS, paused = false, t
 
   onTestFinished(dispose);
 
-  for (const grid of element.querySelectorAll<HTMLElement>(`.${VirtualGridClass.root}`)) {
-    grid.getBoundingClientRect = (): DOMRect => ({ top: 0 }) as DOMRect;
-    sizeObserver.resize(grid, { width: SHOWN_SIZE.width, height: 0 });
-  }
+  element.getBoundingClientRect = (): DOMRect => ({ top: 0 }) as DOMRect;
+  sizeObserver.resize(element, { width: SHOWN_SIZE.width, height: 0 });
   sizeObserver.resize(scrollContainer, SHOWN_SIZE);
   return { element, dispose, layout, thumbnailQuality, scrollContainer, load, prefetch, watchedTiles, onPlainClick };
 }
 
 function queryTiles(element: HTMLElement): HTMLElement[] {
   return [...element.querySelectorAll<HTMLElement>(`.${TileClass.root}`)];
-}
-
-function isVirtual(element: HTMLElement): boolean {
-  return element.querySelector(`.${VirtualGridClass.root}`) !== null;
 }
 
 function readPlaceholderUrls(element: HTMLElement): string[] {
@@ -121,30 +114,23 @@ function createManyPosts(count: number): Post[] {
 }
 
 describe("composePostGrid", () => {
-  test.each<GridLayoutKind>(["column", "row", "square"])("draws the %s layout on the virtual grid", layout => {
-    expect(isVirtual(setup(layout).element)).toBe(true);
+  test.each<GridLayoutKind>(["column", "row", "square", "flow"])("draws a tile for each post in the %s layout", layout => {
+    expect(queryTiles(setup(layout).element)).toHaveLength(POSTS.length);
   });
 
-  test.each<GridLayoutKind>(["grid", "native"])("draws the %s layout on the legacy grid", layout => {
-    expect(isVirtual(setup(layout).element)).toBe(false);
-  });
-
-  test("moves between the virtual and legacy grids as the layout changes", () => {
+  test("keeps its tiles when the layout changes", () => {
     const { element, layout } = setup("column");
-    const shown: boolean[] = [isVirtual(element)];
+    const tiles = queryTiles(element);
 
-    layout.value = "grid";
-    shown.push(isVirtual(element));
-    layout.value = "row";
-    shown.push(isVirtual(element));
-    expect(shown).toEqual([true, false, true]);
+    layout.value = "flow";
+    expect(queryTiles(element)).toEqual(tiles);
   });
 
-  test.each<GridLayoutKind>(["column", "grid"])("shows each post's media as read, not as stored, in the %s layout", layout => {
+  test.each<GridLayoutKind>(["column", "flow"])("shows each post's media as read, not as stored, in the %s layout", layout => {
     expect(readPlaceholderUrls(setup(layout).element)).toEqual(["corrected/1", "corrected/2"]);
   });
 
-  test.each<GridLayoutKind>(["column", "grid"])("gives each tile its post's own fields in the %s layout", layout => {
+  test.each<GridLayoutKind>(["column", "flow"])("gives each tile its post's own fields in the %s layout", layout => {
     const { element, onPlainClick } = setup(layout);
     const tiles = queryTiles(element);
     const link = tiles[1].querySelector<HTMLAnchorElement>(`.${TileClass.link}`)!;
@@ -171,7 +157,7 @@ describe("composePostGrid", () => {
     })));
   });
 
-  test.each<GridLayoutKind>(["square", "grid"])("loads a tile's thumbnail only once it is seen within the scroll container in the %s layout", layout => {
+  test.each<GridLayoutKind>(["square", "flow"])("loads a tile's thumbnail only once it is seen within the scroll container in the %s layout", layout => {
     const { load, watchedTiles, scrollContainer } = setup(layout);
     const loadedBefore = readLoadedLocators({ load });
 
@@ -183,7 +169,7 @@ describe("composePostGrid", () => {
     }).toEqual({ watchedWithin: [scrollContainer, scrollContainer], loadedBefore: [], loadedAfter: ["corrected/2"] });
   });
 
-  test.each<GridLayoutKind>(["square", "grid"])("stops watching tiles once disposed in the %s layout", layout => {
+  test.each<GridLayoutKind>(["square", "flow"])("stops watching tiles once disposed in the %s layout", layout => {
     const { dispose, watchedTiles } = setup(layout);
     const watchedBefore = watchedTiles.length;
 

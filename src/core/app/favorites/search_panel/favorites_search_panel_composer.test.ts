@@ -345,15 +345,15 @@ describe("composeFavoritesSearchPanel", () => {
     expect([hasBlacklist(setup().element), hasBlacklist(setup([], { userOwnsFavorites: false }).element)]).toEqual([true, false]);
   });
 
-  test("watches its legacy tiles within the panel's scrolling body", () => {
-    const { element, scrollContainers } = setup([createPost({ id: "1" }), createPost({ id: "2" })], { layout: "grid" });
+  test("watches its tiles within the panel's scrolling body", () => {
+    const { element, scrollContainers } = setup([createPost({ id: "1" }), createPost({ id: "2" })], { layout: "flow" });
     const body = element.querySelector(`.${FavoritesSearchPanelClass.body}`);
 
     expect(scrollContainers).toEqual([body, body]);
   });
 
-  test("stops watching its legacy tiles once disposed", () => {
-    const { element, dispose, watched } = setup([createPost({ id: "1" })], { layout: "grid" });
+  test("stops watching its tiles once disposed", () => {
+    const { element, dispose, watched } = setup([createPost({ id: "1" })], { layout: "flow" });
     const tiles = [...element.querySelectorAll(`.${TileClass.root}`)];
     const countWatched = (): number => tiles.filter(tile => watched.has(tile)).length;
     const before = countWatched();

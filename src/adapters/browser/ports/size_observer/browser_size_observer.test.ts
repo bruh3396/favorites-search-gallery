@@ -103,4 +103,31 @@ describe("BrowserSizeObserver", () => {
     expect(fakeResizeObserver.unobserve).not.toHaveBeenCalled();
     expect(onNewResize).toHaveBeenCalledWith({ width: 2, height: 3, devicePixelWidth: 2 });
   });
+
+  test("reports an element's size to every subscription on it", () => {
+    const element = createTarget();
+    const onFirstResize = vi.fn();
+    const onSecondResize = vi.fn();
+    const sizeObserver = new BrowserSizeObserver();
+
+    sizeObserver.observe(element, onFirstResize);
+    sizeObserver.observe(element, onSecondResize);
+    FakeResizeObserver.instances[0].emit([{ target: element, contentRect: { width: 2, height: 3 } }]);
+
+    expect([onFirstResize.mock.calls, onSecondResize.mock.calls]).toEqual([
+      [[{ width: 2, height: 3, devicePixelWidth: 2 }]],
+      [[{ width: 2, height: 3, devicePixelWidth: 2 }]]
+    ]);
+  });
+
+  test("stops observing an element once its last subscription is removed", () => {
+    const element = createTarget();
+    const sizeObserver = new BrowserSizeObserver();
+    const stopFirstSubscription = sizeObserver.observe(element, vi.fn());
+    const stopSecondSubscription = sizeObserver.observe(element, vi.fn());
+
+    stopFirstSubscription();
+    stopSecondSubscription();
+    expect(FakeResizeObserver.instances[0].unobserve).toHaveBeenCalledOnce();
+  });
 });

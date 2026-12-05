@@ -81,7 +81,7 @@ function setup(): Setup {
     focusSearch: new Emitter<void>(),
     fieldTrailingChild,
     subheaderChild,
-    skeleton,
+    createSkeleton: () => skeleton,
     createGrid,
     searchElsewhere: vi.fn()
   }));

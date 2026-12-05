@@ -113,8 +113,8 @@ describe("composeMobileFavoritesSearchPanel", () => {
     expect(click.defaultPrevented).toBe(false);
   });
 
-  test("watches legacy tiles against the panel that scrolls them", () => {
-    const { panel, scrollContainers } = setup(createPosts("1"), "grid");
+  test("watches its tiles against the panel that scrolls them", () => {
+    const { panel, scrollContainers } = setup(createPosts("1"), "flow");
 
     expect(scrollContainers).toEqual([panel]);
   });

@@ -33,9 +33,9 @@ const THEME_LABELS: Readonly<Record<Theme, string>> = {
 const LIGHTBOX_MODE_LABELS: Readonly<Record<LightboxMode, string>> = { off: "Off", simple: "Simple", full: "Full" };
 const THUMBNAIL_QUALITY_LABELS: Readonly<Record<ThumbnailQuality, string>> = { low: "Low", medium: "Medium", high: "High" };
 const TILE_HEART_VISIBILITY_LABELS: Readonly<Record<TileHeartVisibility, string>> = { off: "Off", hover: "Hover", always: "Always" };
-const LAYOUT_LABELS: Readonly<Record<GridLayoutKind, string>> = { row: "Row", square: "Square", grid: "Grid", column: "Column", native: "Native" };
+const LAYOUT_LABELS: Readonly<Record<GridLayoutKind, string>> = { row: "Row", square: "Square", column: "Column", flow: "Native" };
 const LAYOUT_ICONS: Readonly<Record<GridLayoutKind, Icon>> = {
-  row: "layoutRow", square: "layoutSquare", grid: "layoutGrid", column: "layoutColumn", native: "layoutNative"
+  row: "layoutRow", square: "layoutSquare", column: "layoutColumn", flow: "layoutFlow"
 };
 
 export function createFavoritesSettingDescriptors({
@@ -74,7 +74,7 @@ export function createFavoritesSettingDescriptors({
     tileSize: {
       kind: "slider", label: "Size",
       settingPreference: favoritesPreferences.grid.columnCount, ...FAVORITES_SETTING_RANGES.columnCount, inverted: true,
-      disabled: computed(() => favoritesPreferences.grid.layout.value === "native")
+      disabled: computed(() => favoritesPreferences.grid.layout.value === "flow")
     },
     tileHeartVisibility: {
       kind: "choice", label: "Heart", control: "segmented",

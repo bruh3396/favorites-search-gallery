@@ -33,7 +33,7 @@ function setup(): {
       runCommands.push(favoritesCommand);
 
       if (favoritesCommand === "cycleLayout") {
-        favoritesPreferences.grid.layout.set("grid");
+        favoritesPreferences.grid.layout.set("flow");
       }
     }
   ])) as CommandHandlers<FavoritesCommand>;
@@ -56,7 +56,7 @@ describe("announceFavoritesCommandResults", () => {
     announcedHandlers.cycleLayout();
     favoritesPreferences.pagination.infiniteScroll.set(true);
     announcedHandlers.toggleInfiniteScroll();
-    expect(announcements).toEqual(["Layout: Grid", "Infinite Scroll: On"]);
+    expect(announcements).toEqual(["Layout: Native", "Infinite Scroll: On"]);
   });
 
   test("stays silent for commands whose result is in view", () => {

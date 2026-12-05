@@ -1,19 +1,54 @@
 import { SkeletonGrid, SkeletonGridClass, SkeletonGridProps } from "@/core/ui/post_grid/skeleton_grid";
-import { describe, expect, test } from "vitest";
+import { describe, expect, onTestFinished, test } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
-import { LegacyGridTilerClass } from "@/core/ui/post_grid/legacy/legacy_grid_tiler";
-import { LegacyPostGridClass } from "@/core/ui/post_grid/legacy/legacy_post_grid";
+import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
+import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import POST_GRID_CSS from "@/core/ui/post_grid/post_grid.css?inline";
-import { Scoped } from "@/core/utils/reactive/scope";
 import { Signal } from "@/core/utils/reactive/signal";
 import { Size } from "@/core/utils/geometry/size";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
+import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
 import { expectClassesStyled } from "@/testing/css_utilities";
 
-function setup({ sizes = [{ width: 4, height: 3 }, { width: 1, height: 2 }], layout = new Signal<GridLayoutKind>("grid"),
-  columnCount = new Signal(2), count = 50 }: Partial<SkeletonGridProps> = {}): Scoped<HTMLElement> {
-  return render(document, () => <SkeletonGrid sizes={sizes} layout={layout} columnCount={columnCount} count={count} />);
+interface Setup {
+  element: HTMLElement;
+  dispose: () => void;
+}
+
+const GRID_SIZE = { width: 1_000, height: 0 };
+const VIEWPORT_SIZE = { width: 1_000, height: 10_000 };
+
+function setup({ sizes = [{ width: 4, height: 3 }, { width: 1, height: 2 }], layout = new Signal<GridLayoutKind>("column"),
+  columnCount = new Signal(2), count = 50 }: Partial<Pick<SkeletonGridProps, "sizes" | "layout" | "columnCount" | "count">> = {}): Setup {
+  const sizeObserver = new MemorySizeObserver();
+  const scrollContainer = document.createElement("div");
+  const { result: element, dispose } = render(document, () => (
+    <SkeletonGrid
+      sizes={sizes}
+      layout={layout}
+      columnCount={columnCount}
+      count={count}
+      scrollContainer={scrollContainer}
+      sizeObserver={sizeObserver}
+      scheduler={new MemoryScheduler()}
+    />
+  ));
+  const grid = element.querySelector<HTMLElement>(`.${VirtualGridClass.root}`)!;
+
+  onTestFinished(dispose);
+  grid.getBoundingClientRect = (): DOMRect => ({ top: 0 }) as DOMRect;
+  sizeObserver.resize(grid, GRID_SIZE);
+  sizeObserver.resize(scrollContainer, VIEWPORT_SIZE);
+  return { element, dispose };
+}
+
+function queryTiles(element: HTMLElement): HTMLElement[] {
+  return [...element.querySelectorAll<HTMLElement>(`.${TileClass.root}`)];
+}
+
+function readCellWidths(element: HTMLElement): string[] {
+  return [...element.querySelectorAll<HTMLElement>(`.${VirtualGridClass.cell}`)].map(cell => cell.style.width);
 }
 
 function createSquares(count: number): Size[] {
@@ -21,51 +56,62 @@ function createSquares(count: number): Size[] {
 }
 
 describe("SkeletonGrid", () => {
-  test("draws a post grid of tiles shaped like the given sizes", () => {
-    const { result: element } = setup();
-    const tiles = [...element.querySelectorAll<HTMLElement>(`.${TileClass.root}`)];
-
-    expect(element.classList.contains(LegacyPostGridClass.root)).toBe(true);
-    expect(tiles.map(tile => tile.style.getPropertyValue("--fsg-Tile-aspect-ratio"))).toEqual(["4 / 3", "1 / 2"]);
+  test("draws a tile for each given size", () => {
+    expect(queryTiles(setup().element)).toHaveLength(2);
   });
 
   test("draws at most 50 tiles", () => {
-    const { result: element } = setup({ sizes: createSquares(60), count: 100 });
-
-    expect(element.querySelectorAll(`.${TileClass.root}`)).toHaveLength(50);
+    expect(queryTiles(setup({ sizes: createSquares(60), count: 100, columnCount: new Signal(10) }).element)).toHaveLength(50);
   });
 
   test("draws count tiles", () => {
-    const { result: element } = setup({ sizes: createSquares(60), count: 20 });
-
-    expect(element.querySelectorAll(`.${TileClass.root}`)).toHaveLength(20);
+    expect(queryTiles(setup({ sizes: createSquares(60), count: 20 }).element)).toHaveLength(20);
   });
 
-  test("tiles again when the layout or column count changes", () => {
-    const layout = new Signal<GridLayoutKind>("grid");
+  test("lays its tiles out again when the layout or column count changes", () => {
+    const layout = new Signal<GridLayoutKind>("column");
     const columnCount = new Signal(2);
-    const { result: element } = setup({ sizes: createSquares(6), layout, columnCount });
+    const { element } = setup({ sizes: createSquares(3), layout, columnCount });
+    const widths = [readCellWidths(element)];
 
-    layout.value = "column";
-    expect(element.querySelectorAll(`.${LegacyGridTilerClass.column}`)).toHaveLength(2);
     columnCount.value = 3;
-    expect(element.querySelectorAll(`.${LegacyGridTilerClass.column}`)).toHaveLength(3);
-    expect(element.style.getPropertyValue("--fsg-LegacyGridTiler-columnCount")).toBe("3");
+    widths.push(readCellWidths(element));
+    layout.value = "flow";
+    widths.push(readCellWidths(element));
+    expect(new Set(widths.map(shownWidths => shownWidths.join())).size).toBe(3);
+  });
+
+  test("shapes its tiles like the given sizes for the flow layout to shrink them to", () => {
+    const layout = new Signal<GridLayoutKind>("column");
+    const { element } = setup({ layout });
+    const ratios = queryTiles(element).map(tile => tile.style.getPropertyValue("--fsg-Tile-aspect-ratio"));
+    const readLayout = (): string | undefined => element.querySelector<HTMLElement>(`.${VirtualGridClass.root}`)!.dataset.layout;
+    const layouts = [readLayout()];
+
+    layout.value = "flow";
+    layouts.push(readLayout());
+    expect({ ratios, layouts }).toEqual({ ratios: ["4 / 3", "1 / 2"], layouts: ["column", "flow"] });
+  });
+
+  test("staggers the pulse of neighboring tiles", () => {
+    const steps = queryTiles(setup({ sizes: createSquares(4) }).element)
+      .map(tile => tile.style.getPropertyValue("--fsg-Tile-pulse-delay-step"));
+
+    expect(steps).toEqual(["0", "1", "2", "3"]);
   });
 
   test("hides itself from assistive technology", () => {
-    const { result: element } = setup();
-
-    expect(element.getAttribute("aria-hidden")).toBe("true");
+    expect(setup().element.getAttribute("aria-hidden")).toBe("true");
   });
 
   test("stops following its signals once disposed", () => {
     const columnCount = new Signal(2);
-    const { result: element, dispose } = setup({ columnCount });
+    const { element, dispose } = setup({ sizes: createSquares(2), columnCount });
+    const widths = readCellWidths(element);
 
     dispose();
     columnCount.value = 5;
-    expect(element.style.getPropertyValue("--fsg-LegacyGridTiler-columnCount")).toBe("2");
+    expect(readCellWidths(element)).toEqual(widths);
   });
 
   test("styles every class it sets", () => {
