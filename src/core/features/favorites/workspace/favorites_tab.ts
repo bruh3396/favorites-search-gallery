@@ -1,14 +1,13 @@
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { Emitter } from "@/core/utils/reactive/emitter";
-import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
-import { TileLocator } from "@/core/ui/post_grid/tile_locator";
+import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 
 export interface FavoritesTab {
   readonly session: FavoritesSession;
   readonly title: Readable<string>;
   readonly focusSearch: Emitter<void>;
-  readonly tileLocator: TileLocator<Favorite>;
+  readonly virtualGridHandle: VirtualGridHandle;
 }
 
 export function createFavoritesTab(favoritesSession: FavoritesSession): FavoritesTab {
@@ -16,6 +15,6 @@ export function createFavoritesTab(favoritesSession: FavoritesSession): Favorite
     session: favoritesSession,
     title: computed(() => favoritesSession.query.value || "New"),
     focusSearch: new Emitter(),
-    tileLocator: new TileLocator()
+    virtualGridHandle: new VirtualGridHandle()
   };
 }

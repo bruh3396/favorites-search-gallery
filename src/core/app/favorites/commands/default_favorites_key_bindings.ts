@@ -23,7 +23,7 @@ export const DEFAULT_FAVORITES_KEY_BINDINGS = {
   increaseTileSize: ["="],
   decreaseTileSize: ["-"],
   cycleLayout: ["l"],
-  cycleTileQuality: ["r"],
+  cycleThumbnailQuality: ["r"],
   cycleTileHeartVisibility: ["f"],
   toggleZen: ["z"],
   exitZen: ["Escape"],

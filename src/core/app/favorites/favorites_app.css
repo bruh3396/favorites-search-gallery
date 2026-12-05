@@ -54,7 +54,7 @@
     padding: 0;
   }
 
-  .fsg-FavoritesApp[data-zen] .fsg-FavoritesApp-panes [data-zen-stage] {
+  .fsg-FavoritesApp[data-zen] .fsg-FavoritesSearchPanel-body {
     padding: 4px;
   }
 

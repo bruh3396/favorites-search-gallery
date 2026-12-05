@@ -7,27 +7,32 @@ import { FavoritesCollection } from "@/core/features/favorites/collection/favori
 import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
+import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";
+import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
 import { MemoryRemotePages } from "@/adapters/memory/ports/remote_pages/memory_remote_pages";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
-import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { Milestone } from "@/core/utils/reactive/milestone";
 import { Post } from "@/core/domain/post/post";
 import { Signal } from "@/core/utils/reactive/signal";
+import { Size } from "@/core/utils/geometry/size";
 import { SkeletonGridClass } from "@/core/ui/post_grid/skeleton_grid";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
+import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { buildFavoritesSearchOptions } from "@/core/features/favorites/testing/favorites_search_options_builder";
 import { composeMobileFavoritesSearchPanel } from "@/core/app/mobile_favorites/mobile_favorites_search_panel_composer";
 import { createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
-import { createImageLoaderService } from "@/testing/image_loader_service";
 import { createPosts } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
+import { doNothing } from "@/core/utils/function/function_utilities";
 import { render } from "@/core/ui/h/h";
+
+const SHOWN_SIZE: Size = { width: 1_000, height: 1_000 };
 
 interface Setup {
   panel: HTMLElement;
@@ -35,7 +40,7 @@ interface Setup {
   loadState: Signal<FavoritesLoadState>;
 }
 
-function setup(posts: Post[]): Setup {
+function setup(posts: Post[], layout?: GridLayoutKind): Setup {
   const loadState = new Signal<FavoritesLoadState>({ phase: "starting" });
   const favoritesSearchIndex = new FavoritesSearchIndex(new StringInterner());
   const favoritesPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
@@ -47,6 +52,9 @@ function setup(posts: Post[]): Setup {
     }
   };
 
+  if (layout !== undefined) {
+    favoritesPreferences.grid.layout.set(layout);
+  }
   favoritesSearchIndex.rebuild(new FavoritesCollection(new StringInterner()).append(posts));
   const favoritesSession = new FavoritesSession({ favoritesSearchOptions: buildFavoritesSearchOptions() }, {
     favoritesSearchIndex,
@@ -56,17 +64,24 @@ function setup(posts: Post[]): Setup {
   });
 
   favoritesSession.start();
+  const scheduler = new MemoryScheduler();
+  const sizeObserver = new MemorySizeObserver();
   const { result: panel, dispose } = render(document, () => composeMobileFavoritesSearchPanel(createFavoritesTab(favoritesSession), {
     favoritesService: { loadState, searchable: new Milestone(), hydrated: new Emitter<Favorite>() },
     favoritesPreferences,
     favoriteSizeRecorder: { sizes: [{ width: 100, height: 100 }, { width: 100, height: 150 }] },
-    viewport: new MemoryViewport(),
     visibilityObserver,
-    sizeObserver: new MemorySizeObserver(),
-    imageLoaderService: createImageLoaderService({ scheduler: new MemoryScheduler() }),
+    sizeObserver,
+    scheduler,
+    thumbnailLoader: { load: () => new Promise<undefined>(() => undefined), prefetch: doNothing },
+    paused: new Signal(false),
+    remoteMedia: new MemoryRemoteMedia(),
     remotePages: new MemoryRemotePages(new MemoryClient([]))
   }));
 
+  for (const sized of [panel, ...panel.querySelectorAll(`.${VirtualGridClass.root}`)]) {
+    sizeObserver.resize(sized, SHOWN_SIZE);
+  }
   onTestFinished(dispose);
   return { panel, scrollContainers, loadState };
 }
@@ -98,8 +113,8 @@ describe("composeMobileFavoritesSearchPanel", () => {
     expect(click.defaultPrevented).toBe(false);
   });
 
-  test("watches tiles against the panel that scrolls them", () => {
-    const { panel, scrollContainers } = setup(createPosts("1"));
+  test("watches legacy tiles against the panel that scrolls them", () => {
+    const { panel, scrollContainers } = setup(createPosts("1"), "grid");
 
     expect(scrollContainers).toEqual([panel]);
   });

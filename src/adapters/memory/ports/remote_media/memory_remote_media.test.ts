@@ -16,8 +16,8 @@ describe("MemoryRemoteMedia", () => {
     expect(await remoteMedia.resolveOriginalUrl(IMAGE)).toBe(IMAGE.locator);
   });
 
-  test("decodes every still as a one-pixel bitmap", async() => {
-    const { bitmap, intrinsicSize } = await new MemoryRemoteMedia().decodeStill();
+  test("decodes every image as a one-pixel bitmap", async() => {
+    const { bitmap, intrinsicSize } = await new MemoryRemoteMedia().decodeImage();
 
     expect([bitmap, intrinsicSize]).toMatchObject([{ width: 1, height: 1 }, { width: 1, height: 1 }]);
     bitmap.close();

@@ -1,8 +1,10 @@
 import { DecodeReply } from "@/adapters/browser/image/decode_reply";
 import { DecodeRequest } from "@/adapters/browser/image/decode_request";
+import { RequestError } from "@/core/utils/error/request_error";
 import { decodeBitmap } from "@/adapters/browser/image/bitmap_decoder";
 
 interface WorkerScope {
+  readonly location: Pick<Location, "origin">;
   addEventListener: (type: "message", listener: (event: MessageEvent<DecodeRequest>) => void) => void;
   postMessage: (decodeReply: DecodeReply, options?: StructuredSerializeOptions) => void;
 }
@@ -26,20 +28,20 @@ async function answerDecodeRequest(workerScope: WorkerScope, decodeRequest: Extr
   const { id, source } = decodeRequest;
 
   try {
-    const blob = typeof source === "string" ? await fetchBlob(source, signal) : source;
-    const decodedStill = await decodeBitmap(blob, decodeRequest.target);
+    const blob = typeof source === "string" ? await fetchBlob(source, `${workerScope.location.origin}/`, signal) : source;
+    const decodedImage = await decodeBitmap(blob, decodeRequest.target);
 
-    workerScope.postMessage({ id, decodedStill } satisfies DecodeReply, { transfer: [decodedStill.bitmap] });
+    workerScope.postMessage({ id, decodedImage } satisfies DecodeReply, { transfer: [decodedImage.bitmap] });
   } catch (error) {
-    workerScope.postMessage({ id, error: String(error) } satisfies DecodeReply);
+    workerScope.postMessage({ id, error: String(error), status: error instanceof RequestError ? error.status : undefined } satisfies DecodeReply);
   }
 }
 
-async function fetchBlob(url: string, signal: AbortSignal): Promise<Blob> {
-  const response = await fetch(url, { signal });
+async function fetchBlob(url: string, referrer: string, signal: AbortSignal): Promise<Blob> {
+  const response = await fetch(url, { signal, referrer, referrerPolicy: "origin" });
 
   if (!response.ok) {
-    throw new Error(`${url} answered ${response.status}`);
+    throw new RequestError("http", { subject: url, status: response.status });
   }
   return response.blob();
 }

@@ -1,10 +1,10 @@
 import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
-import { DecodedStill } from "@/core/boundary/ports/remote_media/decoded_still";
+import { DecodedImage } from "@/core/boundary/ports/remote_media/decoded_image";
 import { Rect } from "@/core/utils/geometry/rect";
 import { Size } from "@/core/utils/geometry/size";
 import { containSize } from "@/core/utils/geometry/contain_size";
 
-export async function decodeBitmap(source: ImageBitmapSource, decodeTarget: DecodeTarget): Promise<DecodedStill> {
+export async function decodeBitmap(source: ImageBitmapSource, decodeTarget: DecodeTarget): Promise<DecodedImage> {
   const fullBitmap = await createImageBitmap(source);
   const intrinsicSize = { width: fullBitmap.width, height: fullBitmap.height };
   const { cropRect, resizeSize } = fitSizes(intrinsicSize, decodeTarget);

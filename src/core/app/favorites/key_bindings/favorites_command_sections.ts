@@ -19,7 +19,7 @@ export const FAVORITES_COMMAND_SECTIONS = [
   {
     title: "View",
     favoritesCommands: [
-      "increaseTileSize", "decreaseTileSize", "cycleLayout", "cycleTileQuality", "cycleTileHeartVisibility", "openGallery", "cycleGalleryMode",
+      "increaseTileSize", "decreaseTileSize", "cycleLayout", "cycleThumbnailQuality", "cycleTileHeartVisibility", "openGallery", "cycleGalleryMode",
       "toggleZen", "exitZen", "toggleSettings", "toggleKeyboardShortcuts",
       "cycleTheme", "toggleColorScheme", "toggleGlass", "toggleHeader", "toggleEnhancedPostsPage"
     ]

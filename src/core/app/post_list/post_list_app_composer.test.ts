@@ -16,6 +16,7 @@ import { Post } from "@/core/domain/post/post";
 import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_post_list";
 import { SkeletonGridClass } from "@/core/ui/post_grid/skeleton_grid";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
+import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
 import { composePostListApp } from "@/core/app/post_list/post_list_app_composer";
 import { createPost } from "@/testing/post";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
@@ -27,6 +28,7 @@ interface MountOverrides {
 
 function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = [], mountOverrides: MountOverrides = {}): ShadowRoot {
   const container = document.createElement("div");
+  const sizeObserver = new MemorySizeObserver();
   const remotePostList: RemotePostList = mountOverrides.remotePostList ?? {
     pageSize: 42,
     readInitialPage: () => ({ index: 0, posts }),
@@ -38,7 +40,7 @@ function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = 
     localFavorites: { remove: () => Promise.resolve() },
     scheduler: new MemoryScheduler(),
     visibilityObserver: { observe: (): (() => void) => () => { } },
-    sizeObserver: new MemorySizeObserver(),
+    sizeObserver,
     viewport: new MemoryViewport(),
     remoteMedia: new MemoryRemoteMedia(),
     remotePages: new MemoryRemotePages(new MemoryClient(posts)),
@@ -48,7 +50,12 @@ function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = 
     fileSaver: new MemoryFileSaver(),
     hostPage: mountOverrides.hostPage ?? new MemoryHostPage()
   }).mount(container);
-  return container.firstElementChild!.shadowRoot!;
+  const root = container.firstElementChild!.shadowRoot!;
+
+  for (const grid of root.querySelectorAll(`.${VirtualGridClass.root}`)) {
+    sizeObserver.resize(grid, { width: 1_000, height: 0 });
+  }
+  return root;
 }
 
 describe("composePostListApp", () => {
@@ -56,14 +63,14 @@ describe("composePostListApp", () => {
     const app = mount().querySelector<HTMLElement>(`.${AppRootClass.root}`)!;
 
     expect(app.querySelector(`.${SkeletonGridClass.root}`)).toBeNull();
-    expect(app.querySelector(`.${LegacyPostGridClass.root}`)).not.toBeNull();
+    expect(app.querySelector(`.${VirtualGridClass.root}`)).not.toBeNull();
   });
 
   test("lays the grid out in the layout kept in the post list preferences, not the favorites'", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
 
-    localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { grid: { layout: "row" } }, favorites: { grid: { layout: "square" } } } });
-    expect(mount(localKeyedValues).querySelector<HTMLElement>(`.${LegacyPostGridClass.root}`)!.dataset.layout).toBe("row");
+    localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { grid: { layout: "native" } }, favorites: { grid: { layout: "square" } } } });
+    expect(mount(localKeyedValues).querySelector<HTMLElement>(`.${LegacyPostGridClass.root}`)!.dataset.layout).toBe("native");
   });
 
   test("links each post's tile to its page", () => {

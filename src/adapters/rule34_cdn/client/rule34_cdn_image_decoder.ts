@@ -1,36 +1,43 @@
 import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
-import { DecodedStill } from "@/core/boundary/ports/remote_media/decoded_still";
+import { DecodedImage } from "@/core/boundary/ports/remote_media/decoded_image";
 import { RULE34_CDN_URLS } from "@/adapters/rule34_cdn/client/rule34_cdn_urls";
+import { RequestError } from "@/core/utils/error/request_error";
 import { Rule34CdnFetch } from "@/adapters/rule34_cdn/client/rule34_cdn_fetch";
+import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { fetchRule34CdnBlob } from "@/adapters/rule34_cdn/client/rule34_cdn_blob_fetcher";
+
+const TOO_MANY_REQUESTS = 429;
 
 export interface Rule34CdnImageDecoderConfiguration {
   readonly mainThreadResizeQuality: ResizeQuality;
+  readonly rateLimitPauseMs: number;
 }
 
 export const DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION: Rule34CdnImageDecoderConfiguration = {
-  mainThreadResizeQuality: "low"
+  mainThreadResizeQuality: "low",
+  rateLimitPauseMs: 2_000
 };
 
 export interface Rule34CdnImageDecoderDependencies {
   fetch: Rule34CdnFetch;
   fetchCrossOrigin: Rule34CdnFetch;
-  decodeBitmap: (source: ImageBitmapSource, decodeTarget: DecodeTarget) => Promise<DecodedStill>;
-  decodeInWorker: (source: string | Blob, signal: AbortSignal, decodeTarget: DecodeTarget) => Promise<DecodedStill | undefined>;
-  isHotlinked: (url: string) => boolean;
-  markHotlinked: (url: string) => void;
+  scheduler: Pick<Scheduler, "now">;
+  decodeBitmap: (source: ImageBitmapSource, decodeTarget: DecodeTarget) => Promise<DecodedImage>;
+  decodeInWorker: (source: string | Blob, signal: AbortSignal, decodeTarget: DecodeTarget) => Promise<DecodedImage | undefined>;
 }
 
 export class Rule34CdnImageDecoder {
+  private hostPausedUntil = 0;
+
   constructor(
     private readonly configuration: Rule34CdnImageDecoderConfiguration,
     private readonly dependencies: Rule34CdnImageDecoderDependencies
   ) { }
 
-  public async decode(url: string, signal: AbortSignal, decodeTarget: DecodeTarget): Promise<DecodedStill> {
-    const { isHotlinked, markHotlinked } = this.dependencies;
+  public async decode(url: string, signal: AbortSignal, decodeTarget: DecodeTarget): Promise<DecodedImage> {
+    const { scheduler } = this.dependencies;
 
-    if (isHotlinked(url)) {
+    if (scheduler.now() < this.hostPausedUntil) {
       return this.decodeFromWimg(url, signal, decodeTarget);
     }
 
@@ -40,25 +47,27 @@ export class Rule34CdnImageDecoder {
       if (signal.aborted) {
         throw error;
       }
-    }
-    const decodedStill = await this.decodeFromWimg(url, signal, decodeTarget);
 
-    markHotlinked(url);
-    return decodedStill;
+      if (error instanceof RequestError && error.status === TOO_MANY_REQUESTS) {
+        this.hostPausedUntil = scheduler.now() + this.configuration.rateLimitPauseMs;
+        return this.decodeFromWimg(url, signal, decodeTarget);
+      }
+    }
+    return this.decodeFromWimg(url, signal, decodeTarget);
   }
 
-  private async decodeFromHost(url: string, signal: AbortSignal, decodeTarget: DecodeTarget): Promise<DecodedStill> {
+  private async decodeFromHost(url: string, signal: AbortSignal, decodeTarget: DecodeTarget): Promise<DecodedImage> {
     const { fetch, decodeBitmap, decodeInWorker } = this.dependencies;
     const { mainThreadResizeQuality } = this.configuration;
-    const decodedStill = await decodeInWorker(url, signal, decodeTarget);
-    return decodedStill ?? decodeBitmap(await fetchRule34CdnBlob(fetch, url, { signal }), { ...decodeTarget, resizeQuality: mainThreadResizeQuality });
+    const decodedImage = await decodeInWorker(url, signal, decodeTarget);
+    return decodedImage ?? decodeBitmap(await fetchRule34CdnBlob(fetch, url, { signal }), { ...decodeTarget, resizeQuality: mainThreadResizeQuality });
   }
 
-  private async decodeFromWimg(url: string, signal: AbortSignal, decodeTarget: DecodeTarget): Promise<DecodedStill> {
+  private async decodeFromWimg(url: string, signal: AbortSignal, decodeTarget: DecodeTarget): Promise<DecodedImage> {
     const { fetchCrossOrigin, decodeBitmap, decodeInWorker } = this.dependencies;
     const { mainThreadResizeQuality } = this.configuration;
     const blob = await fetchRule34CdnBlob(fetchCrossOrigin, RULE34_CDN_URLS.wimg(url), { signal });
-    const decodedStill = await decodeInWorker(blob, signal, decodeTarget);
-    return decodedStill ?? decodeBitmap(blob, { ...decodeTarget, resizeQuality: mainThreadResizeQuality });
+    const decodedImage = await decodeInWorker(blob, signal, decodeTarget);
+    return decodedImage ?? decodeBitmap(blob, { ...decodeTarget, resizeQuality: mainThreadResizeQuality });
   }
 }

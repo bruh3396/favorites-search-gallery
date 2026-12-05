@@ -31,6 +31,7 @@ import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport
 import { PageSlotClass } from "@/core/ui/components/paginator/page_slot";
 import { Post } from "@/core/domain/post/post";
 import { SegmentedClass } from "@/core/ui/components/segmented/segmented";
+import { Size } from "@/core/utils/geometry/size";
 import { SkeletonGridClass } from "@/core/ui/post_grid/skeleton_grid";
 import { SliderClass } from "@/core/ui/components/slider/slider";
 import { SnippetRowClass } from "@/core/features/snippets/snippet_row";
@@ -39,6 +40,7 @@ import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TabStripClass } from "@/core/ui/components/tabs/tab_strip";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { ToastClass } from "@/core/ui/components/toast/toast";
+import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { composeFavoritesApp } from "@/core/app/favorites/favorites_app_composer";
 import { createPost } from "@/testing/post";
@@ -46,6 +48,7 @@ import { createSnippet } from "@/testing/snippet";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 import { readKeyBindingListItemText } from "@/testing/key_binding_list_item_text_reader";
 
+const SHOWN_SIZE: Size = { width: 1_000, height: 1_000 };
 const IDLE_VISIBILITY_OBSERVER: VisibilityObserver = { observe: () => (): void => { } };
 
 function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = [], {
@@ -60,6 +63,7 @@ function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = 
   visibilityObserver = IDLE_VISIBILITY_OBSERVER
 } = {}): ShadowRoot {
   const container = document.createElement("div");
+  const sizeObserver = new MemorySizeObserver();
   const memoryClient = new MemoryClient(posts);
   const documentListenerSpy = vi.spyOn(document, "addEventListener");
 
@@ -73,7 +77,7 @@ function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = 
     remotePosts: new MemoryRemotePosts(memoryClient),
     remoteMedia: new MemoryRemoteMedia(),
     visibilityObserver,
-    sizeObserver: new MemorySizeObserver(),
+    sizeObserver,
     viewport: new MemoryViewport(),
     remotePages: new MemoryRemotePages(memoryClient),
     scheduler,
@@ -83,8 +87,7 @@ function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = 
     fileSaver,
     clipboard,
     hostPage,
-    confirmer,
-    onFavoritesRestored: (): void => { }
+    confirmer
   }).mount(container);
   const documentListeners = [...documentListenerSpy.mock.calls];
 
@@ -94,7 +97,12 @@ function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = 
       document.removeEventListener(type, listener, options);
     }
   });
-  return container.firstElementChild!.shadowRoot!;
+  const root = container.firstElementChild!.shadowRoot!;
+
+  for (const sized of root.querySelectorAll(`.${FavoritesSearchPanelClass.body}, .${VirtualGridClass.root}`)) {
+    sizeObserver.resize(sized, SHOWN_SIZE);
+  }
+  return root;
 }
 
 function chooseLightboxMoreMenuItem(root: ShadowRoot, itemText: string): void {
@@ -114,6 +122,10 @@ function findStandIn(): HTMLCanvasElement | null {
 
 function readAspectRatios(grid: Element): string[] {
   return [...grid.querySelectorAll<HTMLElement>(`.${TileClass.root}`)].map(tile => tile.style.getPropertyValue("--fsg-Tile-aspect-ratio"));
+}
+
+function queryLegacyGrid(root: ShadowRoot): HTMLElement | null {
+  return root.querySelector<HTMLElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root})`);
 }
 
 function querySkeleton(root: ShadowRoot): Element {
@@ -181,15 +193,20 @@ describe("composeFavoritesApp", () => {
   test("uses the column count kept in the favorites preferences, not the post list's", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
 
-    localKeyedValues.set("favorites-search-gallery", { preferences: { favorites: { grid: { columnCount: 4 } }, postList: { grid: { columnCount: 7 } } } });
-    const grid = mount(localKeyedValues).querySelector<HTMLElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root})`)!;
+    localKeyedValues.set("favorites-search-gallery", {
+      preferences: { favorites: { grid: { layout: "native", columnCount: 4 } }, postList: { grid: { columnCount: 7 } } }
+    });
+    const grid = queryLegacyGrid(mount(localKeyedValues))!;
 
     expect(grid.style.getPropertyValue("--fsg-LegacyGridTiler-columnCount")).toBe("4");
   });
 
   test("resizes the grid's tiles as the tile size slider in the Settings tool is dragged", () => {
-    const root = mount();
-    const grid = root.querySelector<HTMLElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root})`)!;
+    const localKeyedValues = new MemoryLocalKeyedValues();
+
+    localKeyedValues.set("favorites-search-gallery", { preferences: { favorites: { grid: { layout: "native" } } } });
+    const root = mount(localKeyedValues);
+    const grid = queryLegacyGrid(root)!;
 
     root.querySelector<HTMLButtonElement>(`.${ActivityBarClass.item}[aria-label="Settings"]`)!.click();
     const slider = root.querySelector<HTMLInputElement>(`.${SliderClass.input}[aria-label="Size"]`)!;
@@ -199,13 +216,21 @@ describe("composeFavoritesApp", () => {
     expect(grid.style.getPropertyValue("--fsg-LegacyGridTiler-columnCount")).toBe("1");
   });
 
-  test("lays the grid out as picked in the Settings tool", () => {
+  test("draws the column, row and square layouts in the virtual grid and the native one in the legacy grid", () => {
     const root = mount();
-    const grid = root.querySelector<HTMLElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root})`)!;
+    const readShownGrids = (): [boolean, string | undefined] => [
+      root.querySelector(`.${VirtualGridClass.root}`) !== null,
+      queryLegacyGrid(root)?.dataset.layout
+    ];
+    const shownGrids = [readShownGrids()];
 
     root.querySelector<HTMLButtonElement>(`.${ActivityBarClass.item}[aria-label="Settings"]`)!.click();
-    root.querySelector<HTMLButtonElement>(`.${SegmentedClass.option}[aria-label="Square"]`)!.click();
-    expect(grid.dataset.layout).toBe("square");
+
+    for (const label of ["Native", "Square"]) {
+      root.querySelector<HTMLButtonElement>(`.${SegmentedClass.option}[aria-label="${label}"]`)!.click();
+      shownGrids.push(readShownGrids());
+    }
+    expect(shownGrids).toEqual([[true, undefined], [false, "native"], [true, undefined]]);
   });
 
   test("stores the always-shown tile heart when it is picked in the Settings tool", () => {
@@ -330,14 +355,13 @@ describe("composeFavoritesApp", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
 
     localKeyedValues.set("favorites-search-gallery", {
-      preferences: { shared: { theme: "forest" }, favorites: { grid: { layout: "square" } }, postList: { grid: { columnCount: 7 } } }
+      preferences: { shared: { theme: "forest" }, favorites: { grid: { layout: "native" } }, postList: { grid: { columnCount: 7 } } }
     });
     const root = mount(localKeyedValues);
-    const grid = root.querySelector<HTMLElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root})`)!;
 
     clickResetSettings(root);
     expect(readThemeAccent(root)).toBe(`light-dark(${THEME_DEFINITIONS.rule34.lightColors.accent}, ${THEME_DEFINITIONS.rule34.darkColors.accent})`);
-    expect(grid.dataset.layout).toBe("column");
+    expect([queryLegacyGrid(root), root.querySelector(`.${VirtualGridClass.root}`) !== null]).toEqual([null, true]);
     expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({
       preferences: { shared: { theme: "rule34" }, favorites: { grid: { layout: "column" } }, postList: { grid: { columnCount: 4 } } }
     });
@@ -426,7 +450,7 @@ describe("composeFavoritesApp", () => {
     const root = mount(new MemoryLocalKeyedValues(), [createPost({ id: "1" })], { remoteTagDictionary });
 
     await flushMicrotasks();
-    expect(root.querySelectorAll(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.root}`)).toHaveLength(1);
+    expect(root.querySelectorAll(`.${VirtualGridClass.root} .${TileClass.root}`)).toHaveLength(1);
     expect(consoleError).toHaveBeenCalledWith(new Error("offline"));
   });
 
@@ -463,7 +487,8 @@ describe("composeFavoritesApp", () => {
     });
   });
 
-  test("stops watching a tab's tiles once another tab is shown", async() => {
+  test("stops watching a tab's legacy tiles once another tab is shown", async() => {
+    const localKeyedValues = new MemoryLocalKeyedValues();
     const watched = new Set<Element>();
     const visibilityObserver: VisibilityObserver = {
       observe: element => {
@@ -473,10 +498,12 @@ describe("composeFavoritesApp", () => {
         };
       }
     };
-    const root = mount(new MemoryLocalKeyedValues(), [createPost({ id: "1" })], { visibilityObserver });
+
+    localKeyedValues.set("favorites-search-gallery", { preferences: { favorites: { grid: { layout: "native" } } } });
+    const root = mount(localKeyedValues, [createPost({ id: "1" })], { visibilityObserver });
 
     await flushMicrotasks();
-    const firstTabTiles = [...root.querySelectorAll(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.root}`)];
+    const firstTabTiles = [...queryLegacyGrid(root)!.querySelectorAll(`.${TileClass.root}`)];
     const countWatched = (): number => firstTabTiles.filter(tile => watched.has(tile)).length;
     const before = countWatched();
 
@@ -574,46 +601,23 @@ describe("composeFavoritesApp", () => {
     expect(new Set(ratios)).toEqual(new Set(["1 / 1"]));
   });
 
-  test("reveals the lightbox's last favorite before scrolling to its tile", async() => {
+  test("reveals the lightbox's last favorite, turning to its page before scrolling to it", async() => {
     const localKeyedValues = new MemoryLocalKeyedValues();
-    const previousScrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
-    const scrolls: Array<{ target: HTMLElement; shown: Element | null; page: string | null }> = [];
+    const scrolledPages: (string | undefined)[] = [];
 
     localKeyedValues.set("favorites-search-gallery", { preferences: { favorites: { pagination: { pageSize: 1 } } } });
     const media = { kind: "image" as const, locator: "data:image/png;base64,AA==" };
     const root = mount(localKeyedValues, [createPost({ id: "1", media }), createPost({ id: "2", media })]);
-    const grid = root.querySelector<HTMLElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root})`)!;
 
-    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
-      configurable: true,
-      value(this: HTMLElement): void {
-        scrolls.push({
-          target: this,
-          shown: grid.querySelector(`.${TileClass.root}`),
-          page: root.querySelector(`.${PageSlotClass.page}[aria-current="page"]`)?.textContent ?? null
-        });
-      }
+    vi.spyOn(root.querySelector(`.${FavoritesSearchPanelClass.body}`)!, "scrollTo").mockImplementation(() => {
+      scrolledPages.push(root.querySelector(`.${PageSlotClass.page}[aria-current="page"]`)?.textContent ?? undefined);
     });
-    onTestFinished(() => {
-      if (previousScrollIntoView === undefined) {
-        Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
-      } else {
-        Object.defineProperty(HTMLElement.prototype, "scrollIntoView", previousScrollIntoView);
-      }
-    });
-
     await flushMicrotasks();
-    const firstTile = grid.querySelector(`.${TileClass.root}`)!;
-
-    firstTile.querySelector<HTMLAnchorElement>(`.${TileClass.link}`)!.click();
+    root.querySelector<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)!.click();
     pressKey(root, "ArrowRight");
     await flushMicrotasks();
     clickLightboxButton(root, "Close");
-
-    expect(scrolls).toHaveLength(1);
-    expect(scrolls[0].page).toBe("2");
-    expect(scrolls[0].target).toBe(scrolls[0].shown);
-    expect(scrolls[0].target).not.toBe(firstTile);
+    expect(scrolledPages).toEqual(["2"]);
   });
 
   test("switches the grid to the lightbox favorite's page once it settles, while the lightbox stays open", async() => {
@@ -629,7 +633,7 @@ describe("composeFavoritesApp", () => {
     const readPage = (): string | null | undefined => root.querySelector(`.${PageSlotClass.page}[aria-current="page"]`)?.textContent;
 
     await flushMicrotasks();
-    root.querySelector<HTMLAnchorElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)!.click();
+    root.querySelector<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)!.click();
     pressKey(root, "ArrowRight");
     await flushMicrotasks();
     scheduler.advance(74);
@@ -654,7 +658,7 @@ describe("composeFavoritesApp", () => {
     ]);
 
     await flushMicrotasks();
-    root.querySelectorAll<HTMLAnchorElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)[1].click();
+    root.querySelectorAll<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)[1].click();
     pressKey(root, "ArrowRight");
     await flushMicrotasks();
     expect(root.querySelector(`.${LightboxPositionClass.root}`)!.textContent).toBe(position);
@@ -671,7 +675,7 @@ describe("composeFavoritesApp", () => {
       vi.restoreAllMocks();
     });
     await flushMicrotasks();
-    const tile = root.querySelector<HTMLElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.root}`)!;
+    const tile = root.querySelector<HTMLElement>(`.${VirtualGridClass.root} .${TileClass.root}`)!;
 
     tile.querySelector<HTMLAnchorElement>(`.${TileClass.link}`)!.click();
     scheduler.advance(75);
@@ -684,7 +688,7 @@ describe("composeFavoritesApp", () => {
     const root = mount(new MemoryLocalKeyedValues(), [createPost({ id: "1", media: { kind: "image", locator: "images/1" } })]);
 
     await flushMicrotasks();
-    root.querySelector<HTMLAnchorElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)!.click();
+    root.querySelector<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)!.click();
     clickLightboxButton(root, "Close");
     expect([findStandIn(), root.querySelector("dialog")!.open]).toEqual([null, false]);
   });
@@ -696,7 +700,7 @@ describe("composeFavoritesApp", () => {
     await flushMicrotasks();
     root.querySelector<HTMLButtonElement>(`.${ActivityBarClass.item}[aria-label="Settings"]`)!.click();
     [...root.querySelectorAll<HTMLButtonElement>(`.${SegmentedClass.option}`)].find(option => option.textContent === "Off")!.click();
-    root.querySelector(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)!.dispatchEvent(click);
+    root.querySelector(`.${VirtualGridClass.root} .${TileClass.link}`)!.dispatchEvent(click);
     expect([click.defaultPrevented, root.querySelector("dialog")!.open]).toEqual([false, false]);
   });
 
@@ -707,7 +711,7 @@ describe("composeFavoritesApp", () => {
     const root = mount(localKeyedValues, [createPost({ id: "1", media: { kind: "image", locator: "images/1" } })]);
 
     await flushMicrotasks();
-    root.querySelector<HTMLAnchorElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)!.click();
+    root.querySelector<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)!.click();
     const dialog = root.querySelector("dialog")!;
 
     expect([dialog.open, dialog.hasAttribute("data-simple")]).toEqual([true, true]);
@@ -719,7 +723,7 @@ describe("composeFavoritesApp", () => {
     const root = mount(new MemoryLocalKeyedValues(), posts, { navigator });
 
     await flushMicrotasks();
-    root.querySelector(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)!
+    root.querySelector(`.${VirtualGridClass.root} .${TileClass.link}`)!
       .dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true }));
     await flushMicrotasks();
     expect(navigator.opened).toEqual(["https://originals/1.png"]);
@@ -732,7 +736,7 @@ describe("composeFavoritesApp", () => {
     const root = mount(new MemoryLocalKeyedValues(), posts, { navigator });
 
     await flushMicrotasks();
-    root.querySelector<HTMLAnchorElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)!.click();
+    root.querySelector<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)!.click();
     const dialog = root.querySelector("dialog")!;
 
     tapViewport(root, { ctrlKey: true });
@@ -746,7 +750,7 @@ describe("composeFavoritesApp", () => {
     const root = mount(new MemoryLocalKeyedValues(), [createPost({ id: "1", media: { kind: "image", locator: "images/1" } })], { fileSaver });
 
     await flushMicrotasks();
-    root.querySelector<HTMLAnchorElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)!.click();
+    root.querySelector<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)!.click();
     pressKey(root, "s");
     await flushMicrotasks();
     expect(fileSaver.saved.map(saved => saved.name)).toEqual(["1"]);
@@ -764,7 +768,7 @@ describe("composeFavoritesApp", () => {
       vi.spyOn(clipboard, "write").mockRejectedValueOnce(new Error("denied"));
     }
     await flushMicrotasks();
-    root.querySelector<HTMLAnchorElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)!.click();
+    root.querySelector<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)!.click();
     chooseLightboxMoreMenuItem(root, "Copy ID");
     await flushMicrotasks();
     expect([clipboard.text, root.querySelector(`.${ToastClass.message}`)!.textContent]).toEqual([copiedText, message]);
@@ -778,7 +782,7 @@ describe("composeFavoritesApp", () => {
     const readSelectedTab = (): string | null | undefined => root.querySelector("[role=tab][aria-selected=true]")?.textContent;
 
     await flushMicrotasks();
-    root.querySelector<HTMLAnchorElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)!.click();
+    root.querySelector<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)!.click();
     await flushMicrotasks();
     [...root.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "solo")!.click();
     [...root.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent === "Include1")!.click();
@@ -803,7 +807,7 @@ describe("composeFavoritesApp", () => {
     })), { clipboard });
 
     await flushMicrotasks();
-    root.querySelectorAll<HTMLAnchorElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)[tileIndex]!.click();
+    root.querySelectorAll<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)[tileIndex]!.click();
     await flushMicrotasks();
     [...root.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "solo")!.click();
     [...root.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent === "Exclude2")!.click();
@@ -822,7 +826,7 @@ describe("composeFavoritesApp", () => {
     const readSelectedTab = (): string | null | undefined => root.querySelector("[role=tab][aria-selected=true]")?.textContent;
 
     await flushMicrotasks();
-    root.querySelector<HTMLAnchorElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)!.click();
+    root.querySelector<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)!.click();
     await flushMicrotasks();
     [...root.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "solo")!.click();
     [...root.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent === "Exclude1")!.click();

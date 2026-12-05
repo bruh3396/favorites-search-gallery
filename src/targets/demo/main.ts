@@ -55,8 +55,7 @@ function createDemoDependencies(): FavoritesAppDependencies {
     fileSaver: new BrowserFileSaver(document),
     clipboard: new BrowserClipboard(navigator.clipboard),
     confirmer: new BrowserConfirmer(),
-    hostPage: new MemoryHostPage(),
-    onFavoritesRestored: (): void => { }
+    hostPage: new MemoryHostPage()
   };
 }
 

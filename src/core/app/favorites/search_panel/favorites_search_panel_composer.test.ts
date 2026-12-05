@@ -11,34 +11,37 @@ import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_loa
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { FavoritesSearchPanelClass } from "@/core/app/favorites/search_panel/favorites_search_panel";
 import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
+import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
-import { LegacyPostGridClass } from "@/core/ui/post_grid/legacy/legacy_post_grid";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
 import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";
+import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
 import { MemoryRemotePages } from "@/adapters/memory/ports/remote_pages/memory_remote_pages";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
-import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { Milestone } from "@/core/utils/reactive/milestone";
 import { Post } from "@/core/domain/post/post";
 import { Signal } from "@/core/utils/reactive/signal";
-import { SkeletonGridClass } from "@/core/ui/post_grid/skeleton_grid";
+import { Size } from "@/core/utils/geometry/size";
 import { Snippet } from "@/core/domain/snippet/snippet";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
+import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { buildFavoritesSearchOptions } from "@/core/features/favorites/testing/favorites_search_options_builder";
 import { composeFavoritesSearchPanel } from "@/core/app/favorites/search_panel/favorites_search_panel_composer";
 import { createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
-import { createImageLoaderService } from "@/testing/image_loader_service";
 import { createPost } from "@/testing/post";
 import { createSnippet } from "@/testing/snippet";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
+import { doNothing } from "@/core/utils/function/function_utilities";
 import { render } from "@/core/ui/h/h";
+
+const SHOWN_SIZE: Size = { width: 1_000, height: 1_000 };
 
 interface Setup {
   element: HTMLElement;
@@ -53,7 +56,13 @@ interface Setup {
   favoritesActions: { add: Mock<(postId: string) => Promise<"added">>; remove: Mock<(postId: string) => Promise<boolean>> };
 }
 
-function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [] }: { userOwnsFavorites?: boolean; snippets?: Snippet[] } = {}): Setup {
+interface SetupOptions {
+  userOwnsFavorites?: boolean;
+  snippets?: Snippet[];
+  layout?: GridLayoutKind;
+}
+
+function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], layout }: SetupOptions = {}): Setup {
   const favoritesSearchIndex = new FavoritesSearchIndex(new StringInterner());
   const favoritesPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
   const { favoritesSearchOptionsVisible } = createStoredTree(APP_STORAGE_SCHEMA.state, new MemoryLocalKeyedValues(), ["favoritesSearchOptionsVisible"]);
@@ -78,6 +87,10 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [] }: 
   });
 
   favoritesPreferences.pagination.pageSize.set(2);
+
+  if (layout !== undefined) {
+    favoritesPreferences.grid.layout.set(layout);
+  }
   favoritesSearchIndex.rebuild(new FavoritesCollection(new StringInterner()).append(posts));
   const favoritesSession = new FavoritesSession({ favoritesSearchOptions: buildFavoritesSearchOptions() }, {
     favoritesSearchIndex,
@@ -88,6 +101,7 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [] }: 
 
   favoritesSession.start();
   const scheduler = new MemoryScheduler();
+  const sizeObserver = new MemorySizeObserver();
   const keyBindings = new Signal<Pick<KeyBindings<FavoritesCommand>, "toggleSearchOptions">>({ toggleSearchOptions: ["o"] });
   const favoritesActions = {
     add: vi.fn<(postId: string) => Promise<"added">>(() => Promise.resolve("added")),
@@ -108,10 +122,13 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [] }: 
     keyBindings,
     searchHistory,
     favoriteSizeRecorder: { sizes: [] },
-    viewport: new MemoryViewport(),
     visibilityObserver,
-    sizeObserver: new MemorySizeObserver(),
-    imageLoaderService: createImageLoaderService({ scheduler }),
+    sizeObserver,
+    scheduler,
+    pinnedPostIds: new Signal<ReadonlySet<string>>(new Set()),
+    thumbnailLoader: { load: () => new Promise<undefined>(() => undefined), prefetch: doNothing },
+    paused: new Signal(false),
+    remoteMedia: new MemoryRemoteMedia(),
     remotePages: new MemoryRemotePages(new MemoryClient([])),
     navigator,
     openLightbox,
@@ -120,11 +137,15 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [] }: 
     tagCategoryLibrary: { get: () => undefined },
     mediaResolver: { corrected: new Emitter<MediaItem>(), readMedia: () => undefined }
   }));
+
+  for (const sized of element.querySelectorAll(`.${FavoritesSearchPanelClass.body}, .${VirtualGridClass.root}`)) {
+    sizeObserver.resize(sized, SHOWN_SIZE);
+  }
   return { element, dispose, favoritesSession, watched, scrollContainers, openLightbox, navigator, searchHistory, keyBindings, favoritesActions };
 }
 
 function queryTileLinks(element: HTMLElement): HTMLAnchorElement[] {
-  return [...element.querySelectorAll<HTMLAnchorElement>(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.link}`)];
+  return [...element.querySelectorAll<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)];
 }
 
 function readShownPostUrls(element: HTMLElement): string[] {
@@ -324,16 +345,16 @@ describe("composeFavoritesSearchPanel", () => {
     expect([hasBlacklist(setup().element), hasBlacklist(setup([], { userOwnsFavorites: false }).element)]).toEqual([true, false]);
   });
 
-  test("watches its tiles within the panel's scrolling body", () => {
-    const { element, scrollContainers } = setup([createPost({ id: "1" }), createPost({ id: "2" })]);
+  test("watches its legacy tiles within the panel's scrolling body", () => {
+    const { element, scrollContainers } = setup([createPost({ id: "1" }), createPost({ id: "2" })], { layout: "grid" });
     const body = element.querySelector(`.${FavoritesSearchPanelClass.body}`);
 
     expect(scrollContainers).toEqual([body, body]);
   });
 
-  test("stops watching its tiles once disposed", () => {
-    const { element, dispose, watched } = setup([createPost({ id: "1" })]);
-    const tiles = [...element.querySelectorAll(`.${LegacyPostGridClass.root}:not(.${SkeletonGridClass.root}) .${TileClass.root}`)];
+  test("stops watching its legacy tiles once disposed", () => {
+    const { element, dispose, watched } = setup([createPost({ id: "1" })], { layout: "grid" });
+    const tiles = [...element.querySelectorAll(`.${TileClass.root}`)];
     const countWatched = (): number => tiles.filter(tile => watched.has(tile)).length;
     const before = countWatched();
 

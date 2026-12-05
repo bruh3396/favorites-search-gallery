@@ -1,9 +1,18 @@
 import { DecodeReply } from "@/adapters/browser/image/decode_reply";
 import { DecodeRequest } from "@/adapters/browser/image/decode_request";
 import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
-import { DecodedStill } from "@/core/boundary/ports/remote_media/decoded_still";
+import { DecodedImage } from "@/core/boundary/ports/remote_media/decoded_image";
+import { RequestError } from "@/core/utils/error/request_error";
 
 type DecodingWorker = Pick<Worker, "postMessage" | "addEventListener">;
+
+export interface WorkerImageDecoderConfiguration {
+  readonly workerCount: number;
+}
+
+export const DEFAULT_WORKER_IMAGE_DECODER_CONFIGURATION: WorkerImageDecoderConfiguration = {
+  workerCount: 3
+};
 
 export interface WorkerImageDecoderDependencies {
   startDecodingWorker: () => DecodingWorker;
@@ -11,23 +20,25 @@ export interface WorkerImageDecoderDependencies {
 
 export class WorkerImageDecoder {
   private readonly pendingRequests: Map<number, (decodeReply: DecodeReply | undefined) => void> = new Map();
-  private decodingWorker: DecodingWorker | undefined;
+  private readonly decodingWorkers: DecodingWorker[] = [];
   private unavailable = false;
   private nextRequestId = 0;
 
-  constructor(private readonly dependencies: WorkerImageDecoderDependencies) { }
+  constructor(
+    private readonly configuration: WorkerImageDecoderConfiguration,
+    private readonly dependencies: WorkerImageDecoderDependencies
+  ) { }
 
-  public decode(source: string | Blob, signal: AbortSignal, decodeTarget: DecodeTarget): Promise<DecodedStill | undefined> {
+  public decode(source: string | Blob, signal: AbortSignal, decodeTarget: DecodeTarget): Promise<DecodedImage | undefined> {
     if (signal.aborted) {
       return Promise.reject(signal.reason);
     }
-    const decodingWorker = this.getDecodingWorker();
+    const id = this.nextRequestId;
+    const decodingWorker = this.getDecodingWorker(id);
 
     if (decodingWorker === undefined) {
       return Promise.resolve(undefined);
     }
-    const id = this.nextRequestId;
-
     this.nextRequestId += 1;
     return new Promise((resolve, reject) => {
       const cancel = (): void => {
@@ -42,37 +53,46 @@ export class WorkerImageDecoder {
 
         if (decodeReply === undefined) {
           resolve(undefined);
-        } else if ("decodedStill" in decodeReply) {
-          resolve(decodeReply.decodedStill);
-        } else {
+        } else if ("decodedImage" in decodeReply) {
+          resolve(decodeReply.decodedImage);
+        } else if (decodeReply.status === undefined) {
           reject(new Error(decodeReply.error));
+        } else {
+          reject(new RequestError("http", { status: decodeReply.status, cause: decodeReply.error }));
         }
       });
       decodingWorker.postMessage({ kind: "decode", id, source, target: decodeTarget } satisfies DecodeRequest);
     });
   }
 
-  private getDecodingWorker(): DecodingWorker | undefined {
-    if (this.decodingWorker !== undefined || this.unavailable) {
-      return this.decodingWorker;
+  private getDecodingWorker(id: number): DecodingWorker | undefined {
+    if (this.unavailable) {
+      return undefined;
+    }
+    const index = id % this.configuration.workerCount;
+
+    if (this.decodingWorkers[index] !== undefined) {
+      return this.decodingWorkers[index];
     }
 
     try {
-      this.decodingWorker = this.dependencies.startDecodingWorker();
-      this.decodingWorker.addEventListener("message", event => this.onDecodeReply((event as MessageEvent<DecodeReply>).data));
-      this.decodingWorker.addEventListener("error", () => this.onWorkerError());
+      const decodingWorker = this.dependencies.startDecodingWorker();
+
+      decodingWorker.addEventListener("message", event => this.onDecodeReply((event as MessageEvent<DecodeReply>).data));
+      decodingWorker.addEventListener("error", () => this.onWorkerError());
+      this.decodingWorkers[index] = decodingWorker;
     } catch {
       this.unavailable = true;
     }
-    return this.decodingWorker;
+    return this.decodingWorkers[index];
   }
 
   private onDecodeReply(decodeReply: DecodeReply): void {
     const settle = this.pendingRequests.get(decodeReply.id);
 
     if (settle === undefined) {
-      if ("decodedStill" in decodeReply) {
-        decodeReply.decodedStill.bitmap.close();
+      if ("decodedImage" in decodeReply) {
+        decodeReply.decodedImage.bitmap.close();
       }
       return;
     }
@@ -82,7 +102,7 @@ export class WorkerImageDecoder {
 
   private onWorkerError(): void {
     this.unavailable = true;
-    this.decodingWorker = undefined;
+    this.decodingWorkers.length = 0;
 
     for (const settle of this.pendingRequests.values()) {
       settle(undefined);

@@ -1,8 +1,8 @@
 import { COLOR_SCHEMES, ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { LIGHTBOX_MODES, LightboxMode } from "@/core/features/lightbox/lightbox_mode";
 import { THEMES, Theme } from "@/core/ui/theme/theme";
+import { THUMBNAIL_QUALITIES, ThumbnailQuality } from "@/core/features/thumbnails/thumbnail_quality";
 import { TILE_HEART_VISIBILITIES, TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";
-import { TILE_QUALITIES, TileQuality } from "@/core/ui/post_grid/tile/image_loading/tile_quality";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { FAVORITES_GRID_LAYOUT_KINDS } from "@/core/app/favorites/settings/favorites_grid_layout_kinds";
 import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/settings/favorites_setting_ranges";
@@ -22,7 +22,7 @@ interface FavoritesSettingDescriptorsDependencies {
 
 type FavoritesSetting =
   | "postListEnabled" | "lightboxMode" | "theme" | "colorScheme" | "nativeHeaderVisible"
-  | "tileQuality" | "layout" | "tileSize" | "tileHeartVisibility" | "pageSize" | "infiniteScroll";
+  | "thumbnailQuality" | "layout" | "tileSize" | "tileHeartVisibility" | "pageSize" | "infiniteScroll";
 
 const COLOR_SCHEME_LABELS: Readonly<Record<ColorScheme, string>> = { light: "Light", dark: "Dark" };
 const COLOR_SCHEME_ICONS: Readonly<Record<ColorScheme, Icon>> = { light: "sun", dark: "moon" };
@@ -31,7 +31,7 @@ const THEME_LABELS: Readonly<Record<Theme, string>> = {
   frost: "Frost", ink: "Ink", parchment: "Parchment", slate: "Slate", venom: "Venom", zeal: "Zeal"
 };
 const LIGHTBOX_MODE_LABELS: Readonly<Record<LightboxMode, string>> = { off: "Off", simple: "Simple", full: "Full" };
-const TILE_QUALITY_LABELS: Readonly<Record<TileQuality, string>> = { low: "Low", medium: "Medium", high: "High" };
+const THUMBNAIL_QUALITY_LABELS: Readonly<Record<ThumbnailQuality, string>> = { low: "Low", medium: "Medium", high: "High" };
 const TILE_HEART_VISIBILITY_LABELS: Readonly<Record<TileHeartVisibility, string>> = { off: "Off", hover: "Hover", always: "Always" };
 const LAYOUT_LABELS: Readonly<Record<GridLayoutKind, string>> = { row: "Row", square: "Square", grid: "Grid", column: "Column", native: "Native" };
 const LAYOUT_ICONS: Readonly<Record<GridLayoutKind, Icon>> = {
@@ -63,9 +63,9 @@ export function createFavoritesSettingDescriptors({
       kind: "switch", label: "Site Header",
       settingPreference: favoritesPreferences.nativeHeaderVisible
     },
-    tileQuality: {
+    thumbnailQuality: {
       kind: "choice", label: "Quality", control: "segmented",
-      settingPreference: favoritesPreferences.grid.tileQuality, members: TILE_QUALITIES, labels: TILE_QUALITY_LABELS
+      settingPreference: favoritesPreferences.grid.thumbnailQuality, members: THUMBNAIL_QUALITIES, labels: THUMBNAIL_QUALITY_LABELS
     },
     layout: {
       kind: "choice", label: "Layout", control: "segmented",

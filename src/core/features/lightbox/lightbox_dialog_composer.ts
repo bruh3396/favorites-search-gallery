@@ -64,7 +64,7 @@ export interface LightboxDialogDependencies<T extends MediaItem> {
   scheduler: Pick<Scheduler, "schedule" | "requestFrame">;
   sizeObserver: SizeObserver;
   viewport: Pick<Viewport, "readDevicePixelRatio" | "readSize">;
-  remoteMedia: Pick<RemoteMedia, "resolvePreviewUrl" | "resolveOriginalUrl" | "decodeStill" | "loadOriginal">;
+  remoteMedia: Pick<RemoteMedia, "resolvePreviewUrl" | "resolveOriginalUrl" | "decodeImage" | "loadOriginal">;
   mediaResolver: Pick<MediaResolver, "resolve" | "readResolved" | "readMedia">;
   lightboxActions: LightboxActions;
   lightboxNavigation: Pick<LightboxNavigation<T>, "isOpen" | "currentItem" | "position" | "sequence" | "goToNext" | "goToPrevious" | "close">;

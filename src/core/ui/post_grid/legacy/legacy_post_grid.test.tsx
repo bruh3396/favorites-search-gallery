@@ -7,14 +7,14 @@ import { LegacyPostGrid } from "@/core/ui/post_grid/legacy/legacy_post_grid";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { Size } from "@/core/utils/geometry/size";
-import { TileLocator } from "@/core/ui/post_grid/tile_locator";
+import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 
 interface Setup {
   element: HTMLElement;
   dispose: () => void;
   posts: Signal<readonly MediaItem[]>;
   changed: Emitter<MediaItem>;
-  tileLocator: TileLocator<MediaItem>;
+  virtualGridHandle: VirtualGridHandle;
   layout: Signal<GridLayoutKind>;
   columnCount: Signal<number>;
   sizeObserver: MemorySizeObserver;
@@ -30,7 +30,7 @@ function createPost(postId: string): MediaItem {
 function setup(...postIds: string[]): Setup {
   const posts = new Signal<readonly MediaItem[]>(postIds.map(createPost));
   const changed = new Emitter<MediaItem>();
-  const tileLocator = new TileLocator<MediaItem>();
+  const virtualGridHandle = new VirtualGridHandle();
   const layout = new Signal<GridLayoutKind>("grid");
   const columnCount = new Signal(2);
   const sizeObserver = new MemorySizeObserver();
@@ -39,14 +39,14 @@ function setup(...postIds: string[]): Setup {
     <LegacyPostGrid
       posts={posts}
       changed={changed}
-      tileLocator={tileLocator}
+      virtualGridHandle={virtualGridHandle}
       settings={{ layout, columnCount }}
       readSize={() => POST_SIZE}
       sizeObserver={sizeObserver}
       createTile={createTile}
     />
   ));
-  return { element, dispose, posts, changed, tileLocator, layout, columnCount, sizeObserver, createTile };
+  return { element, dispose, posts, changed, virtualGridHandle, layout, columnCount, sizeObserver, createTile };
 }
 
 describe("LegacyPostGrid", () => {
@@ -111,18 +111,27 @@ describe("LegacyPostGrid", () => {
     expect(element.children[1]).toBe(second);
   });
 
-  test("lets its locator find the tile of each shown post", () => {
-    const { element, posts, tileLocator } = setup("1", "2");
+  test("lets its handle find the tile of each shown post", () => {
+    const { element, posts, virtualGridHandle } = setup("1", "2");
 
     posts.value = [createPost("2"), createPost("3")];
-    expect([tileLocator.locate(createPost("3")), tileLocator.locate(createPost("1"))]).toEqual([element.children[1], undefined]);
+    expect([virtualGridHandle.locate("3"), virtualGridHandle.locate("1")]).toEqual([element.children[1], undefined]);
   });
 
-  test("detaches from its locator once disposed", () => {
-    const { tileLocator, dispose } = setup("1");
+  test("scrolls the tile at an index into view through its handle", () => {
+    const { element, virtualGridHandle } = setup("1", "2");
+    const scrollIntoView = vi.fn();
+
+    (element.children[1] as HTMLElement).scrollIntoView = scrollIntoView;
+    virtualGridHandle.scrollToIndex(1, "center");
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "center", behavior: "instant" });
+  });
+
+  test("detaches from its handle once disposed", () => {
+    const { virtualGridHandle, dispose } = setup("1");
 
     dispose();
-    expect(tileLocator.locate(createPost("1"))).toBeUndefined();
+    expect(virtualGridHandle.locate("1")).toBeUndefined();
   });
 
   test("stops redrawing once disposed", () => {
@@ -146,6 +155,7 @@ describe("LegacyPostGrid", () => {
       <LegacyPostGrid
         posts={posts}
         changed={new Emitter<MediaItem>()}
+        virtualGridHandle={new VirtualGridHandle()}
         settings={{ layout: new Signal<GridLayoutKind>("grid"), columnCount: new Signal(2) }}
         readSize={() => POST_SIZE}
         sizeObserver={new MemorySizeObserver()}

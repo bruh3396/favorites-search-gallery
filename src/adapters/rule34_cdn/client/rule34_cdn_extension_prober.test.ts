@@ -29,43 +29,43 @@ function createFetchFindingOnly(okUrl: string): Fetch {
 }
 
 function probedExtensions(fetch: Setup["fetch"]): string[] {
-  return fetch.mock.calls.map(([url]) => url.split(".").at(-1) ?? "");
+  return fetch.mock.calls.map(([url]) => new URL(url).pathname.split(".").at(-1) ?? "");
 }
 
 describe("Rule34CdnExtensionProber", () => {
   describe("probe", () => {
     test("asks the host with HEAD requests until one finds the file", async() => {
-      const { fetch, probe } = setup(createFetchFindingOnly("https://rule34.xxx/images//1234/a1b2c3.png"));
+      const { fetch, probe } = setup(createFetchFindingOnly("https://rule34.xxx/images/1234/a1b2c3.png?fsg"));
 
       expect(await probe("1234/a1b2c3")).toBe("png");
       expect(fetch.mock.calls).toEqual([
-        ["https://rule34.xxx/images//1234/a1b2c3.jpeg", { method: "HEAD" }],
-        ["https://rule34.xxx/images//1234/a1b2c3.png", { method: "HEAD" }]
+        ["https://rule34.xxx/images/1234/a1b2c3.jpeg?fsg", { method: "HEAD" }],
+        ["https://rule34.xxx/images/1234/a1b2c3.png?fsg", { method: "HEAD" }]
       ]);
     });
 
     test("finds a gif behind an image guess", async() => {
-      const { fetch, probe } = setup(createFetchFindingOnly("https://rule34.xxx/images//1234/a1b2c3.gif"));
+      const { fetch, probe } = setup(createFetchFindingOnly("https://rule34.xxx/images/1234/a1b2c3.gif?fsg"));
 
       expect(await probe("1234/a1b2c3", "image")).toBe("gif");
       expect(probedExtensions(fetch)).toEqual(["jpeg", "png", "jpg", "gif"]);
     });
 
     test("finds a video behind an image guess", async() => {
-      const { probe } = setup(createFetchFindingOnly("https://ahrimp4.rule34.xxx/images//1234/a1b2c3.mp4"));
+      const { probe } = setup(createFetchFindingOnly("https://ahrimp4.rule34.xxx/images/1234/a1b2c3.mp4"));
 
       expect(await probe("1234/a1b2c3", "image")).toBe("mp4");
     });
 
     test("tries the guessed kind's extension first", async() => {
-      const { fetch, probe } = setup(createFetchFindingOnly("https://ahrimp4.rule34.xxx/images//1234/a1b2c3.mp4"));
+      const { fetch, probe } = setup(createFetchFindingOnly("https://ahrimp4.rule34.xxx/images/1234/a1b2c3.mp4"));
 
       expect(await probe("1234/a1b2c3", "gif")).toBe("mp4");
       expect(probedExtensions(fetch)).toEqual(["gif", "mp4"]);
     });
 
     test("remembers a found extension", async() => {
-      const { fetch, probe } = setup(createFetchFindingOnly("https://rule34.xxx/images//1234/a1b2c3.jpeg"));
+      const { fetch, probe } = setup(createFetchFindingOnly("https://rule34.xxx/images/1234/a1b2c3.jpeg?fsg"));
 
       await probe("1234/a1b2c3");
       expect(await probe("1234/a1b2c3")).toBe("jpeg");
@@ -73,7 +73,7 @@ describe("Rule34CdnExtensionProber", () => {
     });
 
     test("shares a probe that is still running", async() => {
-      const { fetch, probe } = setup(createFetchFindingOnly("https://rule34.xxx/images//1234/a1b2c3.png"));
+      const { fetch, probe } = setup(createFetchFindingOnly("https://rule34.xxx/images/1234/a1b2c3.png?fsg"));
 
       expect(await Promise.all([probe("1234/a1b2c3"), probe("1234/a1b2c3")])).toEqual(["png", "png"]);
       expect(fetch).toHaveBeenCalledTimes(2);
@@ -94,7 +94,7 @@ describe("Rule34CdnExtensionProber", () => {
     });
 
     test("treats a failed request as a miss", async() => {
-      const { probe } = setup(url => (url.endsWith(".jpeg") ? Promise.reject(new TypeError("offline")) : createFetchFindingOnly(url)(url)));
+      const { probe } = setup(url => (new URL(url).pathname.endsWith(".jpeg") ? Promise.reject(new TypeError("offline")) : createFetchFindingOnly(url)(url)));
 
       expect(await probe("1234/a1b2c3")).toBe("png");
     });

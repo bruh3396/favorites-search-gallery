@@ -57,5 +57,6 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable both-edges;
+    scrollbar-width: auto;
   }
 }

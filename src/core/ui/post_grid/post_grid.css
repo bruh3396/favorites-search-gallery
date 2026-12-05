@@ -114,7 +114,7 @@
   }
 }
 
-.fsg-LegacyPostGrid[data-layout="native"] .fsg-Tile-preview {
+.fsg-LegacyPostGrid[data-layout="native"] .fsg-Tile-placeholder {
   inline-size: auto;
   block-size: auto;
   max-inline-size: 100%;

@@ -284,7 +284,7 @@ describe("composeLightboxDialog", () => {
     expect(requestFullscreen).toHaveBeenCalledOnce();
   });
 
-  test("closes on a press over a still in simple mode", () => {
+  test("closes on a press over an image in simple mode", () => {
     const { view, isOpen, close } = setup("simple");
 
     isOpen.value = true;

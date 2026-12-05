@@ -19,7 +19,7 @@ export interface LightboxImageCacheConfiguration {
 
 export interface LightboxImageCacheDependencies {
   decodeSize: Readable<Size>;
-  remoteMedia: Pick<RemoteMedia, "decodeStill">;
+  remoteMedia: Pick<RemoteMedia, "decodeImage">;
   mediaResolver: Pick<MediaResolver, "readResolved" | "readMedia">;
   currentItem: Readable<MediaItem | undefined>;
   retainedItems: Readable<readonly MediaItem[]>;
@@ -40,7 +40,7 @@ export class LightboxImageCache {
       kind: "image", capacity: configuration.capacity, costLimit: configuration.byteLimit
     }, {
       load: async(media, signal): Promise<DecodedLightboxImage> => {
-        const { bitmap, intrinsicSize } = await remoteMedia.decodeStill(media, signal, {
+        const { bitmap, intrinsicSize } = await remoteMedia.decodeImage(media, signal, {
           size: decodeSize.peek(), objectFit: "contain", resizeQuality: configuration.resizeQuality
         });
         const canvas = drawBitmap(ownerDocument, bitmap);

@@ -1,12 +1,12 @@
 import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
-import { DecodedStill } from "@/core/boundary/ports/remote_media/decoded_still";
+import { DecodedImage } from "@/core/boundary/ports/remote_media/decoded_image";
 import { Media } from "@/core/domain/media/media";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { Rule34CdnClient } from "@/adapters/rule34_cdn/client/rule34_cdn_client";
 
 export class Rule34CdnRemoteMedia implements RemoteMedia {
   constructor(private readonly rule34CdnClient: Pick<Rule34CdnClient,
-    "resolveMedia" | "previewUrl" | "displayUrl" | "decodeStill" | "loadOriginal" | "fetchOriginal" | "probeDurationSeconds">) { }
+    "resolveMedia" | "previewUrl" | "displayUrl" | "decodeImage" | "loadOriginal" | "fetchOriginal" | "probeDurationSeconds">) { }
 
   public resolveMedia(media: Media): Promise<Media> {
     return this.rule34CdnClient.resolveMedia(media);
@@ -20,8 +20,8 @@ export class Rule34CdnRemoteMedia implements RemoteMedia {
     return this.rule34CdnClient.displayUrl(media);
   }
 
-  public decodeStill(media: Media, signal: AbortSignal, decodeTarget: DecodeTarget): Promise<DecodedStill> {
-    return this.rule34CdnClient.decodeStill(media, signal, decodeTarget);
+  public decodeImage(media: Media, signal: AbortSignal, decodeTarget: DecodeTarget): Promise<DecodedImage> {
+    return this.rule34CdnClient.decodeImage(media, signal, decodeTarget);
   }
 
   public loadOriginal(media: Media, signal?: AbortSignal): Promise<HTMLImageElement> {

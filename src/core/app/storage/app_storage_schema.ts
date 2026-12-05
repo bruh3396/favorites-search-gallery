@@ -5,8 +5,8 @@ import { GRID_LAYOUT_KINDS, GridLayoutKind } from "@/core/ui/post_grid/grid_layo
 import { KeyBindingOverrides, isKeyBindingOverrides } from "@/core/ui/key_bindings/key_binding_overrides";
 import { LIGHTBOX_MODES, LightboxMode } from "@/core/features/lightbox/lightbox_mode";
 import { SAMPLES, Sample } from "@/core/app/samples/sample";
+import { THUMBNAIL_QUALITIES, ThumbnailQuality } from "@/core/features/thumbnails/thumbnail_quality";
 import { TILE_HEART_VISIBILITIES, TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";
-import { TILE_QUALITIES, TileQuality } from "@/core/ui/post_grid/tile/image_loading/tile_quality";
 import { isInUnitInterval, isNumber, isString } from "@/core/utils/guard/unknown_utilities";
 import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/settings/favorites_setting_ranges";
 import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
@@ -21,7 +21,7 @@ import { createStoredValueDefinition } from "@/core/utils/storage/stored_value_d
 const POST_GRID = {
   layout: createStoredValueDefinition<GridLayoutKind>("column", createOneOfGuard(GRID_LAYOUT_KINDS)),
   columnCount: createStoredValueDefinition(4, isColumnCount),
-  tileQuality: createStoredValueDefinition<TileQuality>("high", createOneOfGuard(TILE_QUALITIES)),
+  thumbnailQuality: createStoredValueDefinition<ThumbnailQuality>("high", createOneOfGuard(THUMBNAIL_QUALITIES)),
   tileHeartVisibility: createStoredValueDefinition<TileHeartVisibility>("off", createOneOfGuard(TILE_HEART_VISIBILITIES))
 };
 

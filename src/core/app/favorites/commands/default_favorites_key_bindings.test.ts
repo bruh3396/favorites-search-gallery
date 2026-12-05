@@ -16,7 +16,7 @@ describe("DEFAULT_FAVORITES_KEY_BINDINGS", () => {
     ["]", "increasePageSize"],
     ["[", "decreasePageSize"],
     ["l", "cycleLayout"],
-    ["r", "cycleTileQuality"],
+    ["r", "cycleThumbnailQuality"],
     ["f", "cycleTileHeartVisibility"],
     [",", "toggleSettings"],
     ["?", "toggleKeyboardShortcuts"],

@@ -6,12 +6,14 @@
   background: color-mix(in srgb, currentColor 5%, transparent);
 }
 
-.fsg-Tile[data-media-kind="video"] {
+.fsg-Tile[data-media-kind="video"] .fsg-Tile-overlay {
   outline: 2px solid blue;
+  outline-offset: -2px;
 }
 
-.fsg-Tile[data-media-kind="gif"] {
+.fsg-Tile[data-media-kind="gif"] .fsg-Tile-overlay {
   outline: 2px solid hotpink;
+  outline-offset: -2px;
 }
 
 .fsg-Tile-link {
@@ -23,26 +25,15 @@
 }
 
 .fsg-Tile-link,
-.fsg-Tile-preview {
+.fsg-Tile-placeholder {
   -webkit-user-drag: none;
 }
 
-.fsg-Tile-preview {
+.fsg-Tile-placeholder {
   display: block;
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
-  animation: fsg-Tile-enter var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard);
-}
-
-.fsg-Tile-preview[data-entered] {
-  animation: none;
-}
-
-@keyframes fsg-Tile-enter {
-  from {
-    opacity: 0;
-  }
 }
 
 .fsg-Tile-image {
@@ -56,6 +47,7 @@
 .fsg-Tile-overlay {
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   pointer-events: none;
 }
 

@@ -1,20 +1,17 @@
 import { Media, hasMedia } from "@/core/domain/media/media";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
-import { ImageLoaderService } from "@/core/ui/post_grid/tile/image_loading/image_loader_service";
 import { ObjectFit } from "@/core/utils/geometry/object_fit";
 import { PlainPress } from "@/core/ui/post_grid/tile/plain_press";
 import { Size } from "@/core/utils/geometry/size";
-import { Viewport } from "@/core/boundary/ports/viewport/viewport";
-import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
+import { bindThumbnail } from "@/core/features/thumbnails/thumbnail_binder";
 import { h } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";
-import { pickDecodeWidth } from "@/core/ui/post_grid/tile/image_loading/decode_width_picker";
 import { setTileAspectRatio } from "@/core/ui/post_grid/tile/tile_aspect_ratio_setter";
 
 export const TileClass = {
   root: "fsg-Tile",
   link: "fsg-Tile-link",
-  preview: "fsg-Tile-preview",
+  placeholder: "fsg-Tile-placeholder",
   image: "fsg-Tile-image",
   overlay: "fsg-Tile-overlay",
   newDot: "fsg-Tile-newDot",
@@ -28,24 +25,24 @@ export interface TileProps {
   objectFit: Readable<ObjectFit>;
   actions: readonly Node[];
   isNew?: boolean;
-  viewport: Pick<Viewport, "readDevicePixelRatio">;
-  visibilityObserver: VisibilityObserver;
-  scrollContainer: Element | null;
-  imageLoaderService: Pick<ImageLoaderService, "resolvePreviewUrl" | "createLoader" | "oversample">;
+  resolvePlaceholderUrl: (media: Media) => string;
+  observeActive: (element: Element, onActiveChange: (active: boolean) => void) => () => void;
+  bindThumbnail: (thumbnailBinding: Pick<Parameters<typeof bindThumbnail>[0], "canvas" | "request" | "active" | "onDraw" | "onClear">) => () => void;
   href?: string;
   onPlainClick: () => boolean;
   onCtrlClick?: () => void;
 }
 
-interface PreviewElements {
+interface PlaceholderElements {
   readonly root: HTMLElement;
-  readonly preview: HTMLImageElement;
+  readonly placeholder: HTMLImageElement;
+  readonly placeholderLoading: Signal<boolean>;
 }
 
 export function Tile(props: TileProps): HTMLElement {
-  const { media, size, tileSize, objectFit, actions, isNew = false, viewport, imageLoaderService, href, onPlainClick, onCtrlClick } = props;
-  const visible = new Signal(false);
-  const preview = <img className={TileClass.preview} decoding="async" alt="" /> as HTMLImageElement;
+  const { media, size, tileSize, objectFit, actions, isNew = false, resolvePlaceholderUrl, href, onPlainClick, onCtrlClick } = props;
+  const active = new Signal(false);
+  const placeholder = <img className={TileClass.placeholder} decoding="async" alt="" /> as HTMLImageElement;
   const canvas = <canvas className={TileClass.image} hidden /> as HTMLCanvasElement;
   const plainPress = new PlainPress(onPlainClick);
   const link =
@@ -55,7 +52,7 @@ export function Tile(props: TileProps): HTMLElement {
       onPointerdown={event => plainPress.press(event)}
       onClick={event => handleClick(event, () => plainPress.release(), onCtrlClick)}
     >
-      {preview}{canvas}
+      {placeholder}{canvas}
     </a> as HTMLAnchorElement;
   const root = (
     <div className={TileClass.root} dataset={{ mediaKind: computed(() => media.value.kind) }}>
@@ -68,30 +65,39 @@ export function Tile(props: TileProps): HTMLElement {
   );
 
   setTileAspectRatio(root, size);
-  onCleanup(props.visibilityObserver.observe(root, props.scrollContainer, isVisible => {
-    visible.value = isVisible;
+  onCleanup(props.observeActive(root, isActive => {
+    active.value = isActive;
   }));
 
   if (href !== undefined) {
     setHrefOnInteraction(link, href);
   }
 
-  const previewUrl = computed(() => (hasMedia(media.value) ? imageLoaderService.resolvePreviewUrl(media.value) : undefined));
-  const targetWidth = computed(() => pickDecodeWidth({
-    tileWidth: tileSize.value.width,
-    pixelRatio: viewport.readDevicePixelRatio(),
-    size,
-    oversample: imageLoaderService.oversample.value
-  }));
+  const placeholderUrl = computed(() => (hasMedia(media.value) ? resolvePlaceholderUrl(media.value) : undefined));
+  const placeholderLoading = new Signal(false);
+  const thumbnailDrawn = new Signal(false);
 
   effect(() => {
-    const currentPreviewUrl = previewUrl.value;
+    const currentPlaceholderUrl = placeholderUrl.value;
 
-    if (currentPreviewUrl !== undefined) {
-      showPreview({ root, preview }, currentPreviewUrl);
+    if (currentPlaceholderUrl !== undefined) {
+      showPlaceholder({ root, placeholder, placeholderLoading }, currentPlaceholderUrl);
     }
   });
-  onCleanup(imageLoaderService.createLoader(canvas, media, { targetWidth, objectFit }).trackVisibility(visible));
+  effect(() => {
+    placeholder.hidden = placeholderLoading.value || thumbnailDrawn.value;
+  });
+  onCleanup(props.bindThumbnail({
+    canvas,
+    request: computed(() => ({ media: media.value, intrinsicSize: size, tileWidth: tileSize.value.width, objectFit: objectFit.value })),
+    active,
+    onDraw: () => {
+      thumbnailDrawn.value = true;
+    },
+    onClear: () => {
+      thumbnailDrawn.value = false;
+    }
+  }));
   return root;
 }
 
@@ -129,21 +135,18 @@ function setHrefOnInteraction(link: HTMLAnchorElement, href: string): void {
   link.addEventListener("blur", removeHref);
 }
 
-function showPreview({ root, preview }: PreviewElements, url: string): void {
-  const takeShapeFromPreview = (): void => setTileAspectRatio(root, { width: preview.naturalWidth, height: preview.naturalHeight });
+function showPlaceholder({ root, placeholder, placeholderLoading }: PlaceholderElements, url: string): void {
+  const takeShapeFromPlaceholder = (): void => setTileAspectRatio(root, { width: placeholder.naturalWidth, height: placeholder.naturalHeight });
 
-  preview.src = url;
-  preview.addEventListener("animationend", () => {
-    preview.dataset.entered = "";
-  }, { once: true });
+  placeholder.src = url;
 
-  if (preview.complete) {
-    takeShapeFromPreview();
+  if (placeholder.complete) {
+    takeShapeFromPlaceholder();
   } else {
-    preview.hidden = true;
-    preview.addEventListener("load", () => {
-      takeShapeFromPreview();
-      preview.hidden = false;
+    placeholderLoading.value = true;
+    placeholder.addEventListener("load", () => {
+      takeShapeFromPlaceholder();
+      placeholderLoading.value = false;
     }, { once: true });
   }
 }

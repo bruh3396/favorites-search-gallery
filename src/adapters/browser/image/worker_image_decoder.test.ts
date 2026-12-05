@@ -22,7 +22,8 @@ class FakeWorker {
       addEventListener: (_type: string, listener: Listener): void => {
         this.workerListeners.push(listener);
       },
-      postMessage: (data: unknown): void => this.emit("message", { data })
+      postMessage: (data: unknown): void => this.emit("message", { data }),
+      location: { origin: "https://rule34.xxx" }
     } as unknown as Parameters<typeof listenForDecodeRequests>[0]);
   }
 
@@ -55,7 +56,13 @@ interface Setup {
   fakeWorkers: FakeWorker[];
 }
 
-function setup({ fetch = (): ReturnType<WorkerFetch> => respond(), bitmaps = [createBitmap()] }: { fetch?: WorkerFetch; bitmaps?: ImageBitmap[] } = {}): Setup {
+interface SetupOptions {
+  fetch?: WorkerFetch;
+  bitmaps?: ImageBitmap[];
+  workerCount?: number;
+}
+
+function setup({ fetch = (): ReturnType<WorkerFetch> => respond(), bitmaps = [createBitmap()], workerCount = 1 }: SetupOptions = {}): Setup {
   const fakeWorkers: FakeWorker[] = [];
   const fetchMock = vi.fn<WorkerFetch>(fetch);
   const createImageBitmap: Mock<WorkerCreateImageBitmap> = vi.fn(() => Promise.resolve(bitmaps[createImageBitmap.mock.calls.length - 1]!));
@@ -71,7 +78,7 @@ function setup({ fetch = (): ReturnType<WorkerFetch> => respond(), bitmaps = [cr
   onTestFinished(() => {
     vi.unstubAllGlobals();
   });
-  const workerImageDecoder = new WorkerImageDecoder({ startDecodingWorker: (): Worker => startDecodingWorker() as unknown as Worker });
+  const workerImageDecoder = new WorkerImageDecoder({ workerCount }, { startDecodingWorker: (): Worker => startDecodingWorker() as unknown as Worker });
   return { workerImageDecoder, startDecodingWorker, fetch: fetchMock, createImageBitmap, fakeWorkers };
 }
 
@@ -92,7 +99,7 @@ describe("WorkerImageDecoder", () => {
     const { workerImageDecoder, fetch, createImageBitmap } = setup({ bitmaps: [fullBitmap, fittedBitmap] });
 
     expect(await decode(workerImageDecoder)).toEqual({ bitmap: fittedBitmap, intrinsicSize: { width: 1_000, height: 2_000 } });
-    expect(fetch).toHaveBeenCalledExactlyOnceWith(FILE_URL, { signal: expect.any(AbortSignal) });
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(FILE_URL, { signal: expect.any(AbortSignal), referrer: "https://rule34.xxx/", referrerPolicy: "origin" });
     expect(createImageBitmap).toHaveBeenLastCalledWith(fullBitmap, 0, 0, 1_000, 2_000, { resizeWidth: 50, resizeHeight: 100, resizeQuality: "high" });
   });
 
@@ -105,17 +112,34 @@ describe("WorkerImageDecoder", () => {
     expect(createImageBitmap).toHaveBeenCalledExactlyOnceWith(handedBlob);
   });
 
-  test("shares one worker across decodes", async() => {
-    const { workerImageDecoder, startDecodingWorker } = setup({ bitmaps: [createBitmap(), createBitmap()] });
+  test("spreads decodes across its workers in turn, starting each once", async() => {
+    const { workerImageDecoder, startDecodingWorker, fakeWorkers } = setup({ bitmaps: [createBitmap(), createBitmap(), createBitmap()], workerCount: 2 });
+    const postMessage = vi.spyOn(FakeWorker.prototype, "postMessage");
 
-    await Promise.all([decode(workerImageDecoder), decode(workerImageDecoder)]);
-    expect(startDecodingWorker).toHaveBeenCalledOnce();
+    onTestFinished(() => {
+      postMessage.mockRestore();
+    });
+    await decode(workerImageDecoder);
+    await decode(workerImageDecoder);
+    await decode(workerImageDecoder);
+    expect(startDecodingWorker).toHaveBeenCalledTimes(2);
+    expect(postMessage.mock.contexts.map(fakeWorker => fakeWorkers.indexOf(fakeWorker as FakeWorker))).toEqual([0, 1, 0]);
+  });
+
+  test("decodes at once on every worker", async() => {
+    const { workerImageDecoder, fetch } = setup({ fetch: () => new Promise(() => undefined), workerCount: 3 });
+
+    void decode(workerImageDecoder);
+    void decode(workerImageDecoder);
+    void decode(workerImageDecoder);
+    await flushMicrotasks();
+    expect(fetch).toHaveBeenCalledTimes(3);
   });
 
   test("rejects an image the host won't serve", async() => {
     const { workerImageDecoder } = setup({ fetch: () => respond(404) });
 
-    await expect(decode(workerImageDecoder)).rejects.toThrow(`${FILE_URL} answered 404`);
+    await expect(decode(workerImageDecoder)).rejects.toMatchObject({ reason: "http", status: 404 });
   });
 
   test("rejects an already cancelled decode without starting the worker", async() => {
@@ -181,6 +205,17 @@ describe("WorkerImageDecoder", () => {
     expect(await decode(workerImageDecoder)).toBeUndefined();
     expect(await decode(workerImageDecoder)).toBeUndefined();
     expect(startDecodingWorker).toHaveBeenCalledOnce();
+  });
+
+  test("answers nothing to every worker's pending decodes once one worker stops", async() => {
+    const { workerImageDecoder, fakeWorkers } = setup({ fetch: () => new Promise(() => undefined), workerCount: 2 });
+    const firstDecoding = decode(workerImageDecoder);
+    const secondDecoding = decode(workerImageDecoder);
+
+    fakeWorkers[1].emit("error", {});
+    expect(await firstDecoding).toBeUndefined();
+    expect(await secondDecoding).toBeUndefined();
+    expect(await decode(workerImageDecoder)).toBeUndefined();
   });
 
   test("answers nothing to pending and later decodes once the worker stops", async() => {

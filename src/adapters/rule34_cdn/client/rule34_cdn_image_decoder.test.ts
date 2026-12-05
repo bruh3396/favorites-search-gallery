@@ -1,15 +1,17 @@
 import { Mock, describe, expect, test, vi } from "vitest";
 import { Rule34CdnImageDecoder, Rule34CdnImageDecoderDependencies } from "@/adapters/rule34_cdn/client/rule34_cdn_image_decoder";
 import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
-import { DecodedStill } from "@/core/boundary/ports/remote_media/decoded_still";
+import { DecodedImage } from "@/core/boundary/ports/remote_media/decoded_image";
+import { RequestError } from "@/core/utils/error/request_error";
 import { Rule34CdnFetch } from "@/adapters/rule34_cdn/client/rule34_cdn_fetch";
-import { createDecodedStill } from "@/testing/decoded_still";
+import { createDecodedImage } from "@/testing/decoded_image";
 
-const FILE_URL = "https://rule34.xxx/images//1234/a1b2c3.png";
-const WIMG_URL = "https://wimg.rule34.xxx/images//1234/a1b2c3.png";
+const FILE_URL = "https://rule34.xxx/images/1234/a1b2c3.png";
+const WIMG_URL = "https://wimg.rule34.xxx/images/1234/a1b2c3.png";
 const DECODE_TARGET: DecodeTarget = { size: { width: 100, height: 200 }, objectFit: "contain", resizeQuality: "high" };
-const MAIN_THREAD_STILL = createDecodedStill();
-const WORKER_STILL = createDecodedStill();
+const MAIN_THREAD_STILL = createDecodedImage();
+const WORKER_STILL = createDecodedImage();
+const RATE_LIMIT_PAUSE_MS = 2_000;
 
 type DecodeInWorker = Rule34CdnImageDecoderDependencies["decodeInWorker"];
 
@@ -17,7 +19,7 @@ interface SetupOptions {
   respond?: Rule34CdnFetch;
   decodeWithWorker?: DecodeInWorker;
   fetchCrossOrigin?: Rule34CdnFetch;
-  hotlinkedUrls?: Set<string>;
+  clock?: { now: number };
 }
 
 interface Setup {
@@ -28,22 +30,19 @@ interface Setup {
 }
 
 function setup({
-  respond = respondWithBytes, decodeWithWorker = withoutWorker, fetchCrossOrigin = refuseFetch, hotlinkedUrls = new Set()
+  respond = respondWithBytes, decodeWithWorker = withoutWorker, fetchCrossOrigin = refuseFetch, clock = { now: 0 }
 }: SetupOptions = {}): Setup {
   const fetch = vi.fn(respond);
   const decodeBitmap = vi.fn<Rule34CdnImageDecoderDependencies["decodeBitmap"]>(() => Promise.resolve(MAIN_THREAD_STILL));
   const decodeInWorker = vi.fn(decodeWithWorker);
-  const rule34CdnImageDecoder = new Rule34CdnImageDecoder({ mainThreadResizeQuality: "low" }, {
+  const rule34CdnImageDecoder = new Rule34CdnImageDecoder({ mainThreadResizeQuality: "low", rateLimitPauseMs: RATE_LIMIT_PAUSE_MS }, {
     fetch, fetchCrossOrigin, decodeBitmap, decodeInWorker,
-    isHotlinked: (url): boolean => hotlinkedUrls.has(url),
-    markHotlinked: (url): void => {
-      hotlinkedUrls.add(url);
-    }
+    scheduler: { now: (): number => clock.now }
   });
   return { rule34CdnImageDecoder, fetch, decodeBitmap, decodeInWorker };
 }
 
-function decode(rule34CdnImageDecoder: Rule34CdnImageDecoder, signal = new AbortController().signal): Promise<DecodedStill> {
+function decode(rule34CdnImageDecoder: Rule34CdnImageDecoder, signal = new AbortController().signal): Promise<DecodedImage> {
   return rule34CdnImageDecoder.decode(FILE_URL, signal, DECODE_TARGET);
 }
 
@@ -63,8 +62,12 @@ function withoutWorker(): Promise<undefined> {
   return Promise.resolve(undefined);
 }
 
-function decodeInWorkerWhenReachable(source: string | Blob): Promise<DecodedStill> {
+function decodeInWorkerWhenReachable(source: string | Blob): Promise<DecodedImage> {
   return typeof source === "string" ? Promise.reject(new Error(`${FILE_URL} answered 302`)) : Promise.resolve(WORKER_STILL);
+}
+
+function decodeInWorkerWhenNotRateLimited(source: string | Blob): Promise<DecodedImage> {
+  return typeof source === "string" ? Promise.reject(new RequestError("http", { status: 429 })) : Promise.resolve(WORKER_STILL);
 }
 
 function abortWith(controller: AbortController): () => Promise<never> {
@@ -119,31 +122,28 @@ describe("Rule34CdnImageDecoder", () => {
     expect(await (decodeBitmap.mock.calls[0][0] as Blob).text()).toBe("wimg bytes");
   });
 
-  test("goes straight to WIMG for a file the host refused before", async() => {
+  test("reads WIMG while the host's rate limit pauses it, then the host again", async() => {
+    const clock = { now: 0 };
     const fetchCrossOrigin = vi.fn(respondWithWimgBytes);
-    const { rule34CdnImageDecoder, decodeInWorker } = setup({ decodeWithWorker: decodeInWorkerWhenReachable, fetchCrossOrigin });
+    const { rule34CdnImageDecoder, decodeInWorker } = setup({ decodeWithWorker: decodeInWorkerWhenNotRateLimited, fetchCrossOrigin, clock });
+    const hostDecodeCount = (): number => decodeInWorker.mock.calls.filter(([source]) => source === FILE_URL).length;
 
     await decode(rule34CdnImageDecoder);
+    clock.now = RATE_LIMIT_PAUSE_MS - 1;
     await decode(rule34CdnImageDecoder);
-    expect(decodeInWorker.mock.calls.filter(([source]) => source === FILE_URL)).toHaveLength(1);
-    expect(fetchCrossOrigin).toHaveBeenCalledTimes(2);
+    expect(hostDecodeCount()).toBe(1);
+    clock.now = RATE_LIMIT_PAUSE_MS;
+    await decode(rule34CdnImageDecoder);
+    expect(hostDecodeCount()).toBe(2);
+    expect(fetchCrossOrigin).toHaveBeenCalledTimes(3);
   });
 
-  test("goes straight to WIMG for a file stored as refused", async() => {
-    const fetchCrossOrigin = vi.fn(respondWithWimgBytes);
-    const { rule34CdnImageDecoder, decodeInWorker } = setup({ fetchCrossOrigin, hotlinkedUrls: new Set([FILE_URL]) });
+  test("tries the host again for a file it refused before", async() => {
+    const { rule34CdnImageDecoder, decodeInWorker } = setup({ decodeWithWorker: decodeInWorkerWhenReachable, fetchCrossOrigin: respondWithWimgBytes });
 
     await decode(rule34CdnImageDecoder);
-    expect(decodeInWorker.mock.calls.filter(([source]) => source === FILE_URL)).toHaveLength(0);
-    expect(fetchCrossOrigin).toHaveBeenCalledOnce();
-  });
-
-  test("stores a file the host refused", async() => {
-    const hotlinkedUrls = new Set<string>();
-    const { rule34CdnImageDecoder } = setup({ decodeWithWorker: decodeInWorkerWhenReachable, fetchCrossOrigin: respondWithWimgBytes, hotlinkedUrls });
-
     await decode(rule34CdnImageDecoder);
-    expect(hotlinkedUrls).toEqual(new Set([FILE_URL]));
+    expect(decodeInWorker.mock.calls.filter(([source]) => source === FILE_URL)).toHaveLength(2);
   });
 
   test("tries the host again when WIMG failed too", async() => {

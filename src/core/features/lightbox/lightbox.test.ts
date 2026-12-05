@@ -96,7 +96,7 @@ describe("createLightbox", () => {
 
   test("loads a settled item and its neighbours", async() => {
     const { lightbox, scheduler, remoteMedia, mediaSequence } = setup();
-    const decodeStill = vi.spyOn(remoteMedia, "decodeStill");
+    const decodeImage = vi.spyOn(remoteMedia, "decodeImage");
 
     createView(lightbox);
     lightbox.open(mediaSequence, IMAGE);
@@ -104,8 +104,8 @@ describe("createLightbox", () => {
     await flushMicrotasks();
     const decodeTarget = { size: { width: 1_024, height: 768 }, objectFit: "contain", resizeQuality: "low" };
 
-    expect(decodeStill).toHaveBeenNthCalledWith(1, IMAGE.media, expect.any(AbortSignal), decodeTarget);
-    expect(decodeStill).toHaveBeenNthCalledWith(2, NEIGHBOR.media, expect.any(AbortSignal), decodeTarget);
+    expect(decodeImage).toHaveBeenNthCalledWith(1, IMAGE.media, expect.any(AbortSignal), decodeTarget);
+    expect(decodeImage).toHaveBeenNthCalledWith(2, NEIGHBOR.media, expect.any(AbortSignal), decodeTarget);
   });
 
   test("closes from its view and reports the item it closed on", () => {

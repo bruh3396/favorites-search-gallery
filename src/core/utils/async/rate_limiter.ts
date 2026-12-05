@@ -1,4 +1,5 @@
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { TaskQueue } from "@/core/utils/async/task_queue";
 
 export interface RateLimiterConfiguration {
   readonly concurrency: number;
@@ -6,59 +7,21 @@ export interface RateLimiterConfiguration {
 }
 
 export class RateLimiter {
+  private readonly taskQueue: TaskQueue;
   private readonly interval: number;
-  private readonly waiting: (() => void)[] = [];
-  private active = 0;
   private nextStartAt = 0;
 
-  constructor(private readonly configuration: RateLimiterConfiguration, private readonly scheduler: Scheduler) {
+  constructor(configuration: RateLimiterConfiguration, private readonly scheduler: Scheduler) {
+    this.taskQueue = new TaskQueue({ concurrency: configuration.concurrency });
     this.interval = 1_000 / configuration.ratePerSecond;
   }
 
-  public async run<T>(task: () => Promise<T>, signal?: AbortSignal): Promise<T> {
-    await this.acquireSlot(signal);
-
-    try {
+  public run<T>(task: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+    return this.taskQueue.enqueue(async() => {
       await this.waitForTurn();
       signal?.throwIfAborted();
-      return await task();
-    } finally {
-      this.releaseSlot();
-    }
-  }
-
-  private acquireSlot(signal?: AbortSignal): Promise<void> {
-    if (signal?.aborted === true) {
-      return Promise.reject(signal.reason);
-    }
-
-    if (this.active < this.configuration.concurrency) {
-      this.active += 1;
-      return Promise.resolve();
-    }
-    return new Promise((resolve, reject) => {
-      const grant = (): void => {
-        signal?.removeEventListener("abort", leave);
-        resolve();
-      };
-      const leave = (): void => {
-        this.waiting.splice(this.waiting.indexOf(grant), 1);
-        reject(signal?.reason);
-      };
-
-      this.waiting.push(grant);
-      signal?.addEventListener("abort", leave, { once: true });
-    });
-  }
-
-  private releaseSlot(): void {
-    const next = this.waiting.shift();
-
-    if (next === undefined) {
-      this.active -= 1;
-      return;
-    }
-    next();
+      return task();
+    }, signal);
   }
 
   private waitForTurn(): Promise<void> {

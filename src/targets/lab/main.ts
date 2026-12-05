@@ -1,4 +1,5 @@
 import { BrowserVisibilityObserver, DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION } from "@/adapters/browser/ports/visibility_observer/browser_visibility_observer";
+import { DEFAULT_WORKER_IMAGE_DECODER_CONFIGURATION, WorkerImageDecoder } from "@/adapters/browser/image/worker_image_decoder";
 import { APP_DATABASE_CONFIGURATION } from "@/adapters/browser/indexed_db/app_database_configuration";
 import { AppDatabaseStoreName } from "@/adapters/browser/indexed_db/app_database_store_name";
 import { BrowserClipboard } from "@/adapters/browser/ports/clipboard/browser_clipboard";
@@ -12,9 +13,8 @@ import { BrowserSizeObserver } from "@/adapters/browser/ports/size_observer/brow
 import { BrowserViewport } from "@/adapters/browser/ports/viewport/browser_viewport";
 import { CorpusFile } from "@/targets/lab/storage/corpus_file";
 import DECODING_WORKER_SCRIPT from "@/adapters/browser/image/decoding_worker.ts?inline";
-import { HOTLINKS_DATABASE_CONFIGURATION } from "@/adapters/browser/hotlinked_urls/hotlinks_database_configuration";
+import { DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION } from "@/adapters/rule34_cdn/client/rule34_cdn_image_decoder";
 import { IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
-import { IndexedDbHotlinkedUrls } from "@/adapters/browser/hotlinked_urls/indexed_db_hotlinked_urls";
 import { IndexedDbLocalFavorites } from "@/adapters/browser/ports/local_favorites/indexed_db_local_favorites";
 import { IndexedDbLocalPosts } from "@/adapters/browser/ports/local_posts/indexed_db_local_posts";
 import { IndexedDbLocalSnippets } from "@/adapters/browser/ports/local_snippets/indexed_db_local_snippets";
@@ -27,7 +27,6 @@ import { Rule34Client } from "@/adapters/rule34/client/rule34_client";
 import { Rule34Document } from "@/adapters/rule34/document/rule34_document";
 import { Rule34RemotePages } from "@/adapters/rule34/ports/remote_pages/rule34_remote_pages";
 import { UnavailableRemotePosts } from "@/core/boundary/ports/remote_posts/unavailable_remote_posts";
-import { WorkerImageDecoder } from "@/adapters/browser/image/worker_image_decoder";
 import { claimBodyContent } from "@/adapters/browser/document/body_content_claimer";
 import { composeBenchmarksPanel } from "@/targets/lab/benchmarks/benchmarks_panel_composer";
 import { composeFavoritesApp } from "@/core/app/favorites/favorites_app_composer";
@@ -46,12 +45,12 @@ function startFavoritesApp(container: HTMLElement, indexedDbClient: IndexedDbCli
   const scheduler = new BrowserScheduler();
   const randomSource = new BrowserRandomSource();
   const boundFetch = fetch.bind(globalThis);
-  const workerImageDecoder = new WorkerImageDecoder({ startDecodingWorker: (): Worker => startBlobWorker(DECODING_WORKER_SCRIPT) });
-  const indexedDbHotlinkedUrls = new IndexedDbHotlinkedUrls({ indexedDbClient: new IndexedDbClient(HOTLINKS_DATABASE_CONFIGURATION) });
-  const rule34CdnClient = new Rule34CdnClient({
+  const workerImageDecoder = new WorkerImageDecoder(DEFAULT_WORKER_IMAGE_DECODER_CONFIGURATION, {
+    startDecodingWorker: (): Worker => startBlobWorker(DECODING_WORKER_SCRIPT)
+  });
+  const rule34CdnClient = new Rule34CdnClient({ rule34CdnImageDecoderConfiguration: DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION }, {
     fetch: boundFetch, fetchCrossOrigin: tampermonkeyFetch, scheduler, loadImageElement, decodeBitmap,
-    decodeInWorker: workerImageDecoder.decode.bind(workerImageDecoder),
-    isHotlinked: (url): boolean => indexedDbHotlinkedUrls.has(url), markHotlinked: (url): void => indexedDbHotlinkedUrls.add(url)
+    decodeInWorker: workerImageDecoder.decode.bind(workerImageDecoder)
   });
   const mintMedia: MediaMinter = file => rule34CdnClient.mintMediaFromUrl(file);
   const rule34Client = new Rule34Client({ fetch: boundFetch, scheduler, mintMedia, rule34Document });
@@ -90,8 +89,7 @@ function startFavoritesApp(container: HTMLElement, indexedDbClient: IndexedDbCli
     remotePosts: new UnavailableRemotePosts(),
     remoteMedia: new Rule34CdnRemoteMedia(rule34CdnClient),
     remotePages: new Rule34RemotePages({ rule34Client, scheduler, randomSource }),
-    visibilityObserver: new BrowserVisibilityObserver(DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION),
-    onFavoritesRestored: () => indexedDbHotlinkedUrls.load()
+    visibilityObserver: new BrowserVisibilityObserver(DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION)
   }).mount(container);
 }
 

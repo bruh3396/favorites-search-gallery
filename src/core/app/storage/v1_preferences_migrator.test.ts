@@ -24,8 +24,8 @@ function readPreferences(localKeyedValues: MemoryLocalKeyedValues): Record<strin
     favoritesNativeHeaderVisible: favorites.nativeHeaderVisible.peek(),
     favoritesLayout: favorites.grid.layout.peek(),
     postListLayout: postList.grid.layout.peek(),
-    favoritesTileQuality: favorites.grid.tileQuality.peek(),
-    postListTileQuality: postList.grid.tileQuality.peek()
+    favoritesThumbnailQuality: favorites.grid.thumbnailQuality.peek(),
+    postListThumbnailQuality: postList.grid.thumbnailQuality.peek()
   };
 }
 
@@ -51,8 +51,8 @@ describe("migrateV1Preferences", () => {
       favoritesNativeHeaderVisible: false,
       favoritesLayout: "row",
       postListLayout: "grid",
-      favoritesTileQuality: "high",
-      postListTileQuality: "high"
+      favoritesThumbnailQuality: "high",
+      postListThumbnailQuality: "high"
     });
   });
 

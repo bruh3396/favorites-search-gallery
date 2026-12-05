@@ -1,6 +1,6 @@
 import { DEFAULT_FAVORITE_SIZE_RECORDER_CONFIGURATION, FavoriteSizeRecorder } from "@/core/features/favorites/search_panel/favorite_size_recorder";
-import { DEFAULT_IMAGE_LOADER_SERVICE_CONFIGURATION, ImageLoaderService } from "@/core/ui/post_grid/tile/image_loading/image_loader_service";
 import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
+import { DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { FavoritesServiceConfiguration, FavoritesServiceDependencies, createFavoritesService } from "@/core/features/favorites/favorites_service";
 import { Signal, computed } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
@@ -29,6 +29,7 @@ import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { RemoteTagDictionary } from "@/core/boundary/ports/remote_tag_dictionary/remote_tag_dictionary";
+import { SILENT_THUMBNAIL_EVENTS } from "@/core/boundary/ports/thumbnail_events/silent_thumbnail_events";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
 import TAG_SUGGESTER_CSS from "@/core/features/autocomplete/tag_suggester.css?inline";
@@ -66,7 +67,6 @@ export interface MobileFavoritesAppDependencies extends Omit<FavoritesServiceDep
   storedValueStorage: StoredValueStorage;
   hostPage: HostPage;
   history: History;
-  onFavoritesRestored: () => void;
 }
 
 export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfiguration, dependencies: MobileFavoritesAppDependencies): MountableApp {
@@ -99,8 +99,9 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
     sizes: ownerState.sizes, scheduler,
     results: favoritesWorkspace.matchedFavorites
   });
-  const imageLoaderService = new ImageLoaderService(DEFAULT_IMAGE_LOADER_SERVICE_CONFIGURATION, {
-    remoteMedia, scheduler, tileQuality: favoritesPreferences.grid.tileQuality, paused: new Signal(false)
+  const paused = new Signal(false);
+  const thumbnailLoader = new ThumbnailLoader(DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, {
+    remoteMedia, viewport, paused, thumbnailEvents: SILENT_THUMBNAIL_EVENTS
   });
   return {
     mount: (container): void => {
@@ -120,7 +121,8 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
         searchPanels: h(TabPanel<FavoritesTab>, {
           tabManager: favoritesWorkspace.tabManager,
           renderPanel: ({ value: favoritesTab }) => composeMobileFavoritesSearchPanel(favoritesTab, {
-            favoritesService, favoritesPreferences, favoriteSizeRecorder, viewport, visibilityObserver, sizeObserver, imageLoaderService, remotePages
+            favoritesService, favoritesPreferences, favoriteSizeRecorder, visibilityObserver, sizeObserver, scheduler, thumbnailLoader, paused,
+            remoteMedia, remotePages
           })
         }),
         topEndChild: h(FloatingPill, {}, h(FavoritesResultCount, {
@@ -136,7 +138,6 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
       remoteTagDictionary.fetch().then(receivedTagDictionary => {
         fetchedTagDictionary.value = receivedTagDictionary;
       }, console.error);
-      favoritesService.restored.wait().then(dependencies.onFavoritesRestored, console.error);
       favoritesService.restored.wait().then(() => tagCategoryLibrary.load().catch(console.error), console.error);
       favoritesService.load().catch(console.error);
     }

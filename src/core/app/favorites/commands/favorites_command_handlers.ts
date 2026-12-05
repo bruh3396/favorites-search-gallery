@@ -19,8 +19,8 @@ import { Signal } from "@/core/utils/reactive/signal";
 import { SteppedRange } from "@/core/utils/number/stepped_range";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { THEMES } from "@/core/ui/theme/theme";
+import { THUMBNAIL_QUALITIES } from "@/core/features/thumbnails/thumbnail_quality";
 import { TILE_HEART_VISIBILITIES } from "@/core/ui/post_grid/tile/tile_heart_visibility";
-import { TILE_QUALITIES } from "@/core/ui/post_grid/tile/image_loading/tile_quality";
 
 type CycleStep = 1 | -1;
 
@@ -84,7 +84,9 @@ export function createFavoritesCommandHandlers(
     increaseTileSize: () => stepDown(favoritesGridPreferences.columnCount, FAVORITES_SETTING_RANGES.columnCount),
     decreaseTileSize: () => stepUp(favoritesGridPreferences.columnCount, FAVORITES_SETTING_RANGES.columnCount),
     cycleLayout: () => favoritesGridPreferences.layout.set(findCycled(FAVORITES_GRID_LAYOUT_KINDS, favoritesGridPreferences.layout.peek())),
-    cycleTileQuality: () => favoritesGridPreferences.tileQuality.set(findCycled(TILE_QUALITIES, favoritesGridPreferences.tileQuality.peek())),
+    cycleThumbnailQuality: (): void => {
+      favoritesGridPreferences.thumbnailQuality.set(findCycled(THUMBNAIL_QUALITIES, favoritesGridPreferences.thumbnailQuality.peek()));
+    },
     cycleTileHeartVisibility: (): void => {
       favoritesGridPreferences.tileHeartVisibility.set(findCycled(TILE_HEART_VISIBILITIES, favoritesGridPreferences.tileHeartVisibility.peek()));
     },

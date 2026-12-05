@@ -28,7 +28,7 @@ export interface LightboxDependencies<T extends MediaItem> {
   scheduler: Pick<Scheduler, "schedule" | "requestFrame">;
   sizeObserver: SizeObserver;
   viewport: Pick<Viewport, "readDevicePixelRatio" | "readSize">;
-  remoteMedia: Pick<RemoteMedia, "resolvePreviewUrl" | "resolveOriginalUrl" | "decodeStill" | "loadOriginal">;
+  remoteMedia: Pick<RemoteMedia, "resolvePreviewUrl" | "resolveOriginalUrl" | "decodeImage" | "loadOriginal">;
   mediaResolver: Pick<MediaResolver, "resolve" | "readResolved" | "readMedia">;
   actions: LightboxActions;
   preferences: LightboxPreferences;
@@ -43,6 +43,7 @@ export interface LightboxDependencies<T extends MediaItem> {
 export interface Lightbox<T extends MediaItem> {
   readonly isOpen: Readable<boolean>;
   readonly isPresent: Readable<boolean>;
+  readonly currentItem: Readable<T | undefined>;
   readonly settled: Occurrence<T>;
   readonly closed: Occurrence<T>;
   open(mediaSequence: MediaSequence<T>, item: T): boolean;
@@ -64,6 +65,7 @@ export function createLightbox<T extends MediaItem>(dependencies: LightboxDepend
   return {
     isOpen: lightboxNavigation.isOpen,
     isPresent: computed(() => lightboxNavigation.isOpen.value || isMorphing.value),
+    currentItem: lightboxNavigation.currentItem,
     settled: lightboxNavigation.settled,
     closed: lightboxNavigation.closed,
     open: (mediaSequence, item): boolean => {

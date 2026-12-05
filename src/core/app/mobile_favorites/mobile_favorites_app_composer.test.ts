@@ -19,11 +19,13 @@ import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_schedu
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { MobileFavoritesSearchBarClass } from "@/core/app/mobile_favorites/mobile_favorites_search_bar";
+import { MobileFavoritesSearchPanelClass } from "@/core/app/mobile_favorites/mobile_favorites_search_panel";
 import { Post } from "@/core/domain/post/post";
 import { SuggestionListClass } from "@/core/ui/components/suggestion_list/suggestion_list";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TagSuggesterClass } from "@/core/features/autocomplete/tag_suggester";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
+import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
 import { composeMobileFavoritesApp } from "@/core/app/mobile_favorites/mobile_favorites_app_composer";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
@@ -40,6 +42,7 @@ function mount(posts: Post[] = [], remoteTagDictionary = new MemoryRemoteTagDict
   const hostPage = new MemoryHostPage(true);
   const viewport = new MemoryViewport();
   const history = new MemoryHistory();
+  const sizeObserver = new MemorySizeObserver();
 
   composeMobileFavoritesApp({ userOwnsFavorites: true, userLoggedIn: true, blacklistedTags: [], favoritesOwnerId: "1", colorScheme: "dark" }, {
     localFavorites: new MemoryLocalFavorites(),
@@ -51,16 +54,20 @@ function mount(posts: Post[] = [], remoteTagDictionary = new MemoryRemoteTagDict
     remoteMedia: new MemoryRemoteMedia(),
     remotePages: new MemoryRemotePages(memoryClient),
     visibilityObserver: { observe: () => (): void => { } },
-    sizeObserver: new MemorySizeObserver(),
+    sizeObserver,
     viewport,
     scheduler: new MemoryScheduler(),
     randomSource: new MemoryRandomSource(),
     storedValueStorage: new MemoryLocalKeyedValues(),
     hostPage,
-    history,
-    onFavoritesRestored: (): void => { }
+    history
   }).mount(container);
-  return { root: container.firstElementChild!.shadowRoot!, hostPage, viewport, history };
+  const root = container.firstElementChild!.shadowRoot!;
+
+  for (const sized of root.querySelectorAll(`.${MobileFavoritesSearchPanelClass.root}, .${VirtualGridClass.root}`)) {
+    sizeObserver.resize(sized, { width: 1_000, height: 1_000 });
+  }
+  return { root, hostPage, viewport, history };
 }
 
 describe("composeMobileFavoritesApp", () => {

@@ -105,16 +105,16 @@ describe("createFavoritesCommandHandlers", () => {
     expect(onFocusSearch).toHaveBeenCalledOnce();
   });
 
-  test("cycles tile quality through high, low and medium", () => {
+  test("cycles thumbnail quality through high, low and medium", () => {
     const { handlers, favoritesPreferences } = setup();
-    const { tileQuality } = favoritesPreferences.grid;
-    const tileQualities = [tileQuality.peek()];
+    const { thumbnailQuality } = favoritesPreferences.grid;
+    const thumbnailQualities = [thumbnailQuality.peek()];
 
     for (let step = 0; step < 3; step += 1) {
-      handlers.cycleTileQuality();
-      tileQualities.push(tileQuality.peek());
+      handlers.cycleThumbnailQuality();
+      thumbnailQualities.push(thumbnailQuality.peek());
     }
-    expect(tileQualities).toEqual(["high", "low", "medium", "high"]);
+    expect(thumbnailQualities).toEqual(["high", "low", "medium", "high"]);
   });
 
   test("cycles tile hearts through off, hover and always", () => {
@@ -131,14 +131,14 @@ describe("createFavoritesCommandHandlers", () => {
 
   test("cycles backward with a backward step, wrapping around", () => {
     const { handlers, favoritesPreferences } = setup({ cycleStep: -1 });
-    const { tileQuality } = favoritesPreferences.grid;
-    const tileQualities = [tileQuality.peek()];
+    const { thumbnailQuality } = favoritesPreferences.grid;
+    const thumbnailQualities = [thumbnailQuality.peek()];
 
     for (let step = 0; step < 3; step += 1) {
-      handlers.cycleTileQuality();
-      tileQualities.push(tileQuality.peek());
+      handlers.cycleThumbnailQuality();
+      thumbnailQualities.push(thumbnailQuality.peek());
     }
-    expect(tileQualities).toEqual(["high", "medium", "low", "high"]);
+    expect(thumbnailQualities).toEqual(["high", "medium", "low", "high"]);
   });
 
   test("toggles the search options, tab strip, infinite scroll, header, glass and enhanced posts page", () => {

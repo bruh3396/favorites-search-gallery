@@ -1,6 +1,6 @@
 import { DEFAULT_FAVORITE_SIZE_RECORDER_CONFIGURATION, FavoriteSizeRecorder } from "@/core/features/favorites/search_panel/favorite_size_recorder";
-import { DEFAULT_IMAGE_LOADER_SERVICE_CONFIGURATION, ImageLoaderService } from "@/core/ui/post_grid/tile/image_loading/image_loader_service";
 import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
+import { DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { FAVORITES_COMMAND_DEFINITIONS, FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
 import { FavoritesCommandHandlersConfiguration, createFavoritesCommandHandlers } from "@/core/app/favorites/commands/favorites_command_handlers";
 import { FavoritesServiceConfiguration, FavoritesServiceDependencies, createFavoritesService } from "@/core/features/favorites/favorites_service";
@@ -42,6 +42,7 @@ import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { RemoteTagDictionary } from "@/core/boundary/ports/remote_tag_dictionary/remote_tag_dictionary";
 import { SAMPLE_SNIPPETS } from "@/core/app/samples/sample_snippets";
 import SEARCH_PANEL_CSS from "@/core/app/favorites/search_panel/favorites_search_panel.css?inline";
+import { SILENT_THUMBNAIL_EVENTS } from "@/core/boundary/ports/thumbnail_events/silent_thumbnail_events";
 import SNIPPETS_CSS from "@/core/features/snippets/styles.css?inline";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
@@ -98,7 +99,6 @@ export interface FavoritesAppDependencies extends Omit<FavoritesServiceDependenc
   clipboard: Clipboard;
   hostPage: HostPage;
   confirmer: Confirmer;
-  onFavoritesRestored: () => void;
 }
 
 export function composeFavoritesApp(configuration: FavoritesAppConfiguration, dependencies: FavoritesAppDependencies): MountableApp {
@@ -151,9 +151,15 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
       clipboard.write(text).then(() => announce(message), console.error);
     }
   });
-  const imageLoaderService = new ImageLoaderService(DEFAULT_IMAGE_LOADER_SERVICE_CONFIGURATION, {
-    remoteMedia, scheduler, tileQuality: favoritesPreferences.grid.tileQuality, paused: favoritesLightbox.isPresent
+  const pinnedPostIds = computed((): ReadonlySet<string> => {
+    const currentFavorite = favoritesLightbox.currentItem.value;
+    return new Set(currentFavorite === undefined ? [] : [currentFavorite.id]);
   });
+  const paused = favoritesLightbox.isPresent;
+  const thumbnailLoader = new ThumbnailLoader(DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, {
+    remoteMedia, viewport, paused, thumbnailEvents: SILENT_THUMBNAIL_EVENTS
+  });
+
   const zenEnabled = new Signal(false);
   const keyBindings = computed(() => applyKeyBindingOverrides(DEFAULT_FAVORITES_KEY_BINDINGS, favoritesPreferences.keyBindingOverrides.value));
   const previewedTheme = new Signal<Theme | null>(null);
@@ -205,8 +211,8 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         ),
         renderPanel: favoritesTab => composeFavoritesSearchPanel(favoritesTab, { userOwnsFavorites: configuration.userOwnsFavorites }, {
           favoritesService, favoritesPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteSizeRecorder,
-          viewport, visibilityObserver, sizeObserver, imageLoaderService, remotePages, navigator, postActions, snippetLibrary, tagCategoryLibrary,
-          mediaResolver,
+          visibilityObserver, sizeObserver, thumbnailLoader, paused, remoteMedia, remotePages, navigator, postActions, snippetLibrary, tagCategoryLibrary,
+          mediaResolver, scheduler, pinnedPostIds,
           openLightbox: favorite => favoritesLightbox.open(favoritesTab.session, favorite)
         })
       })).result, render(container.ownerDocument, () => h(Toast, { toastNotice, scheduler, shownDuration: 3_000 })).result);
@@ -231,7 +237,6 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
       remoteTagDictionary.fetch().then(receivedTagDictionary => {
         fetchedTagDictionary.value = receivedTagDictionary;
       }, console.error);
-      favoritesService.restored.wait().then(dependencies.onFavoritesRestored, console.error);
       favoritesService.restored.wait().then(() => {
         tagCategoryLibrary.load().catch(console.error);
         snippetLibrary.load().catch(console.error);

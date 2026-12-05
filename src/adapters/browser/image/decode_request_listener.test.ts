@@ -4,7 +4,8 @@ import { DecodeRequest } from "@/adapters/browser/image/decode_request";
 import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
 import { listenForDecodeRequests } from "@/adapters/browser/image/decode_request_listener";
 
-const FILE_URL = "https://rule34.xxx/images//1234/a1b2c3.png";
+const FILE_URL = "https://rule34.xxx/images/1234/a1b2c3.png";
+const PAGE_ORIGIN = "https://rule34.xxx";
 const BLOB = new Blob(["bytes"]);
 const DECODE_TARGET: DecodeTarget = { size: { width: 100, height: 100 }, objectFit: "contain", resizeQuality: "high" };
 
@@ -32,6 +33,7 @@ function setup(fetch: WorkerFetch = (): ReturnType<WorkerFetch> => respond()): S
   vi.stubGlobal("fetch", fetchMock);
   vi.stubGlobal("createImageBitmap", vi.fn(() => Promise.resolve(createBitmap())));
   listenForDecodeRequests({
+    location: { origin: PAGE_ORIGIN },
     addEventListener: (_type, addedListener) => {
       listener = addedListener;
     },
@@ -57,8 +59,8 @@ describe("listenForDecodeRequests", () => {
     await vi.waitFor(() => expect(postMessage).toHaveBeenCalledOnce());
     const [decodeReply, options] = postMessage.mock.calls[0]!;
 
-    expect(fetch).toHaveBeenCalledWith(FILE_URL, { signal: expect.any(AbortSignal) });
-    expect(decodeReply).toMatchObject({ id: 1, decodedStill: { intrinsicSize: { width: 50, height: 50 } } });
+    expect(fetch).toHaveBeenCalledWith(FILE_URL, { signal: expect.any(AbortSignal), referrer: `${PAGE_ORIGIN}/`, referrerPolicy: "origin" });
+    expect(decodeReply).toMatchObject({ id: 1, decodedImage: { intrinsicSize: { width: 50, height: 50 } } });
     expect(options?.transfer).toHaveLength(1);
   });
 
@@ -76,7 +78,7 @@ describe("listenForDecodeRequests", () => {
 
     send({ kind: "decode", id: 1, source: FILE_URL, target: DECODE_TARGET });
 
-    await vi.waitFor(() => expect(postMessage).toHaveBeenCalledWith({ id: 1, error: expect.stringContaining("404") }));
+    await vi.waitFor(() => expect(postMessage).toHaveBeenCalledWith({ id: 1, error: expect.stringContaining("404"), status: 404 }));
   });
 
   test("aborts the fetch of a cancelled request", async() => {

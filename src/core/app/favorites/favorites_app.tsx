@@ -46,19 +46,20 @@ export function FavoritesApp({
     shownZenExitKeys = createZenExitKeysScope(() => untracked(() => listZenExitKeyNodes(currentZenExitKeys)));
     zenExitKeyList.replaceChildren(...shownZenExitKeys.result);
   });
+  activityBar.setAttribute("data-zen-hidden", "");
   return [
     <div
       className={FavoritesAppClass.root}
       data-zen={computed(() => (zenEnabled.value ? "" : null))}
       data-native-header-visible={computed(() => (nativeHeaderVisible.value ? "" : null))}
     >
-      <div className={FavoritesAppClass.loadLine}>
+      <div className={FavoritesAppClass.loadLine} data-zen-hidden="">
         <ProgressLine label="Loading Favorites" progress={computed(() => measureLoadProgress(favoritesService.loadState.value))} />
       </div>
       <main className={FavoritesAppClass.panes}>
         {activityBar}
         <div className={FavoritesAppClass.tabs}>
-          {tabsHeaderChild}
+          <div data-zen-hidden="">{tabsHeaderChild}</div>
           <TabPanel<FavoritesTab> tabManager={favoritesWorkspace.tabManager} renderPanel={({ value: favoritesTab }) => renderPanel(favoritesTab)} />
         </div>
       </main>
@@ -66,7 +67,6 @@ export function FavoritesApp({
         className={FavoritesAppClass.zenHint}
         role="status"
         hidden={computed(() => !zenEnabled.value || zenExitKeys.value.length === 0)}
-        data-zen-stage=""
       >
         Press {zenExitKeyList} to exit Zen
       </div>

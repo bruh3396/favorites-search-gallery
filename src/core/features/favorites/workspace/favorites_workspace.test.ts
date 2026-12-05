@@ -1,6 +1,7 @@
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
-import { describe, expect, test, vi } from "vitest";
+import { Mock, describe, expect, test, vi } from "vitest";
+import { Signal, effect } from "@/core/utils/reactive/signal";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { FavoritesBlacklist } from "@/core/features/favorites/search/favorites_blacklist";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
@@ -15,7 +16,6 @@ import { Post } from "@/core/domain/post/post";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { createPost } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
-import { effect } from "@/core/utils/reactive/signal";
 
 interface Setup {
   favoritesWorkspace: FavoritesWorkspace;
@@ -70,11 +70,17 @@ function findActiveFavoritesTab(favoritesWorkspace: FavoritesWorkspace): Favorit
   return favoritesWorkspace.tabManager.tabs.value.find(tab => tab.id === favoritesWorkspace.activeTabId.value)!.value;
 }
 
-function attachTile(favoritesWorkspace: FavoritesWorkspace): HTMLElement {
-  const tile = document.createElement("div");
+interface AttachedTile {
+  tile: HTMLElement;
+  scrollToIndex: Mock<(index: number, scrollBlock: ScrollLogicalPosition) => void>;
+}
 
-  findActiveFavoritesTab(favoritesWorkspace).tileLocator.attach(() => tile);
-  return tile;
+function attachTile(favoritesWorkspace: FavoritesWorkspace): AttachedTile {
+  const tile = document.createElement("div");
+  const scrollToIndex = vi.fn<(index: number, scrollBlock: ScrollLogicalPosition) => void>();
+
+  findActiveFavoritesTab(favoritesWorkspace).virtualGridHandle.attach({ topIndex: new Signal(0), scrollToIndex, locate: () => tile });
+  return { tile, scrollToIndex };
 }
 
 function readFavoritesSearchOptions(favoritesWorkspace: FavoritesWorkspace): FavoritesSearchOptions[] {
@@ -371,7 +377,7 @@ describe("FavoritesWorkspace", () => {
   describe("locate", () => {
     test("returns the active tab's tile for the item", () => {
       const favoritesWorkspace = createWorkspaceWithFavorites(1);
-      const tile = attachTile(favoritesWorkspace);
+      const { tile } = attachTile(favoritesWorkspace);
 
       expect(favoritesWorkspace.locate(favoritesWorkspace.activeFavoritesSession.peek().matchedFavorites.peek()[0])).toBe(tile);
     });
@@ -388,20 +394,18 @@ describe("FavoritesWorkspace", () => {
   });
 
   describe("reveal", () => {
-    test("turns to the item's page and scrolls its tile into view", () => {
+    test("turns to the item's page and centers its tile at its index on that page", () => {
       const favoritesWorkspace = createWorkspaceWithFavorites(3);
       const favoritesSession = favoritesWorkspace.activeFavoritesSession.peek();
-      const tile = attachTile(favoritesWorkspace);
-      const scrollIntoView = vi.fn();
+      const { scrollToIndex } = attachTile(favoritesWorkspace);
 
-      tile.scrollIntoView = scrollIntoView;
       favoritesWorkspace.reveal(favoritesSession.matchedFavorites.peek()[2]);
-      expect([favoritesSession.pageFavorites.value.map(favorite => favorite.id), scrollIntoView.mock.calls.length]).toEqual([["3"], 1]);
+      expect([favoritesSession.pageFavorites.value.map(favorite => favorite.id), scrollToIndex.mock.calls]).toEqual([["3"], [[0, "center"]]]);
     });
 
     test("returns the item's tile", () => {
       const favoritesWorkspace = createWorkspaceWithFavorites(1);
-      const tile = attachTile(favoritesWorkspace);
+      const { tile } = attachTile(favoritesWorkspace);
 
       expect(favoritesWorkspace.reveal(favoritesWorkspace.activeFavoritesSession.peek().matchedFavorites.peek()[0])).toBe(tile);
     });

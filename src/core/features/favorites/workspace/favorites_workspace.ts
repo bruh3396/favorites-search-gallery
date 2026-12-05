@@ -130,7 +130,7 @@ export class FavoritesWorkspace {
   }
 
   public locate(favorite: Favorite): HTMLElement | undefined {
-    return this.activeFavoritesTab.peek().tileLocator.locate(favorite);
+    return this.activeFavoritesTab.peek().virtualGridHandle.locate(favorite.id);
   }
 
   public turnToPageContaining(favorite: Favorite): void {
@@ -139,10 +139,10 @@ export class FavoritesWorkspace {
 
   public reveal(favorite: Favorite): HTMLElement | undefined {
     this.turnToPageContaining(favorite);
-    const tile = this.locate(favorite);
+    const { session: favoritesSession, virtualGridHandle } = this.activeFavoritesTab.peek();
 
-    tile?.scrollIntoView({ block: "center", behavior: "instant" });
-    return tile;
+    virtualGridHandle.scrollToIndex(favoritesSession.pageFavorites.peek().findIndex(({ id }) => id === favorite.id), "center");
+    return this.locate(favorite);
   }
 
   public dispose(): void {

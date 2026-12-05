@@ -49,7 +49,7 @@ export function FavoritesSearchPanel({
     isFiltered: favoritesSession.isFiltered.value
   }));
   const body: HTMLElement = (
-    <div className={FavoritesSearchPanelClass.body} data-zen-stage="">
+    <div className={FavoritesSearchPanelClass.body}>
       <div hidden={computed(() => panelBody.value.kind !== "skeleton")}>{skeleton}</div>
       <div hidden={computed(() => panelBody.value.kind !== "empty")}>
         <EmptyState
@@ -73,7 +73,7 @@ export function FavoritesSearchPanel({
   }));
   return (
     <section className={FavoritesSearchPanelClass.root}>
-      <header className={FavoritesSearchPanelClass.header}>
+      <header className={FavoritesSearchPanelClass.header} data-zen-hidden="">
         <div className={FavoritesSearchPanelClass.search}>
           <SearchBox
             label="Search Favorites"
@@ -105,7 +105,7 @@ export function FavoritesSearchPanel({
           />
         </div>
       </header>
-      {subheaderChild}
+      <div data-zen-hidden="">{subheaderChild}</div>
       {body}
     </section>
   );

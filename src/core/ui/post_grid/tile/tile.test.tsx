@@ -1,34 +1,28 @@
 import { Media, NO_MEDIA } from "@/core/domain/media/media";
+import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
 import { Tile, TileClass, TileProps } from "@/core/ui/post_grid/tile/tile";
-import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import { DecodedStill } from "@/core/boundary/ports/remote_media/decoded_still";
-import { ImageLoader } from "@/core/ui/post_grid/tile/image_loading/image_loader";
-import { ImageLoaderService } from "@/core/ui/post_grid/tile/image_loading/image_loader_service";
-import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
-import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { ObjectFit } from "@/core/utils/geometry/object_fit";
 import { Signal } from "@/core/utils/reactive/signal";
 import { Size } from "@/core/utils/geometry/size";
-import { TileQuality } from "@/core/ui/post_grid/tile/image_loading/tile_quality";
-import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
-import { createImageLoaderService } from "@/testing/image_loader_service";
 import { doNothing } from "@/core/utils/function/function_utilities";
-import { flushMicrotasks } from "@/testing/microtask_utilities";
+
+type BindThumbnail = TileProps["bindThumbnail"];
+type ThumbnailBinding = Parameters<BindThumbnail>[0];
 
 const IMAGE: Media = { kind: "image", locator: "images/123" };
 const VIDEO: Media = { kind: "video", locator: "videos/123" };
 const PORTRAIT = { width: 1_200, height: 1_800 };
 const UNKNOWN = { width: 0, height: 0 };
 
-function setPreviewCached(complete: boolean): void {
+function setPlaceholderCached(complete: boolean): void {
   vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(complete);
   onTestFinished(() => {
     vi.restoreAllMocks();
   });
 }
 
-type DefaultedProp = "onPlainClick" | "viewport" | "visibilityObserver" | "scrollContainer" | "imageLoaderService" | "tileSize" | "objectFit";
+type DefaultedProp = "onPlainClick" | "resolvePlaceholderUrl" | "observeActive" | "bindThumbnail" | "tileSize" | "objectFit";
 type TileOptions = Omit<TileProps, DefaultedProp> & Partial<Pick<TileProps, DefaultedProp>>;
 
 function drawTile(tileOptions: TileOptions): HTMLElement {
@@ -36,14 +30,19 @@ function drawTile(tileOptions: TileOptions): HTMLElement {
     <Tile
       tileSize={new Signal<Size>({ width: 250, height: 375 })}
       objectFit={new Signal<ObjectFit>("contain")}
-      viewport={new MemoryViewport()}
-      visibilityObserver={{ observe: () => () => { } }}
-      scrollContainer={null}
-      imageLoaderService={createImageLoaderService()}
+      resolvePlaceholderUrl={media => media.locator}
+      observeActive={() => doNothing}
+      bindThumbnail={() => doNothing}
       onPlainClick={() => true}
       {...tileOptions}
     />
   )).result;
+}
+
+function captureBinding(tileOptions: TileOptions): { tile: HTMLElement; bindThumbnail: Mock<BindThumbnail>; thumbnailBinding: ThumbnailBinding } {
+  const bindThumbnail = vi.fn<BindThumbnail>(() => doNothing);
+  const tile = drawTile({ bindThumbnail, ...tileOptions });
+  return { tile, bindThumbnail, thumbnailBinding: bindThumbnail.mock.calls[0][0] };
 }
 
 function getLink(tile: HTMLElement): HTMLAnchorElement {
@@ -57,8 +56,8 @@ function clickLink(tile: HTMLElement, init: MouseEventInit = {}): MouseEvent {
   return click;
 }
 
-function getPreview(tile: HTMLElement): HTMLImageElement {
-  return tile.querySelector(`.${TileClass.link} > .${TileClass.preview}`)!;
+function getPlaceholder(tile: HTMLElement): HTMLImageElement {
+  return tile.querySelector(`.${TileClass.link} > .${TileClass.placeholder}`)!;
 }
 
 function readAspectRatio(tile: HTMLElement): string {
@@ -66,11 +65,11 @@ function readAspectRatio(tile: HTMLElement): string {
 }
 
 describe("Tile", () => {
-  test("draws the post as a linked preview", () => {
+  test("draws the post as a linked placeholder", () => {
     const tile = drawTile({ media: new Signal(IMAGE), size: PORTRAIT, actions: [] });
 
     expect(tile.dataset.mediaKind).toBe("image");
-    expect(getPreview(tile)).not.toBeNull();
+    expect(getPlaceholder(tile)).not.toBeNull();
   });
 
   test("puts its actions beside the link", () => {
@@ -189,7 +188,7 @@ describe("Tile", () => {
     expect(onPlainClick).not.toHaveBeenCalled();
   });
 
-  test("holds the post's shape before the preview arrives", () => {
+  test("holds the post's shape before the placeholder arrives", () => {
     expect(readAspectRatio(drawTile({ media: new Signal(IMAGE), size: PORTRAIT, actions: [] }))).toBe("1200 / 1800");
   });
 
@@ -197,179 +196,160 @@ describe("Tile", () => {
     expect(readAspectRatio(drawTile({ media: new Signal(NO_MEDIA), size: UNKNOWN, actions: [] }))).toBe("");
   });
 
-  test("points its preview at the post's preview address", () => {
-    expect(getPreview(drawTile({ media: new Signal(IMAGE), size: PORTRAIT, actions: [] })).getAttribute("src")).toBe("images/123");
+  test("points its placeholder at the address it resolves for the post", () => {
+    const placeholder = getPlaceholder(drawTile({
+      media: new Signal(IMAGE), size: PORTRAIT, actions: [], resolvePlaceholderUrl: media => `placeholders/${media.locator}`
+    }));
+
+    expect(placeholder.getAttribute("src")).toBe("placeholders/images/123");
   });
 
-  test("shows a cached preview at once", () => {
-    setPreviewCached(true);
+  test("shows a cached placeholder at once", () => {
+    setPlaceholderCached(true);
 
-    expect(getPreview(drawTile({ media: new Signal(IMAGE), size: PORTRAIT, actions: [] })).hidden).toBe(false);
+    expect(getPlaceholder(drawTile({ media: new Signal(IMAGE), size: PORTRAIT, actions: [] })).hidden).toBe(false);
   });
 
-  test("hides a preview until it loads", () => {
-    setPreviewCached(false);
-    const preview = getPreview(drawTile({ media: new Signal(IMAGE), size: PORTRAIT, actions: [] }));
+  test("hides a placeholder until it loads", () => {
+    setPlaceholderCached(false);
+    const placeholder = getPlaceholder(drawTile({ media: new Signal(IMAGE), size: PORTRAIT, actions: [] }));
 
-    expect(preview.hidden).toBe(true);
-    preview.dispatchEvent(new Event("load"));
-    expect(preview.hidden).toBe(false);
+    expect(placeholder.hidden).toBe(true);
+    placeholder.dispatchEvent(new Event("load"));
+    expect(placeholder.hidden).toBe(false);
   });
 
-  test("keeps a preview that fails to load hidden", () => {
-    setPreviewCached(false);
-    const preview = getPreview(drawTile({ media: new Signal(IMAGE), size: PORTRAIT, actions: [] }));
+  test("hides its placeholder while a thumbnail is drawn, and shows it again once the thumbnail clears", () => {
+    setPlaceholderCached(true);
+    const { tile, thumbnailBinding } = captureBinding({ media: new Signal(IMAGE), size: PORTRAIT, actions: [] });
+    const placeholderHiddens = [getPlaceholder(tile).hidden];
 
-    preview.dispatchEvent(new Event("error"));
-    expect(preview.hidden).toBe(true);
+    thumbnailBinding.onDraw();
+    placeholderHiddens.push(getPlaceholder(tile).hidden);
+    thumbnailBinding.onClear();
+    placeholderHiddens.push(getPlaceholder(tile).hidden);
+    expect(placeholderHiddens).toEqual([false, true, false]);
   });
 
-  test("marks its preview entered once the fade ends, so moving the tile doesn't fade it again", () => {
-    const preview = getPreview(drawTile({ media: new Signal(IMAGE), size: PORTRAIT, actions: [] }));
+  test("keeps a still loading placeholder hidden when the thumbnail clears", () => {
+    setPlaceholderCached(false);
+    const { tile, thumbnailBinding } = captureBinding({ media: new Signal(IMAGE), size: PORTRAIT, actions: [] });
 
-    expect(preview.dataset.entered).toBeUndefined();
-    preview.dispatchEvent(new Event("animationend"));
-    expect(preview.dataset.entered).toBe("");
+    thumbnailBinding.onDraw();
+    thumbnailBinding.onClear();
+    expect(getPlaceholder(tile).hidden).toBe(true);
   });
 
-  test("takes its shape from a cached preview at once while the size is unknown", () => {
-    setPreviewCached(true);
+  test("keeps a placeholder that fails to load hidden", () => {
+    setPlaceholderCached(false);
+    const placeholder = getPlaceholder(drawTile({ media: new Signal(IMAGE), size: PORTRAIT, actions: [] }));
+
+    placeholder.dispatchEvent(new Event("error"));
+    expect(placeholder.hidden).toBe(true);
+  });
+
+  test("takes its shape from a cached placeholder at once while the size is unknown", () => {
+    setPlaceholderCached(true);
     vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(300);
     vi.spyOn(HTMLImageElement.prototype, "naturalHeight", "get").mockReturnValue(200);
 
     expect(readAspectRatio(drawTile({ media: new Signal(IMAGE), size: UNKNOWN, actions: [] }))).toBe("300 / 200");
   });
 
-  test("takes its shape from the preview while the size is unknown", () => {
-    setPreviewCached(false);
+  test("takes its shape from the placeholder while the size is unknown", () => {
+    setPlaceholderCached(false);
     vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(300);
     vi.spyOn(HTMLImageElement.prototype, "naturalHeight", "get").mockReturnValue(200);
     const tile = drawTile({ media: new Signal(IMAGE), size: UNKNOWN, actions: [] });
 
-    getPreview(tile).dispatchEvent(new Event("load"));
+    getPlaceholder(tile).dispatchEvent(new Event("load"));
     expect(readAspectRatio(tile)).toBe("300 / 200");
   });
 
-  test("shows the HD image once the tile is visible", () => {
-    const show = vi.spyOn(ImageLoader.prototype, "show").mockImplementation(doNothing);
-    let reportVisibility: (visible: boolean) => void = doNothing;
-    const visibilityObserver = {
-      observe: (_element: Element, _scrollContainer: Element | null, onVisibility: (visible: boolean) => void): (() => void) => {
-        reportVisibility = onVisibility;
+  test("binds its own canvas to its thumbnail", () => {
+    const { tile, thumbnailBinding } = captureBinding({ media: new Signal(IMAGE), size: PORTRAIT, actions: [] });
+
+    expect(tile.contains(thumbnailBinding.canvas)).toBe(true);
+  });
+
+  test("asks for its post at the tile's width and fit, capped by the post's own size", () => {
+    const media = new Signal(IMAGE);
+    const tileSize = new Signal<Size>({ width: 300, height: 450 });
+    const objectFit = new Signal<ObjectFit>("cover");
+    const { thumbnailBinding } = captureBinding({ media, size: PORTRAIT, actions: [], tileSize, objectFit });
+    const thumbnailRequests = [thumbnailBinding.request.value];
+
+    tileSize.value = { width: 200, height: 300 };
+    objectFit.value = "contain";
+    media.value = VIDEO;
+    thumbnailRequests.push(thumbnailBinding.request.value);
+    expect(thumbnailRequests).toEqual([
+      { media: IMAGE, intrinsicSize: PORTRAIT, tileWidth: 300, objectFit: "cover" },
+      { media: VIDEO, intrinsicSize: PORTRAIT, tileWidth: 200, objectFit: "contain" }
+    ]);
+  });
+
+  test("marks its thumbnail active while its observer reports it active", () => {
+    let reportActive: (active: boolean) => void = doNothing;
+    const { thumbnailBinding } = captureBinding({
+      media: new Signal(IMAGE),
+      size: PORTRAIT,
+      actions: [],
+      observeActive: (_element, onActiveChange) => {
+        reportActive = onActiveChange;
         return doNothing;
       }
-    };
+    });
+    const actives = [thumbnailBinding.active.value];
 
-    onTestFinished(() => {
-      vi.restoreAllMocks();
-    });
-    drawTile({
-      media: new Signal(IMAGE),
-      size: PORTRAIT,
-      actions: [],
-      imageLoaderService: createImageLoaderService({ tileQuality: new Signal<TileQuality>("medium") }),
-      visibilityObserver
-    });
-    expect(show).not.toHaveBeenCalled();
-    reportVisibility(true);
-    expect(show).toHaveBeenCalledOnce();
+    reportActive(true);
+    actives.push(thumbnailBinding.active.value);
+    reportActive(false);
+    actives.push(thumbnailBinding.active.value);
+    expect(actives).toEqual([false, true, false]);
   });
 
-  test("watches its visibility within the scroll container it is given", () => {
-    const scrollContainer = document.createElement("div");
-    const observe = vi.fn<VisibilityObserver["observe"]>(() => doNothing);
-    const tile = drawTile({ media: new Signal(IMAGE), size: PORTRAIT, actions: [], visibilityObserver: { observe }, scrollContainer });
+  test("observes its own root", () => {
+    const observeActive = vi.fn<TileProps["observeActive"]>(() => doNothing);
+    const tile = drawTile({ media: new Signal(IMAGE), size: PORTRAIT, actions: [], observeActive });
 
-    expect(observe).toHaveBeenCalledExactlyOnceWith(tile, scrollContainer, expect.any(Function));
+    expect(observeActive).toHaveBeenCalledExactlyOnceWith(tile, expect.any(Function));
   });
 
-  test("sizes the HD image from its tile's width in device pixels", () => {
-    const createLoader = vi.spyOn(ImageLoaderService.prototype, "createLoader");
-    const tileSize = new Signal<Size>({ width: 300, height: 450 });
-    const viewport = new MemoryViewport();
+  test("stops observing and unbinds its thumbnail once disposed", () => {
+    const stopObserving = vi.fn();
+    const unbind = vi.fn();
+    const { dispose } = render(document, () => (
+      <Tile
+        media={new Signal(IMAGE)}
+        size={PORTRAIT}
+        tileSize={new Signal<Size>({ width: 250, height: 375 })}
+        objectFit={new Signal<ObjectFit>("contain")}
+        actions={[]}
+        resolvePlaceholderUrl={media => media.locator}
+        observeActive={() => stopObserving}
+        bindThumbnail={() => unbind}
+        onPlainClick={() => true}
+      />
+    ));
 
-    onTestFinished(() => {
-      vi.restoreAllMocks();
-    });
-    viewport.devicePixelRatio = 2;
-    drawTile({ media: new Signal(IMAGE), size: PORTRAIT, actions: [], tileSize, viewport });
-    const { targetWidth } = createLoader.mock.calls[0][2];
-
-    expect(targetWidth.value).toBe(768);
-    tileSize.value = { width: 200, height: 300 };
-    expect(targetWidth.value).toBe(512);
+    dispose();
+    expect([stopObserving.mock.calls.length, unbind.mock.calls.length]).toEqual([1, 1]);
   });
 
-  test("sizes the HD image at the oversample its tile quality asks for", () => {
-    const createLoader = vi.spyOn(ImageLoaderService.prototype, "createLoader");
-    const tileQuality = new Signal<TileQuality>("medium");
+  test("leaves the placeholder without an address while the post has no media", () => {
+    const resolvePlaceholderUrl = vi.fn((media: Media) => media.locator);
+    const tile = drawTile({ media: new Signal(NO_MEDIA), size: UNKNOWN, actions: [], resolvePlaceholderUrl });
 
-    onTestFinished(() => {
-      vi.restoreAllMocks();
-    });
-    drawTile({
-      media: new Signal(IMAGE),
-      size: PORTRAIT,
-      actions: [],
-      tileSize: new Signal<Size>({ width: 300, height: 450 }),
-      imageLoaderService: createImageLoaderService({ tileQuality }, { highOversample: 3 })
-    });
-    const { targetWidth } = createLoader.mock.calls[0][2];
-
-    tileQuality.value = "high";
-    expect(targetWidth.value).toBe(1_024);
+    expect(resolvePlaceholderUrl).not.toHaveBeenCalled();
+    expect(getPlaceholder(tile).hasAttribute("src")).toBe(false);
   });
 
-  test("fits the HD image the way it is told", () => {
-    const createLoader = vi.spyOn(ImageLoaderService.prototype, "createLoader");
-    const objectFit = new Signal<ObjectFit>("cover");
-
-    onTestFinished(() => {
-      vi.restoreAllMocks();
-    });
-    drawTile({ media: new Signal(IMAGE), size: PORTRAIT, actions: [], objectFit });
-
-    expect(createLoader.mock.calls[0][2].objectFit).toBe(objectFit);
-  });
-
-  test("leaves a placeholder's preview without an address", () => {
-    const getPreviewUrl = vi.spyOn(ImageLoaderService.prototype, "resolvePreviewUrl");
-
-    onTestFinished(() => {
-      vi.restoreAllMocks();
-    });
-    const tile = drawTile({ media: new Signal(NO_MEDIA), size: UNKNOWN, actions: [] });
-
-    expect(getPreviewUrl).not.toHaveBeenCalled();
-    expect(getPreview(tile).hasAttribute("src")).toBe(false);
-  });
-
-  test("follows its media's kind and preview address when the media changes", () => {
+  test("follows its media's kind and placeholder address when the media changes", () => {
     const media = new Signal(IMAGE);
     const tile = drawTile({ media, size: PORTRAIT, actions: [] });
 
     media.value = VIDEO;
-    expect([tile.dataset.mediaKind, getPreview(tile).getAttribute("src")]).toEqual(["video", "videos/123"]);
-  });
-
-  test("starts loading a placeholder once it gains media", async() => {
-    const remoteMedia = new MemoryRemoteMedia();
-    const decodeStill = vi.spyOn(remoteMedia, "decodeStill").mockReturnValue(new Promise<DecodedStill>(() => undefined));
-    const media = new Signal(NO_MEDIA);
-    const tile = drawTile({
-      media,
-      size: PORTRAIT,
-      actions: [],
-      imageLoaderService: createImageLoaderService({ remoteMedia, tileQuality: new Signal<TileQuality>("medium") }),
-      visibilityObserver: { observe: (_element, _scrollContainer, onVisibility) => {
-        onVisibility(true);
-        return doNothing;
-      } }
-    });
-
-    media.value = IMAGE;
-    await flushMicrotasks();
-    expect(getPreview(tile).getAttribute("src")).toBe("images/123");
-    expect(decodeStill).toHaveBeenCalledExactlyOnceWith(IMAGE, expect.any(AbortSignal), expect.anything());
+    expect([tile.dataset.mediaKind, getPlaceholder(tile).getAttribute("src")]).toEqual(["video", "videos/123"]);
   });
 });

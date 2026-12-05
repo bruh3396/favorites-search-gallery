@@ -28,45 +28,45 @@ function setup(currentPost: Post, retainedPosts: readonly Post[] = [currentPost]
   retainedItems: Signal<readonly Post[]>;
   decodeSize: Signal<Size>;
   closeBitmap: Mock<() => void>;
-  decodeStill: Mock<RemoteMedia["decodeStill"]>;
-  resolveStill: () => void;
+  decodeImage: Mock<RemoteMedia["decodeImage"]>;
+  resolveImage: () => void;
 } {
   const closeBitmap = vi.fn<() => void>();
-  let resolveStill = (): void => undefined;
+  let resolveImage = (): void => undefined;
   const mediaResolver = new MediaResolver((media: Media) => Promise.resolve(media));
   const decodeSize = new Signal<Size>(DECODE_SIZE);
-  const decodeStill = vi.fn<RemoteMedia["decodeStill"]>((media, _signal, decodeTarget) => new Promise(resolve => {
+  const decodeImage = vi.fn<RemoteMedia["decodeImage"]>((media, _signal, decodeTarget) => new Promise(resolve => {
     const intrinsicSize = media === WIDE_IMAGE.media ? WIDE_INTRINSIC_SIZE : INTRINSIC_SIZE;
     const bitmap = { ...containSize(intrinsicSize, decodeTarget.size), close: closeBitmap } as unknown as ImageBitmap;
 
-    resolveStill = (): void => resolve({ bitmap, intrinsicSize });
+    resolveImage = (): void => resolve({ bitmap, intrinsicSize });
   }));
   const currentItem = new Signal<Post | undefined>(currentPost);
   const retainedItems = new Signal<readonly Post[]>(retainedPosts);
   const { result: lightboxImageCache, dispose } = render(document, () => new LightboxImageCache(
     { capacity: 2, byteLimit: ONE_CANVAS_BYTES, resizeQuality: "low" },
-    { decodeSize, remoteMedia: { decodeStill }, mediaResolver, currentItem, retainedItems }
+    { decodeSize, remoteMedia: { decodeImage }, mediaResolver, currentItem, retainedItems }
   ));
 
   mediaResolver.resolve([currentPost, IMAGE, GIF, OTHER_IMAGE, WIDE_IMAGE]);
-  return { lightboxImageCache, dispose, currentItem, retainedItems, decodeSize, closeBitmap, decodeStill, resolveStill: () => resolveStill() };
+  return { lightboxImageCache, dispose, currentItem, retainedItems, decodeSize, closeBitmap, decodeImage, resolveImage: () => resolveImage() };
 }
 
 async function setupLoaded(currentPost: Post, retainedPosts?: readonly Post[]): Promise<ReturnType<typeof setup>> {
   const result = setup(currentPost, retainedPosts);
 
   await flushMicrotasks();
-  result.resolveStill();
+  result.resolveImage();
   await flushMicrotasks();
   return result;
 }
 
 describe("LightboxImageCache", () => {
   test("decodes the current image to contain the decode size, sized as its original", async() => {
-    const { lightboxImageCache, closeBitmap, decodeStill } = await setupLoaded(IMAGE);
+    const { lightboxImageCache, closeBitmap, decodeImage } = await setupLoaded(IMAGE);
     const { canvas, intrinsicSize } = lightboxImageCache.decodedLightboxImage.value!;
 
-    expect(decodeStill).toHaveBeenCalledExactlyOnceWith(IMAGE.media, expect.any(AbortSignal), {
+    expect(decodeImage).toHaveBeenCalledExactlyOnceWith(IMAGE.media, expect.any(AbortSignal), {
       size: DECODE_SIZE, objectFit: "contain", resizeQuality: "low"
     });
     expect([canvas.width, canvas.height]).toEqual([40, 30]);
@@ -75,24 +75,24 @@ describe("LightboxImageCache", () => {
   });
 
   test("decodes only images", async() => {
-    const { lightboxImageCache, decodeStill } = setup(GIF);
+    const { lightboxImageCache, decodeImage } = setup(GIF);
 
     await flushMicrotasks();
-    expect(decodeStill).not.toHaveBeenCalled();
+    expect(decodeImage).not.toHaveBeenCalled();
     expect(lightboxImageCache.decodedLightboxImage.value).toBeUndefined();
   });
 
   test("decodes the current image again at a new decode size, showing the old one until it lands", async() => {
-    const { lightboxImageCache, decodeSize, decodeStill, resolveStill } = await setupLoaded(IMAGE);
+    const { lightboxImageCache, decodeSize, decodeImage, resolveImage } = await setupLoaded(IMAGE);
     const { canvas } = lightboxImageCache.decodedLightboxImage.value!;
 
     decodeSize.value = { width: 20, height: 20 };
     await flushMicrotasks();
-    expect(decodeStill).toHaveBeenLastCalledWith(IMAGE.media, expect.any(AbortSignal), {
+    expect(decodeImage).toHaveBeenLastCalledWith(IMAGE.media, expect.any(AbortSignal), {
       size: { width: 20, height: 20 }, objectFit: "contain", resizeQuality: "low"
     });
     expect(lightboxImageCache.decodedLightboxImage.value?.canvas).toBe(canvas);
-    resolveStill();
+    resolveImage();
     await flushMicrotasks();
     const redecodedCanvas = lightboxImageCache.decodedLightboxImage.value?.canvas;
 
@@ -101,80 +101,80 @@ describe("LightboxImageCache", () => {
   });
 
   test("keeps the current image when a new decode size would decode it the same", async() => {
-    const { lightboxImageCache, decodeSize, decodeStill } = await setupLoaded(IMAGE);
+    const { lightboxImageCache, decodeSize, decodeImage } = await setupLoaded(IMAGE);
     const decodedLightboxImage = lightboxImageCache.decodedLightboxImage.value;
 
     decodeSize.value = { width: 40, height: 1_000 };
     await flushMicrotasks();
-    expect(decodeStill).toHaveBeenCalledOnce();
+    expect(decodeImage).toHaveBeenCalledOnce();
     expect(lightboxImageCache.decodedLightboxImage.value).toBe(decodedLightboxImage);
   });
 
   test("restarts the current image's decode at a new decode size", async() => {
-    const { decodeSize, decodeStill } = setup(IMAGE);
+    const { decodeSize, decodeImage } = setup(IMAGE);
 
     await flushMicrotasks();
     decodeSize.value = { width: 20, height: 20 };
     await flushMicrotasks();
-    expect(decodeStill.mock.calls[0][1].aborted).toBe(true);
-    expect(decodeStill).toHaveBeenLastCalledWith(IMAGE.media, expect.any(AbortSignal), {
+    expect(decodeImage.mock.calls[0][1].aborted).toBe(true);
+    expect(decodeImage).toHaveBeenLastCalledWith(IMAGE.media, expect.any(AbortSignal), {
       size: { width: 20, height: 20 }, objectFit: "contain", resizeQuality: "low"
     });
   });
 
   test("decodes an image again when shown after a resize that didn't change the current one", async() => {
-    const { currentItem, decodeSize, decodeStill, resolveStill } = setup(IMAGE, [IMAGE, WIDE_IMAGE]);
+    const { currentItem, decodeSize, decodeImage, resolveImage } = setup(IMAGE, [IMAGE, WIDE_IMAGE]);
 
     await flushMicrotasks();
-    resolveStill();
+    resolveImage();
     await flushMicrotasks();
-    resolveStill();
+    resolveImage();
     await flushMicrotasks();
     decodeSize.value = { width: 80, height: 30 };
     await flushMicrotasks();
-    expect(decodeStill).toHaveBeenCalledTimes(2);
+    expect(decodeImage).toHaveBeenCalledTimes(2);
     currentItem.value = WIDE_IMAGE;
     await flushMicrotasks();
-    expect(decodeStill).toHaveBeenCalledTimes(3);
-    expect(decodeStill).toHaveBeenLastCalledWith(WIDE_IMAGE.media, expect.any(AbortSignal), {
+    expect(decodeImage).toHaveBeenCalledTimes(3);
+    expect(decodeImage).toHaveBeenLastCalledWith(WIDE_IMAGE.media, expect.any(AbortSignal), {
       size: { width: 80, height: 30 }, objectFit: "contain", resizeQuality: "low"
     });
   });
 
   test("decodes the others it retains again after the current one", async() => {
-    const { decodeSize, decodeStill, resolveStill } = setup(IMAGE, [IMAGE, OTHER_IMAGE]);
+    const { decodeSize, decodeImage, resolveImage } = setup(IMAGE, [IMAGE, OTHER_IMAGE]);
 
     await flushMicrotasks();
-    resolveStill();
+    resolveImage();
     await flushMicrotasks();
-    resolveStill();
+    resolveImage();
     await flushMicrotasks();
     decodeSize.value = { width: 20, height: 20 };
     await flushMicrotasks();
-    expect(decodeStill.mock.calls.map(([media]) => media)).toEqual([IMAGE.media, OTHER_IMAGE.media, IMAGE.media]);
-    resolveStill();
+    expect(decodeImage.mock.calls.map(([media]) => media)).toEqual([IMAGE.media, OTHER_IMAGE.media, IMAGE.media]);
+    resolveImage();
     await flushMicrotasks();
-    expect(decodeStill.mock.calls.map(([media]) => media)).toEqual([IMAGE.media, OTHER_IMAGE.media, IMAGE.media, OTHER_IMAGE.media]);
+    expect(decodeImage.mock.calls.map(([media]) => media)).toEqual([IMAGE.media, OTHER_IMAGE.media, IMAGE.media, OTHER_IMAGE.media]);
   });
 
   test("decodes the current image before the others it retains", async() => {
-    const { decodeStill, resolveStill } = setup(OTHER_IMAGE, [IMAGE, OTHER_IMAGE]);
+    const { decodeImage, resolveImage } = setup(OTHER_IMAGE, [IMAGE, OTHER_IMAGE]);
 
     await flushMicrotasks();
-    expect(decodeStill.mock.calls.map(([media]) => media)).toEqual([OTHER_IMAGE.media]);
-    resolveStill();
+    expect(decodeImage.mock.calls.map(([media]) => media)).toEqual([OTHER_IMAGE.media]);
+    resolveImage();
     await flushMicrotasks();
-    expect(decodeStill.mock.calls.map(([media]) => media)).toEqual([OTHER_IMAGE.media, IMAGE.media]);
+    expect(decodeImage.mock.calls.map(([media]) => media)).toEqual([OTHER_IMAGE.media, IMAGE.media]);
   });
 
   test("releases the oldest image once its canvases exceed the byte limit", async() => {
-    const { lightboxImageCache, currentItem, retainedItems, resolveStill } = await setupLoaded(IMAGE);
+    const { lightboxImageCache, currentItem, retainedItems, resolveImage } = await setupLoaded(IMAGE);
     const { canvas } = lightboxImageCache.decodedLightboxImage.value!;
 
     currentItem.value = OTHER_IMAGE;
     retainedItems.value = [OTHER_IMAGE];
     await flushMicrotasks();
-    resolveStill();
+    resolveImage();
     await flushMicrotasks();
     expect([canvas.width, canvas.height]).toEqual([0, 0]);
     expect(lightboxImageCache.decodedLightboxImage.value).toBeDefined();

@@ -1,5 +1,6 @@
 .fsg-VirtualGrid {
   position: relative;
+  isolation: isolate;
 }
 
 .fsg-VirtualGrid-cell {

@@ -323,13 +323,13 @@ describe("composeFavoritesLightbox", () => {
 
   test("reveals the favorite it closes on", () => {
     const { favoritesWorkspace, view, openAt } = setup(["solo", "solo", "solo"]);
-    const tile = document.createElement("div");
-    const scrollIntoView = vi.fn();
+    const scrollToIndex = vi.fn();
 
-    tile.scrollIntoView = scrollIntoView;
-    favoritesWorkspace.tabManager.tabs.peek().find(tab => tab.id === favoritesWorkspace.activeTabId.peek())!.value.tileLocator.attach(() => tile);
+    favoritesWorkspace.tabManager.tabs.peek().find(tab => tab.id === favoritesWorkspace.activeTabId.peek())!.value.virtualGridHandle.attach({
+      topIndex: new Signal(0), scrollToIndex, locate: () => undefined
+    });
     openAt(2);
     view.dispatchEvent(new MouseEvent("mousedown", { button: 2, bubbles: true, view: window }));
-    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect(scrollToIndex).toHaveBeenCalledOnce();
   });
 });
