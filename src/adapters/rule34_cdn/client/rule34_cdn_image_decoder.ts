@@ -20,7 +20,7 @@ export const DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION: Rule34CdnImageDecod
 
 export interface Rule34CdnImageDecoderDependencies {
   fetch: Rule34CdnFetch;
-  fetchCrossOrigin: Rule34CdnFetch;
+  loadImageElement: (url: string, signal?: AbortSignal) => Promise<HTMLImageElement>;
   scheduler: Pick<Scheduler, "now">;
   decodeBitmap: (source: ImageBitmapSource, decodeTarget: DecodeTarget) => Promise<DecodedImage>;
   decodeInWorker: (source: string | Blob, signal: AbortSignal, decodeTarget: DecodeTarget) => Promise<DecodedImage | undefined>;
@@ -64,10 +64,8 @@ export class Rule34CdnImageDecoder {
   }
 
   private async decodeFromWimg(url: string, signal: AbortSignal, decodeTarget: DecodeTarget): Promise<DecodedImage> {
-    const { fetchCrossOrigin, decodeBitmap, decodeInWorker } = this.dependencies;
-    const { mainThreadResizeQuality } = this.configuration;
-    const blob = await fetchRule34CdnBlob(fetchCrossOrigin, RULE34_CDN_URLS.wimg(url), { signal });
-    const decodedImage = await decodeInWorker(blob, signal, decodeTarget);
-    return decodedImage ?? decodeBitmap(blob, { ...decodeTarget, resizeQuality: mainThreadResizeQuality });
+    const { loadImageElement, decodeBitmap } = this.dependencies;
+    const image = await loadImageElement(RULE34_CDN_URLS.wimg(url), signal);
+    return decodeBitmap(image, { ...decodeTarget, resizeQuality: this.configuration.mainThreadResizeQuality });
   }
 }

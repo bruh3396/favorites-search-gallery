@@ -70,11 +70,7 @@ export function PostGrid<T extends MediaItem>(props: PostGridProps<T>): HTMLElem
       };
 
       refreshMediaByPostId.set(post.id, refreshMedia);
-      onCleanup(() => {
-        if (refreshMediaByPostId.get(post.id) === refreshMedia) {
-          refreshMediaByPostId.delete(post.id);
-        }
-      });
+      onCleanup(() => refreshMediaByPostId.delete(post.id));
       return createTile(post, tileSize, media);
     },
     prefetch: prefetchCells => {

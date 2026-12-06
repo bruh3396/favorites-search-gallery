@@ -10,6 +10,7 @@ import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 const POST = createPost({ id: "1" });
 const MORPH_DURATION = 250;
+const LOCATE_FRAME_LIMIT = 2;
 
 function createShownMedia(): HTMLCanvasElement {
   const shown = document.createElement("canvas");
@@ -43,7 +44,7 @@ function setup(partialLightboxCloserDependencies: Partial<LightboxCloserDependen
   const locateItem = vi.fn(() => thumb);
   const isMorphing = new Signal(false);
   const scheduler = new MemoryScheduler();
-  const lightboxCloser = new LightboxCloser<Post>({
+  const lightboxCloser = new LightboxCloser<Post>({ locateFrameLimit: LOCATE_FRAME_LIMIT }, {
     scheduler,
     viewport: new MemoryViewport(),
     lightboxNavigation: { currentItem: new Signal<Post | undefined>(POST), close },

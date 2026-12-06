@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
+import { doNothing } from "@/core/utils/function/function_utilities";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 import { morphLightboxMedia } from "@/core/features/lightbox/close_morph/lightbox_media_morpher";
 
 const MORPH_DURATION = 250;
+const LOCATE_FRAME_LIMIT = 2;
 
 interface Rect {
   left: number;
@@ -29,7 +31,11 @@ function createFrames(): Frames {
 }
 
 function createMorph(scheduler: MemoryScheduler, duration = MORPH_DURATION): Parameters<typeof morphLightboxMedia>[1] {
-  return { duration, pixelRatio: 1, scheduler };
+  return { duration, pixelRatio: 1, locateFrameLimit: LOCATE_FRAME_LIMIT, scheduler };
+}
+
+function createLightboxMediaMorphHandoff(locate: () => Element | undefined, close: () => void = doNothing): Parameters<typeof morphLightboxMedia>[2] {
+  return { close, locate };
 }
 
 function moveTo(element: Element, rect: Rect): void {
@@ -72,6 +78,7 @@ function readVisibleBox(element: HTMLElement): number[] {
 }
 
 afterEach(() => {
+  findStandIn()?.remove();
   vi.restoreAllMocks();
 });
 
@@ -81,10 +88,9 @@ describe("morphLightboxMedia", () => {
     const target = createTarget();
     let standIn: HTMLCanvasElement | null = null;
 
-    morphLightboxMedia(createSource(), createMorph(scheduler), () => {
+    morphLightboxMedia(createSource(), createMorph(scheduler), createLightboxMediaMorphHandoff(() => target, () => {
       standIn = findStandIn();
-      return target;
-    });
+    }));
     onTestFinished(() => standIn?.remove());
     expect([standIn!.width, standIn!.height]).toEqual([300, 300]);
     expect(readVisibleBox(standIn!)).toEqual([10, 70, 300, 300]);
@@ -96,7 +102,7 @@ describe("morphLightboxMedia", () => {
 
     source.width = 150;
     source.height = 150;
-    morphLightboxMedia(source, createMorph(scheduler), createTarget);
+    morphLightboxMedia(source, createMorph(scheduler), createLightboxMediaMorphHandoff(createTarget));
     const standIn = findStandIn()!;
 
     onTestFinished(() => standIn.remove());
@@ -107,7 +113,7 @@ describe("morphLightboxMedia", () => {
   test("flies the stand-in onto the target, then removes it", () => {
     const { scheduler, runFrame } = createFrames();
 
-    morphLightboxMedia(createSource(), createMorph(scheduler), createTarget);
+    morphLightboxMedia(createSource(), createMorph(scheduler), createLightboxMediaMorphHandoff(createTarget));
     const standIn = findStandIn()!;
 
     runFrame(0);
@@ -122,7 +128,7 @@ describe("morphLightboxMedia", () => {
     const { scheduler, runFrame } = createFrames();
     const landed = vi.fn();
 
-    void morphLightboxMedia(createSource(), createMorph(scheduler), createTarget).then(landed);
+    void morphLightboxMedia(createSource(), createMorph(scheduler), createLightboxMediaMorphHandoff(createTarget)).then(landed);
     runFrame(0);
     runFrame(MORPH_DURATION);
     await flushMicrotasks();
@@ -132,11 +138,13 @@ describe("morphLightboxMedia", () => {
     expect(landed).toHaveBeenCalledOnce();
   });
 
-  test("settles at once without a flight", async() => {
+  test("settles without a flight once it stops looking for the target", async() => {
     const { scheduler } = createFrames();
     const landed = vi.fn();
 
-    void morphLightboxMedia(createSource(), createMorph(scheduler), () => undefined).then(landed);
+    void morphLightboxMedia(createSource(), createMorph(scheduler), createLightboxMediaMorphHandoff(() => undefined)).then(landed);
+    scheduler.runFrame();
+    scheduler.runFrame();
     await flushMicrotasks();
     expect(landed).toHaveBeenCalledOnce();
   });
@@ -144,7 +152,7 @@ describe("morphLightboxMedia", () => {
   test("lands on the target after the given duration", () => {
     const { scheduler, runFrame } = createFrames();
 
-    morphLightboxMedia(createSource(), createMorph(scheduler, 100), createTarget);
+    morphLightboxMedia(createSource(), createMorph(scheduler, 100), createLightboxMediaMorphHandoff(createTarget));
     const standIn = findStandIn()!;
 
     runFrame(0);
@@ -159,7 +167,7 @@ describe("morphLightboxMedia", () => {
     const target = createTarget();
 
     target.style.setProperty("visibility", "visible", "important");
-    morphLightboxMedia(createSource(), createMorph(scheduler), () => target);
+    morphLightboxMedia(createSource(), createMorph(scheduler), createLightboxMediaMorphHandoff(() => target));
     runFrame(0);
     expect(target.style.visibility).toBe("hidden");
     runFrame(MORPH_DURATION);
@@ -173,7 +181,7 @@ describe("morphLightboxMedia", () => {
 
     document.body.append(target);
 
-    morphLightboxMedia(createSource(), createMorph(scheduler), () => target);
+    morphLightboxMedia(createSource(), createMorph(scheduler), createLightboxMediaMorphHandoff(() => target));
     runFrame(0);
 
     expect(target.getAttribute("visibility")).toBeNull();
@@ -188,7 +196,7 @@ describe("morphLightboxMedia", () => {
     const { scheduler, runFrame } = createFrames();
     const target = createTarget();
 
-    morphLightboxMedia(createSource(), createMorph(scheduler), () => target);
+    morphLightboxMedia(createSource(), createMorph(scheduler), createLightboxMediaMorphHandoff(() => target));
     runFrame(0);
     target.remove();
     runFrame(MORPH_DURATION / 2);
@@ -199,7 +207,7 @@ describe("morphLightboxMedia", () => {
     const { scheduler, runFrame } = createFrames();
     const target = createTarget();
 
-    morphLightboxMedia(createSource(), createMorph(scheduler), () => target);
+    morphLightboxMedia(createSource(), createMorph(scheduler), createLightboxMediaMorphHandoff(() => target));
     const standIn = findStandIn()!;
 
     onTestFinished(() => standIn.remove());
@@ -222,7 +230,7 @@ describe("morphLightboxMedia", () => {
     document.body.append(pane);
     onTestFinished(() => pane.remove());
     moveTo(pane, { left: 0, top: 100, width: 400, height: 400 });
-    morphLightboxMedia(createSource(), createMorph(scheduler), () => target);
+    morphLightboxMedia(createSource(), createMorph(scheduler), createLightboxMediaMorphHandoff(() => target));
     const standIn = findStandIn()!;
 
     runFrame(0);
@@ -236,38 +244,72 @@ describe("morphLightboxMedia", () => {
     const { scheduler, runFrame } = createFrames();
     const target = createTarget();
 
-    morphLightboxMedia(createSource(), createMorph(scheduler), () => target);
+    morphLightboxMedia(createSource(), createMorph(scheduler), createLightboxMediaMorphHandoff(() => target));
     runFrame(0);
     target.remove();
     runFrame(MORPH_DURATION / 2);
     expect(findStandIn()).toBeNull();
   });
 
-  test("drops the stand-in as the page changes when there is no target", () => {
+  test("keeps the stand-in while it looks for the target, and drops it after its frame limit", () => {
     const { scheduler } = createFrames();
-    const requestFrame = vi.spyOn(scheduler, "requestFrame");
+    const standInsByFrame: (HTMLCanvasElement | null)[] = [];
 
-    morphLightboxMedia(createSource(), createMorph(scheduler), () => undefined);
-    expect(findStandIn()).toBeNull();
-    expect(requestFrame).not.toHaveBeenCalled();
+    morphLightboxMedia(createSource(), createMorph(scheduler), createLightboxMediaMorphHandoff(() => undefined));
+    standInsByFrame.push(findStandIn());
+    scheduler.runFrame();
+    standInsByFrame.push(findStandIn());
+    scheduler.runFrame();
+    standInsByFrame.push(findStandIn());
+    expect(standInsByFrame.map(standIn => standIn !== null)).toEqual([true, true, false]);
   });
 
-  test("updates the page without a stand-in when the source has nothing drawn yet", () => {
-    const { scheduler } = createFrames();
-    const update = vi.fn(() => undefined);
+  test("flies to a target that appears while it looks", () => {
+    const { scheduler, runFrame } = createFrames();
+    const target = createTarget();
+    let isMounted = false;
 
-    morphLightboxMedia(document.createElement("img"), createMorph(scheduler), update);
-    expect(update).toHaveBeenCalledOnce();
+    morphLightboxMedia(createSource(), createMorph(scheduler), createLightboxMediaMorphHandoff(() => (isMounted ? target : undefined)));
+    const standIn = findStandIn()!;
+
+    runFrame(0);
+    isMounted = true;
+    runFrame(16);
+    runFrame(16);
+    runFrame(16 + MORPH_DURATION);
+    expect(readVisibleBox(standIn)).toEqual([50, 60, 100, 120]);
+    runFrame(32 + MORPH_DURATION);
     expect(findStandIn()).toBeNull();
   });
 
-  test("updates the page without a stand-in when the video has no frame yet", () => {
+  test("closes once, before it looks for the target", () => {
     const { scheduler } = createFrames();
-    const update = vi.fn(() => undefined);
+    const calls: string[] = [];
+
+    morphLightboxMedia(createSource(), createMorph(scheduler), createLightboxMediaMorphHandoff(() => {
+      calls.push("locate");
+      return undefined;
+    }, () => calls.push("close")));
+    scheduler.runFrame();
+    expect(calls).toEqual(["close", "locate", "locate"]);
+  });
+
+  test("closes without a stand-in when the source has nothing drawn yet", () => {
+    const { scheduler } = createFrames();
+    const close = vi.fn();
+
+    morphLightboxMedia(document.createElement("img"), createMorph(scheduler), createLightboxMediaMorphHandoff(() => undefined, close));
+    expect(close).toHaveBeenCalledOnce();
+    expect(findStandIn()).toBeNull();
+  });
+
+  test("closes without a stand-in when the video has no frame yet", () => {
+    const { scheduler } = createFrames();
+    const close = vi.fn();
     const video = Object.defineProperties(document.createElement("video"), { videoWidth: { value: 0 }, videoHeight: { value: 0 } });
 
-    morphLightboxMedia(video, createMorph(scheduler), update);
-    expect(update).toHaveBeenCalledOnce();
+    morphLightboxMedia(video, createMorph(scheduler), createLightboxMediaMorphHandoff(() => undefined, close));
+    expect(close).toHaveBeenCalledOnce();
     expect(findStandIn()).toBeNull();
   });
 });

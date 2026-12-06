@@ -67,11 +67,7 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
       const cellSize = new Signal<Size>({ width: 0, height: 0 });
 
       cellSizes.set(key, cellSize);
-      onCleanup(() => {
-        if (cellSizes.get(key) === cellSize) {
-          cellSizes.delete(key);
-        }
-      });
+      onCleanup(() => cellSizes.delete(key));
       return <div className={VirtualGridClass.cell}>{createCell(value, cellSize)}</div>;
     }
   });
@@ -83,6 +79,7 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
   let isScrollingDown = true;
   let cancelFrame: (() => void) | undefined;
   let cancelDeferredFrame: (() => void) | undefined;
+  let pendingScroll: (() => void) | undefined;
 
   onCleanup(() => cancelDeferredFrame?.());
 
@@ -122,6 +119,19 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
     scrollTarget.removeEventListener("scroll", requestRead);
     cancelFrame?.();
   });
+
+  const scrollToIndex = (index: number, scrollBlock: ScrollLogicalPosition): void => {
+    const currentGridLayout = gridLayout.peek();
+
+    if (index < 0 || index >= currentGridLayout.tops.length) {
+      return;
+    }
+    const scroller = scrollContainer ?? ownerWindow.document.scrollingElement ?? ownerWindow.document.documentElement;
+    const gridTop = root.getBoundingClientRect().top - (scrollContainer?.getBoundingClientRect().top ?? 0) + scroller.scrollTop;
+    const centering = scrollBlock === "center" ? (viewportHeight.peek() - currentGridLayout.heights[index]) / 2 : 0;
+
+    scroller.scrollTop = Math.max(0, gridTop + currentGridLayout.tops[index] - centering);
+  };
 
   const mountCells = (): void => {
     if (width.value <= 0 || viewportHeight.value <= 0) {
@@ -181,6 +191,12 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
       }
     });
     root.style.height = `${currentGridLayout.height}px`;
+
+    if (pendingScroll !== undefined) {
+      pendingScroll();
+      pendingScroll = undefined;
+      requestRead();
+    }
     placeholderLayer.draw(currentGridLayout, viewportTop.value, viewportHeight.value);
 
     if (viewportTop.value !== previousViewportTop) {
@@ -205,17 +221,13 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
   onCleanup(props.handle.attach({
     topIndex,
     scrollToIndex: (index, scrollBlock): void => {
-      const currentGridLayout = gridLayout.peek();
+      pendingScroll = (): void => scrollToIndex(index, scrollBlock);
 
-      if (index < 0 || index >= currentGridLayout.tops.length) {
-        return;
+      if (width.peek() > 0 && viewportHeight.peek() > 0) {
+        pendingScroll = undefined;
+        scrollToIndex(index, scrollBlock);
+        readViewportTop();
       }
-      const scrollTop = scrollContainer?.scrollTop ?? ownerWindow.scrollY;
-      const gridTop = root.getBoundingClientRect().top - (scrollContainer?.getBoundingClientRect().top ?? 0) + scrollTop;
-      const centering = scrollBlock === "center" ? (viewportHeight.peek() - currentGridLayout.heights[index]) / 2 : 0;
-
-      scrollTarget.scrollTo({ top: Math.max(0, gridTop + currentGridLayout.tops[index] - centering), behavior: "instant" });
-      readViewportTop();
     },
     locate: (key): HTMLElement | undefined => {
       const index = indexByKey.peek().get(key);
@@ -274,7 +286,7 @@ function findTopIndex(gridLayout: GridLayout, top: number): number {
       return index;
     }
   }
-  return Math.min(start, Math.max(0, gridLayout.tops.length - 1));
+  return Math.min(end, Math.max(0, gridLayout.tops.length - 1));
 }
 
 function readRect(gridLayout: GridLayout, index: number): Rect {

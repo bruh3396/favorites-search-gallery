@@ -605,7 +605,7 @@ describe("composeFavoritesApp", () => {
     const media = { kind: "image" as const, locator: "data:image/png;base64,AA==" };
     const root = mount(localKeyedValues, [createPost({ id: "1", media }), createPost({ id: "2", media })]);
 
-    vi.spyOn(root.querySelector(`.${FavoritesSearchPanelClass.body}`)!, "scrollTo").mockImplementation(() => {
+    vi.spyOn(root.querySelector(`.${FavoritesSearchPanelClass.body}`)!, "scrollTop", "set").mockImplementation(() => {
       scrolledPages.push(root.querySelector(`.${PageSlotClass.page}[aria-current="page"]`)?.textContent ?? undefined);
     });
     await flushMicrotasks();

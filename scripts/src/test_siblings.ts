@@ -9,17 +9,17 @@ const FONT = "a font definition object; no behavior to test";
 const COMMAND_LIST = "a command definition table and its union; no behavior to test";
 const DATABASE_CONFIGURATION = "an IndexedDB schema object; covered by the stores that open it";
 const UNTESTED: Readonly<Record<string, string>> = {
-  "src/adapters/browser/hotlinked_urls/hotlinks_database_configuration.ts": DATABASE_CONFIGURATION,
   "src/adapters/browser/indexed_db/app_database_configuration.ts": DATABASE_CONFIGURATION,
   "src/adapters/rule34/client/rule34_page_size.ts": "two page size constants; no behavior to test",
   "src/core/app/favorites/commands/favorites_command.ts": COMMAND_LIST,
   "src/core/app/favorites/favorites_tool.ts": "a tool definition table and its union; no behavior to test",
-  "src/core/app/favorites/settings/favorites_grid_layouts.ts": "a list of layouts; no behavior to test",
+  "src/core/app/favorites/settings/favorites_grid_layout_kinds.ts": "a list of layouts; no behavior to test",
   "src/core/app/favorites/settings/favorites_setting_ranges.ts": "range constants; no behavior to test",
   "src/core/app/help_links.ts": "a table of help links; no behavior to test",
   "src/core/app/samples/sample.ts": OPTION_LIST,
   "src/core/app/samples/sample_snippets.ts": "a list of sample snippets; no behavior to test",
   "src/core/boundary/environment/color_scheme.ts": OPTION_LIST,
+  "src/core/boundary/ports/thumbnail_events/silent_thumbnail_events.ts": "a port implementation where every event does nothing; no behavior to test",
   "src/core/domain/media/media_kind.ts": OPTION_LIST,
   "src/core/domain/post/post_status.ts": OPTION_LIST,
   "src/core/domain/post/rating.ts": OPTION_LIST,
@@ -37,7 +37,8 @@ const UNTESTED: Readonly<Record<string, string>> = {
   "src/core/ui/fonts/verdana_font.ts": FONT,
   "src/core/features/thumbnails/thumbnail_quality.ts": OPTION_LIST,
   "src/core/ui/post_grid/tile/tile_heart_visibility.ts": OPTION_LIST,
-  "src/core/ui/post_grid/layout/grid_layout.ts": OPTION_LIST,
+  "src/core/ui/post_grid/grid_layout_kind.ts": OPTION_LIST,
+  "src/core/ui/virtual_grid/virtual_grid_handle.ts": "only works attached to a VirtualGrid; tested in virtual_grid.test.tsx",
   "src/core/utils/storage/stored_map_definition.ts": "a marker class holding its entry; covered through stored_tree"
 };
 

@@ -19,7 +19,6 @@ export interface Rule34CdnClientConfiguration {
 
 export interface Rule34CdnClientDependencies extends Rule34CdnImageDecoderDependencies {
   scheduler: Scheduler;
-  loadImageElement: (url: string, signal?: AbortSignal) => Promise<HTMLImageElement>;
 }
 
 const KIND_EXTENSIONS: Record<MediaKind, Rule34CdnFileExtension | null> = { image: null, video: "mp4", gif: "gif" };
@@ -31,12 +30,12 @@ export class Rule34CdnClient {
   private readonly imageDecoder: Rule34CdnImageDecoder;
 
   constructor(configuration: Rule34CdnClientConfiguration, private readonly dependencies: Rule34CdnClientDependencies) {
-    const { fetch, fetchCrossOrigin, scheduler, decodeBitmap, decodeInWorker } = dependencies;
+    const { fetch, loadImageElement, scheduler, decodeBitmap, decodeInWorker } = dependencies;
 
     this.extensionProber = new Rule34CdnExtensionProber({ fetch, scheduler });
     this.videoDurationProber = new Rule34CdnVideoDurationProber({ scheduler });
     this.imageDecoder = new Rule34CdnImageDecoder(configuration.rule34CdnImageDecoderConfiguration, {
-      fetch, fetchCrossOrigin, scheduler, decodeBitmap, decodeInWorker
+      fetch, loadImageElement, scheduler, decodeBitmap, decodeInWorker
     });
   }
 
@@ -83,8 +82,7 @@ export class Rule34CdnClient {
   public async fetchOriginal(media: Media): Promise<File> {
     const rule34CdnFileExtension = await this.extension(media);
     const url = RULE34_CDN_URLS.file(media.locator, rule34CdnFileExtension);
-    const { fetch, fetchCrossOrigin } = this.dependencies;
-    const blob = await fetchRule34CdnBlob(fetch, url).catch(() => fetchRule34CdnBlob(fetchCrossOrigin, RULE34_CDN_URLS.wimg(url)));
+    const blob = await fetchRule34CdnBlob(this.dependencies.fetch, url);
     return new File([blob], `${readRule34CdnLocator(media.locator).stem}.${rule34CdnFileExtension}`, { type: blob.type });
   }
 

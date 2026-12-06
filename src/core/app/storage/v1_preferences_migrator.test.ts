@@ -66,6 +66,14 @@ describe("migrateV1Preferences", () => {
     expect(readPreferences(localKeyedValues)).toMatchObject({ theme: "rule34" });
   });
 
+  test("sets the 1.x native layout as the flow layout", () => {
+    const localKeyedValues = createLocalKeyedValues({ favoritesLayout: "native", postListLayout: "native" });
+
+    migrateV1Preferences(localKeyedValues);
+
+    expect(readPreferences(localKeyedValues)).toMatchObject({ favoritesLayout: "flow", postListLayout: "flow" });
+  });
+
   test("keeps the 2.0 default for missing and invalid 1.x preferences", () => {
     const localKeyedValues = createLocalKeyedValues({ appTheme: "neon", postListEnabled: "yes", favoritesLayout: "masonry", unrelated: 1 });
 

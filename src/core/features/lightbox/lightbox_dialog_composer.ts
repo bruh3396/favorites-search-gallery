@@ -1,4 +1,5 @@
 import { Child, currentDocument, h } from "@/core/ui/h/h";
+import { DEFAULT_LIGHTBOX_CLOSER_CONFIGURATION, LightboxCloser } from "@/core/features/lightbox/close_morph/lightbox_closer";
 import { LIGHTBOX_COMMAND_DEFINITIONS, LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";
 import { LightboxOverlayDependencies, composeLightboxOverlay } from "@/core/features/lightbox/overlay/lightbox_overlay_composer";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
@@ -7,7 +8,6 @@ import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { LightboxActions } from "@/core/features/lightbox/lightbox_actions";
 import { LightboxAutoplay } from "@/core/features/lightbox/autoplay/lightbox_autoplay";
 import { LightboxButton } from "@/core/features/lightbox/overlay/lightbox_button";
-import { LightboxCloser } from "@/core/features/lightbox/close_morph/lightbox_closer";
 import { LightboxDecodeSize } from "@/core/features/lightbox/media/lightbox_decode_size";
 import { LightboxDetails } from "@/core/features/lightbox/details/lightbox_details";
 import { LightboxDetailsPanel } from "@/core/features/lightbox/details/lightbox_details_panel";
@@ -121,7 +121,7 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
     scheduler, lightboxNavigation, video: lightboxVideoPlayer.video,
     canCountDown: computed(() => lightboxStage.mediaSize.value !== undefined && !lightboxZoom.isZoomed.value && !isMoreMenuOpen.value)
   });
-  const lightboxCloser = new LightboxCloser<T>({
+  const lightboxCloser = new LightboxCloser<T>(DEFAULT_LIGHTBOX_CLOSER_CONFIGURATION, {
     scheduler, viewport, lightboxNavigation, locateItem, isMorphing,
     shownMedia: computed(() => lightboxZoomableImage.element.value ?? lightboxStage.shownMedia.value),
     morphDuration: computed(() => MORPH_DURATION),

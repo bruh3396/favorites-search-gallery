@@ -34,7 +34,6 @@ import { Rule34RemotePosts } from "@/adapters/rule34/ports/remote_posts/rule34_r
 import { claimBodyContent } from "@/adapters/browser/document/body_content_claimer";
 import { decodeBitmap } from "@/adapters/browser/image/bitmap_decoder";
 import { loadImageElement } from "@/adapters/browser/image/image_element_loader";
-import { refuseCrossOriginFetch } from "@/adapters/browser/fetch/cross_origin_fetch_refuser";
 import { startBlobWorker } from "@/adapters/browser/worker/worker_utilities";
 
 declare const USE_LOCAL_SERVER: boolean;
@@ -60,7 +59,7 @@ function createFavoritesAppDependencies(): FavoritesAppDependencies {
     startDecodingWorker: (): Worker => startBlobWorker(DECODING_WORKER_SCRIPT)
   });
   const rule34CdnClient = new Rule34CdnClient({ rule34CdnImageDecoderConfiguration: DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION }, {
-    fetch: boundFetch, fetchCrossOrigin: refuseCrossOriginFetch, scheduler, loadImageElement, decodeBitmap,
+    fetch: boundFetch, scheduler, loadImageElement, decodeBitmap,
     decodeInWorker: workerImageDecoder.decode.bind(workerImageDecoder)
   });
   const mintMedia: MediaMinter = file => rule34CdnClient.mintMediaFromUrl(file);

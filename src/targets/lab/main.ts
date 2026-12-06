@@ -37,7 +37,6 @@ import { createBranchStoredValueStorage } from "@/core/utils/storage/branch_stor
 import { decodeBitmap } from "@/adapters/browser/image/bitmap_decoder";
 import { loadImageElement } from "@/adapters/browser/image/image_element_loader";
 import { startBlobWorker } from "@/adapters/browser/worker/worker_utilities";
-import { tampermonkeyFetch } from "@/adapters/tampermonkey/tampermonkey_fetch";
 
 declare const SCRIPT_VERSION: string;
 
@@ -49,7 +48,7 @@ function startFavoritesApp(container: HTMLElement, indexedDbClient: IndexedDbCli
     startDecodingWorker: (): Worker => startBlobWorker(DECODING_WORKER_SCRIPT)
   });
   const rule34CdnClient = new Rule34CdnClient({ rule34CdnImageDecoderConfiguration: DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION }, {
-    fetch: boundFetch, fetchCrossOrigin: tampermonkeyFetch, scheduler, loadImageElement, decodeBitmap,
+    fetch: boundFetch, scheduler, loadImageElement, decodeBitmap,
     decodeInWorker: workerImageDecoder.decode.bind(workerImageDecoder)
   });
   const mintMedia: MediaMinter = file => rule34CdnClient.mintMediaFromUrl(file);

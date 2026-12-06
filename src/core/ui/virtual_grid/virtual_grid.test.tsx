@@ -1,6 +1,6 @@
 import { Readable, Signal } from "@/core/utils/reactive/signal";
 import { VirtualGrid, VirtualGridProps } from "@/core/ui/virtual_grid/virtual_grid";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
@@ -18,7 +18,9 @@ interface Setup {
   scheduler: MemoryScheduler;
   scrollTo: (top: number) => void;
   moveGrid: (gridTop: number) => void;
+  measure: () => void;
   readPrefetchCells: () => PrefetchCells;
+  dispose: () => void;
 }
 
 interface SetupOptions {
@@ -29,13 +31,14 @@ interface SetupOptions {
   prefetchDistance?: number;
   mountBudget?: number;
   readSize?: VirtualGridProps<string>["readSize"];
+  measured?: boolean;
 }
 
 type PrefetchCells = Parameters<VirtualGridProps<string>["prefetch"]>[0];
 
 function setup({
   pinnedKeys = new Set(), readGap = (): number => 10, scrollsWindow = false, overscan = 0, prefetchDistance = 0, mountBudget = 100,
-  readSize = (): Size => ({ width: 1, height: 1 })
+  readSize = (): Size => ({ width: 1, height: 1 }), measured = true
 }: SetupOptions = {}): Setup {
   const values = new Signal<readonly string[]>(Array.from({ length: 20 }, (_, index) => String(index)));
   const columnCount = new Signal(2);
@@ -50,7 +53,7 @@ function setup({
   let prefetchCells: PrefetchCells = [];
 
   vi.spyOn(window, "innerHeight", "get").mockReturnValue(200);
-  const { result: element } = render(document, () => (
+  const { result: element, dispose } = render(document, () => (
     <VirtualGrid<string>
       values={values}
       readKey={value => value}
@@ -84,17 +87,36 @@ function setup({
     movedGridTop = gridTop;
   };
 
-  element.getBoundingClientRect = (): DOMRect => ({ top: movedGridTop - scrollTop }) as DOMRect;
-  vi.spyOn(scrollTarget, "scrollTo").mockImplementation(((options: ScrollToOptions) => scrollTo(options.top ?? 0)) as Element["scrollTo"]);
-  sizeObserver.resize(element, { width: 210, height: 0 });
+  const scroller = scrollContainer ?? document.documentElement;
+  const measure = (): void => {
+    sizeObserver.resize(element, { width: 210, height: 0 });
 
-  if (scrollContainer !== null) {
-    sizeObserver.resize(scrollContainer, { width: 210, height: 200 });
+    if (scrollContainer !== null) {
+      sizeObserver.resize(scrollContainer, { width: 210, height: 200 });
+    }
+    scheduler.runFrame();
+  };
+
+  element.getBoundingClientRect = (): DOMRect => ({ top: movedGridTop - scrollTop }) as DOMRect;
+  Object.defineProperty(scroller, "scrollTop", {
+    configurable: true,
+    get: () => scrollTop,
+    set: (top: number) => {
+      scrollTop = top;
+      scrollTarget.dispatchEvent(new Event("scroll"));
+    }
+  });
+  onTestFinished(() => {
+    Reflect.deleteProperty(scroller, "scrollTop");
+  });
+
+  if (measured) {
+    measure();
   }
-  scheduler.runFrame();
   return {
-    element, values, columnCount, virtualGridHandle, cellSizes, scheduler, scrollTo, moveGrid,
-    readPrefetchCells: () => prefetchCells
+    element, values, columnCount, virtualGridHandle, cellSizes, scheduler, scrollTo, moveGrid, measure,
+    readPrefetchCells: () => prefetchCells,
+    dispose
   };
 }
 
@@ -257,6 +279,26 @@ describe("VirtualGrid", () => {
     expect(callCounts).toEqual([20, 20]);
   });
 
+  test("skips a row that ends exactly at the top of the view", () => {
+    const { element, scrollTo } = setup();
+
+    scrollTo(100);
+    expect(readMountedKeys(element)).toEqual(["2", "3", "4", "5"]);
+  });
+
+  test("ignores a pinned key without a value", () => {
+    expect(readMountedKeys(setup({ pinnedKeys: new Set(["99"]) }).element)).toEqual(["0", "1", "2", "3"]);
+  });
+
+  test("stops following scrolls once disposed", () => {
+    const { element, scrollTo, dispose } = setup({ scrollsWindow: true, mountBudget: 2 });
+    const mountedKeys = readMountedKeys(element);
+
+    dispose();
+    scrollTo(440);
+    expect(readMountedKeys(element)).toEqual(mountedKeys);
+  });
+
   test("keeps the cells it can when the values change", () => {
     const { element, values } = setup();
     const second = element.querySelector("[data-key='1']");
@@ -281,9 +323,77 @@ describe("VirtualGridHandle", () => {
       virtualGridHandle.scrollToIndex(10);
       expect(virtualGridHandle.topIndex.value).toBe(10);
     });
+
+    test("scrolls once the grid is measured when asked before", () => {
+      const { element, virtualGridHandle, measure } = setup({ measured: false });
+
+      virtualGridHandle.scrollToIndex(10);
+      measure();
+      expect([virtualGridHandle.topIndex.value, readMountedKeys(element).includes("10")]).toEqual([10, true]);
+    });
+
+    test("centers the cell in the viewport when asked", () => {
+      const { virtualGridHandle } = setup();
+
+      virtualGridHandle.scrollToIndex(10, "center");
+      expect(virtualGridHandle.topIndex.value).toBe(8);
+    });
+
+    test("scrolls the page's root when the document names no scrolling element", () => {
+      vi.spyOn(document, "scrollingElement", "get").mockReturnValue(null);
+      const { virtualGridHandle } = setup({ scrollsWindow: true });
+
+      virtualGridHandle.scrollToIndex(10);
+      expect(virtualGridHandle.topIndex.value).toBe(10);
+    });
+
+    test("ignores an index outside the values", () => {
+      const { virtualGridHandle } = setup();
+
+      virtualGridHandle.scrollToIndex(20);
+      expect(virtualGridHandle.topIndex.value).toBe(0);
+    });
+
+    test("does nothing while no grid is attached", () => {
+      const virtualGridHandle = new VirtualGridHandle();
+
+      expect(() => virtualGridHandle.scrollToIndex(1)).not.toThrow();
+    });
+  });
+
+  describe("attach", () => {
+    test("stays on the later grid when an earlier one detaches", () => {
+      const virtualGridHandle = new VirtualGridHandle();
+      const detachEarlier = virtualGridHandle.attach({ topIndex: new Signal(1), scrollToIndex: doNothing, locate: () => undefined });
+
+      virtualGridHandle.attach({ topIndex: new Signal(2), scrollToIndex: doNothing, locate: () => undefined });
+      detachEarlier();
+      expect(virtualGridHandle.topIndex.value).toBe(2);
+    });
+
+    test("detaches its grid", () => {
+      const virtualGridHandle = new VirtualGridHandle();
+
+      virtualGridHandle.attach({ topIndex: new Signal(2), scrollToIndex: doNothing, locate: () => undefined })();
+      expect(virtualGridHandle.topIndex.value).toBe(0);
+    });
   });
 
   describe("topIndex", () => {
+    test("skips a row that ends exactly at the top of the view", () => {
+      const { virtualGridHandle, scrollTo } = setup();
+
+      scrollTo(100);
+      expect(virtualGridHandle.topIndex.value).toBe(2);
+    });
+
+    test("stays on the last cell once the view is past it", () => {
+      const { virtualGridHandle, scrollTo } = setup();
+
+      scrollTo(5_000);
+      expect(virtualGridHandle.topIndex.value).toBe(19);
+    });
+
     test("follows the first cell at the top of the viewport", () => {
       const { virtualGridHandle, scrollTo } = setup();
       const topIndexes = [virtualGridHandle.topIndex.value];
@@ -299,6 +409,10 @@ describe("VirtualGridHandle", () => {
       const { virtualGridHandle } = setup();
 
       expect([virtualGridHandle.locate("1")?.dataset.key, virtualGridHandle.locate("19")]).toEqual(["1", undefined]);
+    });
+
+    test("finds nothing for a key without a value", () => {
+      expect(setup().virtualGridHandle.locate("99")).toBeUndefined();
     });
   });
 });

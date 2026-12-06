@@ -53,6 +53,18 @@ describe("computeJustifiedLayout", () => {
     expect(tops.every((top, index) => index === 0 || top >= tops[index - 1])).toBe(true);
   });
 
+  test("gives a cell wide enough to fill the row a row of its own", () => {
+    const gridLayout = computeJustifiedLayout([{ width: 4, height: 1 }, { width: 1, height: 1 }], GRID_FRAME);
+
+    expect([gridLayout.tops[1], gridLayout.widths[0], gridLayout.heights[0]]).toEqual([75, 300, 75]);
+  });
+
+  test("places no cell before the width is known", () => {
+    const gridLayout = computeJustifiedLayout(createSizes(3), { width: 0, columnCount: 3, gap: 0 });
+
+    expect([[...gridLayout.widths], gridLayout.height]).toEqual([[0, 0, 0], 0]);
+  });
+
   test("gives an unsized cell a square", () => {
     const gridLayout = computeJustifiedLayout([{ width: 0, height: 0 }], GRID_FRAME);
 

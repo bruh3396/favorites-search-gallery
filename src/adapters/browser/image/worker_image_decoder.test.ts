@@ -142,6 +142,13 @@ describe("WorkerImageDecoder", () => {
     await expect(decode(workerImageDecoder)).rejects.toMatchObject({ reason: "http", status: 404 });
   });
 
+  test("rejects an image that fails to decode", async() => {
+    const { workerImageDecoder, createImageBitmap } = setup();
+
+    createImageBitmap.mockRejectedValueOnce(new Error("broken image"));
+    await expect(decode(workerImageDecoder)).rejects.toThrow("broken image");
+  });
+
   test("rejects an already cancelled decode without starting the worker", async() => {
     const controller = new AbortController();
     const { workerImageDecoder, startDecodingWorker } = setup();

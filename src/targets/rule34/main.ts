@@ -56,13 +56,9 @@ import { loadImageElement } from "@/adapters/browser/image/image_element_loader"
 import { migrateV1Preferences } from "@/core/app/storage/v1_preferences_migrator";
 import { readBrowserEnvironment } from "@/adapters/browser/environment/browser_environment_reader";
 import { startBlobWorker } from "@/adapters/browser/worker/worker_utilities";
-import { tampermonkeyFetch } from "@/adapters/tampermonkey/tampermonkey_fetch";
 
 declare const SCRIPT_VERSION: string;
 declare const USE_LOCAL_SERVER: boolean;
-declare const unsafeWindow: Window & typeof globalThis;
-
-const PAGE_WINDOW = typeof unsafeWindow === "undefined" ? window : unsafeWindow;
 
 interface Rule34Dependencies {
   fetch: typeof fetch;
@@ -122,12 +118,12 @@ function readUserId(appMode: AppMode, { rule34Document, rule34Client }: Pick<Rul
 function createRule34Dependencies(appMode: AppMode, rule34Document: Rule34Document): Rule34Dependencies {
   const scheduler = new BrowserScheduler();
   const randomSource = new BrowserRandomSource();
-  const boundFetch = PAGE_WINDOW.fetch.bind(PAGE_WINDOW);
+  const boundFetch = window.fetch.bind(window);
   const workerImageDecoder = new WorkerImageDecoder(DEFAULT_WORKER_IMAGE_DECODER_CONFIGURATION, {
     startDecodingWorker: (): Worker => startBlobWorker(DECODING_WORKER_SCRIPT)
   });
   const rule34CdnClient = new Rule34CdnClient({ rule34CdnImageDecoderConfiguration: DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION }, {
-    fetch: boundFetch, fetchCrossOrigin: tampermonkeyFetch, scheduler, loadImageElement, decodeBitmap,
+    fetch: boundFetch, scheduler, loadImageElement, decodeBitmap,
     decodeInWorker: workerImageDecoder.decode.bind(workerImageDecoder)
   });
   const mintMedia: MediaMinter = file => rule34CdnClient.mintMediaFromUrl(file);
@@ -279,7 +275,7 @@ function startPostListApp(environment: Environment, {
 }
 
 async function main(): Promise<void> {
-  const rule34Document = new Rule34Document({ pageWindow: PAGE_WINDOW });
+  const rule34Document = new Rule34Document({ pageWindow: window });
   const appMode = readAppMode(rule34Document);
   const rule34Dependencies = createRule34Dependencies(appMode, rule34Document);
 

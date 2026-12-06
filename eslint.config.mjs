@@ -199,7 +199,7 @@ export default defineConfig([
         "error",
         "never"
       ],
-      "new-cap": ["error", { capIsNewExceptionPattern: "^GM_" }],
+      "new-cap": "error",
       "new-parens": "error",
       "no-array-constructor": "error",
       "no-async-promise-executor": "error",
@@ -472,7 +472,6 @@ export default defineConfig([
         "error",
         { selector: "default", format: ["camelCase"], leadingUnderscore: "allow" },
         { selector: "variable", format: ["camelCase", "UPPER_CASE", "PascalCase"], leadingUnderscore: "allow" },
-        { selector: "variable", modifiers: ["global"], filter: { regex: "^GM_", match: true }, format: null },
         {
           selector: "variable",
           modifiers: ["const", "global"],

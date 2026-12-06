@@ -26,10 +26,6 @@ function respondWithBytes(): Promise<Response> {
   return Promise.resolve(new Response("bytes"));
 }
 
-function refuseFetch(): Promise<Response> {
-  return Promise.reject(new TypeError("Failed to fetch"));
-}
-
 function rejectEveryImage(): Promise<HTMLImageElement> {
   return Promise.reject(new Error("Could not load image"));
 }
@@ -43,14 +39,14 @@ interface Setup {
   decodeInWorker: ReturnType<typeof vi.fn<DecodeInWorker>>;
 }
 
-function setup(respond: Fetch = respondWithBytes, load: LoadImageElement = rejectEveryImage, fetchCrossOrigin: Fetch = refuseFetch): Setup {
+function setup(respond: Fetch = respondWithBytes, load: LoadImageElement = rejectEveryImage): Setup {
   const fetch = vi.fn<Fetch>(respond);
   const scheduler = new MemoryScheduler();
   const decodeBitmap = vi.fn<DecodeBitmap>(() => Promise.resolve(DECODED_IMAGE));
   const loadImageElement = vi.fn<LoadImageElement>(load);
   const decodeInWorker = vi.fn<DecodeInWorker>(() => Promise.resolve(undefined));
   const rule34CdnClient = new Rule34CdnClient({ rule34CdnImageDecoderConfiguration: DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION }, {
-    fetch, fetchCrossOrigin, scheduler, loadImageElement, decodeBitmap, decodeInWorker
+    fetch, scheduler, loadImageElement, decodeBitmap, decodeInWorker
   });
   return { rule34CdnClient, fetch, scheduler, decodeBitmap, loadImageElement, decodeInWorker };
 }
@@ -187,20 +183,10 @@ describe("Rule34CdnClient", () => {
     expect(fetch).toHaveBeenCalledExactlyOnceWith("https://ahrimp4.rule34.xxx/images/1234/a1b2c3.mp4", undefined);
   });
 
-  test("fetches an original from WIMG when its host refuses", async() => {
-    const fetchCrossOrigin = vi.fn<Fetch>(() => Promise.resolve(new Response("wimg bytes")));
-    const { rule34CdnClient } = setup(refuseFetch, rejectEveryImage, fetchCrossOrigin);
+  test("rejects an original its host won't serve", async() => {
+    const { rule34CdnClient } = setup(createFetchFindingOnly(""));
 
-    const file = await rule34CdnClient.fetchOriginal(media("gif", "1234/a1b2c3"));
-
-    expect([file.name, await file.text()]).toEqual(["a1b2c3.gif", "wimg bytes"]);
-    expect(fetchCrossOrigin).toHaveBeenCalledExactlyOnceWith(GIF_ON_WIMG, undefined);
-  });
-
-  test("rejects an original neither host will serve", async() => {
-    const { rule34CdnClient } = setup(createFetchFindingOnly(""), rejectEveryImage, () => Promise.resolve(new Response(null, { status: 404 })));
-
-    await expect(rule34CdnClient.fetchOriginal(media("video", "1234/a1b2c3"))).rejects.toMatchObject({ reason: "http", status: 404, subject: "https://wimg.rule34.xxx/images/1234/a1b2c3.mp4" });
+    await expect(rule34CdnClient.fetchOriginal(media("video", "1234/a1b2c3"))).rejects.toMatchObject({ reason: "http", status: 404, subject: "https://ahrimp4.rule34.xxx/images/1234/a1b2c3.mp4" });
   });
 
   test("probes a video's duration at its original", async() => {

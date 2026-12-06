@@ -15,34 +15,50 @@ interface Frame {
 interface LightboxMediaMorph {
   readonly duration: number;
   readonly pixelRatio: number;
+  readonly locateFrameLimit: number;
   readonly scheduler: Pick<Scheduler, "requestFrame">;
+}
+
+interface LightboxMediaMorphHandoff {
+  close: () => void;
+  locate: () => Element | undefined;
 }
 
 const STAND_IN_RADIUS = 8;
 
 export function morphLightboxMedia(
   sourceLightboxMediaElement: LightboxMediaElement,
-  { duration, pixelRatio, scheduler }: LightboxMediaMorph,
-  update: () => Element | undefined
+  { duration, pixelRatio, locateFrameLimit, scheduler }: LightboxMediaMorph,
+  { close, locate }: LightboxMediaMorphHandoff
 ): Promise<void> {
   const view = sourceLightboxMediaElement.ownerDocument.defaultView;
   const intrinsicSize = measureIntrinsicSize(sourceLightboxMediaElement);
   const startBox = fitInside(sourceLightboxMediaElement.getBoundingClientRect(), intrinsicSize);
 
   if (view === null || isEmpty(intrinsicSize) || isEmpty(startBox)) {
-    update();
+    close();
     return Promise.resolve();
   }
   const standIn = drawStandIn(sourceLightboxMediaElement, { startBox, intrinsicSize, pixelRatio });
 
   sourceLightboxMediaElement.ownerDocument.body.append(standIn);
-  const target = update();
+  close();
+  return new Promise(resolve => {
+    const seek = (framesLeft: number): void => {
+      const target = locate();
 
-  if (target === undefined) {
-    standIn.remove();
-    return Promise.resolve();
-  }
-  return new Promise(resolve => fly(view, standIn, { startBox, target, duration, scheduler, onLand: resolve }));
+      if (target !== undefined) {
+        fly(view, standIn, { startBox, target, duration, scheduler, onLand: resolve });
+      } else if (framesLeft === 0) {
+        standIn.remove();
+        resolve();
+      } else {
+        scheduler.requestFrame(() => seek(framesLeft - 1));
+      }
+    };
+
+    seek(locateFrameLimit);
+  });
 }
 
 function isEmpty({ width, height }: Size): boolean {

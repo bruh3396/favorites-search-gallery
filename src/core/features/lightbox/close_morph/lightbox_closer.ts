@@ -6,6 +6,12 @@ import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { morphLightboxMedia } from "@/core/features/lightbox/close_morph/lightbox_media_morpher";
 
+export interface LightboxCloserConfiguration {
+  readonly locateFrameLimit: number;
+}
+
+export const DEFAULT_LIGHTBOX_CLOSER_CONFIGURATION: LightboxCloserConfiguration = { locateFrameLimit: 12 };
+
 export interface LightboxCloserDependencies<T extends MediaItem> {
   scheduler: Pick<Scheduler, "requestFrame">;
   viewport: Pick<Viewport, "readDevicePixelRatio">;
@@ -20,7 +26,7 @@ export interface LightboxCloserDependencies<T extends MediaItem> {
 export class LightboxCloser<T extends MediaItem> {
   private morphCount: number;
 
-  constructor(private readonly dependencies: LightboxCloserDependencies<T>) {
+  constructor(private readonly configuration: LightboxCloserConfiguration, private readonly dependencies: LightboxCloserDependencies<T>) {
     this.morphCount = 0;
   }
 
@@ -36,10 +42,11 @@ export class LightboxCloser<T extends MediaItem> {
 
     this.morphCount += 1;
     isMorphing.value = true;
-    void morphLightboxMedia(source, { duration: morphDuration.peek(), pixelRatio: viewport.readDevicePixelRatio(), scheduler }, () => {
-      lightboxNavigation.close();
-      return locateItem(item);
-    }).then(() => {
+    void morphLightboxMedia(
+      source,
+      { duration: morphDuration.peek(), pixelRatio: viewport.readDevicePixelRatio(), locateFrameLimit: this.configuration.locateFrameLimit, scheduler },
+      { close: () => lightboxNavigation.close(), locate: () => locateItem(item) }
+    ).then(() => {
       this.morphCount -= 1;
       isMorphing.value = this.morphCount > 0;
     });
