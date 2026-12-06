@@ -132,6 +132,8 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], la
     remotePages: new MemoryRemotePages(new MemoryClient([])),
     navigator,
     openLightbox,
+    prefetchLightbox: vi.fn(),
+    cancelLightboxPrefetch: vi.fn(),
     postActions: { openOriginal: vi.fn() },
     snippetLibrary: { snippets: new Signal(snippets), recordUse: vi.fn(() => Promise.resolve()) },
     tagCategoryLibrary: { get: () => undefined },

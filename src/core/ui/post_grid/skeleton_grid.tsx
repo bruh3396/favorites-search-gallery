@@ -33,7 +33,7 @@ export interface SkeletonGridProps {
   count: number;
   scrollContainer: Element | null;
   sizeObserver: SizeObserver;
-  scheduler: Pick<Scheduler, "requestFrame">;
+  scheduler: Pick<Scheduler, "requestFrame" | "schedule">;
 }
 
 export function SkeletonGrid({ sizes, layout, columnCount, count, scrollContainer, sizeObserver, scheduler }: SkeletonGridProps): HTMLElement {

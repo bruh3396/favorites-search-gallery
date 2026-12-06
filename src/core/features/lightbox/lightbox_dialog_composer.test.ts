@@ -89,6 +89,7 @@ function setup(mode: LightboxMode = "full", { locateItem = (): undefined => unde
       close
     },
     retainedItems,
+    prefetchedItems: new Signal<readonly Post[]>([]),
     lightboxPreferences: {
       mode: new Signal<LightboxMode>(mode),
       volume: new KeyedStoredValue({ key: "volume", defaultValue: 1 }, { storedValueStorage: storage }),
@@ -215,9 +216,9 @@ describe("composeLightboxDialog", () => {
   test("holds the overlay and autoplay while the more menu is open", async() => {
     const { view, isOpen, scheduler, retainedItems, goToNext } = setup();
 
+    isOpen.value = true;
     retainedItems.value = [IMAGE];
     await flushMicrotasks();
-    isOpen.value = true;
     pressKey(view, " ");
     findButton(view, "More")!.click();
     scheduler.advance(LONGER_THAN_ANY_INTERVAL);
@@ -255,9 +256,9 @@ describe("composeLightboxDialog", () => {
   test("wakes the overlay when the view zooms", async() => {
     const { view, isOpen, scheduler, sizeObserver, retainedItems, lightboxKeyBindings } = setup();
 
+    isOpen.value = true;
     retainedItems.value = [IMAGE];
     await flushMicrotasks();
-    isOpen.value = true;
     sizeObserver.resize(view.querySelector(`.${LightboxViewportClass.root}`)!, { width: 800, height: 600 });
     lightboxKeyBindings.value = { ...lightboxKeyBindings.peek(), toggleZoom: ["z"] };
     scheduler.advance(LONGER_THAN_ANY_INTERVAL);
@@ -295,8 +296,9 @@ describe("composeLightboxDialog", () => {
   });
 
   test("holds autoplay until the media has loaded", async() => {
-    const { view, scheduler, retainedItems, goToNext } = setup();
+    const { view, isOpen, scheduler, retainedItems, goToNext } = setup();
 
+    isOpen.value = true;
     pressKey(view, " ");
     scheduler.advance(LONGER_THAN_ANY_INTERVAL);
     expect(goToNext).not.toHaveBeenCalled();
@@ -308,8 +310,9 @@ describe("composeLightboxDialog", () => {
 
   test("closes immediately without morphing in simple mode with loaded media", async() => {
     const locateItem = vi.fn(() => document.createElement("div"));
-    const { view, retainedItems, close } = setup("simple", { locateItem });
+    const { view, isOpen, retainedItems, close } = setup("simple", { locateItem });
 
+    isOpen.value = true;
     retainedItems.value = [IMAGE];
     await flushMicrotasks();
     view.dispatchEvent(new Event("close"));
@@ -324,8 +327,9 @@ describe("composeLightboxDialog", () => {
 
     document.body.append(thumb);
     vi.spyOn(HTMLCanvasElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 100));
-    const { view, retainedItems, scheduler } = setup("full", { locateItem: () => thumb });
+    const { view, isOpen, retainedItems, scheduler } = setup("full", { locateItem: () => thumb });
 
+    isOpen.value = true;
     retainedItems.value = [IMAGE];
     await flushMicrotasks();
     view.dispatchEvent(new Event("close"));

@@ -20,7 +20,7 @@ export interface MobileFavoritesSearchPanelDependencies {
   favoriteSizeRecorder: Pick<FavoriteSizeRecorder, "sizes">;
   visibilityObserver: VisibilityObserver;
   sizeObserver: SizeObserver;
-  scheduler: Pick<Scheduler, "requestFrame">;
+  scheduler: Pick<Scheduler, "requestFrame" | "schedule">;
   thumbnailLoader: PostGridDependencies<Favorite>["thumbnailLoader"];
   paused: Readable<boolean>;
   remoteMedia: PostGridDependencies<Favorite>["remoteMedia"];

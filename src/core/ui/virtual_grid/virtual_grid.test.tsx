@@ -1,6 +1,6 @@
+import { Mock, afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { Readable, Signal } from "@/core/utils/reactive/signal";
 import { VirtualGrid, VirtualGridProps } from "@/core/ui/virtual_grid/virtual_grid";
-import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
@@ -16,6 +16,7 @@ interface Setup {
   virtualGridHandle: VirtualGridHandle;
   cellSizes: Map<string, Readable<Size>>;
   scheduler: MemoryScheduler;
+  scrollTarget: EventTarget;
   scrollTo: (top: number) => void;
   moveGrid: (gridTop: number) => void;
   measure: () => void;
@@ -32,13 +33,16 @@ interface SetupOptions {
   mountBudget?: number;
   readSize?: VirtualGridProps<string>["readSize"];
   measured?: boolean;
+  hoverIntentDependencies?: VirtualGridProps<string>["hoverIntentDependencies"];
 }
 
-type PrefetchCells = Parameters<VirtualGridProps<string>["prefetch"]>[0];
+const LONGER_THAN_HOVER_DELAYS = 1_000;
+
+type PrefetchCells =Parameters<VirtualGridProps<string>["prefetch"]>[0];
 
 function setup({
   pinnedKeys = new Set(), readGap = (): number => 10, scrollsWindow = false, overscan = 0, prefetchDistance = 0, mountBudget = 100,
-  readSize = (): Size => ({ width: 1, height: 1 }), measured = true
+  readSize = (): Size => ({ width: 1, height: 1 }), measured = true, hoverIntentDependencies
 }: SetupOptions = {}): Setup {
   const values = new Signal<readonly string[]>(Array.from({ length: 20 }, (_, index) => String(index)));
   const columnCount = new Signal(2);
@@ -69,6 +73,7 @@ function setup({
       sizeObserver={sizeObserver}
       scheduler={scheduler}
       handle={virtualGridHandle}
+      hoverIntentDependencies={hoverIntentDependencies}
       createCell={(value, cellSize) => {
         cellSizes.set(value, cellSize);
         return <div dataset={{ key: value }} />;
@@ -97,7 +102,7 @@ function setup({
     scheduler.runFrame();
   };
 
-  element.getBoundingClientRect = (): DOMRect => ({ top: movedGridTop - scrollTop }) as DOMRect;
+  element.getBoundingClientRect = (): DOMRect => ({ top: movedGridTop - scrollTop, left: 0 }) as DOMRect;
   Object.defineProperty(scroller, "scrollTop", {
     configurable: true,
     get: () => scrollTop,
@@ -114,7 +119,7 @@ function setup({
     measure();
   }
   return {
-    element, values, columnCount, virtualGridHandle, cellSizes, scheduler, scrollTo, moveGrid, measure,
+    element, values, columnCount, virtualGridHandle, cellSizes, scheduler, scrollTarget, scrollTo, moveGrid, measure,
     readPrefetchCells: () => prefetchCells,
     dispose
   };
@@ -126,6 +131,20 @@ afterEach(() => {
 
 function readMountedKeys(element: HTMLElement): string[] {
   return [...element.querySelectorAll<HTMLElement>("[data-key]")].map(cell => cell.dataset.key!);
+}
+
+function setupHovered(): Setup & { onRest: Mock<(value: string) => void>; onScroll: Mock<() => void> } {
+  const onRest = vi.fn<(value: string) => void>();
+  const onScroll = vi.fn<() => void>();
+  return { ...setup({ hoverIntentDependencies: { onRest, onScroll } }), onRest, onScroll };
+}
+
+function enterCell(element: HTMLElement, key: string): void {
+  element.querySelector(`[data-key='${key}']`)!.parentElement!.dispatchEvent(new Event("pointerenter"));
+}
+
+function movePointer(scrollTarget: EventTarget, x: number, y: number): void {
+  scrollTarget.dispatchEvent(Object.assign(new Event("pointermove"), { clientX: x, clientY: y }));
 }
 
 describe("VirtualGrid", () => {
@@ -305,6 +324,32 @@ describe("VirtualGrid", () => {
 
     values.value = ["1", "0", "2", "3"];
     expect([readMountedKeys(element), element.querySelector("[data-key='1']")]).toEqual([["1", "0", "2", "3"], second]);
+  });
+
+  test("reports the value of a cell the pointer rests on", () => {
+    const { element, scheduler, onRest } = setupHovered();
+
+    enterCell(element, "1");
+    scheduler.advance(LONGER_THAN_HOVER_DELAYS);
+    expect(onRest).toHaveBeenCalledExactlyOnceWith("1");
+  });
+
+  test("reports a scroll, then the value whose laid-out cell is under the pointer once it settles", () => {
+    const { scrollTarget, scheduler, scrollTo, onRest, onScroll } = setupHovered();
+
+    movePointer(scrollTarget, 150, 50);
+    scrollTo(220);
+    scheduler.advance(LONGER_THAN_HOVER_DELAYS);
+    expect([onScroll.mock.calls.length, onRest.mock.calls]).toEqual([1, [["5"]]]);
+  });
+
+  test("reports nothing once a scroll settles with the pointer in a gap between cells", () => {
+    const { scrollTarget, scheduler, scrollTo, onRest } = setupHovered();
+
+    movePointer(scrollTarget, 105, 50);
+    scrollTo(220);
+    scheduler.advance(LONGER_THAN_HOVER_DELAYS);
+    expect(onRest).not.toHaveBeenCalled();
   });
 });
 

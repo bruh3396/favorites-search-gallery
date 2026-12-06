@@ -40,8 +40,9 @@ export interface FavoritesLightboxDependencies {
   announce: (message: string) => void;
 }
 
-export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependencies): Omit<Lightbox<Favorite>, "open"> & {
+export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependencies): Omit<Lightbox<Favorite>, "open" | "prefetch"> & {
   open: (favoritesSession: Pick<FavoritesSession, "matchedFavorites">, favorite: Favorite) => boolean;
+  prefetch: (favoritesSession: Pick<FavoritesSession, "matchedFavorites">, favorite: Favorite) => void;
 } {
   const {
     scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions, lightboxKeyBindings, favoritesPreferences, favoritesWorkspace,
@@ -56,8 +57,12 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
   const recordSearchedTag = (tag: string | undefined): void => {
     tagCategory.value = tag === undefined ? undefined : tagCategoryLibrary.get(tag);
   };
+  const createListSequence = (favoritesSession: Pick<FavoritesSession, "matchedFavorites">): ListSequence<Favorite> => new ListSequence(
+    { wraps: !favoritesPreferences.pagination.infiniteScroll.peek() },
+    favoritesSession.matchedFavorites
+  );
   const show = (favoritesSession: Pick<FavoritesSession, "matchedFavorites">, favorite: Favorite): boolean => lightbox.open(
-    new ListSequence({ wraps: !favoritesPreferences.pagination.infiniteScroll.peek() }, favoritesSession.matchedFavorites),
+    createListSequence(favoritesSession),
     favorite
   );
   const open = (favoritesSession: Pick<FavoritesSession, "matchedFavorites">, favorite: Favorite): boolean => {
@@ -143,6 +148,7 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
   return {
     ...lightbox,
     open,
+    prefetch: (favoritesSession, favorite): void => lightbox.prefetch(createListSequence(favoritesSession), favorite),
     createView: (): HTMLElement => {
       const view = lightbox.createView();
 

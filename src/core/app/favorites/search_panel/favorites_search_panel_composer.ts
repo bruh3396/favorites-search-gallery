@@ -53,11 +53,13 @@ export interface FavoritesSearchPanelDependencies {
   remotePages: Pick<RemotePages, "postUrl" | "searchUrl">;
   navigator: Pick<Navigator, "open">;
   openLightbox: (favorite: Favorite) => boolean;
+  prefetchLightbox: (favorite: Favorite) => void;
+  cancelLightboxPrefetch: () => void;
   postActions: Pick<PostActions, "openOriginal">;
   snippetLibrary: Pick<SnippetLibrary, "snippets" | "recordUse">;
   tagCategoryLibrary: Pick<TagCategoryLibrary, "get">;
   mediaResolver: Pick<MediaResolver, "corrected" | "readMedia">;
-  scheduler: Pick<Scheduler, "requestFrame">;
+  scheduler: Pick<Scheduler, "requestFrame" | "schedule">;
   pinnedPostIds: Readable<ReadonlySet<string>>;
 }
 
@@ -68,8 +70,8 @@ export function composeFavoritesSearchPanel(
 ): HTMLElement {
   const {
     favoritesService, favoritesPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteSizeRecorder,
-    visibilityObserver, sizeObserver, thumbnailLoader, paused, remoteMedia, remotePages, navigator, openLightbox, postActions, snippetLibrary,
-    tagCategoryLibrary, mediaResolver, scheduler, pinnedPostIds
+    visibilityObserver, sizeObserver, thumbnailLoader, paused, remoteMedia, remotePages, navigator, openLightbox, prefetchLightbox, cancelLightboxPrefetch,
+    postActions, snippetLibrary, tagCategoryLibrary, mediaResolver, scheduler, pinnedPostIds
   } = dependencies;
   const { textAssist, activeDescendantElement, popupChild } = createFavoritesAutocomplete({
     favoritesService, snippetLibrary, tagCategoryLibrary, navigator
@@ -133,7 +135,11 @@ export function composeFavoritesSearchPanel(
         href: remotePages.postUrl(favorite.id),
         onPlainClick: () => openLightbox(favorite),
         onCtrlClick: () => postActions.openOriginal(favorite)
-      })
+      }),
+      hoverIntentDependencies: {
+        onRest: favorite => prefetchLightbox(favorite),
+        onScroll: () => cancelLightboxPrefetch()
+      }
     }),
     searchElsewhere: query => navigator.open(remotePages.searchUrl(query))
   });

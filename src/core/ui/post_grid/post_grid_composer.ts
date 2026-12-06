@@ -17,6 +17,7 @@ import { readObjectFit } from "@/core/ui/post_grid/object_fit_reader";
 export interface PostGridDependencies<T extends MediaItem> extends Pick<
   PostGridProps<T>,
   "posts" | "changed" | "pinnedPostIds" | "readMedia" | "readSize" | "virtualGridHandle" | "scrollContainer" | "sizeObserver" | "scheduler"
+  | "hoverIntentDependencies"
 > {
   visibilityObserver: VisibilityObserver;
   remoteMedia: Pick<RemoteMedia, "resolvePreviewUrl">;
@@ -29,7 +30,7 @@ export interface PostGridDependencies<T extends MediaItem> extends Pick<
 
 export function composePostGrid<T extends MediaItem>(dependencies: PostGridDependencies<T>): HTMLElement {
   const {
-    posts, changed, pinnedPostIds, readMedia, readSize, virtualGridHandle, scrollContainer, sizeObserver, scheduler,
+    posts, changed, pinnedPostIds, readMedia, readSize, virtualGridHandle, scrollContainer, sizeObserver, scheduler, hoverIntentDependencies,
     visibilityObserver, remoteMedia, thumbnailLoader, thumbnailQuality, paused, gridSettings, readTileFields
   } = dependencies;
   const objectFit = computed(() => readObjectFit(gridSettings.layout.value));
@@ -51,6 +52,7 @@ export function composePostGrid<T extends MediaItem>(dependencies: PostGridDepen
   };
   return h(PostGrid<T>, {
     posts, changed, pinnedPostIds, readMedia, readSize, objectFit, prefetch, virtualGridHandle, scrollContainer, sizeObserver, scheduler,
+    hoverIntentDependencies,
     settings: gridSettings,
     createTile
   });

@@ -18,7 +18,7 @@ export interface LightboxVideoPlayerDependencies {
   remoteMedia: Pick<RemoteMedia, "resolveOriginalUrl">;
   mediaResolver: Pick<MediaResolver, "readResolved">;
   currentItem: Readable<MediaItem | undefined>;
-  retainedItems: Readable<readonly MediaItem[]>;
+  pinnedItems: Readable<readonly MediaItem[]>;
   volume: StoredValue<number>;
   muted: StoredValue<boolean>;
 }
@@ -28,7 +28,7 @@ export class LightboxVideoPlayer {
   private readonly muted: StoredValue<boolean>;
 
   constructor(configuration: LightboxVideoPlayerConfiguration, dependencies: LightboxVideoPlayerDependencies) {
-    const { remoteMedia, mediaResolver, currentItem, retainedItems, volume, muted } = dependencies;
+    const { remoteMedia, mediaResolver, currentItem, pinnedItems, volume, muted } = dependencies;
     const ownerDocument = currentDocument();
 
     this.muted = muted;
@@ -44,7 +44,7 @@ export class LightboxVideoPlayer {
     });
 
     this.video = computed(() => lightboxMediaCache.loaded.value.get(currentItem.value?.id ?? ""));
-    effect(() => lightboxMediaCache.pin(putCurrentFirst(mediaResolver.readResolved(retainedItems.value), currentItem.value)));
+    effect(() => lightboxMediaCache.pin(putCurrentFirst(mediaResolver.readResolved(pinnedItems.value), currentItem.value)));
     effect(() => {
       const video = this.video.value;
 

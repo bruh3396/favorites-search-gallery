@@ -1,6 +1,7 @@
 import { Media, hasMedia } from "@/core/domain/media/media";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
+import { HoverIntentDependencies } from "@/core/ui/virtual_grid/hover_intent";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { ObjectFit } from "@/core/utils/geometry/object_fit";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
@@ -33,12 +34,13 @@ export interface PostGridProps<T extends MediaItem> {
   readSize: (post: T) => Size;
   scrollContainer: Element | null;
   sizeObserver: SizeObserver;
-  scheduler: Pick<Scheduler, "requestFrame">;
+  scheduler: Pick<Scheduler, "requestFrame" | "schedule">;
   virtualGridHandle: Pick<VirtualGridHandle, "attach">;
   readMedia: (post: T) => Media;
   objectFit: Readable<ObjectFit>;
   prefetch: (thumbnailRequests: readonly Omit<ThumbnailRequest, "quality">[]) => void;
   createTile: (post: T, tileSize: Readable<Size>, media: Readable<Media>) => HTMLElement;
+  hoverIntentDependencies?: Pick<HoverIntentDependencies<T>, "onRest" | "onScroll">;
 }
 
 export function PostGrid<T extends MediaItem>(props: PostGridProps<T>): HTMLElement {
@@ -63,6 +65,7 @@ export function PostGrid<T extends MediaItem>(props: PostGridProps<T>): HTMLElem
     sizeObserver: props.sizeObserver,
     scheduler: props.scheduler,
     handle: props.virtualGridHandle,
+    hoverIntentDependencies: props.hoverIntentDependencies,
     createCell: (post, tileSize) => {
       const media = new Signal(readMedia(post));
       const refreshMedia = (): void => {

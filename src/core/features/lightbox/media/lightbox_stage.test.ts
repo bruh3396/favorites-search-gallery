@@ -33,7 +33,7 @@ function resolveAsGiven(media: Media): Promise<Media> {
 
 function setup(
   currentPost: Post | undefined,
-  retainedPosts: readonly Post[] = currentPost === undefined ? [] : [currentPost],
+  pinnedPosts: readonly Post[] = currentPost === undefined ? [] : [currentPost],
   resolveMedia: (media: Media) => Promise<Media> = resolveAsGiven
 ): {
   lightboxStage: LightboxStage<Post>;
@@ -48,15 +48,15 @@ function setup(
   const gif = new Signal<HTMLImageElement | undefined>(undefined);
   const video = new Signal<HTMLVideoElement | undefined>(undefined);
   const currentItem = new Signal<Post | undefined>(currentPost);
-  const retainedItems = new Signal<readonly Post[]>(retainedPosts);
+  const pinnedItems = new Signal<readonly Post[]>(pinnedPosts);
   const { result: lightboxStage } = render(document, () => new LightboxStage({
-    decodedLightboxImage, gif, video, remoteMedia, mediaResolver, currentItem, retainedItems
+    decodedLightboxImage, gif, video, remoteMedia, mediaResolver, currentItem, pinnedItems
   }));
   return { lightboxStage, mediaResolver, decodedLightboxImage, gif, video };
 }
 
-async function setupLoaded(currentPost: Post, retainedPosts?: readonly Post[]): Promise<ReturnType<typeof setup>> {
-  const result = setup(currentPost, retainedPosts);
+async function setupLoaded(currentPost: Post, pinnedPosts?: readonly Post[]): Promise<ReturnType<typeof setup>> {
+  const result = setup(currentPost, pinnedPosts);
 
   await flushMicrotasks();
   return result;

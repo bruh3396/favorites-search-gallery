@@ -24,7 +24,7 @@ function createGif(media: Media): HTMLImageElement {
 
 function setup(
   currentPost: Post,
-  retainedPosts: readonly Post[] = [currentPost],
+  pinnedPosts: readonly Post[] = [currentPost],
   resolveMedia: (media: Media) => Promise<Media> = resolveAsGiven
 ): {
   lightboxGifCache: LightboxGifCache;
@@ -34,18 +34,18 @@ function setup(
   const mediaResolver = new MediaResolver(resolveMedia);
   const remoteMedia = { loadOriginal: (media: Media): Promise<HTMLImageElement> => Promise.resolve(createGif(media)) };
   const currentItem = new Signal<Post | undefined>(currentPost);
-  const retainedItems = new Signal<readonly Post[]>(retainedPosts);
+  const pinnedItems = new Signal<readonly Post[]>(pinnedPosts);
   const { result: lightboxGifCache, dispose } = render(document, () => new LightboxGifCache(
     { capacity: 2 },
-    { remoteMedia, mediaResolver, currentItem, retainedItems }
+    { remoteMedia, mediaResolver, currentItem, pinnedItems }
   ));
 
-  mediaResolver.resolve([currentPost, ...retainedPosts]);
+  mediaResolver.resolve([currentPost, ...pinnedPosts]);
   return { lightboxGifCache, dispose, currentItem };
 }
 
-async function setupLoaded(currentPost: Post, retainedPosts?: readonly Post[]): Promise<ReturnType<typeof setup>> {
-  const result = setup(currentPost, retainedPosts);
+async function setupLoaded(currentPost: Post, pinnedPosts?: readonly Post[]): Promise<ReturnType<typeof setup>> {
+  const result = setup(currentPost, pinnedPosts);
 
   await flushMicrotasks();
   return result;

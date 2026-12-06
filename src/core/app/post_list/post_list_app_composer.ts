@@ -134,7 +134,11 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
         ],
         href: remotePages.postUrl(post.id),
         onPlainClick: () => lightbox.open(postListSequence, post)
-      })
+      }),
+      hoverIntentDependencies: {
+        onRest: post => lightbox.prefetch(postListSequence, post),
+        onScroll: () => lightbox.cancelPrefetch()
+      }
     }),
     lightboxView: lightbox.createView()
   });

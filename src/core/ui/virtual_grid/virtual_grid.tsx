@@ -1,9 +1,11 @@
+import { HoverIntent, HoverIntentDependencies } from "@/core/ui/virtual_grid/hover_intent";
 import { Readable, Signal, computed, effect, untracked } from "@/core/utils/reactive/signal";
 import { GridFrame } from "@/core/ui/virtual_grid/grid_frame";
 import { GridLayout } from "@/core/ui/virtual_grid/grid_layout";
 import { GridLayoutComputer } from "@/core/ui/virtual_grid/grid_layout_computer";
 import { KeyedList } from "@/core/ui/h/keyed_list";
 import { PlaceholderLayer } from "@/core/ui/virtual_grid/placeholder_layer";
+import { Point } from "@/core/utils/geometry/point";
 import { Rect } from "@/core/utils/geometry/rect";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { Size } from "@/core/utils/geometry/size";
@@ -12,6 +14,9 @@ import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 import { findVisibleRange } from "@/core/ui/virtual_grid/visible_range_finder";
 import { h } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";
+
+const POINTER_REST_DELAY = 150;
+const SCROLL_SETTLE_DELAY = 500;
 
 export const VirtualGridClass = {
   root: "fsg-VirtualGrid",
@@ -31,8 +36,9 @@ export interface VirtualGridProps<T> {
   pinnedKeys: Readable<ReadonlySet<string>>;
   scrollContainer: Element | null;
   sizeObserver: SizeObserver;
-  scheduler: Pick<Scheduler, "requestFrame">;
+  scheduler: Pick<Scheduler, "requestFrame" | "schedule">;
   handle: Pick<VirtualGridHandle, "attach">;
+  hoverIntentDependencies?: Pick<HoverIntentDependencies<T>, "onRest" | "onScroll">;
   createCell: (value: T, cellSize: Readable<Size>) => HTMLElement;
   prefetch: (prefetchCells: readonly { value: T; width: number; top: number }[]) => void;
 }
@@ -40,9 +46,18 @@ export interface VirtualGridProps<T> {
 export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
   const {
     values, readKey, readSize, computeLayout, columnCount, readGap, overscan, prefetchDistance, mountBudget, pinnedKeys, scrollContainer, sizeObserver,
-    scheduler, createCell, prefetch
+    scheduler, hoverIntentDependencies, createCell, prefetch
   } = props;
   const root = <div className={VirtualGridClass.root} /> as HTMLElement;
+  const findValueAt = ({ x, y }: Point): T | undefined => {
+    const rootBox = root.getBoundingClientRect();
+    const index = findIndexAt(gridLayout.peek(), { x: x - rootBox.left, y: y - rootBox.top });
+    return index === undefined ? undefined : values.peek()[index];
+  };
+  const hoverIntent = hoverIntentDependencies === undefined ? undefined : new HoverIntent<T>(
+    { restDelay: POINTER_REST_DELAY, scrollSettleDelay: SCROLL_SETTLE_DELAY },
+    { scheduler, findValueAt, onRest: hoverIntentDependencies.onRest, onScroll: hoverIntentDependencies.onScroll }
+  );
   const placeholderLayer = new PlaceholderLayer(root.ownerDocument);
 
   root.append(placeholderLayer.element);
@@ -68,7 +83,15 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
 
       cellSizes.set(key, cellSize);
       onCleanup(() => cellSizes.delete(key));
-      return <div className={VirtualGridClass.cell}>{createCell(value, cellSize)}</div>;
+      return (
+        <div
+          className={VirtualGridClass.cell}
+          onPointerenter={hoverIntent === undefined ? undefined : (): void => hoverIntent.enter(value)}
+          onPointerleave={hoverIntent === undefined ? undefined : (): void => hoverIntent.leave()}
+        >
+          {createCell(value, cellSize)}
+        </div>
+      );
     }
   });
   const ownerWindow = root.ownerDocument.defaultView!;
@@ -119,6 +142,10 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
     scrollTarget.removeEventListener("scroll", requestRead);
     cancelFrame?.();
   });
+
+  if (hoverIntent !== undefined) {
+    onCleanup(hoverIntent.observe(scrollTarget));
+  }
 
   const scrollToIndex = (index: number, scrollBlock: ScrollLogicalPosition): void => {
     const currentGridLayout = gridLayout.peek();
@@ -287,6 +314,18 @@ function findTopIndex(gridLayout: GridLayout, top: number): number {
     }
   }
   return Math.min(end, Math.max(0, gridLayout.tops.length - 1));
+}
+
+function findIndexAt(gridLayout: GridLayout, { x, y }: Point): number | undefined {
+  const { lefts, tops, widths, heights } = gridLayout;
+  const { start, end } = findVisibleRange(gridLayout, y, y + 1);
+
+  for (let index = start; index < end; index += 1) {
+    if (x >= lefts[index] && x < lefts[index] + widths[index] && y >= tops[index] && y < tops[index] + heights[index]) {
+      return index;
+    }
+  }
+  return undefined;
 }
 
 function readRect(gridLayout: GridLayout, index: number): Rect {

@@ -14,20 +14,20 @@ export interface LightboxGifCacheDependencies {
   remoteMedia: Pick<RemoteMedia, "loadOriginal">;
   mediaResolver: Pick<MediaResolver, "readResolved">;
   currentItem: Readable<MediaItem | undefined>;
-  retainedItems: Readable<readonly MediaItem[]>;
+  pinnedItems: Readable<readonly MediaItem[]>;
 }
 
 export class LightboxGifCache {
   public readonly gif: Readable<HTMLImageElement | undefined>;
 
-  constructor(configuration: LightboxGifCacheConfiguration, { remoteMedia, mediaResolver, currentItem, retainedItems }: LightboxGifCacheDependencies) {
+  constructor(configuration: LightboxGifCacheConfiguration, { remoteMedia, mediaResolver, currentItem, pinnedItems }: LightboxGifCacheDependencies) {
     const lightboxMediaCache = new LightboxMediaCache<HTMLImageElement>({ kind: "gif", capacity: configuration.capacity }, {
       load: (media, signal): Promise<HTMLImageElement> => remoteMedia.loadOriginal(media, signal),
       release: (gif): void => gif.removeAttribute("src")
     });
 
     this.gif = computed(() => lightboxMediaCache.loaded.value.get(currentItem.value?.id ?? ""));
-    effect(() => lightboxMediaCache.pin(putCurrentFirst(mediaResolver.readResolved(retainedItems.value), currentItem.value)));
+    effect(() => lightboxMediaCache.pin(putCurrentFirst(mediaResolver.readResolved(pinnedItems.value), currentItem.value)));
     onCleanup(() => lightboxMediaCache.dispose());
   }
 }

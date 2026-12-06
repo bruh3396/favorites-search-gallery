@@ -213,7 +213,9 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
           favoritesService, favoritesPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteSizeRecorder,
           visibilityObserver, sizeObserver, thumbnailLoader, paused, remoteMedia, remotePages, navigator, postActions, snippetLibrary, tagCategoryLibrary,
           mediaResolver, scheduler, pinnedPostIds,
-          openLightbox: favorite => favoritesLightbox.open(favoritesTab.session, favorite)
+          openLightbox: favorite => favoritesLightbox.open(favoritesTab.session, favorite),
+          prefetchLightbox: favorite => favoritesLightbox.prefetch(favoritesTab.session, favorite),
+          cancelLightboxPrefetch: () => favoritesLightbox.cancelPrefetch()
         })
       })).result, render(container.ownerDocument, () => h(Toast, { toastNotice, scheduler, shownDuration: 3_000 })).result);
       const windowFill = fillWindow(appRoot.element, sizeObserver);

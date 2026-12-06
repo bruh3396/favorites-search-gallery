@@ -22,7 +22,7 @@ export interface LightboxImageCacheDependencies {
   remoteMedia: Pick<RemoteMedia, "decodeImage">;
   mediaResolver: Pick<MediaResolver, "readResolved" | "readMedia">;
   currentItem: Readable<MediaItem | undefined>;
-  retainedItems: Readable<readonly MediaItem[]>;
+  pinnedItems: Readable<readonly MediaItem[]>;
 }
 
 interface DecodedLightboxImage {
@@ -34,7 +34,7 @@ export class LightboxImageCache {
   public readonly decodedLightboxImage: Readable<DecodedLightboxImage | undefined>;
 
   constructor(configuration: LightboxImageCacheConfiguration, dependencies: LightboxImageCacheDependencies) {
-    const { decodeSize, remoteMedia, mediaResolver, currentItem, retainedItems } = dependencies;
+    const { decodeSize, remoteMedia, mediaResolver, currentItem, pinnedItems } = dependencies;
     const ownerDocument = currentDocument();
     const lightboxMediaCache = new LightboxMediaCache<DecodedLightboxImage>({
       kind: "image", capacity: configuration.capacity, costLimit: configuration.byteLimit
@@ -56,7 +56,7 @@ export class LightboxImageCache {
     });
 
     this.decodedLightboxImage = computed(() => lightboxMediaCache.loaded.value.get(currentItem.value?.id ?? ""));
-    effect(() => lightboxMediaCache.pin(putCurrentFirst(mediaResolver.readResolved(retainedItems.value), currentItem.value)));
+    effect(() => lightboxMediaCache.pin(putCurrentFirst(mediaResolver.readResolved(pinnedItems.value), currentItem.value)));
     let previousDecodeSize = decodeSize.peek();
 
     effect(() => {

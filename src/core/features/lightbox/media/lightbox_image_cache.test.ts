@@ -21,11 +21,11 @@ const WIDE_INTRINSIC_SIZE = { width: 800, height: 300 };
 
 type RemoteMedia = LightboxImageCacheDependencies["remoteMedia"];
 
-function setup(currentPost: Post, retainedPosts: readonly Post[] = [currentPost]): {
+function setup(currentPost: Post, pinnedPosts: readonly Post[] = [currentPost]): {
   lightboxImageCache: LightboxImageCache;
   dispose: () => void;
   currentItem: Signal<Post | undefined>;
-  retainedItems: Signal<readonly Post[]>;
+  pinnedItems: Signal<readonly Post[]>;
   decodeSize: Signal<Size>;
   closeBitmap: Mock<() => void>;
   decodeImage: Mock<RemoteMedia["decodeImage"]>;
@@ -42,18 +42,18 @@ function setup(currentPost: Post, retainedPosts: readonly Post[] = [currentPost]
     resolveImage = (): void => resolve({ bitmap, intrinsicSize });
   }));
   const currentItem = new Signal<Post | undefined>(currentPost);
-  const retainedItems = new Signal<readonly Post[]>(retainedPosts);
+  const pinnedItems = new Signal<readonly Post[]>(pinnedPosts);
   const { result: lightboxImageCache, dispose } = render(document, () => new LightboxImageCache(
     { capacity: 2, byteLimit: ONE_CANVAS_BYTES, resizeQuality: "low" },
-    { decodeSize, remoteMedia: { decodeImage }, mediaResolver, currentItem, retainedItems }
+    { decodeSize, remoteMedia: { decodeImage }, mediaResolver, currentItem, pinnedItems }
   ));
 
   mediaResolver.resolve([currentPost, IMAGE, GIF, OTHER_IMAGE, WIDE_IMAGE]);
-  return { lightboxImageCache, dispose, currentItem, retainedItems, decodeSize, closeBitmap, decodeImage, resolveImage: () => resolveImage() };
+  return { lightboxImageCache, dispose, currentItem, pinnedItems, decodeSize, closeBitmap, decodeImage, resolveImage: () => resolveImage() };
 }
 
-async function setupLoaded(currentPost: Post, retainedPosts?: readonly Post[]): Promise<ReturnType<typeof setup>> {
-  const result = setup(currentPost, retainedPosts);
+async function setupLoaded(currentPost: Post, pinnedPosts?: readonly Post[]): Promise<ReturnType<typeof setup>> {
+  const result = setup(currentPost, pinnedPosts);
 
   await flushMicrotasks();
   result.resolveImage();
@@ -168,11 +168,11 @@ describe("LightboxImageCache", () => {
   });
 
   test("releases the oldest image once its canvases exceed the byte limit", async() => {
-    const { lightboxImageCache, currentItem, retainedItems, resolveImage } = await setupLoaded(IMAGE);
+    const { lightboxImageCache, currentItem, pinnedItems, resolveImage } = await setupLoaded(IMAGE);
     const { canvas } = lightboxImageCache.decodedLightboxImage.value!;
 
     currentItem.value = OTHER_IMAGE;
-    retainedItems.value = [OTHER_IMAGE];
+    pinnedItems.value = [OTHER_IMAGE];
     await flushMicrotasks();
     resolveImage();
     await flushMicrotasks();

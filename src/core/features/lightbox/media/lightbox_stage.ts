@@ -15,7 +15,7 @@ export interface LightboxStageDependencies<T extends MediaItem> {
   remoteMedia: Pick<RemoteMedia, "resolvePreviewUrl">;
   mediaResolver: Pick<MediaResolver, "resolve" | "readMedia">;
   currentItem: Readable<T | undefined>;
-  retainedItems: Readable<readonly T[]>;
+  pinnedItems: Readable<readonly T[]>;
 }
 
 export class LightboxStage<T extends MediaItem> {
@@ -25,7 +25,7 @@ export class LightboxStage<T extends MediaItem> {
   public readonly shownMedia: Readable<LightboxMediaElement | undefined>;
   public readonly mediaSize: Readable<Size | undefined>;
 
-  constructor({ decodedLightboxImage, gif, video, remoteMedia, mediaResolver, currentItem, retainedItems }: LightboxStageDependencies<T>) {
+  constructor({ decodedLightboxImage, gif, video, remoteMedia, mediaResolver, currentItem, pinnedItems }: LightboxStageDependencies<T>) {
     const ownerDocument = currentDocument();
 
     this.image = computed(() => decodedLightboxImage.value?.canvas);
@@ -51,7 +51,7 @@ export class LightboxStage<T extends MediaItem> {
     effect(() => {
       const current = currentItem.value;
 
-      mediaResolver.resolve(current === undefined ? retainedItems.value : [current, ...retainedItems.value]);
+      mediaResolver.resolve(current === undefined ? pinnedItems.value : [current, ...pinnedItems.value]);
     });
   }
 }

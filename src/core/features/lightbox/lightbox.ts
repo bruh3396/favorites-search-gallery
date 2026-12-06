@@ -9,6 +9,7 @@ import { LightboxDetails } from "@/core/features/lightbox/details/lightbox_detai
 import { LightboxFavorite } from "@/core/features/lightbox/favorite/lightbox_favorite";
 import { LightboxNavigation } from "@/core/features/lightbox/navigation/lightbox_navigation";
 import { LightboxPreferences } from "@/core/features/lightbox/lightbox_preferences";
+import { LightboxPrefetchList } from "@/core/features/lightbox/media/lightbox_prefetch_list";
 import { LightboxRetentionList } from "@/core/features/lightbox/media/lightbox_retention_list";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { MediaResolver } from "@/core/features/media/media_resolver";
@@ -23,6 +24,7 @@ import { onCleanup } from "@/core/utils/reactive/scope";
 
 const SETTLE_DELAY = 75;
 const RETENTION_CAPACITY = 12;
+const PREFETCH_CAPACITY = 3;
 
 export interface LightboxDependencies<T extends MediaItem> {
   scheduler: Pick<Scheduler, "schedule" | "requestFrame">;
@@ -47,6 +49,8 @@ export interface Lightbox<T extends MediaItem> {
   readonly settled: Occurrence<T>;
   readonly closed: Occurrence<T>;
   open(mediaSequence: MediaSequence<T>, item: T): boolean;
+  prefetch(mediaSequence: MediaSequence<T>, item: T): void;
+  cancelPrefetch(): void;
   close(): void;
   createView(): HTMLElement;
   dispose(): void;
@@ -59,8 +63,11 @@ export function createLightbox<T extends MediaItem>(dependencies: LightboxDepend
   } = dependencies;
   const lightboxNavigation = new LightboxNavigation<T>({ settleDelay: SETTLE_DELAY }, scheduler);
   const lightboxRetentionList = new LightboxRetentionList<T>({ capacity: RETENTION_CAPACITY }, lightboxNavigation);
+  const lightboxPrefetchList = new LightboxPrefetchList<T>({ capacity: PREFETCH_CAPACITY });
   const closeRequested = new Emitter<void>();
   const isMorphing = new Signal(false);
+  const canShow = (item: T): boolean => hasMedia(item.media) && lightboxPreferences.mode.peek() !== "off";
+  const stopCancellingPrefetchOnClose = lightboxNavigation.closed.on(() => lightboxPrefetchList.cancel());
   let viewCount = 0;
   return {
     isOpen: lightboxNavigation.isOpen,
@@ -69,12 +76,18 @@ export function createLightbox<T extends MediaItem>(dependencies: LightboxDepend
     settled: lightboxNavigation.settled,
     closed: lightboxNavigation.closed,
     open: (mediaSequence, item): boolean => {
-      if (!hasMedia(item.media) || lightboxPreferences.mode.peek() === "off") {
+      if (!canShow(item)) {
         return false;
       }
       lightboxNavigation.open(mediaSequence, item);
       return true;
     },
+    prefetch: (mediaSequence, item): void => {
+      if (canShow(item)) {
+        lightboxPrefetchList.prefetch(mediaSequence, item);
+      }
+    },
+    cancelPrefetch: (): void => lightboxPrefetchList.cancel(),
     close: (): void => {
       if (viewCount > 0) {
         closeRequested.emit();
@@ -91,10 +104,12 @@ export function createLightbox<T extends MediaItem>(dependencies: LightboxDepend
         scheduler, sizeObserver, viewport, remoteMedia, locateItem, closeRequested, lightboxActions, lightboxDetails, lightboxFavorite,
         lightboxPreferences, lightboxKeyBindings, mediaResolver, lightboxNavigation, createTopStartChild, listMoreMenuItems,
         retainedItems: lightboxRetentionList.items,
+        prefetchedItems: lightboxPrefetchList.items,
         isMorphing
       });
     },
     dispose: (): void => {
+      stopCancellingPrefetchOnClose();
       lightboxRetentionList.dispose();
       lightboxNavigation.dispose();
     }

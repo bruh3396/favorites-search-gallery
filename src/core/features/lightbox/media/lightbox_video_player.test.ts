@@ -20,7 +20,7 @@ function resolveAsGiven(media: Media): Promise<Media> {
 
 function setup(
   currentPost: Post,
-  retainedPosts: readonly Post[] = [currentPost],
+  pinnedPosts: readonly Post[] = [currentPost],
   resolveMedia: (media: Media) => Promise<Media> = resolveAsGiven
 ): {
   lightboxVideoPlayer: LightboxVideoPlayer;
@@ -32,20 +32,20 @@ function setup(
   const mediaResolver = new MediaResolver(resolveMedia);
   const remoteMedia = { resolveOriginalUrl: (media: Media): Promise<string> => Promise.resolve(`https://example.com/${media.locator}`) };
   const currentItem = new Signal<Post | undefined>(currentPost);
-  const retainedItems = new Signal<readonly Post[]>(retainedPosts);
+  const pinnedItems = new Signal<readonly Post[]>(pinnedPosts);
   const volume = createStoredValue(0.5);
   const muted = createStoredValue(true);
   const { result: lightboxVideoPlayer, dispose } = render(document, () => new LightboxVideoPlayer(
     { capacity: 2 },
-    { remoteMedia, mediaResolver, currentItem, retainedItems, volume, muted }
+    { remoteMedia, mediaResolver, currentItem, pinnedItems, volume, muted }
   ));
 
-  mediaResolver.resolve([currentPost, ...retainedPosts]);
+  mediaResolver.resolve([currentPost, ...pinnedPosts]);
   return { lightboxVideoPlayer, dispose, currentItem, volume, muted };
 }
 
-async function setupLoaded(currentPost: Post, retainedPosts?: readonly Post[]): Promise<ReturnType<typeof setup>> {
-  const result = setup(currentPost, retainedPosts);
+async function setupLoaded(currentPost: Post, pinnedPosts?: readonly Post[]): Promise<ReturnType<typeof setup>> {
+  const result = setup(currentPost, pinnedPosts);
 
   await flushMicrotasks();
   return result;

@@ -43,6 +43,7 @@ import { createLightboxCommandHandlers } from "@/core/features/lightbox/commands
 import { createLightboxMouseListeners } from "@/core/features/lightbox/commands/lightbox_mouse_listeners";
 import { formatLightboxCommandTitle } from "@/core/features/lightbox/commands/lightbox_command_title_formatter";
 import { limitLightboxCommandHandlers } from "@/core/features/lightbox/commands/lightbox_command_handlers_limiter";
+import { listPinnedItems } from "@/core/features/lightbox/media/pinned_items_lister";
 import { listenForKeyBindings } from "@/core/ui/key_bindings/key_bindings_listener";
 import { onCleanup } from "@/core/utils/reactive/scope";
 
@@ -69,6 +70,7 @@ export interface LightboxDialogDependencies<T extends MediaItem> {
   lightboxActions: LightboxActions;
   lightboxNavigation: Pick<LightboxNavigation<T>, "isOpen" | "currentItem" | "position" | "sequence" | "goToNext" | "goToPrevious" | "close">;
   retainedItems: Readable<readonly T[]>;
+  prefetchedItems: Readable<readonly T[]>;
   lightboxPreferences: LightboxPreferences;
   lightboxKeyBindings: Readable<KeyBindings<LightboxCommand>>;
   locateItem: (item: T) => Element | undefined;
@@ -81,28 +83,31 @@ export interface LightboxDialogDependencies<T extends MediaItem> {
 }
 
 export function composeLightboxDialog<T extends MediaItem>(dependencies: LightboxDialogDependencies<T>): HTMLElement {
-  const { scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions, lightboxNavigation, retainedItems } = dependencies;
+  const { scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions, lightboxNavigation, retainedItems, prefetchedItems } = dependencies;
   const { lightboxPreferences, lightboxKeyBindings, locateItem, closeRequested, isMorphing, lightboxDetails, lightboxFavorite } = dependencies;
   const { createTopStartChild, listMoreMenuItems } = dependencies;
   const { mode, volume, muted } = lightboxPreferences;
   const simple = computed(() => mode.value === "simple");
+  const pinnedItems = computed(() => listPinnedItems(retainedItems.value, prefetchedItems.value, {
+    shown: lightboxNavigation.isOpen.value || isMorphing.value
+  }));
   const frameSize = new Signal<Size>({ width: 0, height: 0 });
   const lightboxDecodeSize = new LightboxDecodeSize({ settleDelay: FRAME_SIZE_SETTLE_DELAY }, { scheduler, viewport, frameSize });
   const lightboxImageCache = new LightboxImageCache(
     { capacity: IMAGE_CAPACITY, byteLimit: IMAGE_BYTE_LIMIT, resizeQuality: IMAGE_RESIZE_QUALITY },
-    { decodeSize: lightboxDecodeSize.size, remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem, retainedItems }
+    { decodeSize: lightboxDecodeSize.size, remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem, pinnedItems }
   );
   const lightboxVideoPlayer = new LightboxVideoPlayer(
     { capacity: VIDEO_CAPACITY },
-    { remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem, retainedItems, volume, muted }
+    { remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem, pinnedItems, volume, muted }
   );
   const lightboxGifCache = new LightboxGifCache(
     { capacity: GIF_CAPACITY },
-    { remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem, retainedItems }
+    { remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem, pinnedItems }
   );
   const lightboxStage = new LightboxStage<T>({
     decodedLightboxImage: lightboxImageCache.decodedLightboxImage, gif: lightboxGifCache.gif, video: lightboxVideoPlayer.video,
-    remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem, retainedItems
+    remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem, pinnedItems
   });
   const lightboxOverlayVisibility = new LightboxOverlayVisibility({ idleDelay: OVERLAY_IDLE_DELAY, leaveDelay: OVERLAY_LEAVE_DELAY }, scheduler);
   let frame: HTMLElement | undefined;
