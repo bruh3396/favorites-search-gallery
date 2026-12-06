@@ -111,6 +111,30 @@ describe("ActivityBar", () => {
     expect([findView(element).textContent, disposeView.mock.calls]).toEqual(["Downloads", [["settings"]]]);
   });
 
+  test("titles each item from readTitle, following its changes", () => {
+    const title = new Signal("Settings (,)");
+    const { result: element } = render(document, () => (
+      <ActivityBar
+        items={ITEMS}
+        value={new Signal<ItemId | null>(null)}
+        renderViewById={{ settings: () => <p />, downloads: () => <p /> }}
+        onValueChange={vi.fn()}
+        readTitle={id => (id === "settings" ? title : ITEMS[id].label)}
+      />
+    ));
+    const readTitles = (): string[] => [findItem(element, "Settings").title, findItem(element, "Downloads").title];
+    const initialTitles = readTitles();
+
+    title.value = "Settings";
+    expect([initialTitles, readTitles()]).toEqual([["Settings (,)", "Downloads"], ["Settings", "Downloads"]]);
+  });
+
+  test("titles each item with its label without readTitle", () => {
+    const { element } = setup();
+
+    expect(findItem(element, "Downloads").title).toBe("Downloads");
+  });
+
   test("shows the footer it is given in the rail", () => {
     const { result: element } = render(document, () => (
       <ActivityBar items={{}} value={new Signal<string | null>(null)} renderViewById={{}} onValueChange={vi.fn()} footerChild={<span>Logo</span>} />

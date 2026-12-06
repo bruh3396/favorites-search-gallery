@@ -13,6 +13,7 @@ export const LIGHTBOX_COMMAND_DEFINITIONS = {
   openPostPage: { label: "Open Post Page" },
   openOriginal: { label: "Open Original File" },
   download: { label: "Download" },
+  copyId: { label: "Copy ID" },
   dismiss: { label: "Dismiss" },
   close: { label: "Close" }
 } as const satisfies Readonly<Record<string, CommandDefinition>>;

@@ -14,5 +14,6 @@ export const DEFAULT_LIGHTBOX_KEY_BINDINGS = {
   addFavorite: ["e"],
   openPostPage: ["g"],
   openOriginal: ["o"],
-  download: ["s"]
+  download: ["s"],
+  copyId: ["c"]
 } as const satisfies Record<LightboxCommand, readonly string[]>;

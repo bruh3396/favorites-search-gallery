@@ -137,13 +137,13 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const snippetLibrary = new SnippetLibrary({ sampleSnippets: SAMPLE_SNIPPETS }, {
     localSnippets, scheduler, sampleSnippetsSeeded: createSeededFlag(seededSamples, "snippets")
   });
-  const postActions = new PostActions({ remoteMedia, remotePages, navigator, fileSaver });
-  const mediaResolver = new MediaResolver(media => remoteMedia.resolveMedia(media));
-  const lightboxKeyBindings = computed(() => applyKeyBindingOverrides(DEFAULT_LIGHTBOX_KEY_BINDINGS, sharedPreferences.lightboxKeyBindingOverrides.value));
   const toastNotice = new Signal<ToastNotice | undefined>(undefined);
   const announce = (message: string): void => {
     toastNotice.value = { message };
   };
+  const postActions = new PostActions({ remoteMedia, remotePages, navigator, fileSaver, clipboard, announce });
+  const mediaResolver = new MediaResolver(media => remoteMedia.resolveMedia(media));
+  const lightboxKeyBindings = computed(() => applyKeyBindingOverrides(DEFAULT_LIGHTBOX_KEY_BINDINGS, sharedPreferences.lightboxKeyBindingOverrides.value));
   const favoritesLightbox = composeFavoritesLightbox({
     scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions: postActions, lightboxKeyBindings, favoritesPreferences, favoritesWorkspace,
     favoritesService, tagCategoryLibrary, navigator, remotePages, announce,

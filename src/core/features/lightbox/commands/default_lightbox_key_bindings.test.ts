@@ -12,6 +12,7 @@ describe("DEFAULT_LIGHTBOX_KEY_BINDINGS", () => {
     ["Backspace", "close"],
     ["Delete", "close"],
     ["s", "download"],
+    ["c", "copyId"],
     ["o", "openOriginal"],
     ["g", "openPostPage"],
     ["i", "toggleDetails"],

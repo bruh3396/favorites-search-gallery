@@ -101,8 +101,7 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
           openWikiPage: tag => navigator.open(remotePages.wikiUrl(tag))
         })
     },
-    listMoreMenuItems: favorite => [
-      { label: "Copy ID", icon: "copy", onChoose: (): void => copyText(favorite.id, `Copied ID ${favorite.id}`) },
+    listMoreMenuItems: () => [
       {
         label: "Find in All", icon: "locate",
         onChoose: (): void => {

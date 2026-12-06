@@ -22,7 +22,7 @@ export interface FavoritesActivityBarDependencies {
   favoritesPreferences: Pick<AppPreferences["favorites"], "activeTool">;
   favoritesTabStripVisible: StoredValue<boolean>;
   tabManager: Pick<TabManager<unknown>, "tabs">;
-  keyBindings: Readable<Pick<KeyBindings<FavoritesCommand>, "toggleTabs" | "toggleZen">>;
+  keyBindings: Readable<Pick<KeyBindings<FavoritesCommand>, "toggleTabs" | "toggleZen" | (typeof FAVORITES_TOOL_DEFINITIONS)[FavoritesTool]["command"]>>;
   renderViewByTool: Readonly<Record<FavoritesTool, () => HTMLElement>>;
   navigator: Pick<Navigator, "open">;
   enterZen: () => void;
@@ -42,6 +42,10 @@ export function composeFavoritesActivityBar(
     renderViewById: renderViewByTool,
     value: favoritesPreferences.activeTool,
     onValueChange: id => favoritesPreferences.activeTool.set(id),
+    readTitle: (tool): Readable<string> => {
+      const { label, command } = FAVORITES_TOOL_DEFINITIONS[tool];
+      return computed(() => formatCommandTitle(label, keyBindings.value[command]));
+    },
     footerChild: [
       h(CountToggleButton, {
         icon: "appWindow",

@@ -110,7 +110,7 @@ function chooseLightboxMoreMenuItem(root: ShadowRoot, itemText: string): void {
 }
 
 async function readShownId(root: ShadowRoot, clipboard: MemoryClipboard): Promise<string> {
-  chooseLightboxMoreMenuItem(root, "Copy ID");
+  chooseLightboxMoreMenuItem(root, "Copy IDC");
   await flushMicrotasks();
   return clipboard.text;
 }
@@ -765,7 +765,7 @@ describe("composeFavoritesApp", () => {
     }
     await flushMicrotasks();
     root.querySelector<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)!.click();
-    chooseLightboxMoreMenuItem(root, "Copy ID");
+    chooseLightboxMoreMenuItem(root, "Copy IDC");
     await flushMicrotasks();
     expect([clipboard.text, root.querySelector(`.${ToastClass.message}`)!.textContent]).toEqual([copiedText, message]);
   });

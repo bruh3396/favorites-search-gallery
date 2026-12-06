@@ -83,6 +83,11 @@
   }
 
   .fsg-FavoritesApp-zenHint {
+    --fsg-KeyCap-background: rgb(255 255 255 / 12%);
+    --fsg-KeyCap-border-color: rgb(255 255 255 / 35%);
+    --fsg-KeyCap-shadow-color: rgb(0 0 0 / 30%);
+    --fsg-KeyCap-color: inherit;
+
     position: absolute;
     z-index: 1;
     inset-block-start: 16px;

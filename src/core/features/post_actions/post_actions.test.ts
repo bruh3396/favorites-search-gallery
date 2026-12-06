@@ -10,16 +10,27 @@ function setup(fetchOriginal: () => Promise<File> = () => Promise.resolve(new Fi
   postActions: PostActions;
   opened: string[];
   saved: { file: Blob; name: string }[];
+  copied: string[];
+  announced: string[];
 } {
   const opened: string[] = [];
   const saved: { file: Blob; name: string }[] = [];
+  const copied: string[] = [];
+  const announced: string[] = [];
   const postActions = new PostActions({
     remoteMedia: { resolveOriginalUrl: (media): Promise<string> => Promise.resolve(`original/${media.locator}`), fetchOriginal },
     remotePages: { postUrl: (postId): string => `post/${postId}` },
     navigator: { open: (url): number => opened.push(url) },
-    fileSaver: { save: (file, name): number => saved.push({ file, name }) }
+    fileSaver: { save: (file, name): number => saved.push({ file, name }) },
+    clipboard: {
+      write: (text): Promise<void> => {
+        copied.push(text);
+        return Promise.resolve();
+      }
+    },
+    announce: (message): number => announced.push(message)
   });
-  return { postActions, opened, saved };
+  return { postActions, opened, saved, copied, announced };
 }
 
 describe("PostActions", () => {
@@ -51,7 +62,9 @@ describe("PostActions", () => {
         },
         remotePages: { postUrl: (postId): string => postId },
         navigator: { open: (url): number => opened.push(url) },
-        fileSaver: { save: doNothing }
+        fileSaver: { save: doNothing },
+        clipboard: { write: (): Promise<void> => Promise.resolve() },
+        announce: doNothing
       });
 
       postActions.openOriginal(POST);
@@ -86,6 +99,16 @@ describe("PostActions", () => {
       await flushMicrotasks();
       expect(saved).toEqual([]);
       expect(opened).toEqual(["original/42"]);
+    });
+  });
+
+  describe("copyId", () => {
+    test("copies the post id, then announces it", async() => {
+      const { postActions, copied, announced } = setup();
+
+      postActions.copyId(POST);
+      await flushMicrotasks();
+      expect([copied, announced]).toEqual([["42"], ["Copied ID 42"]]);
     });
   });
 });

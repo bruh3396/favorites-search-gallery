@@ -30,7 +30,10 @@ export interface FavoritesCommandHandlersConfiguration {
 }
 
 export interface FavoritesCommandHandlersDependencies {
-  favoritesWorkspace: Pick<FavoritesWorkspace, "activeFavoritesSession" | "focusSearch" | "openBlankTab" | "closeActiveTab" | "activateRelativeTab">;
+  favoritesWorkspace: Pick<
+    FavoritesWorkspace,
+    "activeFavoritesSession" | "focusSearch" | "openBlankTab" | "closeActiveTab" | "activateRelativeTab" | "scrollToTop" | "scrollToBottom"
+  >;
   favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "pagination" | "lightbox" | "nativeHeaderVisible" | "activeTool">;
   sharedPreferences: Pick<SharedPreferences, "theme" | "colorScheme" | "glassEnabled" | "postListEnabled">;
   favoritesTabStripVisible: StoredValue<boolean>;
@@ -73,6 +76,8 @@ export function createFavoritesCommandHandlers(
     cycleStatus: () => activeFavoritesSession().updateSearchOptions({ allowedStatuses: findCycled(STATUS_CYCLE, favoritesSearchOptions().allowedStatuses) }),
     goToNextPage: () => goToPage(activeFavoritesSession().pageNumber.peek() + 1),
     goToPreviousPage: () => goToPage(activeFavoritesSession().pageNumber.peek() - 1),
+    scrollToTop: () => favoritesWorkspace.scrollToTop(),
+    scrollToBottom: () => favoritesWorkspace.scrollToBottom(),
     openNewTab: () => favoritesWorkspace.openBlankTab(),
     closeTab: () => favoritesWorkspace.closeActiveTab(),
     goToNextTab: () => favoritesWorkspace.activateRelativeTab(1),
@@ -97,6 +102,7 @@ export function createFavoritesCommandHandlers(
       zenEnabled.value = false;
     },
     toggleSettings: () => toggleTool("settings"),
+    toggleSnippets: () => toggleTool("snippets"),
     toggleKeyboardShortcuts: () => toggleTool("keyBindings"),
     cycleTheme: () => sharedPreferences.theme.set(findCycled(THEMES, sharedPreferences.theme.peek())),
     toggleColorScheme: () => sharedPreferences.colorScheme.set(findCycled<ColorScheme>(COLOR_SCHEMES, sharedPreferences.colorScheme.peek())),

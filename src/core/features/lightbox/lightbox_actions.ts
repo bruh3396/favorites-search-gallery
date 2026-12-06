@@ -4,4 +4,5 @@ export interface LightboxActions {
   openPostPage(mediaItem: MediaItem): void;
   openOriginal(mediaItem: MediaItem): void;
   download(mediaItem: MediaItem): void;
+  copyId(mediaItem: MediaItem): void;
 }

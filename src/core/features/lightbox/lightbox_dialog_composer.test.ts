@@ -66,6 +66,7 @@ function setup(mode: LightboxMode = "full", { locateItem = (): undefined => unde
     toggleDetails: [],
     dismiss: [],
     download: ["d"],
+    copyId: [],
     openPostPage: [],
     openOriginal: [],
     close: [],
@@ -77,7 +78,7 @@ function setup(mode: LightboxMode = "full", { locateItem = (): undefined => unde
     viewport: new MemoryViewport(),
     remoteMedia,
     mediaResolver: new MediaResolver(media => remoteMedia.resolveMedia(media)),
-    lightboxActions: { openPostPage: vi.fn(), openOriginal: vi.fn(), download },
+    lightboxActions: { openPostPage: vi.fn(), openOriginal: vi.fn(), download, copyId: vi.fn() },
     lightboxNavigation: {
       isOpen,
       currentItem,

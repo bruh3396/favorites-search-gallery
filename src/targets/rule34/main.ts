@@ -270,6 +270,7 @@ function startPostListApp(environment: Environment, {
     storedValueStorage: localKeyedValues,
     navigator: new BrowserNavigator(),
     fileSaver: new BrowserFileSaver(document),
+    clipboard: new BrowserClipboard(navigator.clipboard),
     hostPage
   }).mount(hostPage.claimContent());
 }

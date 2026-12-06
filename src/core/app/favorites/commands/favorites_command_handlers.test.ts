@@ -312,6 +312,16 @@ describe("createFavoritesCommandHandlers", () => {
     expect([opened, favoritesPreferences.activeTool.peek()]).toEqual(["keyBindings", null]);
   });
 
+  test("toggles the snippets pane", () => {
+    const { handlers, favoritesPreferences } = setup();
+
+    handlers.toggleSnippets();
+    const opened = favoritesPreferences.activeTool.peek();
+
+    handlers.toggleSnippets();
+    expect([opened, favoritesPreferences.activeTool.peek()]).toEqual(["snippets", null]);
+  });
+
   test("cycles the theme, the color scheme and the gallery mode", () => {
     const { handlers, sharedPreferences, favoritesPreferences } = setup();
 

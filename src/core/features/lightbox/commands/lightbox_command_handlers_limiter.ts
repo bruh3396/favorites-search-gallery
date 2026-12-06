@@ -12,6 +12,7 @@ const SIMPLE_COMMANDS: ReadonlySet<LightboxCommand> = new Set<LightboxCommand>([
   "close",
   "openPostPage",
   "openOriginal",
+  "copyId",
   "addFavorite"
 ]);
 

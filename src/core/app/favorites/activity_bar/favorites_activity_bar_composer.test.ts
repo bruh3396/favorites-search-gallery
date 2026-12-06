@@ -1,14 +1,12 @@
+import { FavoritesActivityBarDependencies, composeFavoritesActivityBar } from "@/core/app/favorites/activity_bar/favorites_activity_bar_composer";
 import { Mock, describe, expect, test, vi } from "vitest";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { CountBadgeClass } from "@/core/ui/components/count_badge/count_badge";
-import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
-import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { Tab } from "@/core/ui/components/tabs/tab";
-import { composeFavoritesActivityBar } from "@/core/app/favorites/activity_bar/favorites_activity_bar_composer";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { render } from "@/core/ui/h/h";
 
@@ -16,7 +14,7 @@ interface Setup {
   element: HTMLElement;
   favoritesTabStripVisible: StoredValue<boolean>;
   tabs: Signal<readonly Tab<unknown>[]>;
-  keyBindings: Signal<Pick<KeyBindings<FavoritesCommand>, "toggleTabs" | "toggleZen">>;
+  keyBindings: Signal<FavoritesActivityBarDependencies["keyBindings"]["value"]>;
   navigator: MemoryNavigator;
   enterZen: Mock<() => void>;
 }
@@ -30,7 +28,9 @@ function setup(): Setup {
   const { favorites: favoritesPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]);
   const { favoritesTabStripVisible } = createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["favoritesTabStripVisible"]);
   const tabs = new Signal<readonly Tab<unknown>[]>(createTabs(1));
-  const keyBindings = new Signal<Pick<KeyBindings<FavoritesCommand>, "toggleTabs" | "toggleZen">>({ toggleTabs: ["t"], toggleZen: ["z"] });
+  const keyBindings: Setup["keyBindings"] = new Signal({
+    toggleTabs: ["t"], toggleZen: ["z"], toggleSettings: [","], toggleSnippets: [], toggleKeyboardShortcuts: ["?"]
+  });
   const enterZen = vi.fn<() => void>();
   const navigator = new MemoryNavigator();
   const { result: element } = render(document, () => composeFavoritesActivityBar({ scriptVersion: "2.0.0" }, {
@@ -96,7 +96,19 @@ describe("composeFavoritesActivityBar", () => {
     const readTitles = (): string[] => [findButton(element, "Tabs").title, findButton(element, "Zen").title];
     const bound = readTitles();
 
-    keyBindings.value = { toggleTabs: ["b"], toggleZen: [] };
+    keyBindings.value = { ...keyBindings.peek(), toggleTabs: ["b"], toggleZen: [] };
     expect([bound, readTitles()]).toEqual([["Tabs (T)", "Zen (Z)"], ["Tabs (B)", "Zen"]]);
+  });
+
+  test("names the bound keys in the tool tooltips, following rebinding", () => {
+    const { element, keyBindings } = setup();
+    const readTitles = (): string[] => ["Settings", "Snippets", "Keyboard Shortcuts"].map(label => findButton(element, label).title);
+    const bound = readTitles();
+
+    keyBindings.value = { ...keyBindings.peek(), toggleSettings: [], toggleSnippets: ["s"] };
+    expect([bound, readTitles()]).toEqual([
+      ["Settings (,)", "Snippets", "Keyboard Shortcuts (?)"],
+      ["Settings", "Snippets (S)", "Keyboard Shortcuts (?)"]
+    ]);
   });
 });

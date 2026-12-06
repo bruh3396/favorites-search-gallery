@@ -43,7 +43,7 @@ function setup(mode: LightboxMode = "full"): {
     viewport: new MemoryViewport(),
     remoteMedia,
     mediaResolver: new MediaResolver(media => remoteMedia.resolveMedia(media)),
-    actions: { openPostPage: vi.fn(), openOriginal: vi.fn(), download: vi.fn() },
+    actions: { openPostPage: vi.fn(), openOriginal: vi.fn(), download: vi.fn(), copyId: vi.fn() },
     preferences: {
       mode: new Signal(mode),
       volume: new KeyedStoredValue({ key: "volume", defaultValue: 1 }, { storedValueStorage: storage }),

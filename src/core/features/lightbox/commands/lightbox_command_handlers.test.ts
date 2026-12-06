@@ -23,7 +23,7 @@ function setup(): {
     lightboxZoom: { isZoomed, toggle: vi.fn(), zoomOut: vi.fn() },
     lightboxAutoplay: { toggle: vi.fn() },
     lightboxCloser: { close: vi.fn() },
-    lightboxActions: { download: vi.fn(), openPostPage: vi.fn(), openOriginal: vi.fn() }
+    lightboxActions: { download: vi.fn(), openPostPage: vi.fn(), openOriginal: vi.fn(), copyId: vi.fn() }
   };
   return { lightboxCommandHandlersDependencies, currentItem, isZoomed };
 }
@@ -71,9 +71,11 @@ describe("createLightboxCommandHandlers", () => {
     handlers.download();
     handlers.openPostPage();
     handlers.openOriginal();
+    handlers.copyId();
     expect(lightboxCommandHandlersDependencies.lightboxActions.download).toHaveBeenCalledWith(POST);
     expect(lightboxCommandHandlersDependencies.lightboxActions.openPostPage).toHaveBeenCalledWith(POST);
     expect(lightboxCommandHandlersDependencies.lightboxActions.openOriginal).toHaveBeenCalledWith(POST);
+    expect(lightboxCommandHandlersDependencies.lightboxActions.copyId).toHaveBeenCalledWith(POST);
   });
 
   test("skips item actions when no item is current", () => {
@@ -84,9 +86,11 @@ describe("createLightboxCommandHandlers", () => {
     handlers.download();
     handlers.openPostPage();
     handlers.openOriginal();
+    handlers.copyId();
     expect(lightboxCommandHandlersDependencies.lightboxActions.download).not.toHaveBeenCalled();
     expect(lightboxCommandHandlersDependencies.lightboxActions.openPostPage).not.toHaveBeenCalled();
     expect(lightboxCommandHandlersDependencies.lightboxActions.openOriginal).not.toHaveBeenCalled();
+    expect(lightboxCommandHandlersDependencies.lightboxActions.copyId).not.toHaveBeenCalled();
   });
 
   test("reads the current item when the action runs", () => {

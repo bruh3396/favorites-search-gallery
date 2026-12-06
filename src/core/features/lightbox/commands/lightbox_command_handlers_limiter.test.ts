@@ -14,6 +14,7 @@ const SIMPLE_COMMANDS: readonly LightboxCommand[] = [
   "addFavorite",
   "openPostPage",
   "openOriginal",
+  "copyId",
   "dismiss",
   "close"
 ];
@@ -35,7 +36,7 @@ describe("limitLightboxCommandHandlers", () => {
     expect(setup(new Signal(false)).listRunCommands()).toEqual(LIGHTBOX_COMMANDS);
   });
 
-  test("runs only stepping, playback, fullscreen, closing, opening and favoriting in simple mode", () => {
+  test("runs only stepping, playback, fullscreen, closing, opening, copying and favoriting in simple mode", () => {
     expect(setup(new Signal(true)).listRunCommands()).toEqual(SIMPLE_COMMANDS);
   });
 

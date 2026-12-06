@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { AppRootClass } from "@/core/ui/app_root/app_root";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
+import { MemoryClipboard } from "@/adapters/memory/ports/clipboard/memory_clipboard";
 import { MemoryFileSaver } from "@/adapters/memory/ports/file_saver/memory_file_saver";
 import { MemoryHostPage } from "@/adapters/memory/ports/host_page/memory_host_page";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
@@ -47,6 +48,7 @@ function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = 
     storedValueStorage: localKeyedValues,
     navigator: new MemoryNavigator(),
     fileSaver: new MemoryFileSaver(),
+    clipboard: new MemoryClipboard(),
     hostPage: mountOverrides.hostPage ?? new MemoryHostPage()
   }).mount(container);
   const root = container.firstElementChild!.shadowRoot!;

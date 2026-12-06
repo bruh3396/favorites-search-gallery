@@ -8,9 +8,9 @@
   align-items: center;
   border: 1px solid var(--fsg-KeyCap-border-color, var(--fsg-color-outline));
   border-radius: 4px;
-  background: var(--fsg-color-surface-container-highest);
-  box-shadow: inset 0 -1px var(--fsg-color-outline-variant);
-  color: var(--fsg-color-on-surface);
+  background: var(--fsg-KeyCap-background, var(--fsg-color-surface-container-highest));
+  box-shadow: inset 0 -1px var(--fsg-KeyCap-shadow-color, var(--fsg-color-outline-variant));
+  color: var(--fsg-KeyCap-color, var(--fsg-color-on-surface));
   font: inherit;
   font-size: 0.9em;
   line-height: 1.2;

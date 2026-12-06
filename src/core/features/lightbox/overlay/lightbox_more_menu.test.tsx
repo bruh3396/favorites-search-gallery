@@ -21,11 +21,11 @@ function setup({ isZoomed = false, canZoom = false, isMuted = false, canMute = f
   handlers: LightboxMoreMenuProps["handlers"];
   onOpenChange: (isOpen: boolean) => void;
 } {
-  const handlers = { openPostPage: vi.fn(), download: vi.fn(), openOriginal: vi.fn(), toggleZoom: vi.fn(), toggleMute: vi.fn() };
+  const handlers = { openPostPage: vi.fn(), download: vi.fn(), openOriginal: vi.fn(), copyId: vi.fn(), toggleZoom: vi.fn(), toggleMute: vi.fn() };
   const onOpenChange = vi.fn();
   const { result: lightboxMoreMenu } = render(document, () => h(LightboxMoreMenu, {
     handlers,
-    lightboxKeyBindings: new Signal(createKeyBindings(LIGHTBOX_COMMANDS, { download: ["d", "x"] })),
+    lightboxKeyBindings: new Signal(createKeyBindings(LIGHTBOX_COMMANDS, { download: ["d", "x"], copyId: ["c"] })),
     lightboxZoom: { isZoomed: new Signal(isZoomed), canZoom: new Signal(canZoom) },
     muted: new Signal(isMuted),
     canMute: new Signal(canMute),
@@ -65,20 +65,29 @@ describe("LightboxMoreMenu", () => {
       ["Post Page", null, null],
       ["DownloadD", null, null],
       ["Original File", null, null],
+      ["Copy IDC", null, null],
       ["Zoom", "true", "false"]
     ]);
     expect(handlers.download).toHaveBeenCalledOnce();
+  });
+
+  test("copies the ID from Copy ID", () => {
+    const { lightboxMoreMenu, handlers } = setup();
+
+    lightboxMoreMenu.click();
+    findMenuItem("Copy IDC").click();
+    expect(handlers.copyId).toHaveBeenCalledOnce();
   });
 
   test("enables zoom when it can zoom, and checks it while zoomed", () => {
     const canZoom = setup({ canZoom: true });
 
     canZoom.lightboxMoreMenu.click();
-    const whenCanZoom = describeMenuItems()[3];
+    const whenCanZoom = describeMenuItems()[4];
 
     document.body.replaceChildren();
     setup({ isZoomed: true }).lightboxMoreMenu.click();
-    expect([whenCanZoom, describeMenuItems()[3]]).toEqual([["Zoom", null, "false"], ["Zoom", null, "true"]]);
+    expect([whenCanZoom, describeMenuItems()[4]]).toEqual([["Zoom", null, "false"], ["Zoom", null, "true"]]);
   });
 
   test("lists mute in the more menu only when it can mute", () => {
@@ -100,18 +109,18 @@ describe("LightboxMoreMenu", () => {
   });
 
   test("lists the extra items as their own group", () => {
-    const copy = vi.fn();
+    const onChoose = vi.fn();
     const { lightboxMoreMenu } = setup({
-      canMute: true, extraContextMenuItems: [{ label: "Copy ID", onChoose: copy }, { label: "Find in All", onChoose: vi.fn() }]
+      canMute: true, extraContextMenuItems: [{ label: "Reveal", onChoose }, { label: "Find in All", onChoose: vi.fn() }]
     });
 
     lightboxMoreMenu.click();
-    const copyId = findMenuItem("Copy ID");
+    const reveal = findMenuItem("Reveal");
     const findInAll = findMenuItem("Find in All");
 
-    copyId.click();
-    expect([copyId.dataset.startsGroup, findInAll.dataset.startsGroup]).toEqual(["true", "false"]);
-    expect(copy).toHaveBeenCalledOnce();
+    reveal.click();
+    expect([reveal.dataset.startsGroup, findInAll.dataset.startsGroup]).toEqual(["true", "false"]);
+    expect(onChoose).toHaveBeenCalledOnce();
   });
 
   test("reports opening and closing", () => {

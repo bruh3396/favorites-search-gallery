@@ -1,4 +1,4 @@
-import { Child, h } from "@/core/ui/h/h";
+import { Child, Reactive, h } from "@/core/ui/h/h";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { Icon } from "@/core/ui/components/icon/icon";
 import { IconButton } from "@/core/ui/components/icon_button/icon_button";
@@ -17,10 +17,13 @@ export interface ActivityBarProps<Id extends string> {
   value: Readable<Id | null>;
   renderViewById: Readonly<Record<Id, () => HTMLElement>>;
   onValueChange: (id: Id | null) => void;
+  readTitle?: (id: Id) => Reactive<string>;
   footerChild?: Child;
 }
 
-export function ActivityBar<Id extends string>({ items, value, renderViewById, onValueChange, footerChild }: ActivityBarProps<Id>): HTMLElement {
+export function ActivityBar<Id extends string>({
+  items, value, renderViewById, onValueChange, readTitle, footerChild
+}: ActivityBarProps<Id>): HTMLElement {
   const ids = Object.keys(items) as Id[];
   const activeId = computed(() => ids.find(id => id === value.value) ?? null);
   const mountedId = new Signal<Id | null>(null);
@@ -49,6 +52,7 @@ export function ActivityBar<Id extends string>({ items, value, renderViewById, o
         className={ActivityBarClass.item}
         icon={items[id].icon}
         label={items[id].label}
+        title={readTitle?.(id)}
         size="large"
         pressed={computed(() => value.value === id)}
         onClick={() => onValueChange(value.peek() === id ? null : id)}

@@ -52,6 +52,7 @@ export function createLightboxCommandHandlers<T extends MediaItem>(dependencies:
     download: withCurrentItem(item => lightboxActions.download(item)),
     openPostPage: withCurrentItem(item => lightboxActions.openPostPage(item)),
     openOriginal: withCurrentItem(item => lightboxActions.openOriginal(item)),
+    copyId: withCurrentItem(item => lightboxActions.copyId(item)),
     close: (): void => lightboxCloser.close(),
     addFavorite: withCurrentItem(item => lightboxFavorite?.add(item))
   };

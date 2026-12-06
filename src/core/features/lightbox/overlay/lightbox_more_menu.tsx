@@ -10,7 +10,7 @@ import { formatKeyLabel } from "@/core/ui/key_bindings/key_label_formatter";
 import { h } from "@/core/ui/h/h";
 
 export interface LightboxMoreMenuProps {
-  handlers: Pick<CommandHandlers<LightboxCommand>, "openPostPage" | "download" | "openOriginal" | "toggleZoom" | "toggleMute">;
+  handlers: Pick<CommandHandlers<LightboxCommand>, "openPostPage" | "download" | "openOriginal" | "copyId" | "toggleZoom" | "toggleMute">;
   lightboxKeyBindings: Readable<KeyBindings<LightboxCommand>>;
   lightboxZoom: Pick<LightboxZoom, "isZoomed" | "canZoom">;
   muted: Readable<boolean>;
@@ -57,6 +57,7 @@ function listMoreMenuItems(
     { label: "Post Page", icon: "fileText", shortcut: readShortcut("openPostPage"), onChoose: handlers.openPostPage },
     { label: "Download", icon: "download", shortcut: readShortcut("download"), onChoose: handlers.download },
     { label: "Original File", icon: "image", shortcut: readShortcut("openOriginal"), onChoose: handlers.openOriginal },
+    { label: "Copy ID", icon: "copy", shortcut: readShortcut("copyId"), onChoose: handlers.copyId },
     {
       label: "Zoom",
       icon: isZoomed ? "zoomOut" : "zoomIn",

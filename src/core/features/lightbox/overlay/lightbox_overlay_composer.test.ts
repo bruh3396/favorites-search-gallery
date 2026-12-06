@@ -32,7 +32,8 @@ function setup({ lightboxDetails, lightboxFavorite }: SetupOptions = {}): {
   const inFullscreen = new Signal(false);
   const lightboxOverlayVisibility = { hold: vi.fn(), release: vi.fn() };
   const handlers = {
-    openPostPage: vi.fn(), download: vi.fn(), openOriginal: vi.fn(), toggleZoom: vi.fn(), toggleMute: vi.fn(), showPrevious: vi.fn(), showNext: vi.fn()
+    openPostPage: vi.fn(), download: vi.fn(), openOriginal: vi.fn(), copyId: vi.fn(),
+    toggleZoom: vi.fn(), toggleMute: vi.fn(), showPrevious: vi.fn(), showNext: vi.fn()
   };
   const onMoreMenuOpenChange = vi.fn();
   const { result: lightboxOverlay } = render(document, () => composeLightboxOverlay<Post>({

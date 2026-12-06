@@ -3,6 +3,7 @@ import { Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { AppRoot } from "@/core/ui/app_root/app_root";
+import { Clipboard } from "@/core/boundary/ports/clipboard/clipboard";
 import { ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { DEFAULT_APP_FONT } from "@/core/ui/fonts/default_app_font";
 import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands/default_lightbox_key_bindings";
@@ -62,13 +63,14 @@ export interface PostListAppDependencies {
   storedValueStorage: StoredValueStorage;
   navigator: Navigator;
   fileSaver: FileSaver;
+  clipboard: Clipboard;
   hostPage: HostPage;
 }
 
 export function composePostListApp(configuration: PostListAppConfiguration, dependencies: PostListAppDependencies): MountableApp {
   const {
     visibilityObserver, sizeObserver, viewport, scheduler, remoteMedia, remotePages, remotePostList, storedValueStorage, navigator, fileSaver, hostPage,
-    remoteFavorites, localFavorites
+    remoteFavorites, localFavorites, clipboard
   } = dependencies;
   const appStorage = createAppStorage(storedValueStorage);
   const sharedPreferences = createSharedPreferences(appStorage.preferences, configuration.colorScheme, hostPage);
@@ -78,13 +80,16 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
   const posts = computed(() => postListService.readPosts(postListService.shownIndex.value) ?? []);
   const postListSequence = new PostListSequence({ pageSize: remotePostList.pageSize }, postListService);
   const virtualGridHandle = new VirtualGridHandle();
-  const postActions = new PostActions({ remoteMedia, remotePages, navigator, fileSaver });
+  const toastNotice = new Signal<ToastNotice | undefined>(undefined);
+  const announce = (message: string): void => {
+    toastNotice.value = { message };
+  };
+  const postActions = new PostActions({ remoteMedia, remotePages, navigator, fileSaver, clipboard, announce });
   const mediaResolver = new MediaResolver(media => remoteMedia.resolveMedia(media));
   const favoritesActions = new FavoritesActions({ favoritedByDefault: false, userLoggedIn: configuration.userLoggedIn }, {
     remoteFavorites, localFavorites,
     acceptsChanges: (): boolean => true
   });
-  const toastNotice = new Signal<ToastNotice | undefined>(undefined);
   const lightbox = createLightbox<Post>({
     scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, actions: postActions,
     preferences: postListPreferences.lightbox,
@@ -92,12 +97,7 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
     locateItem: post => virtualGridHandle.locate(post.id),
     favorite: {
       isFavorited: post => favoritesActions.isFavorited(post.id),
-      add: post => announceFavoriteAdd(post.id, {
-        favoritesActions,
-        announce: (message): void => {
-          toastNotice.value = { message };
-        }
-      })
+      add: post => announceFavoriteAdd(post.id, { favoritesActions, announce })
     }
   });
 
