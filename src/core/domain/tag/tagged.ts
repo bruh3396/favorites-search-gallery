@@ -1,3 +1,3 @@
-export interface Searchable {
+export interface Tagged {
   readonly tags: ReadonlySet<string>;
 }

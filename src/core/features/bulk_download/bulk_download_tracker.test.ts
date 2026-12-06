@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { BulkDownloadTracker } from "@/core/features/bulk_download/bulk_download_tracker";
-import { createMediaItems } from "@/testing/media_item";
+import { createTaggedMediaItems } from "@/core/features/bulk_download/testing/tagged_media_item";
 
-const MEDIA_ITEMS = createMediaItems("1", "2", "3");
+const TAGGED_MEDIA_ITEMS = createTaggedMediaItems("1", "2", "3");
 
 describe("BulkDownloadTracker", () => {
   describe("snapshot", () => {
     test("starts with every media item queued", () => {
-      expect(new BulkDownloadTracker({ mediaItems: MEDIA_ITEMS }).snapshot()).toEqual({
+      expect(new BulkDownloadTracker({ taggedMediaItems: TAGGED_MEDIA_ITEMS }).snapshot()).toEqual({
         mediaItemStatuses: [{ phase: "queued" }, { phase: "queued" }, { phase: "queued" }],
         zippedCount: 0,
         failures: []
@@ -15,7 +15,7 @@ describe("BulkDownloadTracker", () => {
     });
 
     test("records each media item's latest status", () => {
-      const bulkDownloadTracker = new BulkDownloadTracker({ mediaItems: MEDIA_ITEMS });
+      const bulkDownloadTracker = new BulkDownloadTracker({ taggedMediaItems: TAGGED_MEDIA_ITEMS });
 
       bulkDownloadTracker.markFetching(0);
       bulkDownloadTracker.markZipped(1, 2);
@@ -24,12 +24,12 @@ describe("BulkDownloadTracker", () => {
       expect(bulkDownloadTracker.snapshot()).toEqual({
         mediaItemStatuses: [{ phase: "fetching" }, { phase: "zipped", zipNumber: 2 }, { phase: "failed" }],
         zippedCount: 1,
-        failures: [{ mediaItem: MEDIA_ITEMS[2], reason: "timeout" }]
+        failures: [{ taggedMediaItem: TAGGED_MEDIA_ITEMS[2], reason: "timeout" }]
       });
     });
 
     test("never changes a snapshot it already returned", () => {
-      const bulkDownloadTracker = new BulkDownloadTracker({ mediaItems: MEDIA_ITEMS });
+      const bulkDownloadTracker = new BulkDownloadTracker({ taggedMediaItems: TAGGED_MEDIA_ITEMS });
       const bulkDownloadTrackerSnapshot = bulkDownloadTracker.snapshot();
 
       bulkDownloadTracker.markFetching(0);

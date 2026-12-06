@@ -1,5 +1,5 @@
 import { MetricComparison } from "@/core/domain/search/parsers/metric_comparison";
-import { MetricSearchable } from "@/core/domain/search/metric_searchable";
+import { MetricTagged } from "@/core/domain/search/metric_tagged";
 import { ParsedTerm } from "@/core/domain/search/terms/parsed_term";
 import { SearchTerm } from "@/core/domain/search/terms/search_term";
 
@@ -12,11 +12,11 @@ export class NumericSearchTerm extends SearchTerm {
     this.idMetricComparison = idMetricComparison;
   }
 
-  protected override matchesPositive(metricSearchable: MetricSearchable): boolean {
-    return metricSearchable.tags.has(this.value) || metricSearchable.getMetric("id") === this.idMetricComparison.value;
+  protected override matchesPositive(metricTagged: MetricTagged): boolean {
+    return metricTagged.tags.has(this.value) || metricTagged.getMetric("id") === this.idMetricComparison.value;
   }
 
-  protected override matchesNegated(metricSearchable: MetricSearchable): boolean {
-    return !metricSearchable.tags.has(this.value) && metricSearchable.getMetric("id") !== this.idMetricComparison.value;
+  protected override matchesNegated(metricTagged: MetricTagged): boolean {
+    return !metricTagged.tags.has(this.value) && metricTagged.getMetric("id") !== this.idMetricComparison.value;
   }
 }

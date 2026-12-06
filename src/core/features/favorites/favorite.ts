@@ -1,7 +1,7 @@
 import { MediaItem } from "@/core/domain/media/media_item";
-import { MetricSearchable } from "@/core/domain/search/metric_searchable";
+import { MetricTagged } from "@/core/domain/search/metric_tagged";
 
-export interface Favorite extends MediaItem, MetricSearchable {
+export interface Favorite extends MediaItem, MetricTagged {
   readonly numericId: number;
   readonly isNew: boolean;
   readonly aspectRatio: number | undefined;

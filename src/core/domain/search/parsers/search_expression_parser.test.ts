@@ -3,12 +3,12 @@ import { BitEvaluator } from "@/core/domain/search/engines/bit/logic/bit_evaluat
 import { BitIndex } from "@/core/domain/search/engines/bit/indexes/bit_index";
 import { MetricBitIndex } from "@/core/domain/search/engines/bit/indexes/metric_bit_index";
 import { PostingResolver } from "@/core/domain/search/engines/bit/resolution/posting_resolver";
-import { Searchable } from "@/core/domain/search/searchable";
 import { StringInterner } from "@/core/utils/string/string_interner";
+import { Tagged } from "@/core/domain/tag/tagged";
 import { WildcardPostingResolver } from "@/core/domain/search/engines/bit/resolution/wildcard_posting_resolver";
 import { parseSearchExpression } from "@/core/domain/search/parsers/search_expression_parser";
 
-interface Item extends Searchable { id: string }
+interface Item extends Tagged { id: string }
 
 function createItem(id: string, ...tags: string[]): Item {
   return { id, tags: new Set(tags) };

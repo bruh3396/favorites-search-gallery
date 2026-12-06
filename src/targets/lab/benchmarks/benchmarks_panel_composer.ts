@@ -8,7 +8,7 @@ import { IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client
 import { LabCard } from "@/targets/lab/components/card/lab_card";
 import { LabRow } from "@/targets/lab/components/row/lab_row";
 import { Metric } from "@/core/domain/search/metric";
-import { MetricSearchable } from "@/core/domain/search/metric_searchable";
+import { MetricTagged } from "@/core/domain/search/metric_tagged";
 import { Post } from "@/core/domain/post/post";
 import { Progress } from "@/core/ui/components/progress_line/progress";
 import { ProgressLine } from "@/core/ui/components/progress_line/progress_line";
@@ -62,23 +62,23 @@ export function composeBenchmarksPanel({ indexedDbClient }: BenchmarksPanelCompo
   const measured = new Signal(false);
   const sizeResults = new Map<number, SizeResult>();
   const racedBenchmarkCases: BenchmarkCase[] = [];
-  let loadingMetricSearchables: Promise<MetricSearchable[]> | null = null;
+  let loadingMetricTaggeds: Promise<MetricTagged[]> | null = null;
   let current: { size: number; benchmarkRunner: BenchmarkRunner } | null = null;
   let isCancelled = false;
   const refresh = (): void => {
     revision.value += 1;
   };
-  const loadMetricSearchables = (): Promise<MetricSearchable[]> => {
-    loadingMetricSearchables ??= readMetricSearchables(indexedDbClient, fraction => {
+  const loadMetricTaggeds = (): Promise<MetricTagged[]> => {
+    loadingMetricTaggeds ??= readMetricTaggeds(indexedDbClient, fraction => {
       benchmarkProgress.value = fraction;
     });
-    return loadingMetricSearchables;
+    return loadingMetricTaggeds;
   };
   const buildRunner = async(size: number): Promise<BenchmarkRunner> => {
-    const metricSearchables = await loadMetricSearchables();
+    const metricTaggeds = await loadMetricTaggeds();
 
     if (current?.size !== size) {
-      current = { size, benchmarkRunner: new BenchmarkRunner(metricSearchables.slice(0, size)) };
+      current = { size, benchmarkRunner: new BenchmarkRunner(metricTaggeds.slice(0, size)) };
     }
     return current.benchmarkRunner;
   };
@@ -93,7 +93,7 @@ export function composeBenchmarksPanel({ indexedDbClient }: BenchmarksPanelCompo
     refresh();
   };
   const runAll = async(): Promise<void> => {
-    const metricSearchables = await loadMetricSearchables();
+    const metricTaggeds = await loadMetricTaggeds();
 
     sizeResults.clear();
     measured.value = false;
@@ -105,7 +105,7 @@ export function composeBenchmarksPanel({ indexedDbClient }: BenchmarksPanelCompo
       const { buildTimes } = benchmarkRunner;
       const sizeResult: SizeResult = {
         buildTimes,
-        benchmarkCases: createBenchmarkCases(metricSearchables.slice(0, size)),
+        benchmarkCases: createBenchmarkCases(metricTaggeds.slice(0, size)),
         measurements: new Map(),
         totalTimes: { ...buildTimes, linear: 0 }
       };
@@ -319,16 +319,16 @@ function renderMatchCell({ matchCount, mismatchedBenchmarkEngines }: BenchmarkMe
   return h("td", { className: BenchmarksPanelClass.mismatch, title }, `≠ ${matchCount.toLocaleString()}`);
 }
 
-async function readMetricSearchables(
+async function readMetricTaggeds(
   indexedDbClient: BenchmarksPanelComposerDependencies["indexedDbClient"],
   onProgress: (fraction: number) => void
-): Promise<MetricSearchable[]> {
+): Promise<MetricTagged[]> {
   const stringInterner = new StringInterner();
-  const metricSearchables: MetricSearchable[] = [];
+  const metricTaggeds: MetricTagged[] = [];
   let keyRange: IDBKeyRange | null = null;
 
-  while (metricSearchables.length < MAX_SIZE) {
-    const count = Math.min(CHUNK_SIZE, MAX_SIZE - metricSearchables.length);
+  while (metricTaggeds.length < MAX_SIZE) {
+    const count = Math.min(CHUNK_SIZE, MAX_SIZE - metricTaggeds.length);
     const currentKeyRange = keyRange;
     const request = await indexedDbClient.runTransaction("posts", "readonly", store => store.getAll(currentKeyRange, count) as IDBRequest<Post[]>);
     const lastPost = request.result.at(-1);
@@ -338,15 +338,15 @@ async function readMetricSearchables(
     }
 
     for (const post of request.result) {
-      metricSearchables.push(createMetricSearchable(post, stringInterner));
+      metricTaggeds.push(createMetricTagged(post, stringInterner));
     }
     keyRange = IDBKeyRange.lowerBound(lastPost.id, true);
-    onProgress(metricSearchables.length / MAX_SIZE);
+    onProgress(metricTaggeds.length / MAX_SIZE);
   }
-  return metricSearchables;
+  return metricTaggeds;
 }
 
-function createMetricSearchable(post: Readonly<Post>, stringInterner: StringInterner): MetricSearchable {
+function createMetricTagged(post: Readonly<Post>, stringInterner: StringInterner): MetricTagged {
   const metrics: Readonly<Record<Metric, number>> = {
     id: Number(post.id),
     score: post.score,

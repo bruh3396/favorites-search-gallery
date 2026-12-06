@@ -5,14 +5,14 @@ import { BulkDownloadOriginalFetcher } from "@/core/features/bulk_download/bulk_
 import { BulkDownloadTracker } from "@/core/features/bulk_download/bulk_download_tracker";
 import { BulkDownloadZipWriter } from "@/core/features/bulk_download/bulk_download_zip_writer";
 import { TaskQueue } from "@/core/utils/async/task_queue";
-import { createMediaItems } from "@/testing/media_item";
+import { createTaggedMediaItems } from "@/core/features/bulk_download/testing/tagged_media_item";
 import { effect } from "@/core/utils/reactive/signal";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 type FetchOriginal = BulkDownloadOriginalFetcher["fetch"];
 
 const STARTED_AT = 1_000;
-const MEDIA_ITEMS = createMediaItems("1", "2", "3");
+const TAGGED_MEDIA_ITEMS = createTaggedMediaItems("1", "2", "3");
 
 function createOriginal(): File {
   return new File(["bytes"], "original.jpg", { type: "image/jpeg" });
@@ -38,12 +38,12 @@ function createBulkDownload(
   concurrency = 4
 ): BulkDownload {
   return new BulkDownload(
-    { mediaItems: MEDIA_ITEMS, startedAt: STARTED_AT },
+    { taggedMediaItems: TAGGED_MEDIA_ITEMS, startedAt: STARTED_AT },
     {
       originalFetcher: { fetch },
-      filenameBuilder: { build: (mediaItem, extension) => `${mediaItem.id}.${extension}` },
+      filenameBuilder: { build: (taggedMediaItem, extension) => `${taggedMediaItem.id}.${extension}` },
       zipWriter,
-      tracker: new BulkDownloadTracker({ mediaItems: MEDIA_ITEMS }),
+      tracker: new BulkDownloadTracker({ taggedMediaItems: TAGGED_MEDIA_ITEMS }),
       taskQueue: new TaskQueue({ concurrency }),
       abortController: new AbortController()
     }
@@ -96,9 +96,9 @@ describe("BulkDownload", () => {
       expect(bulkDownload.state.peek()).toMatchObject({
         mediaItemStatuses: [{ phase: "failed" }, { phase: "zipped", zipNumber: 1 }, { phase: "failed" }],
         zippedCount: 1,
-        failures: [{ mediaItem: MEDIA_ITEMS[0], reason: "timeout" }, { mediaItem: MEDIA_ITEMS[2], reason: "server" }]
+        failures: [{ taggedMediaItem: TAGGED_MEDIA_ITEMS[0], reason: "timeout" }, { taggedMediaItem: TAGGED_MEDIA_ITEMS[2], reason: "server" }]
       });
-      expect(bulkDownload.failedMediaItems).toEqual([MEDIA_ITEMS[0], MEDIA_ITEMS[2]]);
+      expect(bulkDownload.failedTaggedMediaItems).toEqual([TAGGED_MEDIA_ITEMS[0], TAGGED_MEDIA_ITEMS[2]]);
     });
 
     test("fetches no more media items at once than its task queue allows", async() => {
@@ -166,7 +166,7 @@ describe("BulkDownload", () => {
       expect(fetch).toHaveBeenCalledTimes(2);
       expect(close).toHaveBeenCalledOnce();
       expect(bulkDownload.state.peek()).toMatchObject({ phase: "done", zippedCount: 1, failures: [], cancelled: true });
-      expect(bulkDownload.failedMediaItems).toEqual([]);
+      expect(bulkDownload.failedTaggedMediaItems).toEqual([]);
     });
   });
 });

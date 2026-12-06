@@ -1,11 +1,10 @@
 import { BulkDownloadFailure } from "@/core/features/bulk_download/bulk_download_failure";
 import { BulkDownloadFailureReason } from "@/core/features/bulk_download/bulk_download_failure_reason";
 import { BulkDownloadMediaItemStatus } from "@/core/features/bulk_download/bulk_download_media_item_status";
-import { MediaItem } from "@/core/domain/media/media_item";
-import { Searchable } from "@/core/domain/search/searchable";
+import { TaggedMediaItem } from "@/core/features/bulk_download/tagged_media_item";
 
 export interface BulkDownloadTrackerConfiguration {
-  readonly mediaItems: readonly (MediaItem & Searchable)[];
+  readonly taggedMediaItems: readonly TaggedMediaItem[];
 }
 
 interface BulkDownloadTrackerSnapshot {
@@ -24,7 +23,7 @@ export class BulkDownloadTracker {
   private zippedCount = 0;
 
   constructor(private readonly configuration: BulkDownloadTrackerConfiguration) {
-    this.mediaItemStatuses = configuration.mediaItems.map(() => QUEUED);
+    this.mediaItemStatuses = configuration.taggedMediaItems.map(() => QUEUED);
   }
 
   public markFetching(index: number): void {
@@ -38,7 +37,7 @@ export class BulkDownloadTracker {
 
   public markFailed(index: number, bulkDownloadFailureReason: BulkDownloadFailureReason): void {
     this.mediaItemStatuses[index] = FAILED;
-    this.failures.push({ mediaItem: this.configuration.mediaItems[index], reason: bulkDownloadFailureReason });
+    this.failures.push({ taggedMediaItem: this.configuration.taggedMediaItems[index], reason: bulkDownloadFailureReason });
   }
 
   public snapshot(): BulkDownloadTrackerSnapshot {

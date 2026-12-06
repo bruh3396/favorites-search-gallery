@@ -6,13 +6,12 @@ import { BulkDownloadTracker } from "@/core/features/bulk_download/bulk_download
 import { BulkDownloadZipNamer } from "@/core/features/bulk_download/bulk_download_zip_namer";
 import { BulkDownloadZipWriter } from "@/core/features/bulk_download/bulk_download_zip_writer";
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
-import { MediaItem } from "@/core/domain/media/media_item";
 import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
 import { Readable } from "@/core/utils/reactive/signal";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
-import { Searchable } from "@/core/domain/search/searchable";
 import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
+import { TaggedMediaItem } from "@/core/features/bulk_download/tagged_media_item";
 import { TaskQueue } from "@/core/utils/async/task_queue";
 import { createExponentialBackoff } from "@/core/utils/async/exponential_backoff";
 
@@ -35,7 +34,7 @@ export interface BulkDownloadServiceDependencies {
 }
 
 export interface BulkDownloadService {
-  createBulkDownload: (mediaItems: readonly (MediaItem & Searchable)[]) => BulkDownload;
+  createBulkDownload: (taggedMediaItems: readonly TaggedMediaItem[]) => BulkDownload;
 }
 
 export function createBulkDownloadService(dependencies: BulkDownloadServiceDependencies): BulkDownloadService {
@@ -49,10 +48,10 @@ export function createBulkDownloadService(dependencies: BulkDownloadServiceDepen
     }
   );
   return {
-    createBulkDownload: (mediaItems): BulkDownload => {
+    createBulkDownload: (taggedMediaItems): BulkDownload => {
       const startedAt = scheduler.now();
       return new BulkDownload(
-        { mediaItems, startedAt },
+        { taggedMediaItems, startedAt },
         {
           originalFetcher: bulkDownloadOriginalFetcher,
           filenameBuilder: new BulkDownloadFilenameBuilder({ bulkDownloadFilenameCategories: filenameCategories.peek() }, { tagDictionary }),
@@ -60,7 +59,7 @@ export function createBulkDownloadService(dependencies: BulkDownloadServiceDepen
             { zipCapacityFiles: zipCapacityFiles.peek(), zipCapacityBytes: ZIP_CAPACITY_BYTES },
             { fileSaver, bulkDownloadZipNamer: new BulkDownloadZipNamer({ startedAt }) }
           ),
-          tracker: new BulkDownloadTracker({ mediaItems }),
+          tracker: new BulkDownloadTracker({ taggedMediaItems }),
           taskQueue: new TaskQueue({ concurrency: CONCURRENCY }),
           abortController: new AbortController()
         }

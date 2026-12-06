@@ -1,5 +1,5 @@
 import { BitSearchEngine } from "@/core/domain/search/engines/bit/bit_search_engine";
-import { MetricSearchable } from "@/core/domain/search/metric_searchable";
+import { MetricTagged } from "@/core/domain/search/metric_tagged";
 import { SearchEngineDependencies } from "@/core/domain/search/engines/search_engine";
 import { SetSearchEngine } from "@/core/domain/search/engines/set/set_search_engine";
 import { StringInterner } from "@/core/utils/string/string_interner";
@@ -18,42 +18,42 @@ interface BenchmarkMeasurement {
 const SAMPLE_COUNT = 5;
 const BATCH_MILLISECONDS = 10;
 
-function createSearchEngineDependencies(): SearchEngineDependencies<MetricSearchable> {
+function createSearchEngineDependencies(): SearchEngineDependencies<MetricTagged> {
   return {
-    getTerms: metricSearchable => metricSearchable.tags,
-    getMetric: (metricSearchable, metric) => metricSearchable.getMetric(metric),
+    getTerms: metricTagged => metricTagged.tags,
+    getMetric: (metricTagged, metric) => metricTagged.getMetric(metric),
     stringInterner: new StringInterner()
   };
 }
 
 export class BenchmarkRunner {
   public readonly buildTimes: Readonly<Record<Exclude<BenchmarkEngine, "linear">, number>>;
-  private readonly bitSearchEngine: BitSearchEngine<MetricSearchable>;
-  private readonly setSearchEngine: SetSearchEngine<MetricSearchable>;
+  private readonly bitSearchEngine: BitSearchEngine<MetricTagged>;
+  private readonly setSearchEngine: SetSearchEngine<MetricTagged>;
 
-  constructor(private readonly metricSearchables: MetricSearchable[]) {
+  constructor(private readonly metricTaggeds: MetricTagged[]) {
     const bitStart = performance.now();
 
-    this.bitSearchEngine = new BitSearchEngine(createSearchEngineDependencies(), metricSearchables);
+    this.bitSearchEngine = new BitSearchEngine(createSearchEngineDependencies(), metricTaggeds);
     const setStart = performance.now();
 
-    this.setSearchEngine = new SetSearchEngine(createSearchEngineDependencies(), metricSearchables);
+    this.setSearchEngine = new SetSearchEngine(createSearchEngineDependencies(), metricTaggeds);
     this.buildTimes = { bit: setStart - bitStart, set: performance.now() - setStart };
   }
 
   public measure(query: string, benchmarkEngines: readonly BenchmarkEngine[]): BenchmarkMeasurement {
     const searchExpression = parseSearchExpression(query);
     const runnableBenchmarkEngines = benchmarkEngines.filter(benchmarkEngine => benchmarkEngine !== "linear" || !isNested(query));
-    const searches: Record<BenchmarkEngine, () => readonly MetricSearchable[]> = {
+    const searches: Record<BenchmarkEngine, () => readonly MetricTagged[]> = {
       bit: () => this.bitSearchEngine.search(searchExpression),
       set: () => this.setSearchEngine.search(searchExpression),
       linear: () => []
     };
 
     if (runnableBenchmarkEngines.includes("linear")) {
-      const searchQuery = parseSearchQuery<MetricSearchable>(query);
+      const searchQuery = parseSearchQuery<MetricTagged>(query);
 
-      searches.linear = (): readonly MetricSearchable[] => searchQuery.filter(this.metricSearchables);
+      searches.linear = (): readonly MetricTagged[] => searchQuery.filter(this.metricTaggeds);
     }
     const matches = runnableBenchmarkEngines.map(benchmarkEngine => searches[benchmarkEngine]());
     const referenceDocs = new Set(matches[0]);
@@ -94,8 +94,8 @@ function median(values: readonly number[]): number {
   return values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
 }
 
-function isSameDocs(metricSearchables: readonly MetricSearchable[], referenceDocs: ReadonlySet<MetricSearchable>): boolean {
-  return metricSearchables.length === referenceDocs.size && metricSearchables.every(metricSearchable => referenceDocs.has(metricSearchable));
+function isSameDocs(metricTaggeds: readonly MetricTagged[], referenceDocs: ReadonlySet<MetricTagged>): boolean {
+  return metricTaggeds.length === referenceDocs.size && metricTaggeds.every(metricTagged => referenceDocs.has(metricTagged));
 }
 
 function isNested(query: string): boolean {

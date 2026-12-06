@@ -1,4 +1,4 @@
-import { MetricSearchable } from "@/core/domain/search/metric_searchable";
+import { MetricTagged } from "@/core/domain/search/metric_tagged";
 
 interface BenchmarkCase {
   readonly group: string;
@@ -8,18 +8,18 @@ interface BenchmarkCase {
 
 const QUERYABLE_TAG = /^(?=.*[a-z])[a-z0-9_]{5,}$/;
 
-export function createBenchmarkCases(metricSearchables: readonly MetricSearchable[]): BenchmarkCase[] {
+export function createBenchmarkCases(metricTaggeds: readonly MetricTagged[]): BenchmarkCase[] {
   const tagCounts = new Map<string, number>();
 
-  for (const metricSearchable of metricSearchables) {
-    for (const tag of metricSearchable.tags) {
+  for (const metricTagged of metricTaggeds) {
+    for (const tag of metricTagged.tags) {
       tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
     }
   }
   const countedTags = [...tagCounts].filter(([tag]) => QUERYABLE_TAG.test(tag));
-  const scores = metricSearchables.map(metricSearchable => metricSearchable.getMetric("score")).sort((a, b) => b - a);
+  const scores = metricTaggeds.map(metricTagged => metricTagged.getMetric("score")).sort((a, b) => b - a);
   const nearestTags = (share: number, count: number): string[] => {
-    const target = metricSearchables.length * share;
+    const target = metricTaggeds.length * share;
     return countedTags.toSorted((a, b) => Math.abs(a[1] - target) - Math.abs(b[1] - target)).slice(0, count).map(([tag]) => tag);
   };
   const tag = (share: number): string => nearestTags(share, 1)[0] ?? "";

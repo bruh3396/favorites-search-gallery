@@ -1,6 +1,6 @@
 import { ParsedTerm } from "@/core/domain/search/terms/parsed_term";
 import { SearchTerm } from "@/core/domain/search/terms/search_term";
-import { Searchable } from "@/core/domain/search/searchable";
+import { Tagged } from "@/core/domain/tag/tagged";
 import { WildcardMatchType } from "@/core/domain/search/terms/wildcard_match_type";
 import { WildcardPattern } from "@/core/domain/search/terms/wildcard_pattern";
 import { WildcardResolutionInputs } from "@/core/domain/search/terms/wildcard_resolution_inputs";
@@ -30,16 +30,16 @@ export class WildcardSearchTerm extends SearchTerm {
     };
   }
 
-  protected override matchesPositive(searchable: Searchable): boolean {
+  protected override matchesPositive(tagged: Tagged): boolean {
     switch (this.matchType) {
-      case WildcardMatchType.Prefix: return this.matchesPrefix(searchable);
-      case WildcardMatchType.Substring: return this.matchesSubstring(searchable);
-      default: return this.matchesRegex(searchable);
+      case WildcardMatchType.Prefix: return this.matchesPrefix(tagged);
+      case WildcardMatchType.Substring: return this.matchesSubstring(tagged);
+      default: return this.matchesRegex(tagged);
     }
   }
 
-  protected override matchesNegated(searchable: Searchable): boolean {
-    return !this.matchesPositive(searchable);
+  protected override matchesNegated(tagged: Tagged): boolean {
+    return !this.matchesPositive(tagged);
   }
 
   private fragment(): string {
@@ -51,8 +51,8 @@ export class WildcardSearchTerm extends SearchTerm {
     }
   }
 
-  private matchesPrefix(searchable: Searchable): boolean {
-    for (const tag of searchable.tags.values()) {
+  private matchesPrefix(tagged: Tagged): boolean {
+    for (const tag of tagged.tags.values()) {
       if (tag.startsWith(this.prefix)) {
         return true;
       }
@@ -64,8 +64,8 @@ export class WildcardSearchTerm extends SearchTerm {
     return false;
   }
 
-  private matchesSubstring(searchable: Searchable): boolean {
-    for (const tag of searchable.tags.values()) {
+  private matchesSubstring(tagged: Tagged): boolean {
+    for (const tag of tagged.tags.values()) {
       if (tag.includes(this.substring)) {
         return true;
       }
@@ -73,8 +73,8 @@ export class WildcardSearchTerm extends SearchTerm {
     return false;
   }
 
-  private matchesRegex(searchable: Searchable): boolean {
-    for (const tag of searchable.tags.values()) {
+  private matchesRegex(tagged: Tagged): boolean {
+    for (const tag of tagged.tags.values()) {
       if (this.regex.test(tag)) {
         return true;
       }

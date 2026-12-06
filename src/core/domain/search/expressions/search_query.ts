@@ -1,5 +1,5 @@
 import { SearchTerm } from "@/core/domain/search/terms/search_term";
-import { Searchable } from "@/core/domain/search/searchable";
+import { Tagged } from "@/core/domain/tag/tagged";
 
 export class SearchQuery<Doc> {
   constructor(
@@ -7,15 +7,15 @@ export class SearchQuery<Doc> {
     public readonly orGroups: SearchTerm[][] = []
   ) { }
 
-  public filter(items: (Doc & Searchable)[]): Doc[] {
+  public filter(items: (Doc & Tagged)[]): Doc[] {
     return items.filter(item => this.matchesAndTerms(item) && this.matchesOrGroups(item));
   }
 
-  private matchesAndTerms(searchable: Searchable): boolean {
-    return this.searchTerms.every(searchTerm => searchTerm.matches(searchable));
+  private matchesAndTerms(tagged: Tagged): boolean {
+    return this.searchTerms.every(searchTerm => searchTerm.matches(tagged));
   }
 
-  private matchesOrGroups(searchable: Searchable): boolean {
-    return this.orGroups.every(searchTerms => searchTerms.some(searchTerm => searchTerm.matches(searchable)));
+  private matchesOrGroups(tagged: Tagged): boolean {
+    return this.orGroups.every(searchTerms => searchTerms.some(searchTerm => searchTerm.matches(tagged)));
   }
 }

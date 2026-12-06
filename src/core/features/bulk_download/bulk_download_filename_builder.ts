@@ -1,7 +1,7 @@
 import { BULK_DOWNLOAD_FILENAME_CATEGORIES, BulkDownloadFilenameCategory } from "@/core/features/bulk_download/bulk_download_filename_category";
 import { MediaItem } from "@/core/domain/media/media_item";
-import { Searchable } from "@/core/domain/search/searchable";
 import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
+import { Tagged } from "@/core/domain/tag/tagged";
 import { compareStrings } from "@/core/utils/string/string_utilities";
 
 export interface BulkDownloadFilenameBuilderConfiguration {
@@ -21,7 +21,7 @@ export class BulkDownloadFilenameBuilder {
     private readonly dependencies: BulkDownloadFilenameBuilderDependencies
   ) { }
 
-  public build({ id, tags }: Pick<MediaItem, "id"> & Searchable, extension: string): string {
+  public build({ id, tags }: Pick<MediaItem, "id"> & Tagged, extension: string): string {
     const idSuffix = extension === "" ? id : `${id}.${extension}`;
     const tagPrefix = fitTagNames(this.chooseTagNames(tags), MAX_BULK_DOWNLOAD_FILENAME_LENGTH - ` - ${idSuffix}`.length);
     return tagPrefix === "" ? idSuffix : `${tagPrefix} - ${idSuffix}`;

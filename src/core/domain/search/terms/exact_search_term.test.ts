@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { FRUIT_VOCABULARY } from "@/core/domain/search/testing/fruit_vocabulary";
-import { buildSearchable } from "@/core/domain/search/testing/searchable_builder";
+import { createTagged } from "@/core/domain/tag/testing/tagged";
 import { parseExactSearchTerm } from "@/core/domain/search/parsers/exact_search_term_parser";
 
 const positiveCases = [
@@ -57,10 +57,10 @@ describe("ExactSearchTerm", () => {
   });
 
   test.each(invalidCases)("rejects the invalid term '%s'", (term, expected) => {
-    expect(parseExactSearchTerm(term).matches(buildSearchable([]))).toBe(expected);
+    expect(parseExactSearchTerm(term).matches(createTagged([]))).toBe(expected);
   });
 
   test("matches a doc with no tags when negated", () => {
-    expect(parseExactSearchTerm("-banana").matches(buildSearchable([]))).toBe(true);
+    expect(parseExactSearchTerm("-banana").matches(createTagged([]))).toBe(true);
   });
 });

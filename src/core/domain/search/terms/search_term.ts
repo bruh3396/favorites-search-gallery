@@ -1,10 +1,10 @@
 import { ParsedTerm } from "@/core/domain/search/terms/parsed_term";
-import { Searchable } from "@/core/domain/search/searchable";
+import { Tagged } from "@/core/domain/tag/tagged";
 
 export abstract class SearchTerm {
   public readonly value: string;
   public readonly isNegated: boolean;
-  public matches: (searchable: Searchable) => boolean;
+  public matches: (tagged: Tagged) => boolean;
   protected abstract readonly baseCost: number;
 
   constructor({ value, isNegated }: ParsedTerm) {
@@ -21,6 +21,6 @@ export abstract class SearchTerm {
     return this.isNegated ? `-${this.value}` : this.value;
   }
 
-  protected abstract matchesPositive(searchable: Searchable): boolean;
-  protected abstract matchesNegated(searchable: Searchable): boolean;
+  protected abstract matchesPositive(tagged: Tagged): boolean;
+  protected abstract matchesNegated(tagged: Tagged): boolean;
 }

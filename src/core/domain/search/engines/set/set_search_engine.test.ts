@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { Metric } from "@/core/domain/search/metric";
-import { Searchable } from "@/core/domain/search/searchable";
 import { SetSearchEngine } from "@/core/domain/search/engines/set/set_search_engine";
 import { StringInterner } from "@/core/utils/string/string_interner";
+import { Tagged } from "@/core/domain/tag/tagged";
 import { parseSearchExpression } from "@/core/domain/search/parsers/search_expression_parser";
 
-type Doc = Searchable & { name: string; tags: Set<string>; metrics: Partial<Record<Metric, number>>; getMetric: (metric: Metric) => number };
+type Doc = Tagged & { name: string; tags: Set<string>; metrics: Partial<Record<Metric, number>>; getMetric: (metric: Metric) => number };
 
 function createDoc(name: string, tags: string[], metrics: Partial<Record<Metric, number>> = {}): Doc {
   return {

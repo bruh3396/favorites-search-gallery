@@ -1,6 +1,6 @@
-import { buildSearchable } from "@/core/domain/search/testing/searchable_builder";
+import { createTagged } from "@/core/domain/tag/testing/tagged";
 
-export const FRUIT_VOCABULARY = buildSearchable([
+export const FRUIT_VOCABULARY = createTagged([
   "apple", "apricot", "banana", "blackberry", "blueberry",
   "cantaloupe", "cherry", "clementine", "coconut", "dragonfruit",
   "durian", "fig", "grape", "guava", "honeydew",

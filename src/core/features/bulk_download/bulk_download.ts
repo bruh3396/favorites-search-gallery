@@ -4,13 +4,12 @@ import { BulkDownloadOriginalFetcher } from "@/core/features/bulk_download/bulk_
 import { BulkDownloadState } from "@/core/features/bulk_download/bulk_download_state";
 import { BulkDownloadTracker } from "@/core/features/bulk_download/bulk_download_tracker";
 import { BulkDownloadZipWriter } from "@/core/features/bulk_download/bulk_download_zip_writer";
-import { MediaItem } from "@/core/domain/media/media_item";
-import { Searchable } from "@/core/domain/search/searchable";
+import { TaggedMediaItem } from "@/core/features/bulk_download/tagged_media_item";
 import { TaskQueue } from "@/core/utils/async/task_queue";
 import { getFileExtension } from "@/core/utils/file/file_utilities";
 
 export interface BulkDownloadConfiguration {
-  readonly mediaItems: readonly (MediaItem & Searchable)[];
+  readonly taggedMediaItems: readonly TaggedMediaItem[];
   readonly startedAt: number;
 }
 
@@ -41,17 +40,17 @@ export class BulkDownload {
     return this.#state.peek().phase === "running";
   }
 
-  public get failedMediaItems(): readonly (MediaItem & Searchable)[] {
-    return this.#state.peek().failures.map(bulkDownloadFailure => bulkDownloadFailure.mediaItem);
+  public get failedTaggedMediaItems(): readonly TaggedMediaItem[] {
+    return this.#state.peek().failures.map(bulkDownloadFailure => bulkDownloadFailure.taggedMediaItem);
   }
 
   public async start(): Promise<void> {
-    const { mediaItems, startedAt } = this.configuration;
+    const { taggedMediaItems, startedAt } = this.configuration;
     const { signal } = this.dependencies.abortController;
-    const queuedMediaItemDownloads = mediaItems
-    .map((mediaItem, index) => this.dependencies.taskQueue.enqueue(() => this.downloadMediaItem(mediaItem, index), signal));
+    const queuedTaggedMediaItemDownloads = taggedMediaItems
+    .map((taggedMediaItem, index) => this.dependencies.taskQueue.enqueue(() => this.downloadTaggedMediaItem(taggedMediaItem, index), signal));
 
-    await Promise.allSettled(queuedMediaItemDownloads);
+    await Promise.allSettled(queuedTaggedMediaItemDownloads);
     this.dependencies.zipWriter.close();
     this.#state.value = { phase: "done", startedAt, ...this.dependencies.tracker.snapshot(), cancelled: signal.aborted };
   }
@@ -60,13 +59,13 @@ export class BulkDownload {
     this.dependencies.abortController.abort();
   }
 
-  private async downloadMediaItem(mediaItem: MediaItem & Searchable, index: number): Promise<void> {
+  private async downloadTaggedMediaItem(taggedMediaItem: TaggedMediaItem, index: number): Promise<void> {
     this.dependencies.tracker.markFetching(index);
     this.publishRunning();
-    const fetched = await this.dependencies.originalFetcher.fetch(mediaItem.media, this.dependencies.abortController.signal);
+    const fetched = await this.dependencies.originalFetcher.fetch(taggedMediaItem.media, this.dependencies.abortController.signal);
 
     if (fetched instanceof File) {
-      const renamed = new File([fetched], this.dependencies.filenameBuilder.build(mediaItem, getFileExtension(fetched)), { type: fetched.type });
+      const renamed = new File([fetched], this.dependencies.filenameBuilder.build(taggedMediaItem, getFileExtension(fetched)), { type: fetched.type });
 
       this.dependencies.tracker.markZipped(index, this.dependencies.zipWriter.write(renamed));
     } else {
