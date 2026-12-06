@@ -11,7 +11,7 @@ import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorite
 import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
 import { LightboxPositionClass } from "@/core/features/lightbox/navigation/lightbox_position";
 import { MediaItem } from "@/core/domain/media/media_item";
-import { MediaResolver } from "@/core/features/media/media_resolver";
+import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";

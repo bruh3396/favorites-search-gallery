@@ -11,7 +11,7 @@ function createTagSuggester(maxSuggestionCount: number = 10): TagSuggester {
   return new TagSuggester({ maxSuggestionCount }, {
     getTagsStartingWith: prefix => Object.keys(TAG_COUNTS).filter(tag => tag.startsWith(prefix)),
     countFavoritesWithTag: tag => TAG_COUNTS[tag],
-    tagCategoryLibrary: { get: tag => TAG_CATEGORY_BY_TAG[tag] }
+    getTagCategory: tagName => TAG_CATEGORY_BY_TAG[tagName]
   });
 }
 
@@ -39,7 +39,7 @@ describe("TagSuggester", () => {
       const tagSuggester = new TagSuggester({ maxSuggestionCount: 10 }, {
         getTagsStartingWith: (): string[] => ["cats"],
         countFavoritesWithTag: (): number => 1,
-        tagCategoryLibrary: { get: (): TagCategory => tagCategory }
+        getTagCategory: (): TagCategory => tagCategory
       });
 
       expect(tagSuggester.suggest("cats").map(autocompleteSuggestion => autocompleteSuggestion.textClassName)).toEqual([TagSuggesterClass[tagCategory]]);

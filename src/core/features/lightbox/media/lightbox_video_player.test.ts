@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { LightboxVideoPlayer } from "@/core/features/lightbox/media/lightbox_video_player";
 import { Media } from "@/core/domain/media/media";
-import { MediaResolver } from "@/core/features/media/media_resolver";
+import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { Post } from "@/core/domain/post/post";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StoredValue } from "@/core/utils/storage/stored_value";

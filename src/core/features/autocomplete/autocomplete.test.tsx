@@ -246,7 +246,7 @@ describe("Autocomplete", () => {
 
     test("tells the suggestion it was accepted on Shift+Tab", () => {
       const onAccept = vi.fn();
-      const autocomplete = new Autocomplete({ suggesters: [{ suggest: (): AutocompleteSuggestion[] => [{ text: "no ai", onAccept }] }] });
+      const autocomplete = new Autocomplete({ suggesters: [{ suggest: (): Suggestion[] => [{ text: "no ai", onAccept }] }] });
 
       type(autocomplete, "no");
       press(autocomplete, "Tab", { shiftKey: true });

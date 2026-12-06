@@ -1,7 +1,7 @@
 import { LightboxImageCache, LightboxImageCacheDependencies } from "@/core/features/lightbox/media/lightbox_image_cache";
 import { Mock, describe, expect, test, vi } from "vitest";
 import { Media } from "@/core/domain/media/media";
-import { MediaResolver } from "@/core/features/media/media_resolver";
+import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { Post } from "@/core/domain/post/post";
 import { Signal } from "@/core/utils/reactive/signal";
 import { Size } from "@/core/utils/geometry/size";

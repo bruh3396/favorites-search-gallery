@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { LightboxImageCache } from "@/core/features/lightbox/media/lightbox_image_cache";
 import { LightboxStage } from "@/core/features/lightbox/media/lightbox_stage";
 import { Media } from "@/core/domain/media/media";
-import { MediaResolver } from "@/core/features/media/media_resolver";
+import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { Post } from "@/core/domain/post/post";
 import { Signal } from "@/core/utils/reactive/signal";
 import { createPost } from "@/testing/post";

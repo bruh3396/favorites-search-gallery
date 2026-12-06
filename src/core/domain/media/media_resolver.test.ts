@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { Media } from "@/core/domain/media/media";
-import { MediaResolver } from "@/core/features/media/media_resolver";
+import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 const UNTAGGED = { id: "1", media: { kind: "image", locator: "animation" } } as const;

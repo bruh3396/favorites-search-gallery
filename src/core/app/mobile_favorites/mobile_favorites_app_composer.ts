@@ -85,7 +85,10 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
   const tagDictionary: TagDictionary = tagName => fetchedTagDictionary.value(tagName);
   const tagCategoryLibrary = new TagCategoryLibrary({ localTagCategories, tagDictionary });
   const backStack = new BackStack({ history });
-  const postLibrary = new PostLibrary({ localPosts, tagCategoryLibrary, remotePosts, remoteMedia, tagDictionary, scheduler });
+  const postLibrary = new PostLibrary({
+    localPosts, remotePosts, remoteMedia, tagDictionary, scheduler,
+    saveTagCategories: (tagCategories): Promise<void> => tagCategoryLibrary.save(tagCategories)
+  });
   const favoritesService = createFavoritesService({
     userOwnsFavorites: configuration.userOwnsFavorites, userLoggedIn: configuration.userLoggedIn, blacklistedTags: configuration.blacklistedTags
   }, {

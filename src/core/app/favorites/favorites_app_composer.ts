@@ -30,7 +30,7 @@ import LIGHTBOX_TAG_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_ta
 import { LocalPosts } from "@/core/boundary/ports/local_posts/local_posts";
 import { LocalSnippets } from "@/core/boundary/ports/local_snippets/local_snippets";
 import { LocalTagCategories } from "@/core/boundary/ports/local_tag_categories/local_tag_categories";
-import { MediaResolver } from "@/core/features/media/media_resolver";
+import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { MountableApp } from "@/core/app/mountable_app";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { PostActions } from "@/core/features/post_actions/post_actions";
@@ -120,7 +120,10 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const fetchedTagDictionary = new Signal<TagDictionary>(() => undefined);
   const tagDictionary: TagDictionary = tagName => fetchedTagDictionary.value(tagName);
   const tagCategoryLibrary = new TagCategoryLibrary({ localTagCategories, tagDictionary });
-  const postLibrary = new PostLibrary({ localPosts, tagCategoryLibrary, remotePosts, remoteMedia, tagDictionary, scheduler });
+  const postLibrary = new PostLibrary({
+    localPosts, remotePosts, remoteMedia, tagDictionary, scheduler,
+    saveTagCategories: (tagCategories): Promise<void> => tagCategoryLibrary.save(tagCategories)
+  });
   const favoritesService = createFavoritesService({
     userOwnsFavorites: configuration.userOwnsFavorites, userLoggedIn: configuration.userLoggedIn, blacklistedTags: configuration.blacklistedTags
   }, {

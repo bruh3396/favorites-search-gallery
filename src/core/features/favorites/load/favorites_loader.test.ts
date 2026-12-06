@@ -46,7 +46,7 @@ async function setup({ localFavoritePosts = [], remoteFavoritePosts }: LoadSourc
   const scheduler = new MemoryScheduler();
   const postLibrary = new PostLibrary({
     localPosts,
-    tagCategoryLibrary: { save: (): Promise<void> => Promise.resolve() },
+    saveTagCategories: (): Promise<void> => Promise.resolve(),
     remotePosts: new MemoryRemotePosts(memoryClient),
     remoteMedia: new MemoryRemoteMedia(),
     tagDictionary: (): undefined => undefined,

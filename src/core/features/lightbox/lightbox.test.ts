@@ -3,7 +3,7 @@ import { Mock, afterEach, describe, expect, test, vi } from "vitest";
 import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands/default_lightbox_key_bindings";
 import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
 import { LightboxMode } from "@/core/features/lightbox/lightbox_mode";
-import { MediaResolver } from "@/core/features/media/media_resolver";
+import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { MediaSequence } from "@/core/features/lightbox/navigation/media_sequence";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";

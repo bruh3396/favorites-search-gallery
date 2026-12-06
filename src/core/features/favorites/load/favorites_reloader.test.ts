@@ -63,7 +63,7 @@ async function setup({
   const refreshedPostIds: string[] = [];
   const postLibrary = new PostLibrary({
     localPosts,
-    tagCategoryLibrary: { save: (): Promise<void> => Promise.resolve() },
+    saveTagCategories: (): Promise<void> => Promise.resolve(),
     remotePosts: new MemoryRemotePosts(memoryClient),
     remoteMedia: { probeDurationSeconds: (): Promise<number> => Promise.resolve(0) },
     tagDictionary: (): undefined => undefined,

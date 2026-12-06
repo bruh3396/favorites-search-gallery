@@ -45,7 +45,7 @@ function create(posts: Post[], { userOwnsFavorites = true }: { userOwnsFavorites
     scheduler,
     postLibrary: new PostLibrary({
       localPosts: new MemoryLocalPosts(),
-      tagCategoryLibrary: { save: (): Promise<void> => Promise.resolve() },
+      saveTagCategories: (): Promise<void> => Promise.resolve(),
       remotePosts: new MemoryRemotePosts(memoryClient),
       remoteMedia: new MemoryRemoteMedia(),
       tagDictionary: (): undefined => undefined,

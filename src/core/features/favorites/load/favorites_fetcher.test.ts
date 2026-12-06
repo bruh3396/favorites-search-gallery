@@ -53,7 +53,7 @@ function setup(fetcherSources: FetcherSources = {}): {
   const refreshedPosts: Post[] = [];
   const postLibrary = new PostLibrary({
     localPosts,
-    tagCategoryLibrary: { save: (): Promise<void> => Promise.resolve() },
+    saveTagCategories: (): Promise<void> => Promise.resolve(),
     remotePosts: new MemoryRemotePosts(new MemoryClient(fetcherSources.remotePosts ?? [])),
     remoteMedia: { probeDurationSeconds: (): Promise<number> => Promise.resolve(0) },
     tagDictionary: (): undefined => undefined,

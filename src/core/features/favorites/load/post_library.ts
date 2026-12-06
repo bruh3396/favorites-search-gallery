@@ -9,7 +9,6 @@ import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { TagCategory } from "@/core/domain/tag/tag_category";
-import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
 import { daysToMilliseconds } from "@/core/utils/number/number_utilities";
 import { partition } from "@/core/utils/collection/array_utilities";
@@ -44,7 +43,7 @@ function getPostTimeToLive(post: Post): number {
 
 export interface PostLibraryDependencies {
   localPosts: LocalPosts;
-  tagCategoryLibrary: Pick<TagCategoryLibrary, "save">;
+  saveTagCategories: (tagCategories: ReadonlyMap<string, TagCategory>) => Promise<void>;
   remotePosts: Pick<RemotePosts, "fetch">;
   remoteMedia: Pick<RemoteMedia, "probeDurationSeconds">;
   tagDictionary: TagDictionary;
@@ -108,7 +107,9 @@ export class PostLibrary {
   private async refreshOne(post: Post): Promise<void> {
     const { post: refetchedPost, tagCategories } = await this.refetchIfStale(post);
 
-    this.saveTagCategories(tagCategories);
+    if (tagCategories.size > 0) {
+      this.dependencies.saveTagCategories(tagCategories).catch(console.error);
+    }
 
     if (refetchedPost !== post) {
       this.save(refetchedPost);
@@ -125,12 +126,6 @@ export class PostLibrary {
       this.localPostsWriter.schedule(refreshedPost);
     }
     this.#refreshed.emit(refreshedPost);
-  }
-
-  private saveTagCategories(tagCategories: ReadonlyMap<string, TagCategory>): void {
-    if (tagCategories.size > 0) {
-      this.dependencies.tagCategoryLibrary.save(tagCategories).catch(console.error);
-    }
   }
 
   private refetchIfStale(post: Post): Promise<CategorizedPost> {

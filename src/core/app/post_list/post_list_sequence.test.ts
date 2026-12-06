@@ -2,7 +2,7 @@ import { PostListService, createPostListService } from "@/core/features/post_lis
 import { describe, expect, test } from "vitest";
 import { Post } from "@/core/domain/post/post";
 import { PostListPage } from "@/core/domain/post_list/post_list_page";
-import { PostListSequence } from "@/core/features/post_list/post_list_sequence";
+import { PostListSequence } from "@/core/app/post_list/post_list_sequence";
 import { createPost } from "@/testing/post";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 

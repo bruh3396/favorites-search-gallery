@@ -10,6 +10,7 @@ import { RecentSearchList } from "@/core/ui/components/recent_search_list/recent
 import { SearchHistory } from "@/core/utils/collection/search_history";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { SuggestionList } from "@/core/ui/components/suggestion_list/suggestion_list";
+import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { h } from "@/core/ui/h/h";
 import { scanSearchBoxTextSpans } from "@/core/app/search_box_text_span_scanner";
@@ -35,7 +36,7 @@ export function composeMobileFavoritesSearchBar(dependencies: MobileFavoritesSea
       new TagSuggester(DEFAULT_TAG_SUGGESTER_CONFIGURATION, {
         getTagsStartingWith: favoritesService.getTagsStartingWith,
         countFavoritesWithTag: favoritesService.countFavoritesWithTag,
-        tagCategoryLibrary
+        getTagCategory: (tagName): TagCategory | undefined => tagCategoryLibrary.get(tagName)
       })
     ]
   });

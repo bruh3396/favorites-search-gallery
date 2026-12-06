@@ -1,7 +1,7 @@
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { Media } from "@/core/domain/media/media";
 import { MediaItem } from "@/core/domain/media/media_item";
-import { MediaResolver } from "@/core/features/media/media_resolver";
+import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { Resource } from "@/core/utils/reactive/resource";
 

@@ -10,7 +10,7 @@ import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { MediaItem } from "@/core/domain/media/media_item";
-import { MediaResolver } from "@/core/features/media/media_resolver";
+import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { PostActions } from "@/core/features/post_actions/post_actions";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";

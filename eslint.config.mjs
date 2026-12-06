@@ -2,6 +2,7 @@ import { defineConfig } from "eslint/config";
 import functional from "eslint-plugin-functional";
 import globals from "globals";
 import js from "@eslint/js";
+import { readdirSync } from "node:fs";
 import stylistic from "@stylistic/eslint-plugin";
 import tseslint from "typescript-eslint";
 import unicorn from "eslint-plugin-unicorn";
@@ -65,6 +66,21 @@ const FAKE_TIMERS = {
   message: TEST_TIME_MESSAGE
 };
 const TEST_TIME_GLOBALS = ["setTimeout", "setInterval"].map(name => ({ name, message: TEST_TIME_MESSAGE }));
+const RELATIVE_IMPORT = { regex: "^\\.{1,2}/", message: "Use the @/ alias for internal imports." };
+const FEATURES = readdirSync(new URL("src/core/features/", import.meta.url), { withFileTypes: true })
+  .filter(entry => entry.isDirectory())
+  .map(entry => entry.name);
+const FEATURE_BOUNDARIES = FEATURES.map(feature => ({
+  files: [`src/core/features/${feature}/**/*.{ts,tsx}`],
+  rules: {
+    "no-restricted-imports": ["error", {
+      patterns: [RELATIVE_IMPORT, {
+        regex: `^@/core/features/(?!${feature}/)`,
+        message: "Features don't import other features."
+      }]
+    }]
+  }
+}));
 const local = {
   rules: {
     "no-vitest-environment": {
@@ -308,12 +324,7 @@ export default defineConfig([
       "no-regex-spaces": "error",
       "no-restricted-exports": "error",
       "no-restricted-globals": "error",
-      "no-restricted-imports": ["error", {
-        patterns: [{
-          regex: "^\\.{1,2}/",
-          message: "Use the @/ alias for internal imports."
-        }]
-      }],
+      "no-restricted-imports": ["error", { patterns: [RELATIVE_IMPORT] }],
       "no-restricted-modules": "error",
       "no-restricted-properties": "error",
       "no-restricted-syntax": ["error", ...BOOLEAN_FLAG_PARAMETERS, ...READONLY_BEHAVIOR],
@@ -729,6 +740,7 @@ export default defineConfig([
       "no-restricted-syntax": ["error", ...BOOLEAN_FLAG_PARAMETERS, CALLED_ONCE, FAKE_TIMERS]
     }
   },
+  ...FEATURE_BOUNDARIES,
   {
     files: ["src/adapters/browser/ports/scheduler/browser_scheduler.test.ts"],
     rules: {

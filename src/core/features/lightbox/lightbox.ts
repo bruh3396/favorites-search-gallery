@@ -12,7 +12,7 @@ import { LightboxPreferences } from "@/core/features/lightbox/lightbox_preferenc
 import { LightboxPrefetchList } from "@/core/features/lightbox/media/lightbox_prefetch_list";
 import { LightboxRetentionList } from "@/core/features/lightbox/media/lightbox_retention_list";
 import { MediaItem } from "@/core/domain/media/media_item";
-import { MediaResolver } from "@/core/features/media/media_resolver";
+import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { MediaSequence } from "@/core/features/lightbox/navigation/media_sequence";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";

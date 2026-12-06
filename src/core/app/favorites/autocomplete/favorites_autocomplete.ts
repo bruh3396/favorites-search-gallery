@@ -1,5 +1,5 @@
 import { Child, h } from "@/core/ui/h/h";
-import { DEFAULT_SNIPPET_SUGGESTER_CONFIGURATION, SnippetSuggester } from "@/core/features/autocomplete/snippet_suggester";
+import { DEFAULT_SNIPPET_SUGGESTER_CONFIGURATION, SnippetSuggester } from "@/core/app/snippet_suggester";
 import { DEFAULT_TAG_SUGGESTER_CONFIGURATION, TagSuggester } from "@/core/features/autocomplete/tag_suggester";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { Autocomplete } from "@/core/features/autocomplete/autocomplete";
@@ -10,6 +10,7 @@ import { MetatagSuggester } from "@/core/features/autocomplete/metatag_suggester
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { SuggestionList } from "@/core/ui/components/suggestion_list/suggestion_list";
+import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
 
@@ -35,7 +36,7 @@ export function createFavoritesAutocomplete(dependencies: FavoritesAutocompleteD
       new TagSuggester(DEFAULT_TAG_SUGGESTER_CONFIGURATION, {
         getTagsStartingWith: favoritesService.getTagsStartingWith,
         countFavoritesWithTag: favoritesService.countFavoritesWithTag,
-        tagCategoryLibrary
+        getTagCategory: (tagName): TagCategory | undefined => tagCategoryLibrary.get(tagName)
       })
     ]
   });

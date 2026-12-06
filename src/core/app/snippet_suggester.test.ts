@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { Signal } from "@/core/utils/reactive/signal";
 import { Snippet } from "@/core/domain/snippet/snippet";
-import { SnippetSuggester } from "@/core/features/autocomplete/snippet_suggester";
+import { SnippetSuggester } from "@/core/app/snippet_suggester";
 import { createSnippet } from "@/testing/snippet";
 
 interface Setup {

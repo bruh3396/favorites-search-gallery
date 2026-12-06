@@ -11,7 +11,7 @@ import { LightboxFavorite } from "@/core/features/lightbox/favorite/lightbox_fav
 import { LightboxMode } from "@/core/features/lightbox/lightbox_mode";
 import { LightboxVideoClass } from "@/core/features/lightbox/media/lightbox_video";
 import { LightboxViewportClass } from "@/core/features/lightbox/zoom/lightbox_viewport";
-import { MediaResolver } from "@/core/features/media/media_resolver";
+import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";

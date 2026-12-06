@@ -8,7 +8,6 @@ import { Post } from "@/core/domain/post/post";
 import { PostLibrary } from "@/core/features/favorites/load/post_library";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { TagCategory } from "@/core/domain/tag/tag_category";
-import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { createPost } from "@/testing/post";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
@@ -41,7 +40,7 @@ function setup(
   const tagDictionary = (tagName: string): TagCategory | undefined => (tagNameSet.has(tagName) ? "general" : undefined);
   const postLibrary = new PostLibrary({
     localPosts,
-    tagCategoryLibrary: new TagCategoryLibrary({ localTagCategories, tagDictionary }),
+    saveTagCategories: (tagCategories): Promise<void> => localTagCategories.setMany(tagCategories),
     remotePosts: new MemoryRemotePosts(new MemoryClient(remotePosts)),
     remoteMedia: { probeDurationSeconds: probeDuration },
     tagDictionary,
