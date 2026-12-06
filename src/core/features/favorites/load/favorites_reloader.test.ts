@@ -65,7 +65,7 @@ async function setup({
     localPosts,
     saveTagCategories: (): Promise<void> => Promise.resolve(),
     remotePosts: new MemoryRemotePosts(memoryClient),
-    remoteMedia: { probeDurationSeconds: (): Promise<number> => Promise.resolve(0) },
+    remoteMedia: { probeDurationSeconds: (): Promise<number> => Promise.resolve(0), probePreviewAspectRatio: (): Promise<number> => Promise.resolve(1) },
     tagDictionary: (): undefined => undefined,
     scheduler: new MemoryScheduler()
   });

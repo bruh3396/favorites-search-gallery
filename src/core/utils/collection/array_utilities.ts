@@ -133,7 +133,7 @@ export function chunk<V>(array: V[], chunkSize: number): V[][] {
   return result;
 }
 
-export function grow<T extends Uint8Array | Uint16Array | Uint32Array | Float64Array>(array: T, capacity: number): T {
+export function grow<T extends Uint8Array | Uint16Array | Uint32Array | Float32Array | Float64Array>(array: T, capacity: number): T {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const next = new (array.constructor as any)(capacity) as T;
 

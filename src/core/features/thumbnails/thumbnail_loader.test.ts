@@ -56,7 +56,6 @@ function createTestHarness(partialThumbnailLoaderConfiguration: Partial<Thumbnai
 function createThumbnailRequest(locator: string, partialThumbnailRequest: Partial<ThumbnailRequest> = {}): ThumbnailRequest {
   return {
     media: { kind: "image", locator },
-    intrinsicSize: { width: 1_000, height: 1_000 },
     tileWidth: 50,
     objectFit: "cover",
     quality: "medium",
@@ -88,12 +87,11 @@ describe("ThumbnailLoader", () => {
       expect(decodeImage.mock.calls[0][2]).toEqual({ size: { width: 400, height: 400 }, objectFit: "cover", resizeQuality: "medium" });
     });
 
-    test("caps the width at the original's when known, and takes the largest listed width when none is big enough", () => {
+    test("takes the largest listed width when none is big enough", () => {
       const { thumbnailLoader, decodeImage } = createTestHarness();
 
-      thumbnailLoader.load(createThumbnailRequest("a", { tileWidth: 60, intrinsicSize: { width: 150, height: 150 } }), createSignal());
-      thumbnailLoader.load(createThumbnailRequest("b", { tileWidth: 500, intrinsicSize: { width: 0, height: 0 } }), createSignal());
-      expect(decodeImage.mock.calls.map(([, , decodeTarget]) => decodeTarget.size.width)).toEqual([150, 400]);
+      thumbnailLoader.load(createThumbnailRequest("a", { tileWidth: 500 }), createSignal());
+      expect(decodeImage.mock.calls.map(([, , decodeTarget]) => decodeTarget.size.width)).toEqual([400]);
     });
 
     test("decodes a square for cover, and the max canvas height tall otherwise", () => {

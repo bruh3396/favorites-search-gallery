@@ -6,7 +6,6 @@ import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_schedu
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import POST_GRID_CSS from "@/core/ui/post_grid/post_grid.css?inline";
 import { Signal } from "@/core/utils/reactive/signal";
-import { Size } from "@/core/utils/geometry/size";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
 import { expectClassesStyled } from "@/testing/css_utilities";
@@ -19,13 +18,13 @@ interface Setup {
 const GRID_SIZE = { width: 1_000, height: 0 };
 const VIEWPORT_SIZE = { width: 1_000, height: 10_000 };
 
-function setup({ sizes = [{ width: 4, height: 3 }, { width: 1, height: 2 }], layout = new Signal<GridLayoutKind>("column"),
-  columnCount = new Signal(2), count = 50 }: Partial<Pick<SkeletonGridProps, "sizes" | "layout" | "columnCount" | "count">> = {}): Setup {
+function setup({ aspectRatios = [2, 0.5], layout = new Signal<GridLayoutKind>("column"),
+  columnCount = new Signal(2), count = 50 }: Partial<Pick<SkeletonGridProps, "aspectRatios" | "layout" | "columnCount" | "count">> = {}): Setup {
   const sizeObserver = new MemorySizeObserver();
   const scrollContainer = document.createElement("div");
   const { result: element, dispose } = render(document, () => (
     <SkeletonGrid
-      sizes={sizes}
+      aspectRatios={aspectRatios}
       layout={layout}
       columnCount={columnCount}
       count={count}
@@ -51,34 +50,33 @@ function readCellWidths(element: HTMLElement): string[] {
   return [...element.querySelectorAll<HTMLElement>(`.${VirtualGridClass.cell}`)].map(cell => cell.style.width);
 }
 
-function createSquares(count: number): Size[] {
-  return Array.from({ length: count }, () => ({ width: 1, height: 1 }));
+function createSquares(count: number): number[] {
+  return Array.from({ length: count }, () => 1);
 }
 
 describe("SkeletonGrid", () => {
-  test("repeats the given sizes to fill count", () => {
-    const sizes = [{ width: 4, height: 3 }, { width: 1, height: 2 }];
-    const tiles = queryTiles(setup({ sizes, count: 5, layout: new Signal<GridLayoutKind>("flow") }).element);
+  test("repeats the given aspect ratios to fill count", () => {
+    const tiles = queryTiles(setup({ count: 5, layout: new Signal<GridLayoutKind>("flow") }).element);
 
-    expect(tiles.map(tile => tile.style.getPropertyValue("--fsg-Tile-aspect-ratio"))).toEqual(["4 / 3", "1 / 2", "4 / 3", "1 / 2", "4 / 3"]);
+    expect(tiles.map(tile => tile.style.getPropertyValue("--fsg-Tile-aspect-ratio"))).toEqual(["2", "0.5", "2", "0.5", "2"]);
   });
 
-  test("draws nothing without sizes", () => {
-    expect(queryTiles(setup({ sizes: [], count: 10 }).element)).toHaveLength(0);
+  test("draws nothing without aspect ratios", () => {
+    expect(queryTiles(setup({ aspectRatios: [], count: 10 }).element)).toHaveLength(0);
   });
 
   test("draws at most 500 tiles", () => {
-    expect(queryTiles(setup({ sizes: createSquares(60), count: 600, columnCount: new Signal(50) }).element)).toHaveLength(500);
+    expect(queryTiles(setup({ aspectRatios: createSquares(60), count: 600, columnCount: new Signal(50) }).element)).toHaveLength(500);
   });
 
   test("draws count tiles", () => {
-    expect(queryTiles(setup({ sizes: createSquares(60), count: 20 }).element)).toHaveLength(20);
+    expect(queryTiles(setup({ aspectRatios: createSquares(60), count: 20 }).element)).toHaveLength(20);
   });
 
   test("lays its tiles out again when the layout or column count changes", () => {
     const layout = new Signal<GridLayoutKind>("column");
     const columnCount = new Signal(2);
-    const { element } = setup({ sizes: createSquares(3), layout, columnCount });
+    const { element } = setup({ aspectRatios: createSquares(3), layout, columnCount });
     const widths = [readCellWidths(element)];
 
     columnCount.value = 3;
@@ -88,7 +86,7 @@ describe("SkeletonGrid", () => {
     expect(new Set(widths.map(shownWidths => shownWidths.join())).size).toBe(3);
   });
 
-  test("shapes its tiles like the given sizes for the flow layout to shrink them to", () => {
+  test("shapes its tiles by the given aspect ratios for the flow layout to shrink them to", () => {
     const layout = new Signal<GridLayoutKind>("column");
     const { element } = setup({ layout, count: 2 });
     const ratios = queryTiles(element).map(tile => tile.style.getPropertyValue("--fsg-Tile-aspect-ratio"));
@@ -97,11 +95,11 @@ describe("SkeletonGrid", () => {
 
     layout.value = "flow";
     layouts.push(readLayout());
-    expect({ ratios, layouts }).toEqual({ ratios: ["4 / 3", "1 / 2"], layouts: ["column", "flow"] });
+    expect({ ratios, layouts }).toEqual({ ratios: ["2", "0.5"], layouts: ["column", "flow"] });
   });
 
   test("staggers the pulse of neighboring tiles", () => {
-    const steps = queryTiles(setup({ sizes: createSquares(4), count: 4 }).element)
+    const steps = queryTiles(setup({ aspectRatios: createSquares(4), count: 4 }).element)
       .map(tile => tile.style.getPropertyValue("--fsg-Tile-pulse-delay-step"));
 
     expect(steps).toEqual(["0", "1", "2", "3"]);
@@ -113,7 +111,7 @@ describe("SkeletonGrid", () => {
 
   test("stops following its signals once disposed", () => {
     const columnCount = new Signal(2);
-    const { element, dispose } = setup({ sizes: createSquares(2), columnCount });
+    const { element, dispose } = setup({ aspectRatios: createSquares(2), columnCount });
     const widths = readCellWidths(element);
 
     dispose();

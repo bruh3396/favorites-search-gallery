@@ -30,6 +30,10 @@ export class ArenaFavorite implements Favorite {
     return this.favoritesColumnarArena.getMedia(this.slot);
   }
 
+  public get aspectRatio(): number | undefined {
+    return this.favoritesColumnarArena.getAspectRatio(this.slot);
+  }
+
   public get isNew(): boolean {
     return this.favoritesColumnarArena.isNew(this.slot);
   }

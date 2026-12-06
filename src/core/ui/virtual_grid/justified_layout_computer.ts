@@ -1,7 +1,5 @@
 import { GridFrame } from "@/core/ui/virtual_grid/grid_frame";
 import { GridLayout } from "@/core/ui/virtual_grid/grid_layout";
-import { Size } from "@/core/utils/geometry/size";
-import { readAspectRatio } from "@/core/utils/geometry/aspect_ratio_reader";
 import { readColumnWidth } from "@/core/ui/virtual_grid/column_width_reader";
 
 interface Row {
@@ -15,14 +13,13 @@ interface RowFrame {
   readonly targetHeight: number;
 }
 
-export function computeJustifiedLayout(sizes: readonly Size[], gridFrame: GridFrame): GridLayout {
+export function computeJustifiedLayout(aspectRatios: readonly number[], gridFrame: GridFrame): GridLayout {
   const targetHeight = readColumnWidth(gridFrame);
   const rowFrame = { width: gridFrame.width, gap: gridFrame.gap, targetHeight };
-  const aspectRatios = sizes.map(readAspectRatio);
-  const lefts = new Float64Array(sizes.length);
-  const tops = new Float64Array(sizes.length);
-  const widths = new Float64Array(sizes.length);
-  const heights = new Float64Array(sizes.length);
+  const lefts = new Float64Array(aspectRatios.length);
+  const tops = new Float64Array(aspectRatios.length);
+  const widths = new Float64Array(aspectRatios.length);
+  const heights = new Float64Array(aspectRatios.length);
   let start = 0;
   let top = 0;
   let height = 0;
@@ -32,7 +29,7 @@ export function computeJustifiedLayout(sizes: readonly Size[], gridFrame: GridFr
     return { lefts, tops, widths, heights, height, tallestCellHeight };
   }
 
-  while (start < sizes.length) {
+  while (start < aspectRatios.length) {
     const row = closeRow(aspectRatios, start, rowFrame);
     let left = 0;
 

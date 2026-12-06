@@ -14,6 +14,7 @@ import { BrowserSizeObserver } from "@/adapters/browser/ports/size_observer/brow
 import { BrowserViewport } from "@/adapters/browser/ports/viewport/browser_viewport";
 import DECODING_WORKER_SCRIPT from "@/adapters/browser/image/decoding_worker.ts?inline";
 import { DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION } from "@/adapters/rule34_cdn/client/rule34_cdn_image_decoder";
+import { DEFAULT_RULE34_CDN_PREVIEW_ASPECT_RATIO_PROBER_CONFIGURATION } from "@/adapters/rule34_cdn/client/rule34_cdn_preview_aspect_ratio_prober";
 import { Environment } from "@/core/boundary/environment/environment";
 import { FallbackRemotePosts } from "@/core/boundary/ports/remote_posts/fallback_remote_posts";
 import { FrozenCobaltClient } from "@/adapters/frozen_cobalt/client/frozen_cobalt_client";
@@ -58,7 +59,10 @@ function createFavoritesAppDependencies(): FavoritesAppDependencies {
   const workerImageDecoder = new WorkerImageDecoder(DEFAULT_WORKER_IMAGE_DECODER_CONFIGURATION, {
     startDecodingWorker: (): Worker => startBlobWorker(DECODING_WORKER_SCRIPT)
   });
-  const rule34CdnClient = new Rule34CdnClient({ rule34CdnImageDecoderConfiguration: DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION }, {
+  const rule34CdnClient = new Rule34CdnClient({
+    rule34CdnImageDecoderConfiguration: DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION,
+    rule34CdnPreviewAspectRatioProberConfiguration: DEFAULT_RULE34_CDN_PREVIEW_ASPECT_RATIO_PROBER_CONFIGURATION
+  }, {
     fetch: boundFetch, scheduler, loadImageElement, decodeBitmap,
     decodeInWorker: workerImageDecoder.decode.bind(workerImageDecoder)
   });

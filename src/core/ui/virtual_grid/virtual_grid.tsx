@@ -26,7 +26,7 @@ export const VirtualGridClass = {
 export interface VirtualGridProps<T> {
   values: Readable<readonly T[]>;
   readKey: (value: T) => string;
-  readSize: (value: T) => Size;
+  readAspectRatio: (value: T) => number;
   computeLayout: Readable<GridLayoutComputer>;
   columnCount: Readable<number>;
   readGap: (gridFrame: Pick<GridFrame, "width" | "columnCount">) => number;
@@ -45,7 +45,7 @@ export interface VirtualGridProps<T> {
 
 export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
   const {
-    values, readKey, readSize, computeLayout, columnCount, readGap, overscan, prefetchDistance, mountBudget, pinnedKeys, scrollContainer, sizeObserver,
+    values, readKey, readAspectRatio, computeLayout, columnCount, readGap, overscan, prefetchDistance, mountBudget, pinnedKeys, scrollContainer, sizeObserver,
     scheduler, hoverIntentDependencies, createCell, prefetch
   } = props;
   const root = <div className={VirtualGridClass.root} /> as HTMLElement;
@@ -64,12 +64,12 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
   const width = new Signal(0);
   const viewportTop = new Signal(0);
   const viewportHeight = new Signal(0);
-  const sizes = computed(() => values.value.map(readSize));
+  const aspectRatios = computed(() => values.value.map(readAspectRatio));
   const gridLayout = computed(() => {
     const currentWidth = width.value;
     const currentColumnCount = columnCount.value;
     const gap = readGap({ width: currentWidth, columnCount: currentColumnCount });
-    return computeLayout.value(sizes.value, { width: currentWidth, columnCount: currentColumnCount, gap });
+    return computeLayout.value(aspectRatios.value, { width: currentWidth, columnCount: currentColumnCount, gap });
   });
   const indexByKey = computed(() => new Map(values.value.map((value, index) => [readKey(value), index])));
   const topIndex = computed(() => findTopIndex(gridLayout.value, viewportTop.value));

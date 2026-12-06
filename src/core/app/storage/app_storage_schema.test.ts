@@ -80,20 +80,20 @@ describe("APP_STORAGE_SCHEMA", () => {
 
     test("keeps each owner's state apart", () => {
       const localKeyedValues = new MemoryLocalKeyedValues();
-      const sizes = [{ width: 3, height: 2 }];
+      const aspectRatios = [1.5];
 
-      createFavoritesState(localKeyedValues).get("1").sizes.set(sizes);
+      createFavoritesState(localKeyedValues).get("1").aspectRatios.set(aspectRatios);
       expect([
-        createFavoritesState(localKeyedValues).get("1").sizes.value,
-        createFavoritesState(localKeyedValues).get("2").sizes.value.length
-      ]).toEqual([sizes, 24]);
+        createFavoritesState(localKeyedValues).get("1").aspectRatios.value,
+        createFavoritesState(localKeyedValues).get("2").aspectRatios.value.length
+      ]).toEqual([aspectRatios, 24]);
     });
 
-    test("falls back to placeholder sizes for a stored list it doesn't recognize", () => {
+    test("falls back to square aspect ratios for a stored list it doesn't recognize", () => {
       const localKeyedValues = new MemoryLocalKeyedValues();
 
-      localKeyedValues.set("favorites", { 1: { sizes: [{ width: "wide" }] } });
-      expect(createFavoritesState(localKeyedValues).get("1").sizes.value).toEqual(Array.from({ length: 24 }, () => ({ width: 1, height: 1 })));
+      localKeyedValues.set("favorites", { 1: { aspectRatios: [{ width: 3, height: 2 }] } });
+      expect(createFavoritesState(localKeyedValues).get("1").aspectRatios.value).toEqual(Array.from({ length: 24 }, () => 1));
     });
 
     function createFavoritesSearchHistory(localKeyedValues: MemoryLocalKeyedValues): AppState["favoritesSearchHistory"] {

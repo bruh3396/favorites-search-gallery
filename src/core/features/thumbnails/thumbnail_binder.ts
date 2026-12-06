@@ -113,6 +113,5 @@ function isSameRequest(thumbnailRequest: ThumbnailRequest, comparedThumbnailRequ
     thumbnailRequest.media.locator === comparedThumbnailRequest.media.locator &&
     thumbnailRequest.tileWidth === comparedThumbnailRequest.tileWidth &&
     thumbnailRequest.objectFit === comparedThumbnailRequest.objectFit &&
-    thumbnailRequest.intrinsicSize.width === comparedThumbnailRequest.intrinsicSize.width &&
     thumbnailRequest.quality === comparedThumbnailRequest.quality;
 }

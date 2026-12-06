@@ -165,6 +165,40 @@ describe("createLightbox", () => {
     });
   });
 
+  describe("prefetch", () => {
+    test("decodes an item and its neighbours before it opens", async() => {
+      const { lightbox, remoteMedia, mediaSequence } = setup();
+      const decodeImage = vi.spyOn(remoteMedia, "decodeImage");
+
+      createView(lightbox);
+      lightbox.prefetch(mediaSequence, IMAGE);
+      await flushMicrotasks();
+      expect(decodeImage).toHaveBeenNthCalledWith(1, IMAGE.media, expect.any(AbortSignal), expect.anything());
+      expect(decodeImage).toHaveBeenNthCalledWith(2, NEIGHBOR.media, expect.any(AbortSignal), expect.anything());
+    });
+
+    test("prefetches nothing while off", async() => {
+      const { lightbox, mediaSequence, getNeighbors } = setup("off");
+
+      lightbox.prefetch(mediaSequence, IMAGE);
+      await flushMicrotasks();
+      expect(getNeighbors).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("cancelPrefetch", () => {
+    test("drops a prefetch still waiting on its neighbours", async() => {
+      const { lightbox, remoteMedia, mediaSequence } = setup();
+      const decodeImage = vi.spyOn(remoteMedia, "decodeImage");
+
+      createView(lightbox);
+      lightbox.prefetch(mediaSequence, IMAGE);
+      lightbox.cancelPrefetch();
+      await flushMicrotasks();
+      expect(decodeImage).not.toHaveBeenCalled();
+    });
+  });
+
   describe("dispose", () => {
     test("closes, drops the pending settle, and stops loading neighbours", () => {
       const { lightbox, scheduler, mediaSequence, getNeighbors } = setup();

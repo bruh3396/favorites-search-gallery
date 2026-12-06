@@ -6,6 +6,7 @@ import { Metric } from "@/core/domain/search/metric";
 import { Post } from "@/core/domain/post/post";
 import { UnreachableError } from "@/core/utils/error/unreachable_error";
 import { grow } from "@/core/utils/collection/array_utilities";
+import { readPostAspectRatio } from "@/core/domain/post/post_aspect_ratio_reader";
 
 const INITIAL_CAPACITY = 1_024;
 
@@ -16,6 +17,7 @@ export class FavoritesPostTable {
   private scores = new Uint32Array(INITIAL_CAPACITY);
   private mediaKinds = new Uint8Array(INITIAL_CAPACITY);
   private durationSeconds = new Uint16Array(INITIAL_CAPACITY);
+  private previewAspectRatios = new Float32Array(INITIAL_CAPACITY);
   private changedAts = new Float64Array(INITIAL_CAPACITY);
   private ratings = new Uint8Array(INITIAL_CAPACITY);
   private statuses = new Uint8Array(INITIAL_CAPACITY);
@@ -29,6 +31,7 @@ export class FavoritesPostTable {
     this.scores[slot] = post.score;
     this.changedAts[slot] = post.changedAt;
     this.durationSeconds[slot] = post.durationSeconds ?? 0;
+    this.previewAspectRatios[slot] = post.previewAspectRatio ?? 0;
     this.ratings[slot] = RATINGS.indexOf(post.rating);
     this.statuses[slot] = POST_STATUSES.indexOf(post.status);
     this.mediaKinds[slot] = MEDIA_KINDS.indexOf(post.media.kind);
@@ -56,6 +59,7 @@ export class FavoritesPostTable {
 
   public getTaglessPost(slot: number): Omit<Post, "tags"> {
     const durationSeconds = this.durationSeconds[slot];
+    const previewAspectRatio = this.previewAspectRatios[slot];
     return {
       id: String(this.postIds[slot]),
       width: this.widths[slot],
@@ -65,8 +69,18 @@ export class FavoritesPostTable {
       changedAt: this.changedAts[slot],
       media: this.getMedia(slot),
       status: this.getStatus(slot),
-      ...(durationSeconds === 0 ? {} : { durationSeconds })
+      ...(durationSeconds === 0 ? {} : { durationSeconds }),
+      ...(previewAspectRatio === 0 ? {} : { previewAspectRatio })
     };
+  }
+
+  public getAspectRatio(slot: number): number | undefined {
+    const previewAspectRatio = this.previewAspectRatios[slot];
+    return readPostAspectRatio({
+      width: this.widths[slot],
+      height: this.heights[slot],
+      previewAspectRatio: previewAspectRatio === 0 ? undefined : previewAspectRatio
+    });
   }
 
   public getNumericId(slot: number): number {
@@ -103,6 +117,7 @@ export class FavoritesPostTable {
     this.scores = this.scores.slice(0, count);
     this.mediaKinds = this.mediaKinds.slice(0, count);
     this.durationSeconds = this.durationSeconds.slice(0, count);
+    this.previewAspectRatios = this.previewAspectRatios.slice(0, count);
     this.changedAts = this.changedAts.slice(0, count);
     this.ratings = this.ratings.slice(0, count);
     this.statuses = this.statuses.slice(0, count);
@@ -121,6 +136,7 @@ export class FavoritesPostTable {
     this.scores = grow(this.scores, capacity);
     this.mediaKinds = grow(this.mediaKinds, capacity);
     this.durationSeconds = grow(this.durationSeconds, capacity);
+    this.previewAspectRatios = grow(this.previewAspectRatios, capacity);
     this.changedAts = grow(this.changedAts, capacity);
     this.ratings = grow(this.ratings, capacity);
     this.statuses = grow(this.statuses, capacity);

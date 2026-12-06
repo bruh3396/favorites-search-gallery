@@ -31,7 +31,7 @@ interface SetupOptions {
   overscan?: number;
   prefetchDistance?: number;
   mountBudget?: number;
-  readSize?: VirtualGridProps<string>["readSize"];
+  readAspectRatio?: VirtualGridProps<string>["readAspectRatio"];
   measured?: boolean;
   hoverIntentDependencies?: VirtualGridProps<string>["hoverIntentDependencies"];
 }
@@ -42,7 +42,7 @@ type PrefetchCells =Parameters<VirtualGridProps<string>["prefetch"]>[0];
 
 function setup({
   pinnedKeys = new Set(), readGap = (): number => 10, scrollsWindow = false, overscan = 0, prefetchDistance = 0, mountBudget = 100,
-  readSize = (): Size => ({ width: 1, height: 1 }), measured = true, hoverIntentDependencies
+  readAspectRatio = (): number => 1, measured = true, hoverIntentDependencies
 }: SetupOptions = {}): Setup {
   const values = new Signal<readonly string[]>(Array.from({ length: 20 }, (_, index) => String(index)));
   const columnCount = new Signal(2);
@@ -61,7 +61,7 @@ function setup({
     <VirtualGrid<string>
       values={values}
       readKey={value => value}
-      readSize={readSize}
+      readAspectRatio={readAspectRatio}
       computeLayout={new Signal(computeSquareLayout)}
       columnCount={columnCount}
       readGap={readGap}
@@ -232,7 +232,7 @@ describe("VirtualGrid", () => {
       <VirtualGrid<string>
         values={new Signal(Array.from({ length: 20 }, (_, index) => String(index)))}
         readKey={value => value}
-        readSize={() => ({ width: 1, height: 1 })}
+        readAspectRatio={() => 1}
         computeLayout={new Signal(computeSquareLayout)}
         columnCount={new Signal(2)}
         readGap={() => 10}
@@ -288,13 +288,13 @@ describe("VirtualGrid", () => {
     expect(sizes).toEqual([{ width: 100, height: 100 }, { width: 45, height: 45 }]);
   });
 
-  test("reads each value's size once, not again when only the column count changes", () => {
-    const readSize = vi.fn((): Size => ({ width: 1, height: 1 }));
-    const { columnCount } = setup({ readSize });
-    const callCounts = [readSize.mock.calls.length];
+  test("reads each value's aspect ratio once, not again when only the column count changes", () => {
+    const readAspectRatio = vi.fn((): number => 1);
+    const { columnCount } = setup({ readAspectRatio });
+    const callCounts = [readAspectRatio.mock.calls.length];
 
     columnCount.value = 3;
-    callCounts.push(readSize.mock.calls.length);
+    callCounts.push(readAspectRatio.mock.calls.length);
     expect(callCounts).toEqual([20, 20]);
   });
 
@@ -332,6 +332,15 @@ describe("VirtualGrid", () => {
     enterCell(element, "1");
     scheduler.advance(LONGER_THAN_HOVER_DELAYS);
     expect(onRest).toHaveBeenCalledExactlyOnceWith("1");
+  });
+
+  test("reports nothing once the pointer leaves a cell before resting", () => {
+    const { element, scheduler, onRest } = setupHovered();
+
+    enterCell(element, "1");
+    element.querySelector("[data-key='1']")!.parentElement!.dispatchEvent(new Event("pointerleave"));
+    scheduler.advance(LONGER_THAN_HOVER_DELAYS);
+    expect(onRest).not.toHaveBeenCalled();
   });
 
   test("reports a scroll, then the value whose laid-out cell is under the pointer once it settles", () => {

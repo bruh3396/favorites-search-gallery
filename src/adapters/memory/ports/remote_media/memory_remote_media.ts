@@ -1,6 +1,7 @@
 import { DecodedImage } from "@/core/boundary/ports/remote_media/decoded_image";
 import { Media } from "@/core/domain/media/media";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
+import { SQUARE_ASPECT_RATIO } from "@/core/utils/geometry/square_aspect_ratio";
 
 export class MemoryRemoteMedia implements RemoteMedia {
   public resolveMedia(media: Media): Promise<Media> {
@@ -32,5 +33,9 @@ export class MemoryRemoteMedia implements RemoteMedia {
 
   public probeDurationSeconds(): Promise<number> {
     return Promise.resolve(0);
+  }
+
+  public probePreviewAspectRatio(): Promise<number> {
+    return Promise.resolve(SQUARE_ASPECT_RATIO);
   }
 }

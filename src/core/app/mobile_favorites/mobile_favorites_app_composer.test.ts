@@ -1,5 +1,5 @@
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { createPost, createPosts } from "@/testing/post";
-import { describe, expect, test, vi } from "vitest";
 import { AppRootClass } from "@/core/ui/app_root/app_root";
 import { FavoritesResultCountClass } from "@/core/app/mobile_favorites/favorites_result_count";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
@@ -70,6 +70,10 @@ function mount(posts: Post[] = [], remoteTagDictionary = new MemoryRemoteTagDict
   return { root, hostPage, viewport, history };
 }
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe("composeMobileFavoritesApp", () => {
   test("mounts the app in the app root inside the container", () => {
     const { root } = mount();
@@ -135,6 +139,19 @@ describe("composeMobileFavoritesApp", () => {
     textarea.value = "fox";
     textarea.dispatchEvent(new Event("input", { bubbles: true }));
     expect(root.querySelector(`.${SuggestionListClass.text}`)!.classList.contains(TagSuggesterClass.character)).toBe(false);
+  });
+
+  test("stores the tag categories fetched with the loaded favorites", async() => {
+    const setMany = vi.spyOn(MemoryLocalTagCategories.prototype, "setMany");
+    const tagCategories = new Map([["fox_mccloud", "character" as const]]);
+
+    vi.spyOn(MemoryRemotePosts.prototype, "fetch").mockImplementation(({ id }) => Promise.resolve({ post: createPost({ id }), tagCategories }));
+    mount(createPosts("1"));
+
+    for (let i = 0; i < 5; i += 1) {
+      await flushMicrotasks();
+    }
+    expect(setMany).toHaveBeenCalledWith(tagCategories);
   });
 
   test("shows the loaded favorites in the grid and counts them", async() => {

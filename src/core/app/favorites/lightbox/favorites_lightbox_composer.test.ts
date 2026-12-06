@@ -141,6 +141,20 @@ describe("composeFavoritesLightbox", () => {
     });
   });
 
+  describe("prefetch", () => {
+    test("decodes a favorite and its neighbours in the given session", async() => {
+      const decodeImage = vi.spyOn(MemoryRemoteMedia.prototype, "decodeImage");
+      const { favoritesLightbox, favoritesWorkspace } = setup(["solo", "duo"]);
+      const favoritesSession = favoritesWorkspace.activeFavoritesSession.peek();
+
+      onTestFinished(() => decodeImage.mockRestore());
+      favoritesLightbox.prefetch(favoritesSession, favoritesSession.matchedFavorites.peek()[0]!);
+      await flushMicrotasks();
+      expect(decodeImage).toHaveBeenNthCalledWith(1, { kind: "image", locator: "images/1" }, expect.any(AbortSignal), expect.anything());
+      expect(decodeImage).toHaveBeenNthCalledWith(2, { kind: "image", locator: "images/2" }, expect.any(AbortSignal), expect.anything());
+    });
+  });
+
   test("turns the workspace to the page holding the favorite it settles on", () => {
     const { favoritesWorkspace, scheduler, openAt } = setup(["solo", "solo", "solo"]);
 

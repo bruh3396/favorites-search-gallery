@@ -4,7 +4,6 @@ import { qualifyThumbnailRequests } from "@/core/features/thumbnails/thumbnail_r
 
 const THUMBNAIL_REQUESTS: Omit<ThumbnailRequest, "quality">[] = ["1", "2"].map(locator => ({
   media: { kind: "image", locator },
-  intrinsicSize: { width: 1_000, height: 1_000 },
   tileWidth: 200,
   objectFit: "cover"
 }));

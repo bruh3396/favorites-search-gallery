@@ -16,7 +16,7 @@ import { readObjectFit } from "@/core/ui/post_grid/object_fit_reader";
 
 export interface PostGridDependencies<T extends MediaItem> extends Pick<
   PostGridProps<T>,
-  "posts" | "changed" | "pinnedPostIds" | "readMedia" | "readSize" | "virtualGridHandle" | "scrollContainer" | "sizeObserver" | "scheduler"
+  "posts" | "changed" | "pinnedPostIds" | "readMedia" | "readAspectRatio" | "virtualGridHandle" | "scrollContainer" | "sizeObserver" | "scheduler"
   | "hoverIntentDependencies"
 > {
   visibilityObserver: VisibilityObserver;
@@ -30,7 +30,7 @@ export interface PostGridDependencies<T extends MediaItem> extends Pick<
 
 export function composePostGrid<T extends MediaItem>(dependencies: PostGridDependencies<T>): HTMLElement {
   const {
-    posts, changed, pinnedPostIds, readMedia, readSize, virtualGridHandle, scrollContainer, sizeObserver, scheduler, hoverIntentDependencies,
+    posts, changed, pinnedPostIds, readMedia, readAspectRatio, virtualGridHandle, scrollContainer, sizeObserver, scheduler, hoverIntentDependencies,
     visibilityObserver, remoteMedia, thumbnailLoader, thumbnailQuality, paused, gridSettings, readTileFields
   } = dependencies;
   const objectFit = computed(() => readObjectFit(gridSettings.layout.value));
@@ -38,7 +38,7 @@ export function composePostGrid<T extends MediaItem>(dependencies: PostGridDepen
   const createTile = (post: T, tileSize: Readable<Size>, media: Readable<Media>): HTMLElement => {
     const { actions, isNew, href, onPlainClick, onCtrlClick } = readTileFields(post);
     return h(Tile, {
-      media, size: readSize(post), tileSize, objectFit, actions, isNew, href, onPlainClick, onCtrlClick, observeActive,
+      media, aspectRatio: readAspectRatio(post), tileSize, objectFit, actions, isNew, href, onPlainClick, onCtrlClick, observeActive,
       resolvePlaceholderUrl: placeholderMedia => remoteMedia.resolvePreviewUrl(placeholderMedia),
       bindThumbnail: ({ canvas, request, active, onDraw, onClear }) => bindThumbnail({
         canvas, request, active, onDraw, onClear, paused,
@@ -51,7 +51,7 @@ export function composePostGrid<T extends MediaItem>(dependencies: PostGridDepen
     thumbnailLoader.prefetch(qualifyThumbnailRequests(thumbnailRequests, thumbnailQuality.peek()));
   };
   return h(PostGrid<T>, {
-    posts, changed, pinnedPostIds, readMedia, readSize, objectFit, prefetch, virtualGridHandle, scrollContainer, sizeObserver, scheduler,
+    posts, changed, pinnedPostIds, readMedia, readAspectRatio, objectFit, prefetch, virtualGridHandle, scrollContainer, sizeObserver, scheduler,
     hoverIntentDependencies,
     settings: gridSettings,
     createTile

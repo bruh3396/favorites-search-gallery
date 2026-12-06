@@ -44,6 +44,7 @@ import { createLightbox } from "@/core/features/lightbox/lightbox";
 import { createPostListService } from "@/core/features/post_list/post_list_service";
 import { createSharedPreferences } from "@/core/app/storage/shared_preferences";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
+import { readPostAspectRatio } from "@/core/domain/post/post_aspect_ratio_reader";
 
 export interface PostListAppConfiguration {
   readonly colorScheme: ColorScheme;
@@ -115,7 +116,7 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
       changed: mediaResolver.corrected,
       pinnedPostIds,
       readMedia: post => mediaResolver.readMedia(post.id) ?? post.media,
-      readSize: post => post,
+      readAspectRatio: readPostAspectRatio,
       virtualGridHandle,
       scrollContainer: null,
       sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused,

@@ -11,10 +11,10 @@ describe("createAppStorage", () => {
     const { preferences: preferencesStoredValueStorage, state: stateStoredValueStorage } = createAppStorage(localKeyedValues);
 
     preferencesStoredValueStorage.set("shared", { postListEnabled: true });
-    stateStoredValueStorage.set("favorites", { 1: { sizes: [] } });
+    stateStoredValueStorage.set("favorites", { 1: { aspectRatios: [] } });
     expect(localKeyedValues.get("favorites-search-gallery")).toEqual({
       preferences: { shared: { postListEnabled: true } },
-      state: { favorites: { 1: { sizes: [] } } }
+      state: { favorites: { 1: { aspectRatios: [] } } }
     });
   });
 

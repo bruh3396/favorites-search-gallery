@@ -45,6 +45,7 @@ describe("FavoritesPostTable", () => {
         rating: "safe",
         changedAt: 123,
         durationSeconds: 30,
+        previewAspectRatio: 0.75,
         media: { kind: "video", locator: "7/a" },
         status: "deleted"
       });
@@ -53,11 +54,12 @@ describe("FavoritesPostTable", () => {
       expect(favoritesPostTable.getTaglessPost(0)).toEqual({ ...post, tags: undefined });
     });
 
-    test("leaves out a missing duration", () => {
+    test("leaves out a missing duration and preview aspect ratio", () => {
       const favoritesPostTable = new FavoritesPostTable();
 
       favoritesPostTable.write(0, createPost({ id: "1" }));
       expect(favoritesPostTable.getTaglessPost(0)).not.toHaveProperty("durationSeconds");
+      expect(favoritesPostTable.getTaglessPost(0)).not.toHaveProperty("previewAspectRatio");
     });
   });
 

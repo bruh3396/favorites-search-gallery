@@ -13,6 +13,7 @@ import { ThumbnailQuality } from "@/core/features/thumbnails/thumbnail_quality";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 import { createPost } from "@/testing/post";
+import { readPostAspectRatio } from "@/core/domain/post/post_aspect_ratio_reader";
 import { render } from "@/core/ui/h/h";
 
 type ThumbnailLoader = PostGridDependencies<Post>["thumbnailLoader"];
@@ -61,7 +62,7 @@ function setup(initialLayout: GridLayoutKind, { posts = POSTS, paused = false, t
     posts: new Signal(posts),
     changed: new Emitter<MediaItem>(),
     readMedia: readCorrectedMedia,
-    readSize: post => post,
+    readAspectRatio: readPostAspectRatio,
     virtualGridHandle: new VirtualGridHandle(),
     scrollContainer,
     sizeObserver,
@@ -153,7 +154,7 @@ describe("composePostGrid", () => {
     const thumbnailRequests = load.mock.calls.map(([thumbnailRequest]) => thumbnailRequest).filter(({ tileWidth }) => tileWidth > 0);
 
     expect(thumbnailRequests).toEqual(POSTS.map(post => ({
-      media: readCorrectedMedia(post), intrinsicSize: post, tileWidth: expect.any(Number), objectFit: "cover", quality: "medium"
+      media: readCorrectedMedia(post), tileWidth: expect.any(Number), objectFit: "cover", quality: "medium"
     })));
   });
 

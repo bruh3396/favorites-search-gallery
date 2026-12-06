@@ -1,5 +1,6 @@
 import { Rule34CdnFileExtension, isRule34CdnFileExtension } from "@/adapters/rule34_cdn/client/rule34_cdn_file_extension";
 import { Rule34CdnImageDecoder, Rule34CdnImageDecoderConfiguration, Rule34CdnImageDecoderDependencies } from "@/adapters/rule34_cdn/client/rule34_cdn_image_decoder";
+import { Rule34CdnPreviewAspectRatioProber, Rule34CdnPreviewAspectRatioProberConfiguration } from "@/adapters/rule34_cdn/client/rule34_cdn_preview_aspect_ratio_prober";
 import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
 import { DecodedImage } from "@/core/boundary/ports/remote_media/decoded_image";
 import { Media } from "@/core/domain/media/media";
@@ -15,6 +16,7 @@ import { readRule34CdnLocator } from "@/adapters/rule34_cdn/client/rule34_cdn_lo
 
 export interface Rule34CdnClientConfiguration {
   readonly rule34CdnImageDecoderConfiguration: Rule34CdnImageDecoderConfiguration;
+  readonly rule34CdnPreviewAspectRatioProberConfiguration: Rule34CdnPreviewAspectRatioProberConfiguration;
 }
 
 export interface Rule34CdnClientDependencies extends Rule34CdnImageDecoderDependencies {
@@ -27,6 +29,7 @@ const FALLBACK_EXTENSION: Rule34CdnFileExtension = "jpg";
 export class Rule34CdnClient {
   private readonly extensionProber: Rule34CdnExtensionProber;
   private readonly videoDurationProber: Rule34CdnVideoDurationProber;
+  private readonly previewAspectRatioProber: Rule34CdnPreviewAspectRatioProber;
   private readonly imageDecoder: Rule34CdnImageDecoder;
 
   constructor(configuration: Rule34CdnClientConfiguration, private readonly dependencies: Rule34CdnClientDependencies) {
@@ -34,6 +37,9 @@ export class Rule34CdnClient {
 
     this.extensionProber = new Rule34CdnExtensionProber({ fetch, scheduler });
     this.videoDurationProber = new Rule34CdnVideoDurationProber({ scheduler });
+    this.previewAspectRatioProber = new Rule34CdnPreviewAspectRatioProber(configuration.rule34CdnPreviewAspectRatioProberConfiguration, {
+      scheduler, loadImageElement
+    });
     this.imageDecoder = new Rule34CdnImageDecoder(configuration.rule34CdnImageDecoderConfiguration, {
       fetch, loadImageElement, scheduler, decodeBitmap, decodeInWorker
     });
@@ -88,6 +94,10 @@ export class Rule34CdnClient {
 
   public async probeDurationSeconds(media: Media): Promise<number> {
     return this.videoDurationProber.probeSeconds(await this.fileUrl(media));
+  }
+
+  public probePreviewAspectRatio(media: Media): Promise<number> {
+    return this.previewAspectRatioProber.probe(this.previewUrl(media));
   }
 
   private async fileUrl(media: Media): Promise<string> {

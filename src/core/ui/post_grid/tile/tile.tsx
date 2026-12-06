@@ -6,6 +6,7 @@ import { Size } from "@/core/utils/geometry/size";
 import { bindThumbnail } from "@/core/features/thumbnails/thumbnail_binder";
 import { h } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";
+import { readAspectRatio } from "@/core/utils/geometry/aspect_ratio_reader";
 import { setTileAspectRatio } from "@/core/ui/post_grid/tile/tile_aspect_ratio_setter";
 
 export const TileClass = {
@@ -20,7 +21,7 @@ export const TileClass = {
 
 export interface TileProps {
   media: Readable<Media>;
-  size: Size;
+  aspectRatio: number | undefined;
   tileSize: Readable<Size>;
   objectFit: Readable<ObjectFit>;
   actions: readonly Node[];
@@ -40,7 +41,7 @@ interface PlaceholderElements {
 }
 
 export function Tile(props: TileProps): HTMLElement {
-  const { media, size, tileSize, objectFit, actions, isNew = false, resolvePlaceholderUrl, href, onPlainClick, onCtrlClick } = props;
+  const { media, aspectRatio, tileSize, objectFit, actions, isNew = false, resolvePlaceholderUrl, href, onPlainClick, onCtrlClick } = props;
   const active = new Signal(false);
   const placeholder = <img className={TileClass.placeholder} decoding="async" alt="" /> as HTMLImageElement;
   const canvas = <canvas className={TileClass.image} hidden /> as HTMLCanvasElement;
@@ -64,7 +65,7 @@ export function Tile(props: TileProps): HTMLElement {
     </div>
   );
 
-  setTileAspectRatio(root, size);
+  setTileAspectRatio(root, aspectRatio);
   onCleanup(props.observeActive(root, isActive => {
     active.value = isActive;
   }));
@@ -89,7 +90,7 @@ export function Tile(props: TileProps): HTMLElement {
   });
   onCleanup(props.bindThumbnail({
     canvas,
-    request: computed(() => ({ media: media.value, intrinsicSize: size, tileWidth: tileSize.value.width, objectFit: objectFit.value })),
+    request: computed(() => ({ media: media.value, tileWidth: tileSize.value.width, objectFit: objectFit.value })),
     active,
     onDraw: () => {
       thumbnailDrawn.value = true;
@@ -136,7 +137,9 @@ function setHrefOnInteraction(link: HTMLAnchorElement, href: string): void {
 }
 
 function showPlaceholder({ root, placeholder, placeholderLoading }: PlaceholderElements, url: string): void {
-  const takeShapeFromPlaceholder = (): void => setTileAspectRatio(root, { width: placeholder.naturalWidth, height: placeholder.naturalHeight });
+  const takeShapeFromPlaceholder = (): void => setTileAspectRatio(root, readAspectRatio({
+    width: placeholder.naturalWidth, height: placeholder.naturalHeight
+  }));
 
   placeholder.src = url;
 

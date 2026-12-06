@@ -1,18 +1,18 @@
-import { LightboxPreview, LightboxPreviewClass } from "@/core/features/lightbox/media/lightbox_preview";
+import { LightboxPlaceholder, LightboxPlaceholderClass } from "@/core/features/lightbox/media/lightbox_placeholder";
 import { describe, expect, test } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import PREVIEW_CSS from "@/core/features/lightbox/media/lightbox_preview.css?inline";
+import PLACEHOLDER_CSS from "@/core/features/lightbox/media/lightbox_placeholder.css?inline";
 import { Signal } from "@/core/utils/reactive/signal";
 import { expectClassesStyled } from "@/testing/css_utilities";
 
-describe("LightboxPreview", () => {
+describe("LightboxPlaceholder", () => {
   test("styles every class it sets", () => {
-    expectClassesStyled(LightboxPreviewClass, PREVIEW_CSS);
+    expectClassesStyled(LightboxPlaceholderClass, PLACEHOLDER_CSS);
   });
 
   test("shows the given source and hides while there is none", () => {
     const src = new Signal<string | undefined>(undefined);
-    const { result: image } = render(document, () => <LightboxPreview src={src} />);
+    const { result: image } = render(document, () => <LightboxPlaceholder src={src} />);
 
     expect([image.hidden, image.getAttribute("src")]).toEqual([true, ""]);
     src.value = "https://example.com/thumb.jpg";
@@ -20,7 +20,7 @@ describe("LightboxPreview", () => {
   });
 
   test("hides from assistive technology as a decoration", () => {
-    const { result: image } = render(document, () => <LightboxPreview src={new Signal<string | undefined>(undefined)} />);
+    const { result: image } = render(document, () => <LightboxPlaceholder src={new Signal<string | undefined>(undefined)} />);
 
     expect(image.getAttribute("alt")).toBe("");
   });

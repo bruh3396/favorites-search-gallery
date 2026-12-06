@@ -86,7 +86,7 @@ describe("composePostListApp", () => {
   test("shapes each post's tile after its size", () => {
     const tile = mount(new MemoryLocalKeyedValues(), [createPost({ id: "1", width: 300, height: 200 })]).querySelector<HTMLElement>(`.${TileClass.root}`)!;
 
-    expect(tile.style.getPropertyValue("--fsg-Tile-aspect-ratio")).toBe("300 / 200");
+    expect(tile.style.getPropertyValue("--fsg-Tile-aspect-ratio")).toBe("1.5");
   });
 
   test("opens a clicked post in the lightbox", () => {

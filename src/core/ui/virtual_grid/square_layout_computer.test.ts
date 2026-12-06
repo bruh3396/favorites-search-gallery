@@ -2,12 +2,8 @@ import { describe, expect, test } from "vitest";
 import { computeSquareLayout } from "@/core/ui/virtual_grid/square_layout_computer";
 
 describe("computeSquareLayout", () => {
-  test("rows equal squares across the columns, whatever each size is", () => {
-    const gridLayout = computeSquareLayout([
-      { width: 1, height: 3 },
-      { width: 3, height: 1 },
-      { width: 0, height: 0 }
-    ], { width: 210, columnCount: 2, gap: 10 });
+  test("rows equal squares across the columns, whatever each aspect ratio is", () => {
+    const gridLayout = computeSquareLayout([1 / 3, 3, 1], { width: 210, columnCount: 2, gap: 10 });
 
     expect([[...gridLayout.lefts], [...gridLayout.tops], [...gridLayout.widths], [...gridLayout.heights], gridLayout.height]).toEqual([
       [0, 110, 0],

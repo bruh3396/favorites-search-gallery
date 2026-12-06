@@ -1,24 +1,23 @@
 import { GridFrame } from "@/core/ui/virtual_grid/grid_frame";
 import { GridLayout } from "@/core/ui/virtual_grid/grid_layout";
-import { Size } from "@/core/utils/geometry/size";
 import { readColumnWidth } from "@/core/ui/virtual_grid/column_width_reader";
 
-export function computeSquareLayout(sizes: readonly Size[], gridFrame: GridFrame): GridLayout {
+export function computeSquareLayout(aspectRatios: readonly number[], gridFrame: GridFrame): GridLayout {
   const { columnCount, gap } = gridFrame;
   const side = readColumnWidth(gridFrame);
-  const lefts = new Float64Array(sizes.length);
-  const tops = new Float64Array(sizes.length);
-  const rowCount = Math.ceil(sizes.length / columnCount);
+  const lefts = new Float64Array(aspectRatios.length);
+  const tops = new Float64Array(aspectRatios.length);
+  const rowCount = Math.ceil(aspectRatios.length / columnCount);
 
-  for (let index = 0; index < sizes.length; index += 1) {
+  for (let index = 0; index < aspectRatios.length; index += 1) {
     lefts[index] = (index % columnCount) * (side + gap);
     tops[index] = Math.floor(index / columnCount) * (side + gap);
   }
   return {
     lefts,
     tops,
-    widths: new Float64Array(sizes.length).fill(side),
-    heights: new Float64Array(sizes.length).fill(side),
+    widths: new Float64Array(aspectRatios.length).fill(side),
+    heights: new Float64Array(aspectRatios.length).fill(side),
     height: rowCount === 0 ? 0 : (rowCount * side) + ((rowCount - 1) * gap),
     tallestCellHeight: rowCount === 0 ? 0 : side
   };

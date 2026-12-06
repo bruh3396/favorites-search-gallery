@@ -21,8 +21,8 @@ import { LightboxImageCache } from "@/core/features/lightbox/media/lightbox_imag
 import { LightboxMinimap } from "@/core/features/lightbox/zoom/lightbox_minimap";
 import { LightboxNavigation } from "@/core/features/lightbox/navigation/lightbox_navigation";
 import { LightboxOverlayVisibility } from "@/core/features/lightbox/overlay/lightbox_overlay_visibility";
+import { LightboxPlaceholder } from "@/core/features/lightbox/media/lightbox_placeholder";
 import { LightboxPreferences } from "@/core/features/lightbox/lightbox_preferences";
-import { LightboxPreview } from "@/core/features/lightbox/media/lightbox_preview";
 import { LightboxStage } from "@/core/features/lightbox/media/lightbox_stage";
 import { LightboxVideo } from "@/core/features/lightbox/media/lightbox_video";
 import { LightboxVideoPlayer } from "@/core/features/lightbox/media/lightbox_video_player";
@@ -165,7 +165,7 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
           zoom: lightboxZoom, sizeObserver, handlers, isMoving: lightboxZoomMotion.isMoving,
           closesOnPress: computed(() => simple.value && lightboxVideoPlayer.video.value === undefined),
           contentChild: [
-            h(LightboxPreview, { src: lightboxStage.shownPreviewUrl }),
+            h(LightboxPlaceholder, { src: lightboxStage.shownPlaceholderUrl }),
             h(LightboxImage, { element: computed(() => lightboxZoomableImage.element.value ?? lightboxStage.image.value) }),
             h(LightboxGif, { element: lightboxGifCache.gif }),
             h(LightboxVideo, { element: lightboxVideoPlayer.video, onClick: handlers.togglePause, onFocusIn: onMediaFocus })

@@ -53,6 +53,10 @@ export class FavoritesColumnarArena {
     return this.postTable.getMetric(slot, metric);
   }
 
+  public getAspectRatio(slot: number): number | undefined {
+    return this.postTable.getAspectRatio(slot);
+  }
+
   public getMedia(slot: number): Media {
     return this.postTable.getMedia(slot);
   }

@@ -6,25 +6,25 @@ function readAspectRatio(root: HTMLElement): string {
 }
 
 describe("setTileAspectRatio", () => {
-  test("shapes the tile from a size", () => {
+  test("shapes the tile from an aspect ratio", () => {
     const root = document.createElement("div");
 
-    setTileAspectRatio(root, { width: 300, height: 200 });
-    expect(readAspectRatio(root)).toBe("300 / 200");
+    setTileAspectRatio(root, 1.5);
+    expect(readAspectRatio(root)).toBe("1.5");
   });
 
-  test("ignores a size without area", () => {
+  test("leaves the shape to the stylesheet while the aspect ratio is unknown", () => {
     const root = document.createElement("div");
 
-    setTileAspectRatio(root, { width: 0, height: 200 });
+    setTileAspectRatio(root, undefined);
     expect(readAspectRatio(root)).toBe("");
   });
 
   test("keeps the first shape", () => {
     const root = document.createElement("div");
 
-    setTileAspectRatio(root, { width: 300, height: 200 });
-    setTileAspectRatio(root, { width: 100, height: 100 });
-    expect(readAspectRatio(root)).toBe("300 / 200");
+    setTileAspectRatio(root, 1.5);
+    setTileAspectRatio(root, 1);
+    expect(readAspectRatio(root)).toBe("1.5");
   });
 });

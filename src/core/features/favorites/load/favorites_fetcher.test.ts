@@ -55,7 +55,7 @@ function setup(fetcherSources: FetcherSources = {}): {
     localPosts,
     saveTagCategories: (): Promise<void> => Promise.resolve(),
     remotePosts: new MemoryRemotePosts(new MemoryClient(fetcherSources.remotePosts ?? [])),
-    remoteMedia: { probeDurationSeconds: (): Promise<number> => Promise.resolve(0) },
+    remoteMedia: { probeDurationSeconds: (): Promise<number> => Promise.resolve(0), probePreviewAspectRatio: (): Promise<number> => Promise.resolve(1) },
     tagDictionary: (): undefined => undefined,
     scheduler: new MemoryScheduler()
   });

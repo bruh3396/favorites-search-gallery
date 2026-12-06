@@ -22,7 +22,7 @@ interface TestHarness {
 }
 
 function createPartialThumbnailRequest(locator: string, tileWidth = 100): Omit<ThumbnailRequest, "quality"> {
-  return { media: { kind: "image", locator }, intrinsicSize: { width: 1_000, height: 1_000 }, tileWidth, objectFit: "cover" };
+  return { media: { kind: "image", locator }, tileWidth, objectFit: "cover" };
 }
 
 function createBitmap(): ImageBitmap {

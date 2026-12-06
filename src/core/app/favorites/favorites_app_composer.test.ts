@@ -458,12 +458,12 @@ describe("composeFavoritesApp", () => {
 
     mount(localKeyedValues, posts, { scheduler });
     await flushMicrotasks();
-    expect(localKeyedValues.get("favorites-search-gallery")).not.toHaveProperty(["state", "favorites", "1", "sizes"]);
+    expect(localKeyedValues.get("favorites-search-gallery")).not.toHaveProperty(["state", "favorites", "1", "aspectRatios"]);
     scheduler.advance(499);
-    expect(localKeyedValues.get("favorites-search-gallery")).not.toHaveProperty(["state", "favorites", "1", "sizes"]);
+    expect(localKeyedValues.get("favorites-search-gallery")).not.toHaveProperty(["state", "favorites", "1", "aspectRatios"]);
     scheduler.advance(1);
     expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({
-      state: { favorites: { 1: { sizes: [{ width: 300, height: 200 }, { width: 100, height: 400 }] } } }
+      state: { favorites: { 1: { aspectRatios: [1.5, 0.25] } } }
     });
   });
 
@@ -480,7 +480,7 @@ describe("composeFavoritesApp", () => {
     expect(root.querySelector(`.${PageSlotClass.page}[aria-current="page"]`)?.textContent).toBe("2");
     scheduler.advance(500);
     expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({
-      state: { favorites: { 1: { sizes: [{ width: 300, height: 200 }, { width: 100, height: 400 }] } } }
+      state: { favorites: { 1: { aspectRatios: [1.5, 0.25] } } }
     });
   });
 
@@ -583,7 +583,7 @@ describe("composeFavoritesApp", () => {
   test("draws the skeleton recorded for the favorites' owner", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
 
-    localKeyedValues.set("favorites-search-gallery", { state: { favorites: { 1: { sizes: [{ width: 4, height: 3 }] } } } });
+    localKeyedValues.set("favorites-search-gallery", { state: { favorites: { 1: { aspectRatios: [4 / 3] } } } });
     const shapes = readShapes(querySkeleton(mount(localKeyedValues)));
 
     expect(shapes).not.toHaveLength(0);
@@ -593,7 +593,7 @@ describe("composeFavoritesApp", () => {
   test("draws the default skeleton when only another owner's skeleton is recorded", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
 
-    localKeyedValues.set("favorites-search-gallery", { state: { favorites: { 2: { sizes: [{ width: 4, height: 3 }] } } } });
+    localKeyedValues.set("favorites-search-gallery", { state: { favorites: { 2: { aspectRatios: [4 / 3] } } } });
     const shapes = readShapes(querySkeleton(mount(localKeyedValues)));
 
     expect(shapes).not.toHaveLength(0);

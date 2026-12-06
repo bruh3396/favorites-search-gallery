@@ -1,6 +1,7 @@
 import { Rule34CdnClient, Rule34CdnClientDependencies } from "@/adapters/rule34_cdn/client/rule34_cdn_client";
 import { describe, expect, test, vi } from "vitest";
 import { DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION } from "@/adapters/rule34_cdn/client/rule34_cdn_image_decoder";
+import { DEFAULT_RULE34_CDN_PREVIEW_ASPECT_RATIO_PROBER_CONFIGURATION } from "@/adapters/rule34_cdn/client/rule34_cdn_preview_aspect_ratio_prober";
 import { DecodeTarget } from "@/core/boundary/ports/remote_media/decode_target";
 import { Media } from "@/core/domain/media/media";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
@@ -45,7 +46,10 @@ function setup(respond: Fetch = respondWithBytes, load: LoadImageElement = rejec
   const decodeBitmap = vi.fn<DecodeBitmap>(() => Promise.resolve(DECODED_IMAGE));
   const loadImageElement = vi.fn<LoadImageElement>(load);
   const decodeInWorker = vi.fn<DecodeInWorker>(() => Promise.resolve(undefined));
-  const rule34CdnClient = new Rule34CdnClient({ rule34CdnImageDecoderConfiguration: DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION }, {
+  const rule34CdnClient = new Rule34CdnClient({
+    rule34CdnImageDecoderConfiguration: DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION,
+    rule34CdnPreviewAspectRatioProberConfiguration: DEFAULT_RULE34_CDN_PREVIEW_ASPECT_RATIO_PROBER_CONFIGURATION
+  }, {
     fetch, scheduler, loadImageElement, decodeBitmap, decodeInWorker
   });
   return { rule34CdnClient, fetch, scheduler, decodeBitmap, loadImageElement, decodeInWorker };
@@ -111,6 +115,15 @@ describe("Rule34CdnClient", () => {
   test("addresses a preview on the thumbnail host", () => {
     expect(setup().rule34CdnClient.previewUrl(media("image", "1234/a1b2c3")))
       .toBe("https://wimg.rule34.xxx/thumbnails//1234/thumbnail_a1b2c3.jpg");
+  });
+
+  test("probes a preview's aspect ratio from its thumbnail", async() => {
+    const preview = Object.assign(document.createElement("img"), {});
+
+    Object.defineProperties(preview, { naturalWidth: { value: 150 }, naturalHeight: { value: 100 } });
+    const { rule34CdnClient } = setup(respondWithBytes, createLoadFindingOnly("https://wimg.rule34.xxx/thumbnails//1234/thumbnail_a1b2c3.jpg", preview));
+
+    expect(await rule34CdnClient.probePreviewAspectRatio(media("image", "1234/a1b2c3"))).toBe(1.5);
   });
 
   test("addresses an original's display URL by the extension its locator carries", async() => {

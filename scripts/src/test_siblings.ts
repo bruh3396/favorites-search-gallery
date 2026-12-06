@@ -39,6 +39,7 @@ const UNTESTED: Readonly<Record<string, string>> = {
   "src/core/ui/post_grid/tile/tile_heart_visibility.ts": OPTION_LIST,
   "src/core/ui/post_grid/grid_layout_kind.ts": OPTION_LIST,
   "src/core/ui/virtual_grid/virtual_grid_handle.ts": "only works attached to a VirtualGrid; tested in virtual_grid.test.tsx",
+  "src/core/utils/geometry/square_aspect_ratio.ts": "one constant; no behavior to test",
   "src/core/utils/storage/stored_map_definition.ts": "a marker class holding its entry; covered through stored_tree"
 };
 

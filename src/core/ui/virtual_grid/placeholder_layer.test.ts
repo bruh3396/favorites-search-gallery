@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { PlaceholderLayer } from "@/core/ui/virtual_grid/placeholder_layer";
 import { computeSquareLayout } from "@/core/ui/virtual_grid/square_layout_computer";
 
-const TEN_CELLS = Array.from({ length: 10 }, () => ({ width: 1, height: 1 }));
+const TEN_CELLS = Array.from({ length: 10 }, () => 1);
 
 function readBoxes(placeholderLayer: PlaceholderLayer): string[] {
   const boxes = [...placeholderLayer.element.querySelectorAll("svg")].flatMap(chunk => [...chunk.querySelectorAll("rect")].map(rect => {

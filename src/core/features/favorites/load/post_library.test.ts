@@ -18,6 +18,7 @@ const DIMENSIONS: Partial<Post> = { width: 100, height: 100 };
 const STORED_MEDIA: Partial<Post> = { media: { kind: "image", locator: "1/a.jpg" } };
 const DAY = 24 * 60 * 60 * 1_000;
 const NOW = 100 * DAY;
+const PREVIEW_ASPECT_RATIO = 0.75;
 
 function setup(
   remotePosts: Post[] = [],
@@ -29,12 +30,14 @@ function setup(
   localTagCategories: MemoryLocalTagCategories;
   scheduler: MemoryScheduler;
   probeDurationSeconds: ReturnType<typeof vi.fn<RemoteMedia["probeDurationSeconds"]>>;
+  probePreviewAspectRatio: ReturnType<typeof vi.fn<RemoteMedia["probePreviewAspectRatio"]>>;
   onRefresh: ReturnType<typeof vi.fn>;
 } {
   const localPosts = new MemoryLocalPosts();
   const localTagCategories = new MemoryLocalTagCategories();
   const scheduler = new MemoryScheduler(NOW);
   const probeDuration = vi.fn(probeDurationSeconds);
+  const probePreviewAspectRatio = vi.fn<RemoteMedia["probePreviewAspectRatio"]>(() => Promise.resolve(PREVIEW_ASPECT_RATIO));
   const onRefresh = vi.fn();
   const tagNameSet = new Set(tagNames);
   const tagDictionary = (tagName: string): TagCategory | undefined => (tagNameSet.has(tagName) ? "general" : undefined);
@@ -42,13 +45,13 @@ function setup(
     localPosts,
     saveTagCategories: (tagCategories): Promise<void> => localTagCategories.setMany(tagCategories),
     remotePosts: new MemoryRemotePosts(new MemoryClient(remotePosts)),
-    remoteMedia: { probeDurationSeconds: probeDuration },
+    remoteMedia: { probeDurationSeconds: probeDuration, probePreviewAspectRatio },
     tagDictionary,
     scheduler
   });
 
   postLibrary.refreshed.on(onRefresh);
-  return { postLibrary, localPosts, localTagCategories, scheduler, probeDurationSeconds: probeDuration, onRefresh };
+  return { postLibrary, localPosts, localTagCategories, scheduler, probeDurationSeconds: probeDuration, probePreviewAspectRatio, onRefresh };
 }
 
 async function readLocalPostIds(localPosts: MemoryLocalPosts, postIds: string[]): Promise<string[]> {
@@ -130,7 +133,7 @@ describe("PostLibrary", () => {
 
   test("returns the given post when adopting finds no stored copy", async() => {
     const { postLibrary, localPosts } = setup();
-    const post = createPost({ id: "1" });
+    const post = createPost({ ...DIMENSIONS, id: "1" });
 
     vi.spyOn(localPosts, "setManyIfAbsent").mockResolvedValue();
 
@@ -143,6 +146,39 @@ describe("PostLibrary", () => {
 
     expect(adoptedPosts.map(post => post.tags)).toEqual(["tiefling apple turtleneck"]);
     expect((await localPosts.getMany(["1"])).map(post => post.tags)).toEqual(["tiefling apple turtleneck"]);
+  });
+
+  test("measures an unsized post's preview and stores its aspect ratio when adopting", async() => {
+    const { postLibrary, localPosts } = setup();
+    const adoptedPosts = await postLibrary.adopt([createPost({ ...STORED_MEDIA, id: "1" })]);
+
+    expect([adoptedPosts[0].previewAspectRatio, (await localPosts.getMany(["1"]))[0].previewAspectRatio])
+      .toEqual([PREVIEW_ASPECT_RATIO, PREVIEW_ASPECT_RATIO]);
+  });
+
+  test("stores an unsized post without an aspect ratio when measuring its preview fails", async() => {
+    const { postLibrary, probePreviewAspectRatio } = setup();
+
+    probePreviewAspectRatio.mockRejectedValue(new Error("Preview has no size"));
+    const adoptedPosts = await postLibrary.adopt([createPost({ ...STORED_MEDIA, id: "1" })]);
+
+    expect(adoptedPosts[0].previewAspectRatio).toBeUndefined();
+  });
+
+  test("leaves a sized post's preview unmeasured when adopting", async() => {
+    const { postLibrary } = setup();
+    const adoptedPosts = await postLibrary.adopt([createPost({ ...STORED_MEDIA, ...DIMENSIONS, id: "1" })]);
+
+    expect(adoptedPosts[0].previewAspectRatio).toBeUndefined();
+  });
+
+  test("leaves a stored post's preview unmeasured when adopting", async() => {
+    const { postLibrary, localPosts } = setup();
+
+    await localPosts.setMany([createPost({ ...STORED_MEDIA, id: "1" })]);
+    const adoptedPosts = await postLibrary.adopt([createPost({ ...STORED_MEDIA, id: "1" })]);
+
+    expect(adoptedPosts[0].previewAspectRatio).toBeUndefined();
   });
 
   test("keeps a stored post's tags when adopting", async() => {

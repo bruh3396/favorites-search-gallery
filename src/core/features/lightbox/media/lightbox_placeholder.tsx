@@ -1,18 +1,18 @@
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { h } from "@/core/ui/h/h";
 
-export const LightboxPreviewClass = {
-  root: "fsg-LightboxPreview"
+export const LightboxPlaceholderClass = {
+  root: "fsg-LightboxPlaceholder"
 } as const;
 
-export interface LightboxPreviewProps {
+export interface LightboxPlaceholderProps {
   src: Readable<string | undefined>;
 }
 
-export function LightboxPreview({ src }: LightboxPreviewProps): HTMLImageElement {
+export function LightboxPlaceholder({ src }: LightboxPlaceholderProps): HTMLImageElement {
   return (
     <img
-      className={LightboxPreviewClass.root}
+      className={LightboxPlaceholderClass.root}
       alt=""
       hidden={computed(() => src.value === undefined)}
       src={computed(() => src.value ?? "")}

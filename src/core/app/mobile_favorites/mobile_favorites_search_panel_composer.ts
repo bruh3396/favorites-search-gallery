@@ -1,7 +1,7 @@
 import { PostGridDependencies, composePostGrid } from "@/core/ui/post_grid/post_grid_composer";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { Favorite } from "@/core/features/favorites/favorite";
-import { FavoriteSizeRecorder } from "@/core/features/favorites/search_panel/favorite_size_recorder";
+import { FavoriteAspectRatioRecorder } from "@/core/features/favorites/search_panel/favorite_aspect_ratio_recorder";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { MobileFavoritesSearchPanel } from "@/core/app/mobile_favorites/mobile_favorites_search_panel";
@@ -12,12 +12,11 @@ import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer"
 import { SkeletonGrid } from "@/core/ui/post_grid/skeleton_grid";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { h } from "@/core/ui/h/h";
-import { readFavoriteSize } from "@/core/features/favorites/favorite_size_reader";
 
 export interface MobileFavoritesSearchPanelDependencies {
   favoritesService: Pick<FavoritesService, "loadState" | "searchable" | "hydrated">;
   favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "pagination">;
-  favoriteSizeRecorder: Pick<FavoriteSizeRecorder, "sizes">;
+  favoriteAspectRatioRecorder: Pick<FavoriteAspectRatioRecorder, "aspectRatios">;
   visibilityObserver: VisibilityObserver;
   sizeObserver: SizeObserver;
   scheduler: Pick<Scheduler, "requestFrame" | "schedule">;
@@ -29,7 +28,7 @@ export interface MobileFavoritesSearchPanelDependencies {
 
 export function composeMobileFavoritesSearchPanel(favoritesTab: FavoritesTab, dependencies: MobileFavoritesSearchPanelDependencies): HTMLElement {
   const {
-    favoritesService, favoritesPreferences, favoriteSizeRecorder, visibilityObserver, sizeObserver, scheduler, thumbnailLoader, paused, remoteMedia,
+    favoritesService, favoritesPreferences, favoriteAspectRatioRecorder, visibilityObserver, sizeObserver, scheduler, thumbnailLoader, paused, remoteMedia,
     remotePages
   } = dependencies;
   const { session: favoritesSession, virtualGridHandle } = favoritesTab;
@@ -39,7 +38,7 @@ export function composeMobileFavoritesSearchPanel(favoritesTab: FavoritesTab, de
     favoritesSession,
     infiniteScroll: favoritesPreferences.pagination.infiniteScroll,
     createSkeleton: scrollContainer => h(SkeletonGrid, {
-      sizes: favoriteSizeRecorder.sizes,
+      aspectRatios: favoriteAspectRatioRecorder.aspectRatios,
       layout,
       columnCount,
       count: favoritesPreferences.pagination.pageSize.peek(),
@@ -49,7 +48,7 @@ export function composeMobileFavoritesSearchPanel(favoritesTab: FavoritesTab, de
       posts: favoritesSession.pageFavorites,
       changed: favoritesService.hydrated,
       readMedia: favorite => favorite.media,
-      readSize: readFavoriteSize,
+      readAspectRatio: favorite => favorite.aspectRatio,
       virtualGridHandle, scrollContainer, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused,
       thumbnailQuality: favoritesPreferences.grid.thumbnailQuality,
       gridSettings: favoritesPreferences.grid,

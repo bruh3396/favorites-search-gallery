@@ -73,6 +73,32 @@ describe("redirectScrollKeys", () => {
     stop();
   });
 
+  test.each(["auto", "scroll"])("leaves a key pressed inside another box that scrolls (overflow %s)", overflowY => {
+    const { stop } = setup();
+    const box = document.body.appendChild(document.createElement("div"));
+    const inner = box.appendChild(document.createElement("button"));
+
+    box.style.overflowY = overflowY;
+    Object.defineProperties(box, { scrollHeight: { value: 200 }, clientHeight: { value: 100 } });
+    inner.focus();
+    press(inner, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(inner);
+    stop();
+  });
+
+  test("redirects a key pressed inside a scrollable box with nothing to scroll", () => {
+    const { scroller, stop } = setup();
+    const box = document.body.appendChild(document.createElement("div"));
+    const inner = box.appendChild(document.createElement("button"));
+
+    box.style.overflowY = "auto";
+    Object.defineProperties(box, { scrollHeight: { value: 100 }, clientHeight: { value: 100 } });
+    inner.focus();
+    press(inner, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(scroller);
+    stop();
+  });
+
   test("stops redirecting once stopped", () => {
     const { button, stop } = setup();
 

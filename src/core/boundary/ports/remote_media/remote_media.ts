@@ -10,4 +10,5 @@ export interface RemoteMedia {
   loadOriginal: (media: Media, signal?: AbortSignal) => Promise<HTMLImageElement>;
   fetchOriginal: (media: Media) => Promise<File>;
   probeDurationSeconds: (media: Media) => Promise<number>;
+  probePreviewAspectRatio: (media: Media) => Promise<number>;
 }

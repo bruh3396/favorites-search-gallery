@@ -24,13 +24,7 @@ interface Setup {
   prefetch: Mock<PostGridProps<MediaItem>["prefetch"]>;
 }
 
-const POST_SIZES: Readonly<Record<string, Size>> = {
-  1: { width: 100, height: 200 },
-  2: { width: 200, height: 100 },
-  3: { width: 100, height: 100 },
-  4: { width: 100, height: 100 }
-};
-const LARGE_SIZE: Size = { width: 1_000, height: 1_000 };
+const POST_ASPECT_RATIOS: Readonly<Record<string, number>> = { 1: 0.5, 2: 2, 3: 1, 4: 1 };
 const CORRECTED_MEDIA: Media = { kind: "video", locator: "videos/2" };
 
 function createPost(postId: string): MediaItem {
@@ -61,7 +55,7 @@ function setup(
       posts={new Signal(Array.from({ length: postCount }, (_, index) => createPost(String(index + 1))))}
       changed={changed}
       settings={{ layout: new Signal(postGridLayout), columnCount: new Signal(columnCount) }}
-      readSize={mediaItem => POST_SIZES[mediaItem.id] ?? LARGE_SIZE}
+      readAspectRatio={mediaItem => POST_ASPECT_RATIOS[mediaItem.id]}
       objectFit={new Signal<ObjectFit>("cover")}
       prefetch={prefetch}
       scrollContainer={scrollContainer}
@@ -85,7 +79,7 @@ function setup(
 }
 
 function readTileSizes({ tileSizes }: Setup): Size[] {
-  return Object.keys(POST_SIZES).map(postId => tileSizes.get(postId)!.value);
+  return Object.keys(POST_ASPECT_RATIOS).map(postId => tileSizes.get(postId)!.value);
 }
 
 describe("PostGrid", () => {
@@ -133,7 +127,7 @@ describe("PostGrid", () => {
     const { prefetch, tileSizes } = setup("square", { postCount: 40 });
 
     expect(prefetch.mock.lastCall?.[0][0]).toEqual({
-      media: createPost("33").media, intrinsicSize: LARGE_SIZE, tileWidth: tileSizes.get("1")!.value.width, objectFit: "cover"
+      media: createPost("33").media, tileWidth: tileSizes.get("1")!.value.width, objectFit: "cover"
     });
   });
 

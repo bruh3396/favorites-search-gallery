@@ -105,38 +105,38 @@ describe("LightboxStage", () => {
     expect(lightboxStage.mediaSize.value).toBeUndefined();
   });
 
-  test("shows the preview until the image covers it", async() => {
+  test("shows the placeholder until the image covers it", async() => {
     const { lightboxStage, decodedLightboxImage } = await setupLoaded(IMAGE);
 
     expect(lightboxStage.previewUrl.value).toBe("preview/image.jpg");
-    expect(lightboxStage.shownPreviewUrl.value).toBe("preview/image.jpg");
+    expect(lightboxStage.shownPlaceholderUrl.value).toBe("preview/image.jpg");
     decodedLightboxImage.value = createDecodedLightboxImage();
-    expect(lightboxStage.shownPreviewUrl.value).toBeUndefined();
+    expect(lightboxStage.shownPlaceholderUrl.value).toBeUndefined();
     expect(lightboxStage.previewUrl.value).toBe("preview/image.jpg");
   });
 
-  test("shows the preview until the gif covers it", async() => {
+  test("shows the placeholder until the gif covers it", async() => {
     const { lightboxStage, gif } = await setupLoaded(GIF);
 
-    expect(lightboxStage.shownPreviewUrl.value).toBe("preview/animation.gif");
+    expect(lightboxStage.shownPlaceholderUrl.value).toBe("preview/animation.gif");
     gif.value = createGif();
-    expect(lightboxStage.shownPreviewUrl.value).toBeUndefined();
+    expect(lightboxStage.shownPlaceholderUrl.value).toBeUndefined();
   });
 
-  test("hides the preview behind a video before it loads", async() => {
+  test("hides the placeholder behind a video before it loads", async() => {
     const { lightboxStage } = setup(VIDEO, []);
 
     await flushMicrotasks();
     expect(lightboxStage.previewUrl.value).toBe("preview/clip.mp4");
-    expect(lightboxStage.shownPreviewUrl.value).toBeUndefined();
+    expect(lightboxStage.shownPlaceholderUrl.value).toBeUndefined();
   });
 
-  test("hides the preview for media that resolves to a video", async() => {
+  test("hides the placeholder for media that resolves to a video", async() => {
     const untaggedPost = createPost({ id: "6", media: { kind: "image", locator: "clip" } });
     const { lightboxStage } = setup(untaggedPost, [untaggedPost], () => Promise.resolve({ kind: "video", locator: "clip.mp4" }));
 
     await flushMicrotasks();
-    expect(lightboxStage.shownPreviewUrl.value).toBeUndefined();
+    expect(lightboxStage.shownPlaceholderUrl.value).toBeUndefined();
   });
 
   test("resolves the current item first, then the ones it retains", async() => {

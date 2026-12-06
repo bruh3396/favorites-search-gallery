@@ -22,6 +22,7 @@ interface FakeRule34CdnClient {
   loadOriginal: ReturnType<typeof vi.fn<(media: Media, signal?: AbortSignal) => Promise<HTMLImageElement>>>;
   fetchOriginal: ReturnType<typeof vi.fn<(media: Media) => Promise<File>>>;
   probeDurationSeconds: ReturnType<typeof vi.fn<(media: Media) => Promise<number>>>;
+  probePreviewAspectRatio: ReturnType<typeof vi.fn<(media: Media) => Promise<number>>>;
 }
 
 function setup(): { remoteMedia: Rule34CdnRemoteMedia; rule34CdnClient: FakeRule34CdnClient } {
@@ -32,7 +33,8 @@ function setup(): { remoteMedia: Rule34CdnRemoteMedia; rule34CdnClient: FakeRule
     decodeImage: vi.fn(() => Promise.resolve(DECODED_IMAGE)),
     loadOriginal: vi.fn(() => Promise.resolve(IMAGE)),
     fetchOriginal: vi.fn(() => Promise.resolve(FILE)),
-    probeDurationSeconds: vi.fn(() => Promise.resolve(12))
+    probeDurationSeconds: vi.fn(() => Promise.resolve(12)),
+    probePreviewAspectRatio: vi.fn(() => Promise.resolve(0.75))
   };
   return { remoteMedia: new Rule34CdnRemoteMedia(rule34CdnClient), rule34CdnClient };
 }
@@ -84,5 +86,12 @@ describe("Rule34CdnRemoteMedia", () => {
 
     expect(await remoteMedia.probeDurationSeconds(VIDEO)).toBe(12);
     expect(rule34CdnClient.probeDurationSeconds).toHaveBeenCalledWith(VIDEO);
+  });
+
+  test("probes the preview's aspect ratio", async() => {
+    const { remoteMedia, rule34CdnClient } = setup();
+
+    expect(await remoteMedia.probePreviewAspectRatio(VIDEO)).toBe(0.75);
+    expect(rule34CdnClient.probePreviewAspectRatio).toHaveBeenCalledWith(VIDEO);
   });
 });

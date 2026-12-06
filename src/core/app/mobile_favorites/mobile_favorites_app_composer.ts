@@ -1,4 +1,4 @@
-import { DEFAULT_FAVORITE_SIZE_RECORDER_CONFIGURATION, FavoriteSizeRecorder } from "@/core/features/favorites/search_panel/favorite_size_recorder";
+import { DEFAULT_FAVORITE_ASPECT_RATIO_RECORDER_CONFIGURATION, FavoriteAspectRatioRecorder } from "@/core/features/favorites/search_panel/favorite_aspect_ratio_recorder";
 import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
 import { DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { FavoritesServiceConfiguration, FavoritesServiceDependencies, createFavoritesService } from "@/core/features/favorites/favorites_service";
@@ -98,8 +98,8 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
     favoritesWorkspaceSnapshot: ownerState.workspace, randomSource,
     createSession: (favoritesSearchOptions): FavoritesSession => favoritesService.createSession({ favoritesSearchOptions })
   });
-  const favoriteSizeRecorder = new FavoriteSizeRecorder(DEFAULT_FAVORITE_SIZE_RECORDER_CONFIGURATION, {
-    sizes: ownerState.sizes, scheduler,
+  const favoriteAspectRatioRecorder = new FavoriteAspectRatioRecorder(DEFAULT_FAVORITE_ASPECT_RATIO_RECORDER_CONFIGURATION, {
+    aspectRatios: ownerState.aspectRatios, scheduler,
     results: favoritesWorkspace.matchedFavorites
   });
   const paused = new Signal(false);
@@ -124,7 +124,7 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
         searchPanels: h(TabPanel<FavoritesTab>, {
           tabManager: favoritesWorkspace.tabManager,
           renderPanel: ({ value: favoritesTab }) => composeMobileFavoritesSearchPanel(favoritesTab, {
-            favoritesService, favoritesPreferences, favoriteSizeRecorder, visibilityObserver, sizeObserver, scheduler, thumbnailLoader, paused,
+            favoritesService, favoritesPreferences, favoriteAspectRatioRecorder, visibilityObserver, sizeObserver, scheduler, thumbnailLoader, paused,
             remoteMedia, remotePages
           })
         }),

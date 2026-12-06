@@ -92,15 +92,14 @@ export class ThumbnailLoader {
     this.decodeTaskQueue.setBackgroundTasks(prefetches);
   }
 
-  private buildDecodeTarget({ tileWidth, intrinsicSize, objectFit, quality }: ThumbnailRequest): DecodeTarget | undefined {
+  private buildDecodeTarget({ tileWidth, objectFit, quality }: ThumbnailRequest): DecodeTarget | undefined {
     const { thumbnailWidths, supersampleByQuality, minShownWidth, maxCanvasHeight, resizeQuality } = this.configuration;
     const shownWidth = Math.round(tileWidth * this.dependencies.viewport.readDevicePixelRatio());
 
     if (shownWidth <= minShownWidth) {
       return undefined;
     }
-    const listedWidth = thumbnailWidths.find(thumbnailWidth => thumbnailWidth >= shownWidth * supersampleByQuality[quality]) ?? Math.max(...thumbnailWidths);
-    const width = Math.min(listedWidth, intrinsicSize.width > 0 ? intrinsicSize.width : Infinity);
+    const width = thumbnailWidths.find(thumbnailWidth => thumbnailWidth >= shownWidth * supersampleByQuality[quality]) ?? Math.max(...thumbnailWidths);
     return { size: { width, height: objectFit === "cover" ? width : maxCanvasHeight }, objectFit, resizeQuality };
   }
 

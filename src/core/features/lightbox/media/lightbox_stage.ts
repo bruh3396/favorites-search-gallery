@@ -21,7 +21,7 @@ export interface LightboxStageDependencies<T extends MediaItem> {
 export class LightboxStage<T extends MediaItem> {
   public readonly image: Readable<HTMLCanvasElement | undefined>;
   public readonly previewUrl: Readable<string | undefined>;
-  public readonly shownPreviewUrl: Readable<string | undefined>;
+  public readonly shownPlaceholderUrl: Readable<string | undefined>;
   public readonly shownMedia: Readable<LightboxMediaElement | undefined>;
   public readonly mediaSize: Readable<Size | undefined>;
 
@@ -33,7 +33,7 @@ export class LightboxStage<T extends MediaItem> {
       source: currentItem,
       load: (item: T): Promise<string> => resolveDecodedUrl(ownerDocument, remoteMedia.resolvePreviewUrl(item.media))
     }).value;
-    this.shownPreviewUrl = computed(() => {
+    this.shownPlaceholderUrl = computed(() => {
       const isVideo = mediaResolver.readMedia(currentItem.value?.id ?? "")?.kind === "video";
       const isCovered = isVideo || this.image.value !== undefined || gif.value !== undefined;
       return isCovered ? undefined : this.previewUrl.value;

@@ -6,6 +6,7 @@ import { MediaItem } from "@/core/domain/media/media_item";
 import { ObjectFit } from "@/core/utils/geometry/object_fit";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { POST_GRID_LAYOUT_COMPUTERS } from "@/core/ui/post_grid/post_grid_layout_computers";
+import { SQUARE_ASPECT_RATIO } from "@/core/utils/geometry/square_aspect_ratio";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { Size } from "@/core/utils/geometry/size";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
@@ -31,7 +32,7 @@ export interface PostGridProps<T extends MediaItem> {
   changed: Occurrence<MediaItem>;
   pinnedPostIds?: Readable<ReadonlySet<string>>;
   settings: PostGridSettings;
-  readSize: (post: T) => Size;
+  readAspectRatio: (post: T) => number | undefined;
   scrollContainer: Element | null;
   sizeObserver: SizeObserver;
   scheduler: Pick<Scheduler, "requestFrame" | "schedule">;
@@ -44,16 +45,16 @@ export interface PostGridProps<T extends MediaItem> {
 }
 
 export function PostGrid<T extends MediaItem>(props: PostGridProps<T>): HTMLElement {
-  const { posts, changed, settings: { layout, columnCount }, readMedia, readSize, objectFit, prefetch, createTile } = props;
+  const { posts, changed, settings: { layout, columnCount }, readMedia, readAspectRatio, objectFit, prefetch, createTile } = props;
   const refreshMediaByPostId: Map<string, () => void> = new Map();
   const requestThumbnail = ({ value: post, width: tileWidth }: { value: T; width: number }): Omit<ThumbnailRequest, "quality">[] => {
     const media = readMedia(post);
-    return hasMedia(media) ? [{ media, intrinsicSize: readSize(post), tileWidth, objectFit: objectFit.peek() }] : [];
+    return hasMedia(media) ? [{ media, tileWidth, objectFit: objectFit.peek() }] : [];
   };
   const root = h(VirtualGrid<T>, {
     values: posts,
     readKey: post => post.id,
-    readSize,
+    readAspectRatio: post => readAspectRatio(post) ?? SQUARE_ASPECT_RATIO,
     computeLayout: computed(() => POST_GRID_LAYOUT_COMPUTERS[layout.value]),
     columnCount,
     readGap: readPostGridGap,

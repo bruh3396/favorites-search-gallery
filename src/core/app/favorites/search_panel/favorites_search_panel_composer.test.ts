@@ -42,6 +42,7 @@ import { doNothing } from "@/core/utils/function/function_utilities";
 import { render } from "@/core/ui/h/h";
 
 const SHOWN_SIZE: Size = { width: 1_000, height: 1_000 };
+const LONGER_THAN_HOVER_DELAYS = 1_000;
 
 interface Setup {
   element: HTMLElement;
@@ -50,6 +51,9 @@ interface Setup {
   watched: Set<Element>;
   scrollContainers: (Element | null)[];
   openLightbox: Mock<(favorite: Favorite) => boolean>;
+  prefetchLightbox: Mock<(favorite: Favorite) => void>;
+  cancelLightboxPrefetch: Mock<() => void>;
+  scheduler: MemoryScheduler;
   navigator: MemoryNavigator;
   searchHistory: SearchHistory;
   keyBindings: Signal<Pick<KeyBindings<FavoritesCommand>, "toggleSearchOptions">>;
@@ -78,6 +82,8 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], la
     }
   };
   const openLightbox = vi.fn<(favorite: Favorite) => boolean>(() => true);
+  const prefetchLightbox = vi.fn<(favorite: Favorite) => void>();
+  const cancelLightboxPrefetch = vi.fn<() => void>();
   const navigator = new MemoryNavigator();
   const searchHistory = new SearchHistory(DEFAULT_SEARCH_HISTORY_CONFIGURATION, {
     submittedQueries: new KeyedStoredValue<readonly string[]>(
@@ -121,7 +127,7 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], la
     favoritesSearchOptionsVisible,
     keyBindings,
     searchHistory,
-    favoriteSizeRecorder: { sizes: [] },
+    favoriteAspectRatioRecorder: { aspectRatios: [] },
     visibilityObserver,
     sizeObserver,
     scheduler,
@@ -132,8 +138,8 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], la
     remotePages: new MemoryRemotePages(new MemoryClient([])),
     navigator,
     openLightbox,
-    prefetchLightbox: vi.fn(),
-    cancelLightboxPrefetch: vi.fn(),
+    prefetchLightbox,
+    cancelLightboxPrefetch,
     postActions: { openOriginal: vi.fn() },
     snippetLibrary: { snippets: new Signal(snippets), recordUse: vi.fn(() => Promise.resolve()) },
     tagCategoryLibrary: { get: () => undefined },
@@ -143,7 +149,10 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], la
   for (const sized of element.querySelectorAll(`.${FavoritesSearchPanelClass.body}, .${VirtualGridClass.root}`)) {
     sizeObserver.resize(sized, SHOWN_SIZE);
   }
-  return { element, dispose, favoritesSession, watched, scrollContainers, openLightbox, navigator, searchHistory, keyBindings, favoritesActions };
+  return {
+    element, dispose, favoritesSession, watched, scrollContainers, openLightbox, prefetchLightbox, cancelLightboxPrefetch, scheduler, navigator, searchHistory,
+    keyBindings, favoritesActions
+  };
 }
 
 function queryTileLinks(element: HTMLElement): HTMLAnchorElement[] {
@@ -168,7 +177,7 @@ describe("composeFavoritesSearchPanel", () => {
     const { element } = setup([createPost({ id: "1", width: 300, height: 200 })]);
     const tile = queryTileLinks(element)[0].closest<HTMLElement>(`.${TileClass.root}`)!;
 
-    expect(tile.style.getPropertyValue("--fsg-Tile-aspect-ratio")).toBe("300 / 200");
+    expect(tile.style.getPropertyValue("--fsg-Tile-aspect-ratio")).toBe("1.5");
   });
 
   test("shows only the tab's current page in the grid", () => {
@@ -184,6 +193,21 @@ describe("composeFavoritesSearchPanel", () => {
 
     queryTileLinks(element)[0].click();
     expect(openLightbox.mock.calls.map(([favorite]) => favorite.id)).toEqual(["1"]);
+  });
+
+  test("prefetches the lightbox for the favorite the pointer rests on", () => {
+    const { element, scheduler, prefetchLightbox } = setup([createPost({ id: "1" })]);
+
+    element.querySelector(`.${VirtualGridClass.cell}`)!.dispatchEvent(new Event("pointerenter"));
+    scheduler.advance(LONGER_THAN_HOVER_DELAYS);
+    expect(prefetchLightbox.mock.calls.map(([favorite]) => favorite.id)).toEqual(["1"]);
+  });
+
+  test("cancels the lightbox prefetch once the panel scrolls", () => {
+    const { element, cancelLightboxPrefetch } = setup([createPost({ id: "1" })]);
+
+    element.querySelector(`.${FavoritesSearchPanelClass.body}`)!.dispatchEvent(new Event("scroll"));
+    expect(cancelLightboxPrefetch).toHaveBeenCalledOnce();
   });
 
   test("removes and re-adds a favorite as its tile's heart is clicked", () => {

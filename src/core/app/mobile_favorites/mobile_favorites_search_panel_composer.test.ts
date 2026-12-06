@@ -69,7 +69,7 @@ function setup(posts: Post[], layout?: GridLayoutKind): Setup {
   const { result: panel, dispose } = render(document, () => composeMobileFavoritesSearchPanel(createFavoritesTab(favoritesSession), {
     favoritesService: { loadState, searchable: new Milestone(), hydrated: new Emitter<Favorite>() },
     favoritesPreferences,
-    favoriteSizeRecorder: { sizes: [{ width: 100, height: 100 }, { width: 100, height: 150 }] },
+    favoriteAspectRatioRecorder: { aspectRatios: [1, 2 / 3] },
     visibilityObserver,
     sizeObserver,
     scheduler,

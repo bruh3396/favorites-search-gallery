@@ -1,4 +1,4 @@
-import { DEFAULT_FAVORITE_SIZE_RECORDER_CONFIGURATION, FavoriteSizeRecorder } from "@/core/features/favorites/search_panel/favorite_size_recorder";
+import { DEFAULT_FAVORITE_ASPECT_RATIO_RECORDER_CONFIGURATION, FavoriteAspectRatioRecorder } from "@/core/features/favorites/search_panel/favorite_aspect_ratio_recorder";
 import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
 import { DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { FAVORITES_COMMAND_DEFINITIONS, FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
@@ -133,8 +133,8 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
     favoritesWorkspaceSnapshot: ownerState.workspace, randomSource,
     createSession: (favoritesSearchOptions): FavoritesSession => favoritesService.createSession({ favoritesSearchOptions })
   });
-  const favoriteSizeRecorder = new FavoriteSizeRecorder(DEFAULT_FAVORITE_SIZE_RECORDER_CONFIGURATION, {
-    sizes: ownerState.sizes, scheduler,
+  const favoriteAspectRatioRecorder = new FavoriteAspectRatioRecorder(DEFAULT_FAVORITE_ASPECT_RATIO_RECORDER_CONFIGURATION, {
+    aspectRatios: ownerState.aspectRatios, scheduler,
     results: favoritesWorkspace.matchedFavorites
   });
   const snippetLibrary = new SnippetLibrary({ sampleSnippets: SAMPLE_SNIPPETS }, {
@@ -213,7 +213,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
           composeFavoritesTabStrip({ favoritesWorkspace, favoritesService })
         ),
         renderPanel: favoritesTab => composeFavoritesSearchPanel(favoritesTab, { userOwnsFavorites: configuration.userOwnsFavorites }, {
-          favoritesService, favoritesPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteSizeRecorder,
+          favoritesService, favoritesPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteAspectRatioRecorder,
           visibilityObserver, sizeObserver, thumbnailLoader, paused, remoteMedia, remotePages, navigator, postActions, snippetLibrary, tagCategoryLibrary,
           mediaResolver, scheduler, pinnedPostIds,
           openLightbox: favorite => favoritesLightbox.open(favoritesTab.session, favorite),

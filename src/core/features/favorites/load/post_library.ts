@@ -12,6 +12,7 @@ import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
 import { daysToMilliseconds } from "@/core/utils/number/number_utilities";
 import { partition } from "@/core/utils/collection/array_utilities";
+import { readPostAspectRatio } from "@/core/domain/post/post_aspect_ratio_reader";
 import { repairScrapedTags } from "@/core/features/favorites/load/scraped_tag_repairer";
 
 const WRITE_COALESCING = { flushSize: 25, flushTimeout: 2_000 };
@@ -24,10 +25,6 @@ function createPlaceholder(postId: string): Post {
 
 function isPlaceholder(post: Post): boolean {
   return !hasMedia(post.media);
-}
-
-function hasDimensions(post: Post): boolean {
-  return post.width > 0 && post.height > 0;
 }
 
 function isStale(post: Post, now: number): boolean {
@@ -45,7 +42,7 @@ export interface PostLibraryDependencies {
   localPosts: LocalPosts;
   saveTagCategories: (tagCategories: ReadonlyMap<string, TagCategory>) => Promise<void>;
   remotePosts: Pick<RemotePosts, "fetch">;
-  remoteMedia: Pick<RemoteMedia, "probeDurationSeconds">;
+  remoteMedia: Pick<RemoteMedia, "probeDurationSeconds" | "probePreviewAspectRatio">;
   tagDictionary: TagDictionary;
   scheduler: Scheduler;
 }
@@ -75,11 +72,12 @@ export class PostLibrary {
 
   public async adopt(posts: readonly Readonly<Post>[]): Promise<Post[]> {
     const { localPosts, tagDictionary } = this.dependencies;
-    const repairedPosts = posts.map(post => ({ ...post, tags: repairScrapedTags(post.tags, tagDictionary) }));
+    const tagRepairedPosts = posts.map(post => ({ ...post, tags: repairScrapedTags(post.tags, tagDictionary) }));
+    const localPostsById = await this.getLocalPostsById(tagRepairedPosts.map(post => post.id));
+    const adoptedPosts = await Promise.all(tagRepairedPosts.map(post => localPostsById.get(post.id) ?? this.fillPreviewAspectRatio(post)));
 
-    await localPosts.setManyIfAbsent(repairedPosts);
-    const local = await this.getLocalPostsById(repairedPosts.map(post => post.id));
-    return repairedPosts.map(post => local.get(post.id) ?? post);
+    await localPosts.setManyIfAbsent(adoptedPosts);
+    return adoptedPosts;
   }
 
   public async markPurged(posts: readonly Post[]): Promise<void> {
@@ -96,8 +94,8 @@ export class PostLibrary {
   }
 
   private async getManyOrPlaceholders(postIds: readonly string[]): Promise<Post[]> {
-    const local = await this.getLocalPostsById(postIds);
-    return postIds.map(id => local.get(id) ?? createPlaceholder(id));
+    const localPostsById = await this.getLocalPostsById(postIds);
+    return postIds.map(id => localPostsById.get(id) ?? createPlaceholder(id));
   }
 
   private async getLocalPostsById(postIds: readonly string[]): Promise<Map<string, Post>> {
@@ -122,10 +120,18 @@ export class PostLibrary {
   }
 
   private save(refreshedPost: Post): void {
-    if (hasDimensions(refreshedPost)) {
+    if (readPostAspectRatio(refreshedPost) !== undefined) {
       this.localPostsWriter.schedule(refreshedPost);
     }
     this.#refreshed.emit(refreshedPost);
+  }
+
+  private async fillPreviewAspectRatio(post: Post): Promise<Post> {
+    if (readPostAspectRatio(post) !== undefined) {
+      return post;
+    }
+    const previewAspectRatio = await this.dependencies.remoteMedia.probePreviewAspectRatio(post.media).catch(() => undefined);
+    return previewAspectRatio === undefined ? post : { ...post, previewAspectRatio };
   }
 
   private refetchIfStale(post: Post): Promise<CategorizedPost> {

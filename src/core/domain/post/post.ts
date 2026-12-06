@@ -12,6 +12,7 @@ export type Post = {
   readonly media: Media;
   readonly tags: string;
   readonly durationSeconds?: number;
+  readonly previewAspectRatio?: number;
   readonly status: PostStatus;
   readonly fetchedAt?: number;
 };

@@ -6,7 +6,7 @@ describe("readAspectRatio", () => {
     expect(readAspectRatio({ width: 300, height: 150 })).toBe(2);
   });
 
-  test("reads an unsized cell as a square", () => {
-    expect([readAspectRatio({ width: 0, height: 0 }), readAspectRatio({ width: 100, height: 0 })]).toEqual([1, 1]);
+  test("returns no aspect ratio for a size without area", () => {
+    expect([readAspectRatio({ width: 0, height: 0 }), readAspectRatio({ width: 100, height: 0 })]).toEqual([undefined, undefined]);
   });
 });

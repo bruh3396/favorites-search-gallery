@@ -42,6 +42,7 @@ function createFavorite(postId: string): Favorite {
     numericId: Number(postId),
     media: { kind: "image", locator: `images/${postId}` },
     isNew: false,
+    aspectRatio: undefined,
     ratingBit: 0,
     statusBit: 0,
     tags: new Set(),

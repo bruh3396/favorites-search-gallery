@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { computeSquareLayout } from "@/core/ui/virtual_grid/square_layout_computer";
 import { findVisibleRange } from "@/core/ui/virtual_grid/visible_range_finder";
 
-const GRID_LAYOUT = computeSquareLayout(Array.from({ length: 10 }, () => ({ width: 1, height: 1 })), { width: 210, columnCount: 2, gap: 10 });
+const GRID_LAYOUT = computeSquareLayout(Array.from({ length: 10 }, () => 1), { width: 210, columnCount: 2, gap: 10 });
 
 describe("findVisibleRange", () => {
   test("covers every cell that crosses the band", () => {

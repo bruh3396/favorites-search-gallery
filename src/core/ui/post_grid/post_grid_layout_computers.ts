@@ -11,5 +11,5 @@ export const POST_GRID_LAYOUT_COMPUTERS = {
   column: computeMasonryLayout,
   row: computeJustifiedLayout,
   square: computeSquareLayout,
-  flow: (sizes, gridFrame) => computeFlowLayout(sizes, gridFrame, SITE_THUMB_FLOW_LAYOUT)
+  flow: (aspectRatios, gridFrame) => computeFlowLayout(aspectRatios, gridFrame, SITE_THUMB_FLOW_LAYOUT)
 } as const satisfies Record<GridLayoutKind, GridLayoutComputer>;

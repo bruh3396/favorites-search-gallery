@@ -3,7 +3,7 @@ import { Readable, computed } from "@/core/utils/reactive/signal";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { CountToggleButton } from "@/core/ui/components/count_toggle_button/count_toggle_button";
 import { Favorite } from "@/core/features/favorites/favorite";
-import { FavoriteSizeRecorder } from "@/core/features/favorites/search_panel/favorite_size_recorder";
+import { FavoriteAspectRatioRecorder } from "@/core/features/favorites/search_panel/favorite_aspect_ratio_recorder";
 import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
 import { FavoritesSearchPanel } from "@/core/app/favorites/search_panel/favorites_search_panel";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
@@ -28,7 +28,6 @@ import { createFavoritesAutocomplete } from "@/core/app/favorites/autocomplete/f
 import { formatCommandTitle } from "@/core/ui/key_bindings/command_title_formatter";
 import { h } from "@/core/ui/h/h";
 import { mergeOccurrences } from "@/core/utils/reactive/occurrence_merger";
-import { readFavoriteSize } from "@/core/features/favorites/favorite_size_reader";
 import { scanSearchBoxTextSpans } from "@/core/app/search_box_text_span_scanner";
 
 export interface FavoritesSearchPanelConfiguration {
@@ -44,7 +43,7 @@ export interface FavoritesSearchPanelDependencies {
   favoritesSearchOptionsVisible: StoredValue<boolean>;
   keyBindings: Readable<Pick<KeyBindings<FavoritesCommand>, "toggleSearchOptions">>;
   searchHistory: Pick<SearchHistory, "submittedQueries" | "record">;
-  favoriteSizeRecorder: Pick<FavoriteSizeRecorder, "sizes">;
+  favoriteAspectRatioRecorder: Pick<FavoriteAspectRatioRecorder, "aspectRatios">;
   visibilityObserver: VisibilityObserver;
   sizeObserver: SizeObserver;
   thumbnailLoader: PostGridDependencies<Favorite>["thumbnailLoader"];
@@ -69,7 +68,7 @@ export function composeFavoritesSearchPanel(
   dependencies: FavoritesSearchPanelDependencies
 ): HTMLElement {
   const {
-    favoritesService, favoritesPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteSizeRecorder,
+    favoritesService, favoritesPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteAspectRatioRecorder,
     visibilityObserver, sizeObserver, thumbnailLoader, paused, remoteMedia, remotePages, navigator, openLightbox, prefetchLightbox, cancelLightboxPrefetch,
     postActions, snippetLibrary, tagCategoryLibrary, mediaResolver, scheduler, pinnedPostIds
   } = dependencies;
@@ -104,7 +103,7 @@ export function composeFavoritesSearchPanel(
     activeDescendantElement,
     getSearchBoxTextSpans: scanSearchBoxTextSpans,
     createSkeleton: scrollContainer => h(SkeletonGrid, {
-      sizes: favoriteSizeRecorder.sizes,
+      aspectRatios: favoriteAspectRatioRecorder.aspectRatios,
       layout: favoritesPreferences.grid.layout,
       columnCount: favoritesPreferences.grid.columnCount,
       count: favoritesPreferences.pagination.pageSize.peek(),
@@ -115,7 +114,7 @@ export function composeFavoritesSearchPanel(
       changed: mergeOccurrences<MediaItem>(favoritesService.hydrated, mediaResolver.corrected),
       pinnedPostIds,
       readMedia: favorite => mediaResolver.readMedia(favorite.id) ?? favorite.media,
-      readSize: readFavoriteSize,
+      readAspectRatio: favorite => favorite.aspectRatio,
       virtualGridHandle: favoritesTab.virtualGridHandle,
       scrollContainer, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused,
       thumbnailQuality: favoritesPreferences.grid.thumbnailQuality,
