@@ -17,6 +17,7 @@ import { onCleanup } from "@/core/utils/reactive/scope";
 
 const POINTER_REST_DELAY = 150;
 const SCROLL_SETTLE_DELAY = 500;
+const SUBPIXEL_SLACK = 1;
 
 export const VirtualGridClass = {
   root: "fsg-VirtualGrid",
@@ -73,6 +74,8 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
   });
   const indexByKey = computed(() => new Map(values.value.map((value, index) => [readKey(value), index])));
   const topIndex = computed(() => findTopIndex(gridLayout.value, viewportTop.value));
+  const lastTopIndex = computed(() => findLastTopIndex(gridLayout.value, viewportTop.value));
+  const isScrolledToEnd = computed(() => viewportTop.value > 0 && viewportTop.value + viewportHeight.value >= gridLayout.value.height - SUBPIXEL_SLACK);
   const cellSizes = new Map<string, Signal<Size>>();
   const placedLayouts = new WeakMap<HTMLElement, GridLayout>();
   const cells = new KeyedList<T>({
@@ -247,6 +250,8 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
   effect(mountCells);
   onCleanup(props.handle.attach({
     topIndex,
+    lastTopIndex,
+    isScrolledToEnd,
     scrollToIndex: (index, scrollBlock): void => {
       pendingScroll = (): void => scrollToIndex(index, scrollBlock);
 
@@ -314,6 +319,11 @@ function findTopIndex(gridLayout: GridLayout, top: number): number {
     }
   }
   return Math.min(end, Math.max(0, gridLayout.tops.length - 1));
+}
+
+function findLastTopIndex(gridLayout: GridLayout, top: number): number {
+  const { end } = findVisibleRange(gridLayout, top + SUBPIXEL_SLACK, top + SUBPIXEL_SLACK);
+  return Math.max(0, end - 1);
 }
 
 function findIndexAt(gridLayout: GridLayout, { x, y }: Point): number | undefined {

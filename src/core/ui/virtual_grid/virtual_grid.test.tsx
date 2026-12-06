@@ -7,6 +7,7 @@ import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory
 import { Size } from "@/core/utils/geometry/size";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 import { computeSquareLayout } from "@/core/ui/virtual_grid/square_layout_computer";
+import { createVirtualGridControls } from "@/core/ui/virtual_grid/testing/virtual_grid_controls";
 import { doNothing } from "@/core/utils/function/function_utilities";
 
 interface Setup {
@@ -418,9 +419,9 @@ describe("VirtualGridHandle", () => {
   describe("attach", () => {
     test("stays on the later grid when an earlier one detaches", () => {
       const virtualGridHandle = new VirtualGridHandle();
-      const detachEarlier = virtualGridHandle.attach({ topIndex: new Signal(1), scrollToIndex: doNothing, locate: () => undefined });
+      const detachEarlier = virtualGridHandle.attach(createVirtualGridControls({ topIndex: new Signal(1) }));
 
-      virtualGridHandle.attach({ topIndex: new Signal(2), scrollToIndex: doNothing, locate: () => undefined });
+      virtualGridHandle.attach(createVirtualGridControls({ topIndex: new Signal(2) }));
       detachEarlier();
       expect(virtualGridHandle.topIndex.value).toBe(2);
     });
@@ -428,7 +429,7 @@ describe("VirtualGridHandle", () => {
     test("detaches its grid", () => {
       const virtualGridHandle = new VirtualGridHandle();
 
-      virtualGridHandle.attach({ topIndex: new Signal(2), scrollToIndex: doNothing, locate: () => undefined })();
+      virtualGridHandle.attach(createVirtualGridControls({ topIndex: new Signal(2) }))();
       expect(virtualGridHandle.topIndex.value).toBe(0);
     });
   });
@@ -455,6 +456,49 @@ describe("VirtualGridHandle", () => {
       scrollTo(600);
       topIndexes.push(virtualGridHandle.topIndex.value);
       expect(topIndexes).toEqual([0, 10]);
+    });
+  });
+
+  describe("lastTopIndex", () => {
+    test("names the last cell of the row at the top of the viewport", () => {
+      const { virtualGridHandle, scrollTo } = setup();
+      const lastTopIndexes = [virtualGridHandle.lastTopIndex.value];
+
+      scrollTo(550);
+      lastTopIndexes.push(virtualGridHandle.lastTopIndex.value);
+      expect(lastTopIndexes).toEqual([1, 11]);
+    });
+
+    test("counts a row the scroll lands just short of", () => {
+      const { virtualGridHandle, scrollTo } = setup();
+
+      scrollTo(549.5);
+      expect(virtualGridHandle.lastTopIndex.value).toBe(11);
+    });
+
+    test("falls back to the first cell while the grid starts below the viewport's top", () => {
+      const { virtualGridHandle, moveGrid, scrollTo } = setup();
+
+      moveGrid(300);
+      scrollTo(0);
+      expect(virtualGridHandle.lastTopIndex.value).toBe(0);
+    });
+  });
+
+  describe("isScrolledToEnd", () => {
+    test("tells whether the viewport reaches the grid's end", () => {
+      const { virtualGridHandle, scrollTo } = setup();
+      const wasScrolledToEnd = virtualGridHandle.isScrolledToEnd.value;
+
+      scrollTo(890);
+      expect([wasScrolledToEnd, virtualGridHandle.isScrolledToEnd.value]).toEqual([false, true]);
+    });
+
+    test("stays false for a grid that fits without scrolling", () => {
+      const { virtualGridHandle, values } = setup();
+
+      values.value = ["0", "1"];
+      expect(virtualGridHandle.isScrolledToEnd.value).toBe(false);
     });
   });
 

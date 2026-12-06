@@ -19,6 +19,7 @@ import { VirtualGridPager } from "@/core/ui/virtual_grid/virtual_grid_pager";
 import { buildFavoritesWorkspace } from "@/core/features/favorites/testing/favorites_workspace_builder";
 import { createPost } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
+import { createVirtualGridControls } from "@/core/ui/virtual_grid/testing/virtual_grid_controls";
 import { toPostStatusMask } from "@/core/domain/post/post_status_mask";
 
 interface Setup {
@@ -73,13 +74,13 @@ function attachGrid(favoritesWorkspace: FavoritesWorkspace): { topIndex: Signal<
   const { virtualGridHandle, virtualGridPager } = favoritesWorkspace.activeFavoritesTab.peek();
   const topIndex = new Signal(0);
 
-  virtualGridHandle.attach({
+  virtualGridHandle.attach(createVirtualGridControls({
     topIndex,
+    lastTopIndex: topIndex,
     scrollToIndex: (index): void => {
       topIndex.value = index;
-    },
-    locate: () => undefined
-  });
+    }
+  }));
   return { topIndex, virtualGridPager };
 }
 

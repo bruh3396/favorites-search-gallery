@@ -3,11 +3,16 @@ import { Signal } from "@/core/utils/reactive/signal";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 import { VirtualGridPager } from "@/core/ui/virtual_grid/virtual_grid_pager";
 
-class FakeVirtualGridHandle implements Pick<VirtualGridHandle, "topIndex" | "scrollToIndex"> {
-  public readonly topIndex = new Signal(0);
+const COLUMN_COUNT = 3;
+
+class FakeVirtualGridHandle implements Pick<VirtualGridHandle, "lastTopIndex" | "isScrolledToEnd" | "scrollToIndex"> {
+  public readonly lastTopIndex = new Signal(COLUMN_COUNT - 1);
+  public readonly isScrolledToEnd = new Signal(false);
+  public scrolledIndex = 0;
 
   public scrollToIndex(index: number): void {
-    this.topIndex.value = index;
+    this.scrolledIndex = index;
+    this.lastTopIndex.value = (Math.floor(index / COLUMN_COUNT) * COLUMN_COUNT) + COLUMN_COUNT - 1;
   }
 }
 
@@ -42,20 +47,28 @@ describe("VirtualGridPager", () => {
   });
 
   describe("pageNumber", () => {
-    test("tracks the page holding the grid's top item", () => {
+    test("reports the page holding the last item starting at the grid's top", () => {
       const { virtualGridPager, fakeVirtualGridHandle } = setup();
-      const pageNumbers = [3, 4, 9].map(topIndex => {
-        fakeVirtualGridHandle.topIndex.value = topIndex;
+      const pageNumbers = [3, 4, 9].map(lastTopIndex => {
+        fakeVirtualGridHandle.lastTopIndex.value = lastTopIndex;
         return virtualGridPager.pageNumber.value;
       });
 
       expect(pageNumbers).toEqual([1, 2, 3]);
     });
 
+    test("jumps to the last page once the grid is scrolled to its end", () => {
+      const { virtualGridPager, fakeVirtualGridHandle } = setup();
+
+      fakeVirtualGridHandle.lastTopIndex.value = 5;
+      fakeVirtualGridHandle.isScrolledToEnd.value = true;
+      expect(virtualGridPager.pageNumber.value).toBe(3);
+    });
+
     test("stays within the pages when the items shrink below the top item", () => {
       const { virtualGridPager, itemCount, fakeVirtualGridHandle } = setup();
 
-      fakeVirtualGridHandle.topIndex.value = 9;
+      fakeVirtualGridHandle.lastTopIndex.value = 9;
       itemCount.value = 2;
       expect(virtualGridPager.pageNumber.value).toBe(1);
     });
@@ -66,17 +79,24 @@ describe("VirtualGridPager", () => {
       const { virtualGridPager, fakeVirtualGridHandle } = setup();
 
       virtualGridPager.goTo(3);
-      expect([fakeVirtualGridHandle.topIndex.value, virtualGridPager.pageNumber.value]).toEqual([8, 3]);
+      expect(fakeVirtualGridHandle.scrolledIndex).toBe(8);
+    });
+
+    test("lands on the page it went to when the page starts mid-row", () => {
+      const { virtualGridPager } = setup();
+
+      virtualGridPager.goTo(2);
+      expect(virtualGridPager.pageNumber.value).toBe(2);
     });
 
     test("stays within the pages", () => {
       const { virtualGridPager, fakeVirtualGridHandle } = setup();
-      const topIndexes = [0, 9].map(pageNumber => {
+      const scrolledIndexes = [0, 9].map(pageNumber => {
         virtualGridPager.goTo(pageNumber);
-        return fakeVirtualGridHandle.topIndex.value;
+        return fakeVirtualGridHandle.scrolledIndex;
       });
 
-      expect(topIndexes).toEqual([0, 8]);
+      expect(scrolledIndexes).toEqual([0, 8]);
     });
   });
 });

@@ -8,7 +8,7 @@ export interface VirtualGridPagerConfiguration {
 
 export interface VirtualGridPagerDependencies {
   itemCount: Readable<number>;
-  virtualGridHandle: Pick<VirtualGridHandle, "topIndex" | "scrollToIndex">;
+  virtualGridHandle: Pick<VirtualGridHandle, "lastTopIndex" | "isScrolledToEnd" | "scrollToIndex">;
 }
 
 export class VirtualGridPager {
@@ -20,7 +20,12 @@ export class VirtualGridPager {
     const { itemCount, virtualGridHandle } = dependencies;
 
     this.pageCount = computed(() => Math.max(1, Math.ceil(itemCount.value / pageSize)));
-    this.pageNumber = computed(() => clamp(Math.floor(virtualGridHandle.topIndex.value / pageSize) + 1, 1, this.pageCount.value));
+    this.pageNumber = computed(() => {
+      if (virtualGridHandle.isScrolledToEnd.value) {
+        return this.pageCount.value;
+      }
+      return clamp(Math.floor(virtualGridHandle.lastTopIndex.value / pageSize) + 1, 1, this.pageCount.value);
+    });
   }
 
   public goTo(pageNumber: number): void {

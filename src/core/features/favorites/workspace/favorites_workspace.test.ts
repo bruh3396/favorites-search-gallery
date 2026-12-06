@@ -2,7 +2,6 @@ import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core
 import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
 import { FavoritesTab, createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { Mock, describe, expect, test, vi } from "vitest";
-import { Signal, effect } from "@/core/utils/reactive/signal";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
@@ -13,6 +12,8 @@ import { Post } from "@/core/domain/post/post";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { buildFavoritesSearch } from "@/core/features/favorites/testing/favorites_search_builder";
 import { createPost } from "@/testing/post";
+import { createVirtualGridControls } from "@/core/ui/virtual_grid/testing/virtual_grid_controls";
+import { effect } from "@/core/utils/reactive/signal";
 
 interface Setup {
   favoritesWorkspace: FavoritesWorkspace;
@@ -69,7 +70,7 @@ function attachTile(favoritesWorkspace: FavoritesWorkspace): AttachedTile {
   const tile = document.createElement("div");
   const scrollToIndex = vi.fn<(index: number, scrollBlock: ScrollLogicalPosition) => void>();
 
-  findActiveFavoritesTab(favoritesWorkspace).virtualGridHandle.attach({ topIndex: new Signal(0), scrollToIndex, locate: () => tile });
+  findActiveFavoritesTab(favoritesWorkspace).virtualGridHandle.attach(createVirtualGridControls({ scrollToIndex, locate: () => tile }));
   return { tile, scrollToIndex };
 }
 

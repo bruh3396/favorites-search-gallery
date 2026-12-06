@@ -21,6 +21,7 @@ import { buildFavoritesWorkspace } from "@/core/features/favorites/testing/favor
 import { composeFavoritesLightbox } from "@/core/app/favorites/lightbox/favorites_lightbox_composer";
 import { createPost } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
+import { createVirtualGridControls } from "@/core/ui/virtual_grid/testing/virtual_grid_controls";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 import { render } from "@/core/ui/h/h";
 
@@ -326,9 +327,9 @@ describe("composeFavoritesLightbox", () => {
     const { favoritesWorkspace, view, openAt } = setup(["solo", "solo", "solo"]);
     const scrollToIndex = vi.fn();
 
-    favoritesWorkspace.tabManager.tabs.peek().find(tab => tab.id === favoritesWorkspace.activeTabId.peek())!.value.virtualGridHandle.attach({
-      topIndex: new Signal(0), scrollToIndex, locate: () => undefined
-    });
+    const { virtualGridHandle } = favoritesWorkspace.tabManager.tabs.peek().find(tab => tab.id === favoritesWorkspace.activeTabId.peek())!.value;
+
+    virtualGridHandle.attach(createVirtualGridControls({ scrollToIndex }));
     openAt(2);
     view.dispatchEvent(new MouseEvent("mousedown", { button: 2, bubbles: true, view: window }));
     expect(scrollToIndex).toHaveBeenCalledOnce();
