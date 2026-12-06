@@ -4,7 +4,7 @@ import { FavoritesActions } from "@/core/features/favorites/actions/favorites_ac
 const MESSAGE_BY_FAVORITE_ADD_RESULT: Record<FavoriteAddResult, string> = {
   added: "Favorite added",
   loggedOut: "Log in to add favorites",
-  failed: "Couldn't add to favorites",
+  failed: "Couldn't add favorite",
   blocked: "Wait for favorites to finish loading"
 };
 

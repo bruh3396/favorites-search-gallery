@@ -77,7 +77,7 @@ afterEach(() => {
 describe("composeLightboxOverlay", () => {
   test("leaves out the favorite and details buttons without their features", () => {
     setup();
-    expect([findButton("Add to Favorites"), findButton("Favorited"), findButton("Details")]).toEqual([null, null, null]);
+    expect([findButton("Add Favorite"), findButton("Favorited"), findButton("Details")]).toEqual([null, null, null]);
   });
 
   test("labels the favorite button by whether the current item is a favorite", () => {
@@ -85,10 +85,10 @@ describe("composeLightboxOverlay", () => {
     const wasFavoritedWhenFavorited = findButton("Favorited") !== null;
 
     currentItem.value = OTHER_POST;
-    const wasOfferedWhenNotFavorited = findButton("Add to Favorites") !== null;
+    const wasOfferedWhenNotFavorited = findButton("Add Favorite") !== null;
 
     currentItem.value = undefined;
-    expect([wasFavoritedWhenFavorited, wasOfferedWhenNotFavorited, findButton("Add to Favorites") !== null]).toEqual([true, true, true]);
+    expect([wasFavoritedWhenFavorited, wasOfferedWhenNotFavorited, findButton("Add Favorite") !== null]).toEqual([true, true, true]);
   });
 
   test("presses the details button while details are open", () => {

@@ -26,7 +26,7 @@ export const DEFAULT_THUMBNAIL_LOADER_CONFIGURATION: ThumbnailLoaderConfiguratio
   // High stutters scrolling with Chrome's Skia Graphite on: the GPU takes 4× the new pixels (54 dropped frames per 10 s against 9).
   supersampleByQuality: { medium: 1, high: 2 },
   thumbnailWidths: [256, 384, 512, 768, 1_024, 1_536, 2_048, 3_072],
-  minShownWidth: 100,
+  minShownWidth: 150,
   resizeQuality: "high"
 };
 

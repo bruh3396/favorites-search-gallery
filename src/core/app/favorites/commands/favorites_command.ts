@@ -12,8 +12,6 @@ export const FAVORITES_COMMAND_DEFINITIONS = {
   cycleStatus: { label: "Cycle Status", reversible: true },
   goToNextPage: { label: "Go to Next Page", repeatable: true },
   goToPreviousPage: { label: "Go to Previous Page", repeatable: true },
-  scrollToTop: { label: "Scroll to Top" },
-  scrollToBottom: { label: "Scroll to Bottom" },
   openNewTab: { label: "Open New Tab" },
   closeTab: { label: "Close Tab" },
   goToNextTab: { label: "Go to Next Tab", repeatable: true },

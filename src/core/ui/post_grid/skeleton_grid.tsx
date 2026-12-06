@@ -16,7 +16,7 @@ export const SkeletonGridClass = {
   root: "fsg-SkeletonGrid"
 } as const;
 
-const MAX_TILE_COUNT = 50;
+const MAX_TILE_COUNT = 500;
 const OVERSCAN = 600;
 const DURATION_STEP_COUNT = 3;
 const DELAY_STEP_COUNT = 4;
@@ -37,8 +37,8 @@ export interface SkeletonGridProps {
 }
 
 export function SkeletonGrid({ sizes, layout, columnCount, count, scrollContainer, sizeObserver, scheduler }: SkeletonGridProps): HTMLElement {
-  const tileCount = clamp(count, 0, MAX_TILE_COUNT);
-  const skeletonCells: readonly SkeletonCell[] = sizes.slice(0, tileCount).map((size, index) => ({ size, index }));
+  const tileCount = sizes.length === 0 ? 0 : clamp(count, 0, MAX_TILE_COUNT);
+  const skeletonCells: readonly SkeletonCell[] = Array.from({ length: tileCount }, (_, index) => ({ size: sizes[index % sizes.length], index }));
   const grid = h(VirtualGrid<SkeletonCell>, {
     values: new Signal(skeletonCells),
     readKey: ({ index }) => String(index),

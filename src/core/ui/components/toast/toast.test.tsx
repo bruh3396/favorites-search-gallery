@@ -81,6 +81,35 @@ describe("Toast", () => {
     expect(isShown()).toBe(false);
   });
 
+  test("counts a message repeated while it is shown", () => {
+    const { toastNotice, readMessage } = setup();
+
+    toastNotice.value = { message: "Favorite added" };
+    toastNotice.value = { message: "Favorite added" };
+    expect(readMessage()).toBe("Favorite added ×2");
+    toastNotice.value = { message: "Favorite added" };
+    expect(readMessage()).toBe("Favorite added ×3");
+  });
+
+  test("starts the count over for a different message", () => {
+    const { toastNotice, readMessage } = setup();
+
+    toastNotice.value = { message: "Favorite added" };
+    toastNotice.value = { message: "Favorite added" };
+    toastNotice.value = { message: "Copied #8285084" };
+    toastNotice.value = { message: "Favorite added" };
+    expect(readMessage()).toBe("Favorite added");
+  });
+
+  test("starts the count over once the toast has hidden", () => {
+    const { toastNotice, scheduler, readMessage } = setup();
+
+    toastNotice.value = { message: "Favorite added" };
+    scheduler.advance(2_000);
+    toastNotice.value = { message: "Favorite added" };
+    expect(readMessage()).toBe("Favorite added");
+  });
+
   test("leaves out the action when the notice has none", () => {
     const { toastNotice, actionButton } = setup();
 

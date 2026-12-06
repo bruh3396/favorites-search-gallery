@@ -11,6 +11,7 @@ import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
 import { ToggledView } from "@/core/ui/components/toggled_view/toggled_view";
 import { describeFavoritesSearchPanelBody } from "@/core/features/favorites/search_panel/favorites_search_panel_body_describer";
 import { onCleanup } from "@/core/utils/reactive/scope";
+import { redirectScrollKeys } from "@/core/app/favorites/search_panel/scroll_key_redirector";
 
 export const FavoritesSearchPanelClass = {
   root: "fsg-FavoritesSearchPanel",
@@ -50,7 +51,7 @@ export function FavoritesSearchPanel({
     isFiltered: favoritesSession.isFiltered.value
   }));
   const body: HTMLElement = (
-    <div className={FavoritesSearchPanelClass.body}>
+    <div className={FavoritesSearchPanelClass.body} tabIndex={-1}>
       <div hidden={computed(() => panelBody.value.kind !== "empty")}>
         <EmptyState
           message={computed(() => (panelBody.value.kind === "empty" ? panelBody.value.message : ""))}
@@ -69,6 +70,7 @@ export function FavoritesSearchPanel({
   body.prepend(<ToggledView when={computed(() => panelBody.value.kind === "skeleton")} render={() => createSkeleton(body)} />);
   body.append(createGrid(body));
 
+  onCleanup(redirectScrollKeys(body));
   onCleanup(favoritesSession.searched.on(() => {
     body.scrollTop = 0;
   }));

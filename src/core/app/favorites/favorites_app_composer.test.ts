@@ -584,7 +584,10 @@ describe("composeFavoritesApp", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
 
     localKeyedValues.set("favorites-search-gallery", { state: { favorites: { 1: { sizes: [{ width: 4, height: 3 }] } } } });
-    expect(readShapes(querySkeleton(mount(localKeyedValues)))).toEqual(["1.33"]);
+    const shapes = readShapes(querySkeleton(mount(localKeyedValues)));
+
+    expect(shapes).not.toHaveLength(0);
+    expect(new Set(shapes)).toEqual(new Set(["1.33"]));
   });
 
   test("draws the default skeleton when only another owner's skeleton is recorded", () => {

@@ -259,13 +259,21 @@ describe("ContextMenu", () => {
     expect([pressing, dismissals]).toEqual([[[], true, true], [[[], true], [[], true], [[], true]]]);
   });
 
+  test("keeps the target's tooltip off the menu it opens inside", () => {
+    const { target } = setup([buildContextMenuItem()]);
+
+    target.title = "Tabs (T)";
+    rightClick(target);
+    expect([queryMenu()!.getAttribute("title"), queryScrim().getAttribute("title")]).toEqual(["", ""]);
+  });
+
   test("keeps pointer input and keys inside it from reaching the page", () => {
     const { target } = setup([buildContextMenuItem()]);
-    const reachedTypes = listenOnBody(["pointerdown", "mousedown", "wheel", "keydown"]);
+    const reachedTypes = listenOnBody(["pointerdown", "mousedown", "wheel", "click", "keydown"]);
 
     rightClick(target);
 
-    for (const type of ["pointerdown", "mousedown", "wheel"]) {
+    for (const type of ["pointerdown", "mousedown", "wheel", "click"]) {
       queryMenu()!.dispatchEvent(new Event(type, { bubbles: true }));
     }
     press("f");

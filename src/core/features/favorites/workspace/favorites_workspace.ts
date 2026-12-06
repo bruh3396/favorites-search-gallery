@@ -125,6 +125,10 @@ export class FavoritesWorkspace {
     batch(() => tabIds.forEach(tabId => this.tabManager.close(tabId)));
   }
 
+  public closeAllTabs(): void {
+    this.closeTabs(this.tabManager.tabs.peek().filter(tab => tab.closable).map(tab => tab.id));
+  }
+
   public closeActiveTab(): void {
     this.closeTabs([this.activeTabId.peek()]);
   }

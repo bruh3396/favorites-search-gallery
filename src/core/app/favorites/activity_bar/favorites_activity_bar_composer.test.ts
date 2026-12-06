@@ -17,10 +17,30 @@ interface Setup {
   keyBindings: Signal<FavoritesActivityBarDependencies["keyBindings"]["value"]>;
   navigator: MemoryNavigator;
   enterZen: Mock<() => void>;
+  closeAllTabs: Mock<() => void>;
+  openBlankTab: Mock<() => void>;
 }
 
 function createTabs(tabCount: number): Tab<unknown>[] {
   return Array.from({ length: tabCount }, (_, index) => ({ id: `tab-${index}`, value: null, closable: true }));
+}
+
+function readAccessibleName(menuItem: HTMLElement): string {
+  const clone = menuItem.cloneNode(true) as HTMLElement;
+
+  clone.querySelectorAll("[aria-hidden='true']").forEach(hiddenElement => hiddenElement.remove());
+  return clone.textContent!.trim();
+}
+
+function findTabsMenuItem(element: HTMLElement, label: string): HTMLElement {
+  document.body.replaceChildren(element);
+  findButton(element, "Tabs").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  const menuItems = [...document.querySelectorAll<HTMLElement>("[role^='menuitem']")];
+  return menuItems.find(menuItem => readAccessibleName(menuItem) === label)!;
+}
+
+function readShortcut(menuItem: HTMLElement): string | undefined {
+  return menuItem.querySelector("[aria-hidden='true']")?.textContent ?? undefined;
 }
 
 function setup(): Setup {
@@ -29,19 +49,21 @@ function setup(): Setup {
   const { favoritesTabStripVisible } = createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["favoritesTabStripVisible"]);
   const tabs = new Signal<readonly Tab<unknown>[]>(createTabs(1));
   const keyBindings: Setup["keyBindings"] = new Signal({
-    toggleTabs: ["t"], toggleZen: ["z"], toggleSettings: [","], toggleSnippets: [], toggleKeyboardShortcuts: ["?"]
+    toggleTabs: ["t"], toggleZen: ["z"], openNewTab: ["n"], toggleSettings: [","], toggleSnippets: [], toggleKeyboardShortcuts: ["?"]
   });
   const enterZen = vi.fn<() => void>();
+  const closeAllTabs = vi.fn<() => void>();
+  const openBlankTab = vi.fn<() => void>();
   const navigator = new MemoryNavigator();
   const { result: element } = render(document, () => composeFavoritesActivityBar({ scriptVersion: "2.0.0" }, {
-    favoritesPreferences, favoritesTabStripVisible, tabManager: { tabs }, keyBindings, navigator, enterZen,
+    favoritesPreferences, favoritesTabStripVisible, favoritesWorkspace: { tabManager: { tabs }, closeAllTabs, openBlankTab }, keyBindings, navigator, enterZen,
     renderViewByTool: {
       settings: () => document.createElement("section"),
       keyBindings: () => document.createElement("section"),
       snippets: () => document.createElement("section")
     }
   }));
-  return { element, favoritesTabStripVisible, tabs, keyBindings, navigator, enterZen };
+  return { element, favoritesTabStripVisible, tabs, keyBindings, navigator, enterZen, closeAllTabs, openBlankTab };
 }
 
 function findButton(element: HTMLElement, label: string): HTMLButtonElement {
@@ -70,6 +92,48 @@ describe("composeFavoritesActivityBar", () => {
 
     tabs.value = createTabs(1);
     expect([shown, hidden, readBadge()]).toEqual([[true, "0"], [false, "3"], [true, "0"]]);
+  });
+
+  test("opens a new tab from the Tabs menu", () => {
+    const { element, openBlankTab } = setup();
+
+    findTabsMenuItem(element, "Open New Tab").click();
+    expect(openBlankTab).toHaveBeenCalledOnce();
+  });
+
+  test("names the bound keys in the Tabs menu", () => {
+    const { element } = setup();
+    const readShortcuts = (): (string | undefined)[] => ["Open New Tab", "Close All Tabs", "Tabs"]
+      .map(label => readShortcut(findTabsMenuItem(element, label)));
+
+    expect(readShortcuts()).toEqual(["N", undefined, "T"]);
+  });
+
+  test("toggles the tab strip from the Tabs menu, checking Tabs while it shows", () => {
+    const { element, favoritesTabStripVisible } = setup();
+    const wasChecked = findTabsMenuItem(element, "Tabs").getAttribute("aria-checked");
+
+    findTabsMenuItem(element, "Tabs").click();
+    const wasVisible = favoritesTabStripVisible.value;
+    const isChecked = findTabsMenuItem(element, "Tabs").getAttribute("aria-checked");
+
+    findTabsMenuItem(element, "Tabs").click();
+    expect([wasChecked, wasVisible, isChecked, favoritesTabStripVisible.value]).toEqual(["true", false, "false", true]);
+  });
+
+  test("leaves the tab strip hidden when choosing from the Tabs menu", () => {
+    const { element, favoritesTabStripVisible } = setup();
+
+    favoritesTabStripVisible.set(false);
+    findTabsMenuItem(element, "Open New Tab").click();
+    expect(favoritesTabStripVisible.value).toBe(false);
+  });
+
+  test("closes all tabs from the Tabs menu", () => {
+    const { element, closeAllTabs } = setup();
+
+    findTabsMenuItem(element, "Close All Tabs").click();
+    expect(closeAllTabs).toHaveBeenCalledOnce();
   });
 
   test("enters zen from Zen", () => {

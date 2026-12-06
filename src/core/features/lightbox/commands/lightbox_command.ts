@@ -9,7 +9,7 @@ export const LIGHTBOX_COMMAND_DEFINITIONS = {
   toggleZoom: { label: "Toggle Zoom" },
   toggleFullscreen: { label: "Toggle Fullscreen" },
   toggleDetails: { label: "Toggle Details" },
-  addFavorite: { label: "Add to Favorites" },
+  addFavorite: { label: "Add Favorite" },
   openPostPage: { label: "Open Post Page" },
   openOriginal: { label: "Open Original File" },
   download: { label: "Download" },

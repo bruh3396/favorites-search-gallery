@@ -6,7 +6,7 @@ import { LightboxButton } from "@/core/features/lightbox/overlay/lightbox_button
 import { LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";
 import { LightboxZoom } from "@/core/features/lightbox/zoom/lightbox_zoom";
 import { Readable } from "@/core/utils/reactive/signal";
-import { formatKeyLabel } from "@/core/ui/key_bindings/key_label_formatter";
+import { formatCommandShortcut } from "@/core/ui/key_bindings/command_shortcut_formatter";
 import { h } from "@/core/ui/h/h";
 
 export interface LightboxMoreMenuProps {
@@ -49,19 +49,15 @@ function listMoreMenuItems(
   lightboxKeyBindings: KeyBindings<LightboxCommand>,
   { isZoomed, canZoom, isMuted, canMute }: MoreMenuState
 ): readonly ContextMenuItem[] {
-  const readShortcut = (lightboxCommand: LightboxCommand): string | undefined => {
-    const [key] = lightboxKeyBindings[lightboxCommand];
-    return key === undefined ? undefined : formatKeyLabel(key);
-  };
   const contextMenuItems: ContextMenuItem[] = [
-    { label: "Post Page", icon: "fileText", shortcut: readShortcut("openPostPage"), onChoose: handlers.openPostPage },
-    { label: "Download", icon: "download", shortcut: readShortcut("download"), onChoose: handlers.download },
-    { label: "Original File", icon: "image", shortcut: readShortcut("openOriginal"), onChoose: handlers.openOriginal },
-    { label: "Copy ID", icon: "copy", shortcut: readShortcut("copyId"), onChoose: handlers.copyId },
+    { label: "Post Page", icon: "fileText", shortcut: formatCommandShortcut(lightboxKeyBindings.openPostPage), onChoose: handlers.openPostPage },
+    { label: "Download", icon: "download", shortcut: formatCommandShortcut(lightboxKeyBindings.download), onChoose: handlers.download },
+    { label: "Original File", icon: "image", shortcut: formatCommandShortcut(lightboxKeyBindings.openOriginal), onChoose: handlers.openOriginal },
+    { label: "Copy ID", icon: "copy", shortcut: formatCommandShortcut(lightboxKeyBindings.copyId), onChoose: handlers.copyId },
     {
       label: "Zoom",
       icon: isZoomed ? "zoomOut" : "zoomIn",
-      shortcut: readShortcut("toggleZoom"),
+      shortcut: formatCommandShortcut(lightboxKeyBindings.toggleZoom),
       checked: isZoomed,
       disabled: !isZoomed && !canZoom,
       startsGroup: true,
@@ -73,7 +69,7 @@ function listMoreMenuItems(
     contextMenuItems.push({
       label: "Mute",
       icon: isMuted ? "volumeOff" : "volume",
-      shortcut: readShortcut("toggleMute"),
+      shortcut: formatCommandShortcut(lightboxKeyBindings.toggleMute),
       checked: isMuted,
       onChoose: handlers.toggleMute
     });

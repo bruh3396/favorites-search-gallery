@@ -374,6 +374,16 @@ describe("FavoritesWorkspace", () => {
     });
   });
 
+  describe("closeAllTabs", () => {
+    test("closes every tab, leaving one active blank tab", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
+
+      favoritesWorkspace.closeAllTabs();
+      expect([readFavoritesSearchOptions(favoritesWorkspace), readActiveIndex(favoritesWorkspace)])
+        .toEqual([[{ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, shuffleSeed: 2 ** 30 }], 0]);
+    });
+  });
+
   describe("locate", () => {
     test("returns the active tab's tile for the item", () => {
       const favoritesWorkspace = createWorkspaceWithFavorites(1);

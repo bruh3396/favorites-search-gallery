@@ -1,4 +1,4 @@
-import { Readable, computed, effect } from "@/core/utils/reactive/signal";
+import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { ToastNotice } from "@/core/ui/components/toast/toast_notice";
 import { h } from "@/core/ui/h/h";
@@ -19,9 +19,12 @@ export interface ToastProps {
 export function Toast({ toastNotice, scheduler, shownDuration }: ToastProps): HTMLElement {
   let cancelHide = (): void => undefined;
   let isShown = false;
+  let shownMessage: string | undefined;
+  let repeatCount = 0;
+  const displayedMessage = new Signal("");
   const popup: HTMLElement = (
     <div className={ToastClass.root} role="status">
-      <span className={ToastClass.message}>{computed(() => toastNotice.value?.message ?? "")}</span>
+      <span className={ToastClass.message}>{displayedMessage}</span>
       <button
         type="button"
         className={ToastClass.action}
@@ -38,6 +41,7 @@ export function Toast({ toastNotice, scheduler, shownDuration }: ToastProps): HT
 
   function hide(): void {
     cancelHide();
+    shownMessage = undefined;
 
     if (isShown) {
       isShown = false;
@@ -48,10 +52,18 @@ export function Toast({ toastNotice, scheduler, shownDuration }: ToastProps): HT
   popup.popover = "manual";
   effect(() => {
     const currentToastNotice = toastNotice.value;
+    const isRepeat = currentToastNotice !== undefined && currentToastNotice.message === shownMessage;
 
     hide();
 
-    if (currentToastNotice !== undefined && popup.isConnected) {
+    if (currentToastNotice === undefined) {
+      return;
+    }
+    repeatCount = isRepeat ? repeatCount + 1 : 1;
+    shownMessage = currentToastNotice.message;
+    displayedMessage.value = repeatCount > 1 ? `${shownMessage} ×${repeatCount}` : shownMessage;
+
+    if (popup.isConnected) {
       popup.showPopover();
       isShown = true;
       cancelHide = scheduler.schedule(hide, shownDuration);

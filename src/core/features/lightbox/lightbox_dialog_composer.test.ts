@@ -126,7 +126,7 @@ function createFavorite(favoritedPostIds: Readable<readonly string[]>): Lightbox
 }
 
 function findFavoriteButton(view: HTMLElement): HTMLButtonElement | null {
-  return view.querySelector<HTMLButtonElement>("[aria-label=\"Add to Favorites\"], [aria-label=\"Favorited\"]");
+  return view.querySelector<HTMLButtonElement>("[aria-label=\"Add Favorite\"], [aria-label=\"Favorited\"]");
 }
 
 function findButton(view: HTMLElement, label: string): HTMLButtonElement | null {
@@ -393,7 +393,7 @@ describe("composeLightboxDialog", () => {
     const { view } = setup("full", { lightboxFavorite: createFavorite(new Signal([])) });
 
     expect(readFavoriteIconPath(view)).toBe(drawnIconPath("heartPlus"));
-    expect(findFavoriteButton(view)!.title).toBe("Add to Favorites (E)");
+    expect(findFavoriteButton(view)!.title).toBe("Add Favorite (E)");
   });
 
   test("shows a favorite as favorited", () => {

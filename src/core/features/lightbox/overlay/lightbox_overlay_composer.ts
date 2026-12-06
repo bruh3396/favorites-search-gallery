@@ -57,7 +57,7 @@ export function composeLightboxOverlay<T extends MediaItem>(dependencies: Lightb
     topEndChild: [
       lightboxFavorite === undefined ? undefined : createLightboxCommandButton("addFavorite", {
         icon: computed(() => (isFavorited.value ? "heartFilled" : "heartPlus")),
-        label: computed(() => (isFavorited.value ? "Favorited" : "Add to Favorites"))
+        label: computed(() => (isFavorited.value ? "Favorited" : "Add Favorite"))
       }),
       lightboxDetails === undefined ? undefined : createLightboxCommandButton("toggleDetails", {
         icon: "info", label: "Details", pressed: lightboxDetails.isOpen

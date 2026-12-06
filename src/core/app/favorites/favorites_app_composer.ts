@@ -199,7 +199,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         zenExitKeys: computed(() => [...keyBindings.value.toggleZen, ...keyBindings.value.exitZen]),
         nativeHeaderVisible: computed(() => hostPage.hasHeader && favoritesPreferences.nativeHeaderVisible.value),
         activityBar: composeFavoritesActivityBar({ scriptVersion }, {
-          favoritesPreferences, favoritesTabStripVisible, tabManager: favoritesWorkspace.tabManager, keyBindings, renderViewByTool, navigator,
+          favoritesPreferences, favoritesTabStripVisible, favoritesWorkspace, keyBindings, renderViewByTool, navigator,
           enterZen: (): void => {
             zenEnabled.value = true;
           }

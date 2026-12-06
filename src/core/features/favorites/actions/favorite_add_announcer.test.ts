@@ -18,7 +18,7 @@ describe("announceFavoriteAdd", () => {
   test.each<[FavoriteAddResult, string]>([
     ["added", "Favorite added"],
     ["loggedOut", "Log in to add favorites"],
-    ["failed", "Couldn't add to favorites"],
+    ["failed", "Couldn't add favorite"],
     ["blocked", "Wait for favorites to finish loading"]
   ])("announces %s once the add settles", async(favoriteAddResult, message) => {
     const { add, announce } = setup({ favoriteAddResult });

@@ -1,5 +1,6 @@
-import { formatKeyLabel } from "@/core/ui/key_bindings/key_label_formatter";
+import { formatCommandShortcut } from "@/core/ui/key_bindings/command_shortcut_formatter";
 
 export function formatCommandTitle(label: string, keys: readonly string[]): string {
-  return keys.length === 0 ? label : `${label} (${formatKeyLabel(keys[0])})`;
+  const commandShortcut = formatCommandShortcut(keys);
+  return commandShortcut === undefined ? label : `${label} (${commandShortcut})`;
 }

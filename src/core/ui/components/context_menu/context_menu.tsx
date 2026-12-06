@@ -41,10 +41,11 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
   let openingPointer: Pick<MouseEvent, "clientX" | "clientY"> = { clientX: 0, clientY: 0 };
   let activeIndex = NO_ITEM;
   let focusedElement: HTMLElement | null = null;
-  const scrim: HTMLElement = <div className={ContextMenuClass.scrim} />;
+  const scrim: HTMLElement = <div className={ContextMenuClass.scrim} title="" />;
   const popup: HTMLElement = (
     <ul
       className={`${PopoverClass.root} ${ListboxClass.root} ${ContextMenuClass.root}`}
+      title=""
       role="menu"
       tabIndex={-1}
       onKeydown={handleKey}
@@ -55,6 +56,9 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
 
   for (const type of CONTAINED_EVENT_TYPES) {
     scrim.addEventListener(type, blockEvent, { passive: false });
+  }
+
+  for (const type of [...CONTAINED_EVENT_TYPES, "click"] as const) {
     popup.addEventListener(type, event => event.stopPropagation());
   }
 

@@ -12,8 +12,6 @@ export const DEFAULT_FAVORITES_KEY_BINDINGS = {
   cycleStatus: [],
   goToNextPage: ["ArrowRight"],
   goToPreviousPage: ["ArrowLeft"],
-  scrollToTop: ["Home"],
-  scrollToBottom: ["End"],
   openNewTab: [],
   closeTab: [],
   goToNextTab: [],

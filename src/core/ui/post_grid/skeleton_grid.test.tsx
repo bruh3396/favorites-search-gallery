@@ -56,12 +56,19 @@ function createSquares(count: number): Size[] {
 }
 
 describe("SkeletonGrid", () => {
-  test("draws a tile for each given size", () => {
-    expect(queryTiles(setup().element)).toHaveLength(2);
+  test("repeats the given sizes to fill count", () => {
+    const sizes = [{ width: 4, height: 3 }, { width: 1, height: 2 }];
+    const tiles = queryTiles(setup({ sizes, count: 5, layout: new Signal<GridLayoutKind>("flow") }).element);
+
+    expect(tiles.map(tile => tile.style.getPropertyValue("--fsg-Tile-aspect-ratio"))).toEqual(["4 / 3", "1 / 2", "4 / 3", "1 / 2", "4 / 3"]);
   });
 
-  test("draws at most 50 tiles", () => {
-    expect(queryTiles(setup({ sizes: createSquares(60), count: 100, columnCount: new Signal(10) }).element)).toHaveLength(50);
+  test("draws nothing without sizes", () => {
+    expect(queryTiles(setup({ sizes: [], count: 10 }).element)).toHaveLength(0);
+  });
+
+  test("draws at most 500 tiles", () => {
+    expect(queryTiles(setup({ sizes: createSquares(60), count: 600, columnCount: new Signal(50) }).element)).toHaveLength(500);
   });
 
   test("draws count tiles", () => {
@@ -83,7 +90,7 @@ describe("SkeletonGrid", () => {
 
   test("shapes its tiles like the given sizes for the flow layout to shrink them to", () => {
     const layout = new Signal<GridLayoutKind>("column");
-    const { element } = setup({ layout });
+    const { element } = setup({ layout, count: 2 });
     const ratios = queryTiles(element).map(tile => tile.style.getPropertyValue("--fsg-Tile-aspect-ratio"));
     const readLayout = (): string | undefined => element.querySelector<HTMLElement>(`.${VirtualGridClass.root}`)!.dataset.layout;
     const layouts = [readLayout()];
@@ -94,7 +101,7 @@ describe("SkeletonGrid", () => {
   });
 
   test("staggers the pulse of neighboring tiles", () => {
-    const steps = queryTiles(setup({ sizes: createSquares(4) }).element)
+    const steps = queryTiles(setup({ sizes: createSquares(4), count: 4 }).element)
       .map(tile => tile.style.getPropertyValue("--fsg-Tile-pulse-delay-step"));
 
     expect(steps).toEqual(["0", "1", "2", "3"]);
