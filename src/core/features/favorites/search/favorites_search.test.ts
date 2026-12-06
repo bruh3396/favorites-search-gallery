@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { FavoritesBlacklist } from "@/core/features/favorites/search/favorites_blacklist";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
-import { FavoritesSearch } from "@/core/features/favorites/session/favorites_search";
+import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";
@@ -31,8 +31,8 @@ function setup(posts: Post[] = [], { blacklistedTags = [], partialFavoritesSearc
 
   favoritesSearchIndex.rebuild(favoritesCollection.append(posts));
   const favoritesSearch = new FavoritesSearch(
-    { favoritesSearchOptions: buildFavoritesSearchOptions(partialFavoritesSearchOptions) },
-    { favoritesSearchIndex, favoritesBlacklist, randomSource: new MemoryRandomSource([0.25, 0.5, 0.75]) }
+    { options: buildFavoritesSearchOptions(partialFavoritesSearchOptions) },
+    { index: favoritesSearchIndex, favoritesBlacklist, randomSource: new MemoryRandomSource([0.25, 0.5, 0.75]) }
   );
 
   if (isStarted) {
@@ -92,6 +92,51 @@ describe("FavoritesSearch", () => {
     expect(getResultPostIds(favoritesSearch)).toEqual(["1", "2"]);
     favoritesSearch.updateOptions({ isBlacklistEnabled: true });
     expect(getResultPostIds(favoritesSearch)).toEqual(["2"]);
+  });
+
+  test("follows the submitted query", () => {
+    const { favoritesSearch } = setup();
+
+    favoritesSearch.submit("apple");
+    expect(favoritesSearch.query.value).toBe("apple");
+  });
+
+  describe("isFiltered", () => {
+    test("reports a query as a filter until the search is cleared", () => {
+      const { favoritesSearch } = setup();
+
+      favoritesSearch.submit("apple");
+      expect(favoritesSearch.isFiltered.value).toBe(true);
+      favoritesSearch.resetOptions();
+      expect(favoritesSearch.isFiltered.value).toBe(true);
+      favoritesSearch.clearSearch();
+      expect(favoritesSearch.isFiltered.value).toBe(false);
+    });
+  });
+
+  describe("changedSearchOptionCount", () => {
+    test("follows the options and ignores the query", () => {
+      const { favoritesSearch } = setup();
+
+      favoritesSearch.submit("apple");
+      favoritesSearch.invert();
+      favoritesSearch.updateOptions({ sortKey: "score" });
+      expect(favoritesSearch.changedSearchOptionCount.value).toBe(2);
+      favoritesSearch.resetOptions();
+      expect(favoritesSearch.changedSearchOptionCount.value).toBe(0);
+    });
+  });
+
+  describe("isPlainSearch", () => {
+    test("tells whether it searches the query with no option changed", () => {
+      const { favoritesSearch } = setup();
+
+      favoritesSearch.submit("apple");
+      const isPlainSearchBeforeChange = [favoritesSearch.isPlainSearch("apple"), favoritesSearch.isPlainSearch("banana")];
+
+      favoritesSearch.updateOptions({ sortKey: "score" });
+      expect([...isPlainSearchBeforeChange, favoritesSearch.isPlainSearch("apple")]).toEqual([true, false, false]);
+    });
   });
 
   describe("start", () => {
@@ -215,6 +260,7 @@ describe("FavoritesSearch", () => {
       expect(favoritesSearch.countMatchedFavorites(buildFavoritesSearchOptions({ query: "( solo" }))).toBe(0);
     });
   });
+
   describe("updateOptions", () => {
     test("writes the given options and leaves the rest alone", () => {
       const { favoritesSearch } = setup();

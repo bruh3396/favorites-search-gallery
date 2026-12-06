@@ -6,7 +6,6 @@ import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer"
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGrid } from "@/core/ui/virtual_grid/virtual_grid";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
-import { clamp } from "@/core/utils/number/number_utilities";
 import { h } from "@/core/ui/h/h";
 import { readPostGridGap } from "@/core/ui/post_grid/post_grid_gap_reader";
 import { setTileAspectRatio } from "@/core/ui/post_grid/tile/tile_aspect_ratio_setter";
@@ -29,17 +28,13 @@ export interface SkeletonGridProps {
   aspectRatios: readonly number[];
   layout: Readable<GridLayoutKind>;
   columnCount: Readable<number>;
-  count: number;
   scrollContainer: Element | null;
   sizeObserver: SizeObserver;
   scheduler: Pick<Scheduler, "requestFrame" | "schedule">;
 }
 
-export function SkeletonGrid({ aspectRatios, layout, columnCount, count, scrollContainer, sizeObserver, scheduler }: SkeletonGridProps): HTMLElement {
-  const tileCount = aspectRatios.length === 0 ? 0 : clamp(count, 0, MAX_TILE_COUNT);
-  const skeletonCells: readonly SkeletonCell[] = Array.from({ length: tileCount }, (_, index) => ({
-    aspectRatio: aspectRatios[index % aspectRatios.length], index
-  }));
+export function SkeletonGrid({ aspectRatios, layout, columnCount, scrollContainer, sizeObserver, scheduler }: SkeletonGridProps): HTMLElement {
+  const skeletonCells: readonly SkeletonCell[] = aspectRatios.slice(0, MAX_TILE_COUNT).map((aspectRatio, index) => ({ aspectRatio, index }));
   const grid = h(VirtualGrid<SkeletonCell>, {
     values: new Signal(skeletonCells),
     readKey: ({ index }) => String(index),

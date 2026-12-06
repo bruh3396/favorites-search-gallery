@@ -9,8 +9,8 @@ import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/settings/favorite
 import { FAVORITES_SORT_KEYS } from "@/core/features/favorites/search/favorites_sort_key";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
+import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
-import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { FavoritesTool } from "@/core/app/favorites/favorites_tool";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { LIGHTBOX_MODES } from "@/core/features/lightbox/lightbox_mode";
@@ -30,13 +30,16 @@ export interface FavoritesCommandHandlersConfiguration {
 }
 
 export interface FavoritesCommandHandlersDependencies {
-  favoritesWorkspace: Pick<FavoritesWorkspace, "activeFavoritesSession" | "focusSearch" | "openBlankTab" | "closeActiveTab" | "activateRelativeTab">;
-  favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "pagination" | "lightbox" | "nativeHeaderVisible" | "activeTool">;
+  favoritesWorkspace: Pick<
+    FavoritesWorkspace,
+    "activeFavoritesTab" | "activeFavoritesSearch" | "focusSearch" | "openBlankTab" | "closeActiveTab" | "activateRelativeTab"
+  >;
+  favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "lightbox" | "nativeHeaderVisible" | "activeTool">;
   sharedPreferences: Pick<SharedPreferences, "theme" | "colorScheme" | "glassEnabled" | "postListEnabled">;
   favoritesTabStripVisible: StoredValue<boolean>;
   favoritesSearchOptionsVisible: StoredValue<boolean>;
   zenEnabled: Signal<boolean>;
-  openLightbox: (favoritesSession: FavoritesSession, favorite: Favorite) => boolean;
+  openLightbox: (favoritesSearch: FavoritesSearch, favorite: Favorite) => boolean;
 }
 
 const RATING_CYCLE: readonly number[] = [ALL_RATINGS_MASK, toRatingMask("explicit"), toRatingMask("questionable"), toRatingMask("safe")];
@@ -49,38 +52,39 @@ export function createFavoritesCommandHandlers(
   const {
     favoritesWorkspace, favoritesPreferences, sharedPreferences, favoritesTabStripVisible, favoritesSearchOptionsVisible, zenEnabled, openLightbox
   } = dependencies;
-  const { grid: favoritesGridPreferences, pagination: favoritesPaginationPreferences } = favoritesPreferences;
-  const activeFavoritesSession = (): FavoritesSession => favoritesWorkspace.activeFavoritesSession.peek();
-  const favoritesSearchOptions = (): FavoritesSearchOptions => activeFavoritesSession().searchOptions.peek();
+  const { grid: favoritesGridPreferences } = favoritesPreferences;
+  const activeFavoritesSearch = (): FavoritesSearch => favoritesWorkspace.activeFavoritesSearch.peek();
+  const favoritesSearchOptions = (): FavoritesSearchOptions => activeFavoritesSearch().options.peek();
   const findCycled = <T>(cycle: readonly T[], current: T): T => findStepped(cycle, current, configuration.cycleStep);
-  const goToPage = (pageNumber: number): void => activeFavoritesSession().goTo(pageNumber);
+  const goToRelativePage = (offset: number): void => {
+    const { virtualGridPager } = favoritesWorkspace.activeFavoritesTab.peek();
+
+    virtualGridPager.goTo(virtualGridPager.pageNumber.peek() + offset);
+  };
   const toggleTool = (favoritesTool: FavoritesTool): void => {
     favoritesPreferences.activeTool.set(favoritesPreferences.activeTool.peek() === favoritesTool ? null : favoritesTool);
   };
   return {
     focusSearch: () => favoritesWorkspace.focusSearch(),
     toggleSearchOptions: () => toggle(favoritesSearchOptionsVisible),
-    cycleSort: () => activeFavoritesSession().updateSearchOptions({ sortKey: findCycled(FAVORITES_SORT_KEYS, favoritesSearchOptions().sortKey) }),
-    toggleSortAscending: () => activeFavoritesSession().updateSearchOptions({ isSortAscending: !favoritesSearchOptions().isSortAscending }),
-    shuffle: () => activeFavoritesSession().shuffle(),
-    cycleRating: () => activeFavoritesSession().updateSearchOptions({ allowedRatings: findCycled(RATING_CYCLE, favoritesSearchOptions().allowedRatings) }),
+    cycleSort: () => activeFavoritesSearch().updateOptions({ sortKey: findCycled(FAVORITES_SORT_KEYS, favoritesSearchOptions().sortKey) }),
+    toggleSortAscending: () => activeFavoritesSearch().updateOptions({ isSortAscending: !favoritesSearchOptions().isSortAscending }),
+    shuffle: () => activeFavoritesSearch().shuffle(),
+    cycleRating: () => activeFavoritesSearch().updateOptions({ allowedRatings: findCycled(RATING_CYCLE, favoritesSearchOptions().allowedRatings) }),
     toggleBlacklist: (): void => {
       if (configuration.userOwnsFavorites) {
-        activeFavoritesSession().toggleBlacklist();
+        activeFavoritesSearch().toggleBlacklist();
       }
     },
-    toggleInvert: () => activeFavoritesSession().invert(),
-    cycleStatus: () => activeFavoritesSession().updateSearchOptions({ allowedStatuses: findCycled(STATUS_CYCLE, favoritesSearchOptions().allowedStatuses) }),
-    goToNextPage: () => goToPage(activeFavoritesSession().pageNumber.peek() + 1),
-    goToPreviousPage: () => goToPage(activeFavoritesSession().pageNumber.peek() - 1),
+    toggleInvert: () => activeFavoritesSearch().invert(),
+    cycleStatus: () => activeFavoritesSearch().updateOptions({ allowedStatuses: findCycled(STATUS_CYCLE, favoritesSearchOptions().allowedStatuses) }),
+    goToNextPage: () => goToRelativePage(1),
+    goToPreviousPage: () => goToRelativePage(-1),
     openNewTab: () => favoritesWorkspace.openBlankTab(),
     closeTab: () => favoritesWorkspace.closeActiveTab(),
     goToNextTab: () => favoritesWorkspace.activateRelativeTab(1),
     goToPreviousTab: () => favoritesWorkspace.activateRelativeTab(-1),
     toggleTabs: () => toggle(favoritesTabStripVisible),
-    toggleInfiniteScroll: () => toggle(favoritesPaginationPreferences.infiniteScroll),
-    increasePageSize: () => stepUp(favoritesPaginationPreferences.pageSize, FAVORITES_SETTING_RANGES.pageSize),
-    decreasePageSize: () => stepDown(favoritesPaginationPreferences.pageSize, FAVORITES_SETTING_RANGES.pageSize),
     increaseTileSize: () => stepDown(favoritesGridPreferences.columnCount, FAVORITES_SETTING_RANGES.columnCount),
     decreaseTileSize: () => stepUp(favoritesGridPreferences.columnCount, FAVORITES_SETTING_RANGES.columnCount),
     cycleLayout: () => favoritesGridPreferences.layout.set(findCycled(FAVORITES_GRID_LAYOUT_KINDS, favoritesGridPreferences.layout.peek())),
@@ -105,11 +109,11 @@ export function createFavoritesCommandHandlers(
     toggleHeader: () => toggle(favoritesPreferences.nativeHeaderVisible),
     toggleEnhancedPostsPage: () => toggle(sharedPreferences.postListEnabled),
     openGallery: (): void => {
-      const favoritesSession = activeFavoritesSession();
-      const favorite = favoritesSession.pageFavorites.peek().at(0);
+      const { search: favoritesSearch, virtualGridHandle } = favoritesWorkspace.activeFavoritesTab.peek();
+      const favorite = favoritesSearch.matchedFavorites.peek().at(virtualGridHandle.topIndex.peek());
 
       if (favorite !== undefined) {
-        openLightbox(favoritesSession, favorite);
+        openLightbox(favoritesSearch, favorite);
       }
     },
     cycleGalleryMode: () => favoritesPreferences.lightbox.mode.set(findCycled(LIGHTBOX_MODES, favoritesPreferences.lightbox.mode.peek()))

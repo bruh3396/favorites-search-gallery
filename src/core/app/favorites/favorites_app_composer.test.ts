@@ -27,7 +27,6 @@ import { MemoryRemoteTagDictionary } from "@/adapters/memory/ports/remote_tag_di
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
-import { PageSlotClass } from "@/core/ui/components/paginator/page_slot";
 import { Post } from "@/core/domain/post/post";
 import { SegmentedClass } from "@/core/ui/components/segmented/segmented";
 import { Size } from "@/core/utils/geometry/size";
@@ -72,7 +71,7 @@ function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = 
     localSnippets,
     localTagCategories: new MemoryLocalTagCategories(),
     remoteTagDictionary,
-    remoteFavorites: new MemoryRemoteFavorites(memoryClient),
+    remoteFavorites: new MemoryRemoteFavorites({ pageSize: 50 }, memoryClient),
     remotePosts: new MemoryRemotePosts(memoryClient),
     remoteMedia: new MemoryRemoteMedia(),
     visibilityObserver,
@@ -241,16 +240,6 @@ describe("composeFavoritesApp", () => {
     [...tilesSection.querySelectorAll<HTMLButtonElement>(`.${SegmentedClass.option}`)].find(option => option.textContent === "Always")!.click();
 
     expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({ preferences: { favorites: { grid: { tileHeartVisibility: "always" } } } });
-  });
-
-  test("stores infinite scroll when it is switched on in the Settings tool", () => {
-    const localKeyedValues = new MemoryLocalKeyedValues();
-    const root = mount(localKeyedValues);
-
-    root.querySelector<HTMLButtonElement>(`.${ActivityBarClass.item}[aria-label="Settings"]`)!.click();
-    clickSettingsSwitch(root, "Infinite Scroll");
-
-    expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({ preferences: { favorites: { pagination: { infiniteScroll: true } } } });
   });
 
   test("stores the post list on with the preferences both apps read when it is switched on in the Settings tool", () => {
@@ -467,23 +456,6 @@ describe("composeFavoritesApp", () => {
     });
   });
 
-  test("keeps the first page's shapes when the active tab moves to another page", async() => {
-    const localKeyedValues = new MemoryLocalKeyedValues();
-    const scheduler = new MemoryScheduler();
-    const posts = [createPost({ id: "1", width: 300, height: 200 }), createPost({ id: "2", width: 100, height: 400 })];
-
-    localKeyedValues.set("favorites-search-gallery", { preferences: { favorites: { pagination: { pageSize: 1 } } } });
-    const root = mount(localKeyedValues, posts, { scheduler });
-
-    await flushMicrotasks();
-    root.querySelector<HTMLButtonElement>(`.${PageSlotClass.page}[data-page-number="2"]`)!.click();
-    expect(root.querySelector(`.${PageSlotClass.page}[aria-current="page"]`)?.textContent).toBe("2");
-    scheduler.advance(500);
-    expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({
-      state: { favorites: { 1: { aspectRatios: [1.5, 0.25] } } }
-    });
-  });
-
   test("stops watching a tab's tiles once another tab is shown", async() => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const watched = new Set<Element>();
@@ -600,58 +572,8 @@ describe("composeFavoritesApp", () => {
     expect(new Set(shapes)).toEqual(new Set(["1.00"]));
   });
 
-  test("reveals the lightbox's last favorite, turning to its page before scrolling to it", async() => {
-    const localKeyedValues = new MemoryLocalKeyedValues();
-    const scrolledPages: (string | undefined)[] = [];
-
-    localKeyedValues.set("favorites-search-gallery", { preferences: { favorites: { pagination: { pageSize: 1 } } } });
-    const media = { kind: "image" as const, locator: "data:image/png;base64,AA==" };
-    const root = mount(localKeyedValues, [createPost({ id: "1", media }), createPost({ id: "2", media })]);
-
-    vi.spyOn(root.querySelector(`.${FavoritesSearchPanelClass.body}`)!, "scrollTop", "set").mockImplementation(() => {
-      scrolledPages.push(root.querySelector(`.${PageSlotClass.page}[aria-current="page"]`)?.textContent ?? undefined);
-    });
-    await flushMicrotasks();
-    root.querySelector<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)!.click();
-    pressKey(root, "ArrowRight");
-    await flushMicrotasks();
-    clickLightboxButton(root, "Close");
-    expect(scrolledPages).toEqual(["2"]);
-  });
-
-  test("switches the grid to the lightbox favorite's page once it settles, while the lightbox stays open", async() => {
-    const localKeyedValues = new MemoryLocalKeyedValues();
-    const scheduler = new MemoryScheduler();
-
-    localKeyedValues.set("favorites-search-gallery", { preferences: { favorites: { pagination: { pageSize: 1 } } } });
-    const root = mount(localKeyedValues, [
-      createPost({ id: "1", media: { kind: "image", locator: "images/1" } }),
-      createPost({ id: "2", media: { kind: "image", locator: "images/2" } }),
-      createPost({ id: "3", media: { kind: "image", locator: "images/3" } })
-    ], { scheduler });
-    const readPage = (): string | null | undefined => root.querySelector(`.${PageSlotClass.page}[aria-current="page"]`)?.textContent;
-
-    await flushMicrotasks();
-    root.querySelector<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)!.click();
-    pressKey(root, "ArrowRight");
-    await flushMicrotasks();
-    scheduler.advance(74);
-    pressKey(root, "ArrowRight");
-    await flushMicrotasks();
-    scheduler.advance(74);
-    expect(readPage()).toBe("1");
-    scheduler.advance(1);
-    expect([readPage(), root.querySelector("dialog")!.open]).toEqual(["3", true]);
-  });
-
-  test.each([
-    { infiniteScroll: false, position: "1 / 2" },
-    { infiniteScroll: true, position: "2 / 2" }
-  ])("steps the lightbox past the last result to position $position when infinite scroll is $infiniteScroll", async({ infiniteScroll, position }) => {
-    const localKeyedValues = new MemoryLocalKeyedValues();
-
-    localKeyedValues.set("favorites-search-gallery", { preferences: { favorites: { pagination: { pageSize: 50, infiniteScroll } } } });
-    const root = mount(localKeyedValues, [
+  test("steps the lightbox past the last result back to the first", async() => {
+    const root = mount(new MemoryLocalKeyedValues(), [
       createPost({ id: "1", media: { kind: "image", locator: "images/1" } }),
       createPost({ id: "2", media: { kind: "image", locator: "images/2" } })
     ]);
@@ -660,7 +582,7 @@ describe("composeFavoritesApp", () => {
     root.querySelectorAll<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)[1].click();
     pressKey(root, "ArrowRight");
     await flushMicrotasks();
-    expect(root.querySelector(`.${LightboxPositionClass.root}`)!.textContent).toBe(position);
+    expect(root.querySelector(`.${LightboxPositionClass.root}`)!.textContent).toBe("1 / 2");
   });
 
   test("morphs the lightbox's media into its favorite's tile on close", async() => {

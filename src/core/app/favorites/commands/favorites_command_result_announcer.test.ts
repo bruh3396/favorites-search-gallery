@@ -4,7 +4,6 @@ import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { CommandHandlers } from "@/core/ui/key_bindings/command_handlers";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
-import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { announceFavoritesCommandResults } from "@/core/app/favorites/commands/favorites_command_result_announcer";
 import { createFavoritesSettingDescriptors } from "@/core/app/favorites/settings/favorites_setting_descriptors";
 import { createSharedPreferences } from "@/core/app/storage/shared_preferences";
@@ -23,8 +22,7 @@ function setup(): {
   const settingDescriptors = createFavoritesSettingDescriptors({
     favoritesPreferences,
     sharedPreferences: createSharedPreferences(localKeyedValues, "light", { setColorScheme: vi.fn() }),
-    onThemePreview: () => undefined,
-    scheduler: new MemoryScheduler()
+    onThemePreview: () => undefined
   });
   const runCommands: FavoritesCommand[] = [];
   const announcements: string[] = [];
@@ -54,9 +52,9 @@ describe("announceFavoritesCommandResults", () => {
 
     favoritesPreferences.grid.layout.set("row");
     announcedHandlers.cycleLayout();
-    favoritesPreferences.pagination.infiniteScroll.set(true);
-    announcedHandlers.toggleInfiniteScroll();
-    expect(announcements).toEqual(["Layout: Native", "Infinite Scroll: On"]);
+    favoritesPreferences.lightbox.mode.set("simple");
+    announcedHandlers.cycleGalleryMode();
+    expect(announcements).toEqual(["Layout: Native", "Gallery: Simple"]);
   });
 
   test("stays silent for commands whose result is in view", () => {

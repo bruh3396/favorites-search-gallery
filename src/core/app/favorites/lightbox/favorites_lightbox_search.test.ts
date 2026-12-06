@@ -1,20 +1,15 @@
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
-import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
 import { describe, expect, test } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
-import { FavoritesBlacklist } from "@/core/features/favorites/search/favorites_blacklist";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesLightboxSearch } from "@/core/app/favorites/lightbox/favorites_lightbox_search";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
-import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
-import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";
 import { StringInterner } from "@/core/utils/string/string_interner";
+import { buildFavoritesWorkspace } from "@/core/features/favorites/testing/favorites_workspace_builder";
 import { createPost } from "@/testing/post";
-import { createStoredTree } from "@/core/utils/storage/stored_tree";
 
 interface Setup {
   favoritesWorkspace: FavoritesWorkspace;
@@ -25,7 +20,6 @@ const TAGS_BY_FAVORITE = ["solo", "solo smile", "smile"] as const;
 const [FIRST_SHOWN_FAVORITE, SECOND_SHOWN_FAVORITE] = new FavoritesCollection(new StringInterner()).append([createPost({ id: "8" }), createPost({ id: "9" })]);
 
 function setup(queries: readonly string[] = ["apple"], activeIndex = 0): Setup {
-  const favoritesPaginationPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites.pagination;
   const favoritesSearchIndex = new FavoritesSearchIndex(new StringInterner());
   const localKeyedValues = new MemoryLocalKeyedValues();
 
@@ -35,18 +29,8 @@ function setup(queries: readonly string[] = ["apple"], activeIndex = 0): Setup {
   localKeyedValues.set("workspace", {
     tabGroups: [{ favoritesSearchOptions: queries.map(query => ({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query })), activeIndex }]
   });
-  const favoritesWorkspace = new FavoritesWorkspace({
-    favoritesWorkspaceSnapshot: new KeyedStoredValue(
-      { key: "workspace", defaultValue: DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT },
-      { storedValueStorage: localKeyedValues, codec: FAVORITES_WORKSPACE_SNAPSHOT_CODEC }
-    ),
-    createSession: (favoritesSearchOptions): FavoritesSession => new FavoritesSession({ favoritesSearchOptions }, {
-      favoritesSearchIndex,
-      favoritesBlacklist: new FavoritesBlacklist({ blacklistedTags: [], force: false }),
-      favoritesPaginationPreferences,
-      randomSource: new MemoryRandomSource()
-    }),
-    randomSource: new MemoryRandomSource([0.25, 0.5])
+  const favoritesWorkspace = buildFavoritesWorkspace({
+    favoritesSearchIndex, storedValueStorage: localKeyedValues, randomSource: new MemoryRandomSource([0.25, 0.5])
   });
   const favoritesLightboxSearch = new FavoritesLightboxSearch({ originTabId: favoritesWorkspace.activeTabId.peek() }, { favoritesWorkspace });
   return { favoritesWorkspace, favoritesLightboxSearch };
@@ -57,7 +41,7 @@ function createTagTerm(tag: string, { isNegated = false }: { readonly isNegated?
 }
 
 function readFavoritesSearchOptions(favoritesWorkspace: FavoritesWorkspace): FavoritesSearchOptions[] {
-  return favoritesWorkspace.tabManager.tabs.peek().map(tab => tab.value.session.searchOptions.peek());
+  return favoritesWorkspace.tabManager.tabs.peek().map(tab => tab.value.search.options.peek());
 }
 
 function readQueries(favoritesWorkspace: FavoritesWorkspace): string[] {
@@ -99,7 +83,7 @@ describe("FavoritesLightboxSearch", () => {
     test("opens a tab when the tab searching the query has changed options", () => {
       const { favoritesWorkspace, favoritesLightboxSearch } = setup(["apple", "banana"]);
 
-      favoritesWorkspace.tabManager.tabs.peek()[1].value.session.updateSearchOptions({ isSortAscending: true });
+      favoritesWorkspace.tabManager.tabs.peek()[1].value.search.updateOptions({ isSortAscending: true });
       favoritesLightboxSearch.search("banana", FIRST_SHOWN_FAVORITE);
       expect([readQueries(favoritesWorkspace), readActiveIndex(favoritesWorkspace)]).toEqual([["apple", "banana", "banana"], 2]);
     });
@@ -134,7 +118,7 @@ describe("FavoritesLightboxSearch", () => {
     test("opens an active tab adding the filter to the active tab's search, keeping its other options", () => {
       const { favoritesWorkspace, favoritesLightboxSearch } = setup();
 
-      favoritesWorkspace.activeFavoritesSession.peek().updateSearchOptions({ isSortAscending: true });
+      favoritesWorkspace.activeFavoritesSearch.peek().updateOptions({ isSortAscending: true });
       favoritesLightboxSearch.addFilter(createTagTerm("banana"), FIRST_SHOWN_FAVORITE);
       expect(readFavoritesSearchOptions(favoritesWorkspace)).toEqual([
         { ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "apple", isSortAscending: true },
@@ -169,20 +153,20 @@ describe("FavoritesLightboxSearch", () => {
     test("adds later filters in the tab it opened, keeping its shuffle", () => {
       const { favoritesWorkspace, favoritesLightboxSearch } = setup();
 
-      favoritesWorkspace.activeFavoritesSession.peek().shuffle();
+      favoritesWorkspace.activeFavoritesSearch.peek().shuffle();
       favoritesLightboxSearch.addFilter(createTagTerm("banana"), FIRST_SHOWN_FAVORITE);
       favoritesLightboxSearch.addFilter(createTagTerm("cherry"), FIRST_SHOWN_FAVORITE);
-      expect([readQueries(favoritesWorkspace), favoritesWorkspace.activeFavoritesSession.peek().searchOptions.peek().isShuffled])
+      expect([readQueries(favoritesWorkspace), favoritesWorkspace.activeFavoritesSearch.peek().options.peek().isShuffled])
         .toEqual([["apple", "apple banana cherry"], true]);
     });
 
     test("moves an inversion into the query", () => {
       const { favoritesWorkspace, favoritesLightboxSearch } = setup();
 
-      favoritesWorkspace.activeFavoritesSession.peek().invert();
+      favoritesWorkspace.activeFavoritesSearch.peek().invert();
       favoritesLightboxSearch.addFilter(createTagTerm("banana"), FIRST_SHOWN_FAVORITE);
       favoritesLightboxSearch.addFilter(createTagTerm("cherry"), FIRST_SHOWN_FAVORITE);
-      expect([favoritesWorkspace.activeFavoritesSession.peek().searchOptions.peek(), favoritesLightboxSearch.anchorQuery.peek()])
+      expect([favoritesWorkspace.activeFavoritesSearch.peek().options.peek(), favoritesLightboxSearch.anchorQuery.peek()])
         .toMatchObject([{ query: "-( apple ) banana cherry", isInverted: false }, "-( apple )"]);
     });
 

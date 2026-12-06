@@ -42,7 +42,7 @@ async function setup({ localFavoritePosts = [], remoteFavoritePosts }: LoadSourc
   const localFavorites = new MemoryLocalFavorites();
   const localPosts = new MemoryLocalPosts();
   const memoryClient = new MemoryClient(remoteFavoritePosts);
-  const remoteFavorites = new MemoryRemoteFavorites(memoryClient);
+  const remoteFavorites = new MemoryRemoteFavorites({ pageSize: 50 }, memoryClient);
   const scheduler = new MemoryScheduler();
   const postLibrary = new PostLibrary({
     localPosts,

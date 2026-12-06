@@ -4,13 +4,12 @@ import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { CountBadgeClass } from "@/core/ui/components/count_badge/count_badge";
 import { Emitter } from "@/core/utils/reactive/emitter";
 import { Favorite } from "@/core/features/favorites/favorite";
-import { FavoritesBlacklist } from "@/core/features/favorites/search/favorites_blacklist";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
 import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
+import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { FavoritesSearchPanelClass } from "@/core/app/favorites/search_panel/favorites_search_panel";
-import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
@@ -18,7 +17,6 @@ import { MediaItem } from "@/core/domain/media/media_item";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
-import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
 import { MemoryRemotePages } from "@/adapters/memory/ports/remote_pages/memory_remote_pages";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
@@ -32,7 +30,7 @@ import { StringInterner } from "@/core/utils/string/string_interner";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
-import { buildFavoritesSearchOptions } from "@/core/features/favorites/testing/favorites_search_options_builder";
+import { buildFavoritesSearch } from "@/core/features/favorites/testing/favorites_search_builder";
 import { composeFavoritesSearchPanel } from "@/core/app/favorites/search_panel/favorites_search_panel_composer";
 import { createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { createPost } from "@/testing/post";
@@ -47,7 +45,7 @@ const LONGER_THAN_HOVER_DELAYS = 1_000;
 interface Setup {
   element: HTMLElement;
   dispose: () => void;
-  favoritesSession: FavoritesSession;
+  favoritesSearch: FavoritesSearch;
   watched: Set<Element>;
   scrollContainers: (Element | null)[];
   openLightbox: Mock<(favorite: Favorite) => boolean>;
@@ -92,20 +90,13 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], la
     )
   });
 
-  favoritesPreferences.pagination.pageSize.set(2);
-
   if (layout !== undefined) {
     favoritesPreferences.grid.layout.set(layout);
   }
   favoritesSearchIndex.rebuild(new FavoritesCollection(new StringInterner()).append(posts));
-  const favoritesSession = new FavoritesSession({ favoritesSearchOptions: buildFavoritesSearchOptions() }, {
-    favoritesSearchIndex,
-    favoritesBlacklist: new FavoritesBlacklist({ blacklistedTags: [], force: false }),
-    randomSource: new MemoryRandomSource(),
-    favoritesPaginationPreferences: favoritesPreferences.pagination
-  });
+  const favoritesSearch = buildFavoritesSearch(favoritesSearchIndex);
 
-  favoritesSession.start();
+  favoritesSearch.start();
   const scheduler = new MemoryScheduler();
   const sizeObserver = new MemorySizeObserver();
   const keyBindings = new Signal<Pick<KeyBindings<FavoritesCommand>, "toggleSearchOptions">>({ toggleSearchOptions: ["o"] });
@@ -113,7 +104,8 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], la
     add: vi.fn<(postId: string) => Promise<"added">>(() => Promise.resolve("added")),
     remove: vi.fn<(postId: string) => Promise<boolean>>(() => Promise.resolve(true))
   };
-  const { result: element, dispose } = render(document, () => composeFavoritesSearchPanel(createFavoritesTab(favoritesSession), { userOwnsFavorites }, {
+  const favoritesTab = createFavoritesTab({ pageSize: 2 }, favoritesSearch);
+  const { result: element, dispose } = render(document, () => composeFavoritesSearchPanel(favoritesTab, { userOwnsFavorites }, {
     favoritesService: {
       loadState: new Signal<FavoritesLoadState>({ phase: "starting" }),
       searchable: new Milestone(),
@@ -150,7 +142,7 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], la
     sizeObserver.resize(sized, SHOWN_SIZE);
   }
   return {
-    element, dispose, favoritesSession, watched, scrollContainers, openLightbox, prefetchLightbox, cancelLightboxPrefetch, scheduler, navigator, searchHistory,
+    element, dispose, favoritesSearch, watched, scrollContainers, openLightbox, prefetchLightbox, cancelLightboxPrefetch, scheduler, navigator, searchHistory,
     keyBindings, favoritesActions
   };
 }
@@ -180,12 +172,10 @@ describe("composeFavoritesSearchPanel", () => {
     expect(tile.style.getPropertyValue("--fsg-Tile-aspect-ratio")).toBe("1.5");
   });
 
-  test("shows only the tab's current page in the grid", () => {
-    const { element, favoritesSession } = setup([createPost({ id: "1" }), createPost({ id: "2" }), createPost({ id: "3" })]);
-    const firstPage = readShownPostUrls(element);
+  test("shows every matching favorite in one grid, across pages", () => {
+    const { element } = setup([createPost({ id: "1" }), createPost({ id: "2" }), createPost({ id: "3" })]);
 
-    favoritesSession.goTo(2);
-    expect([firstPage, readShownPostUrls(element)]).toEqual([["#post-1", "#post-2"], ["#post-3"]]);
+    expect(readShownPostUrls(element)).toEqual(["#post-1", "#post-2", "#post-3"]);
   });
 
   test("opens the clicked favorite in the lightbox", () => {
@@ -308,14 +298,14 @@ describe("composeFavoritesSearchPanel", () => {
   });
 
   test("searches the tab and remembers each submitted query, newest first", () => {
-    const { element, favoritesSession, searchHistory } = setup();
+    const { element, favoritesSearch, searchHistory } = setup();
     const textarea = element.querySelector<HTMLTextAreaElement>("search textarea")!;
 
     for (const query of ["cat", "dog"]) {
       textarea.value = query;
       textarea.form!.dispatchEvent(new Event("submit"));
     }
-    expect([favoritesSession.query.value, searchHistory.submittedQueries.value]).toEqual(["dog", ["dog", "cat"]]);
+    expect([favoritesSearch.query.value, searchHistory.submittedQueries.value]).toEqual(["dog", ["dog", "cat"]]);
   });
 
   test("opens and closes the search options row from the Search Options button", () => {
@@ -341,15 +331,15 @@ describe("composeFavoritesSearchPanel", () => {
   });
 
   test("searches the tab from the search options row", () => {
-    const { element, favoritesSession } = setup();
+    const { element, favoritesSearch } = setup();
     const invert = [...element.querySelectorAll("button")].find(button => button.textContent === "Invert")!;
 
     invert.click();
-    expect(favoritesSession.searchOptions.value.isInverted).toBe(true);
+    expect(favoritesSearch.options.value.isInverted).toBe(true);
   });
 
   test("counts the changed search options on the Search Options button only while there are some and the row is closed", () => {
-    const { element, favoritesSession } = setup();
+    const { element, favoritesSearch } = setup();
     const searchOptionsButton = element.querySelector<HTMLButtonElement>("button[aria-label^='Search Options']")!;
     const badge = searchOptionsButton.querySelector<HTMLElement>(`.${CountBadgeClass.root}`)!;
     const readBadge = (): [boolean, string] => [badge.hidden, badge.textContent!];
@@ -357,8 +347,8 @@ describe("composeFavoritesSearchPanel", () => {
     searchOptionsButton.click();
     const unchanged = readBadge();
 
-    favoritesSession.invert();
-    favoritesSession.updateSearchOptions({ sortKey: "score" });
+    favoritesSearch.invert();
+    favoritesSearch.updateOptions({ sortKey: "score" });
     const changed = readBadge();
 
     searchOptionsButton.click();

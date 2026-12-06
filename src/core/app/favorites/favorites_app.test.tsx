@@ -2,19 +2,9 @@ import { FavoritesApp, FavoritesAppClass } from "@/core/app/favorites/favorites_
 import { describe, expect, test } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import APP_CSS from "@/core/app/favorites/favorites_app.css?inline";
-import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
-import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
-import { FavoritesBlacklist } from "@/core/features/favorites/search/favorites_blacklist";
 import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
-import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
-import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
-import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
-import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
-import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
-import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";
 import { Signal } from "@/core/utils/reactive/signal";
-import { StringInterner } from "@/core/utils/string/string_interner";
-import { createStoredTree } from "@/core/utils/storage/stored_tree";
+import { buildFavoritesWorkspace } from "@/core/features/favorites/testing/favorites_workspace_builder";
 import { expectClassesStyled } from "@/testing/css_utilities";
 
 interface Setup {
@@ -28,24 +18,6 @@ interface Setup {
   nativeHeaderVisible: Signal<boolean>;
 }
 
-function createWorkspace(): FavoritesWorkspace {
-  const favoritesPaginationPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites.pagination;
-  const favoritesSearchIndex = new FavoritesSearchIndex(new StringInterner());
-  return new FavoritesWorkspace({
-    favoritesWorkspaceSnapshot: new KeyedStoredValue(
-      { key: "workspace", defaultValue: DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT },
-      { storedValueStorage: new MemoryLocalKeyedValues() }
-    ),
-    createSession: (favoritesSearchOptions): FavoritesSession => new FavoritesSession({ favoritesSearchOptions }, {
-      favoritesSearchIndex,
-      favoritesBlacklist: new FavoritesBlacklist({ blacklistedTags: [], force: false }),
-      favoritesPaginationPreferences,
-      randomSource: new MemoryRandomSource()
-    }),
-    randomSource: new MemoryRandomSource()
-  });
-}
-
 function setup(): Setup {
   const loadState = new Signal<FavoritesLoadState>({ phase: "fetching", loadedCount: 150, expectedCount: 600 });
   const lightboxView = document.createElement("dialog");
@@ -55,7 +27,7 @@ function setup(): Setup {
   const nativeHeaderVisible = new Signal(true);
   const { result: elements } = render(document, () => h(FavoritesApp, {
     favoritesService: { loadState },
-    favoritesWorkspace: createWorkspace(),
+    favoritesWorkspace: buildFavoritesWorkspace(),
     lightboxView,
     activityBar: document.createElement("aside"),
     tabsHeaderChild: tabsHeader,

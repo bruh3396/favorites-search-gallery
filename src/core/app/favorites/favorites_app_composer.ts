@@ -4,6 +4,7 @@ import { DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, ThumbnailLoader } from "@/core/
 import { FAVORITES_COMMAND_DEFINITIONS, FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
 import { FavoritesCommandHandlersConfiguration, createFavoritesCommandHandlers } from "@/core/app/favorites/commands/favorites_command_handlers";
 import { FavoritesServiceConfiguration, FavoritesServiceDependencies, createFavoritesService } from "@/core/features/favorites/favorites_service";
+import { FavoritesTab, createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
 import APP_CSS from "@/core/app/favorites/favorites_app.css?inline";
@@ -19,7 +20,6 @@ import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands
 import FAVORITES_SEARCH_OPTIONS_ROW_CSS from "@/core/app/favorites/search_options/favorites_search_options_row.css?inline";
 import FAVORITE_LIGHTBOX_FILTERS_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_filters.css?inline";
 import { FavoritesApp } from "@/core/app/favorites/favorites_app";
-import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { FavoritesTool } from "@/core/app/favorites/favorites_tool";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
@@ -82,7 +82,7 @@ export interface FavoritesAppConfiguration extends FavoritesServiceConfiguration
   readonly scriptVersion: string;
 }
 
-export interface FavoritesAppDependencies extends Omit<FavoritesServiceDependencies, "favoritesPaginationPreferences" | "postLibrary"> {
+export interface FavoritesAppDependencies extends Omit<FavoritesServiceDependencies, "postLibrary"> {
   localPosts: LocalPosts;
   localSnippets: LocalSnippets;
   localTagCategories: LocalTagCategories;
@@ -127,11 +127,14 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const favoritesService = createFavoritesService({
     userOwnsFavorites: configuration.userOwnsFavorites, userLoggedIn: configuration.userLoggedIn, blacklistedTags: configuration.blacklistedTags
   }, {
-    localFavorites, remoteFavorites, remotePages, scheduler, postLibrary, randomSource, favoritesPaginationPreferences: favoritesPreferences.pagination
+    localFavorites, remoteFavorites, remotePages, scheduler, postLibrary, randomSource
   });
   const favoritesWorkspace = new FavoritesWorkspace({
     favoritesWorkspaceSnapshot: ownerState.workspace, randomSource,
-    createSession: (favoritesSearchOptions): FavoritesSession => favoritesService.createSession({ favoritesSearchOptions })
+    createTab: (favoritesSearchOptions): FavoritesTab => createFavoritesTab(
+      { pageSize: remoteFavorites.pageSize },
+      favoritesService.createSearch({ options: favoritesSearchOptions })
+    )
   });
   const favoriteAspectRatioRecorder = new FavoriteAspectRatioRecorder(DEFAULT_FAVORITE_ASPECT_RATIO_RECORDER_CONFIGURATION, {
     aspectRatios: ownerState.aspectRatios, scheduler,
@@ -167,7 +170,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const keyBindings = computed(() => applyKeyBindingOverrides(DEFAULT_FAVORITES_KEY_BINDINGS, favoritesPreferences.keyBindingOverrides.value));
   const previewedTheme = new Signal<Theme | null>(null);
   const favoritesSettingDescriptors = createFavoritesSettingDescriptors({
-    favoritesPreferences, sharedPreferences, scheduler,
+    favoritesPreferences, sharedPreferences,
     onThemePreview: (theme): void => {
       previewedTheme.value = theme;
     }
@@ -216,8 +219,8 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
           favoritesService, favoritesPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteAspectRatioRecorder,
           visibilityObserver, sizeObserver, thumbnailLoader, paused, remoteMedia, remotePages, navigator, postActions, snippetLibrary, tagCategoryLibrary,
           mediaResolver, scheduler, pinnedPostIds,
-          openLightbox: favorite => favoritesLightbox.open(favoritesTab.session, favorite),
-          prefetchLightbox: favorite => favoritesLightbox.prefetch(favoritesTab.session, favorite),
+          openLightbox: favorite => favoritesLightbox.open(favoritesTab.search, favorite),
+          prefetchLightbox: favorite => favoritesLightbox.prefetch(favoritesTab.search, favorite),
           cancelLightboxPrefetch: () => favoritesLightbox.cancelPrefetch()
         })
       })).result, render(container.ownerDocument, () => h(Toast, { toastNotice, scheduler, shownDuration: 3_000 })).result);

@@ -1,6 +1,6 @@
 import { Chip } from "@/core/ui/components/chip/chip";
+import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesSearchOptionsRow } from "@/core/app/favorites/search_options/favorites_search_options_row";
-import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { FavoritesSortChip } from "@/core/app/favorites/search_options/favorites_sort_chip";
 import { MaskChip } from "@/core/ui/components/mask_chip/mask_chip";
 import { computed } from "@/core/utils/reactive/signal";
@@ -13,9 +13,9 @@ export interface FavoritesSearchOptionsRowConfiguration {
 }
 
 export interface FavoritesSearchOptionsRowDependencies {
-  favoritesSession: Pick<
-    FavoritesSession,
-    "searchOptions" | "changedSearchOptionCount" | "shuffle" | "invert" | "toggleBlacklist" | "updateSearchOptions" | "resetSearchOptions"
+  favoritesSearch: Pick<
+    FavoritesSearch,
+    "options" | "changedSearchOptionCount" | "shuffle" | "invert" | "toggleBlacklist" | "updateOptions" | "resetOptions"
   >;
 }
 
@@ -23,27 +23,27 @@ export function composeFavoritesSearchOptionsRow(
   configuration: FavoritesSearchOptionsRowConfiguration,
   dependencies: FavoritesSearchOptionsRowDependencies
 ): HTMLElement {
-  const { favoritesSession } = dependencies;
-  const { searchOptions: favoritesSearchOptions } = favoritesSession;
+  const { favoritesSearch } = dependencies;
+  const { options: favoritesSearchOptions } = favoritesSearch;
   const isShuffled = computed(() => favoritesSearchOptions.value.isShuffled);
   const isInverted = computed(() => favoritesSearchOptions.value.isInverted);
   const isBlacklistEnabled = computed(() => favoritesSearchOptions.value.isBlacklistEnabled);
   return h(FavoritesSearchOptionsRow, {
-    changedSearchOptionCount: favoritesSession.changedSearchOptionCount,
-    resetSearchOptions: () => favoritesSession.resetSearchOptions(),
+    changedSearchOptionCount: favoritesSearch.changedSearchOptionCount,
+    resetSearchOptions: () => favoritesSearch.resetOptions(),
     children: [
       h(FavoritesSortChip, {
         favoritesSearchOptions,
-        onSortKeyChange: sortKey => favoritesSession.updateSearchOptions({ sortKey }),
-        onSortAscendingChange: isSortAscending => favoritesSession.updateSearchOptions({ isSortAscending })
+        onSortKeyChange: sortKey => favoritesSearch.updateOptions({ sortKey }),
+        onSortAscendingChange: isSortAscending => favoritesSearch.updateOptions({ isSortAscending })
       }),
-      h(Chip, { label: "Shuffle", highlighted: isShuffled, onClick: () => favoritesSession.shuffle() }),
-      h(Chip, { label: "Invert", highlighted: isInverted, pressed: isInverted, onClick: () => favoritesSession.invert() }),
+      h(Chip, { label: "Shuffle", highlighted: isShuffled, onClick: () => favoritesSearch.shuffle() }),
+      h(Chip, { label: "Invert", highlighted: isInverted, pressed: isInverted, onClick: () => favoritesSearch.invert() }),
       configuration.userOwnsFavorites && h(Chip, {
         label: "Blacklist",
         highlighted: isBlacklistEnabled,
         pressed: isBlacklistEnabled,
-        onClick: () => favoritesSession.toggleBlacklist()
+        onClick: () => favoritesSearch.toggleBlacklist()
       }),
       h(MaskChip, {
         label: "Status",
@@ -52,7 +52,7 @@ export function composeFavoritesSearchOptionsRow(
           { value: toPostStatusMask("purged"), label: "Removed" }
         ],
         value: computed(() => favoritesSearchOptions.value.allowedStatuses),
-        onValueChange: allowedStatuses => favoritesSession.updateSearchOptions({ allowedStatuses })
+        onValueChange: allowedStatuses => favoritesSearch.updateOptions({ allowedStatuses })
       }),
       h(MaskChip, {
         label: "Rating",
@@ -62,7 +62,7 @@ export function composeFavoritesSearchOptionsRow(
           { value: toRatingMask("safe"), label: "Safe" }
         ],
         value: computed(() => favoritesSearchOptions.value.allowedRatings),
-        onValueChange: allowedRatings => favoritesSession.updateSearchOptions({ allowedRatings })
+        onValueChange: allowedRatings => favoritesSearch.updateOptions({ allowedRatings })
       })
     ]
   });

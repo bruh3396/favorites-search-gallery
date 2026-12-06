@@ -3,8 +3,19 @@ import { Post } from "@/core/domain/post/post";
 import { RemoteFavoriteAddResult } from "@/core/boundary/ports/remote_favorites/remote_favorite_add_result";
 import { RemoteFavorites } from "@/core/boundary/ports/remote_favorites/remote_favorites";
 
+export interface MemoryRemoteFavoritesConfiguration {
+  readonly pageSize: number;
+}
+
 export class MemoryRemoteFavorites implements RemoteFavorites {
-  constructor(private readonly memoryClient: Pick<MemoryClient, "readFavorites" | "addFavorite" | "removeFavorite">) { }
+  public readonly pageSize: number;
+
+  constructor(
+    configuration: MemoryRemoteFavoritesConfiguration,
+    private readonly memoryClient: Pick<MemoryClient, "readFavorites" | "addFavorite" | "removeFavorite">
+  ) {
+    this.pageSize = configuration.pageSize;
+  }
 
   public fetchCount(): Promise<number | null> {
     return Promise.resolve(this.memoryClient.readFavorites().length);

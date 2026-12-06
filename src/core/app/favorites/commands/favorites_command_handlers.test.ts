@@ -1,5 +1,4 @@
 import { ALL_RATINGS_MASK, toRatingMask } from "@/core/domain/post/rating_mask";
-import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
 import { FavoritesCommandHandlersConfiguration, createFavoritesCommandHandlers } from "@/core/app/favorites/commands/favorites_command_handlers";
 import { Mock, describe, expect, test, vi } from "vitest";
 import { SharedPreferences, createSharedPreferences } from "@/core/app/storage/shared_preferences";
@@ -7,18 +6,17 @@ import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { CommandHandlers } from "@/core/ui/key_bindings/command_handlers";
 import { Favorite } from "@/core/features/favorites/favorite";
-import { FavoritesBlacklist } from "@/core/features/favorites/search/favorites_blacklist";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
+import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
-import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
-import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
-import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { StringInterner } from "@/core/utils/string/string_interner";
+import { VirtualGridPager } from "@/core/ui/virtual_grid/virtual_grid_pager";
+import { buildFavoritesWorkspace } from "@/core/features/favorites/testing/favorites_workspace_builder";
 import { createPost } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { toPostStatusMask } from "@/core/domain/post/post_status_mask";
@@ -31,8 +29,8 @@ interface Setup {
   favoritesTabStripVisible: StoredValue<boolean>;
   favoritesSearchOptionsVisible: StoredValue<boolean>;
   zenEnabled: Signal<boolean>;
-  openLightbox: Mock<(favoritesSession: FavoritesSession, favorite: Favorite) => boolean>;
-  activeSession: () => FavoritesSession;
+  openLightbox: Mock<(favoritesSearch: FavoritesSearch, favorite: Favorite) => boolean>;
+  activeSearch: () => FavoritesSearch;
   activeTabIndex: () => number;
 }
 
@@ -48,27 +46,14 @@ function setup({ postCount = 0, userOwnsFavorites = true, cycleStep = 1 as Favor
   const favoritesSearchIndex = new FavoritesSearchIndex(new StringInterner());
   const posts = Array.from({ length: postCount }, (_, index) => createPost({ id: String(index + 1) }));
 
-  favoritesPreferences.pagination.pageSize.set(2);
   favoritesSearchIndex.rebuild(new FavoritesCollection(new StringInterner()).append(posts));
-  const favoritesWorkspace = new FavoritesWorkspace({
-    favoritesWorkspaceSnapshot: new KeyedStoredValue(
-      { key: "workspace", defaultValue: DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT },
-      { storedValueStorage: localKeyedValues, codec: FAVORITES_WORKSPACE_SNAPSHOT_CODEC }
-    ),
-    createSession: (favoritesSearchOptions): FavoritesSession => new FavoritesSession({ favoritesSearchOptions }, {
-      favoritesSearchIndex,
-      favoritesBlacklist: new FavoritesBlacklist({ blacklistedTags: [], force: false }),
-      favoritesPaginationPreferences: favoritesPreferences.pagination,
-      randomSource: new MemoryRandomSource()
-    }),
-    randomSource: new MemoryRandomSource()
-  });
+  const favoritesWorkspace = buildFavoritesWorkspace({ favoritesSearchIndex, storedValueStorage: localKeyedValues, pageSize: 2 });
   const zenEnabled = new Signal(false);
-  const openLightbox = vi.fn<(favoritesSession: FavoritesSession, favorite: Favorite) => boolean>(() => true);
+  const openLightbox = vi.fn<(favoritesSearch: FavoritesSearch, favorite: Favorite) => boolean>(() => true);
   const handlers = createFavoritesCommandHandlers({ userOwnsFavorites, cycleStep }, {
     favoritesWorkspace, favoritesPreferences, sharedPreferences, favoritesTabStripVisible, favoritesSearchOptionsVisible, zenEnabled, openLightbox
   });
-  const activeSession = (): FavoritesSession => favoritesWorkspace.activeFavoritesSession.peek();
+  const activeSearch = (): FavoritesSearch => favoritesWorkspace.activeFavoritesSearch.peek();
   const activeTabIndex = (): number => favoritesWorkspace.tabManager.tabs.peek().findIndex(tab => tab.id === favoritesWorkspace.activeTabId.peek());
   return {
     handlers,
@@ -79,9 +64,23 @@ function setup({ postCount = 0, userOwnsFavorites = true, cycleStep = 1 as Favor
     favoritesSearchOptionsVisible,
     zenEnabled,
     openLightbox,
-    activeSession,
+    activeSearch,
     activeTabIndex
   };
+}
+
+function attachGrid(favoritesWorkspace: FavoritesWorkspace): { topIndex: Signal<number>; virtualGridPager: VirtualGridPager } {
+  const { virtualGridHandle, virtualGridPager } = favoritesWorkspace.activeFavoritesTab.peek();
+  const topIndex = new Signal(0);
+
+  virtualGridHandle.attach({
+    topIndex,
+    scrollToIndex: (index): void => {
+      topIndex.value = index;
+    },
+    locate: () => undefined
+  });
+  return { topIndex, virtualGridPager };
 }
 
 describe("createFavoritesCommandHandlers", () => {
@@ -141,12 +140,11 @@ describe("createFavoritesCommandHandlers", () => {
     expect(thumbnailQualities).toEqual(["high", "medium", "low", "high"]);
   });
 
-  test("toggles the search options, tab strip, infinite scroll, header, glass and enhanced posts page", () => {
+  test("toggles the search options, tab strip, header, glass and enhanced posts page", () => {
     const { handlers, favoritesPreferences, sharedPreferences, favoritesTabStripVisible, favoritesSearchOptionsVisible } = setup();
     const toggledValues = [
       favoritesSearchOptionsVisible,
       favoritesTabStripVisible,
-      favoritesPreferences.pagination.infiniteScroll,
       favoritesPreferences.nativeHeaderVisible,
       sharedPreferences.glassEnabled,
       sharedPreferences.postListEnabled
@@ -155,7 +153,6 @@ describe("createFavoritesCommandHandlers", () => {
 
     handlers.toggleSearchOptions();
     handlers.toggleTabs();
-    handlers.toggleInfiniteScroll();
     handlers.toggleHeader();
     handlers.toggleGlass();
     handlers.toggleEnhancedPostsPage();
@@ -163,55 +160,55 @@ describe("createFavoritesCommandHandlers", () => {
   });
 
   test("shuffles and inverts the active search", () => {
-    const { handlers, activeSession } = setup();
+    const { handlers, activeSearch } = setup();
 
     handlers.shuffle();
     handlers.toggleInvert();
-    const { isShuffled, isInverted } = activeSession().searchOptions.peek();
+    const { isShuffled, isInverted } = activeSearch().options.peek();
 
     expect([isShuffled, isInverted]).toEqual([true, true]);
   });
 
   test("cycles the sort, wrapping around, and flips its direction", () => {
-    const { handlers, activeSession } = setup();
+    const { handlers, activeSearch } = setup();
     const sortKeys = Array.from({ length: 8 }, () => {
       handlers.cycleSort();
-      return activeSession().searchOptions.peek().sortKey;
+      return activeSearch().options.peek().sortKey;
     });
 
     handlers.toggleSortAscending();
     expect(sortKeys.at(-1)).toBe("favorited");
     expect(new Set(sortKeys).size).toBe(8);
-    expect(activeSession().searchOptions.peek().isSortAscending).toBe(true);
+    expect(activeSearch().options.peek().isSortAscending).toBe(true);
   });
 
   test("cycles ratings through all, then each one alone", () => {
-    const { handlers, activeSession } = setup();
+    const { handlers, activeSearch } = setup();
     const ratings = Array.from({ length: 4 }, () => {
       handlers.cycleRating();
-      return activeSession().searchOptions.peek().allowedRatings;
+      return activeSearch().options.peek().allowedRatings;
     });
 
     expect(ratings.slice(0, 3)).toEqual([toRatingMask("explicit"), toRatingMask("questionable"), toRatingMask("safe")]);
-    expect(activeSession().changedSearchOptionCount.peek()).toBe(0);
+    expect(activeSearch().changedSearchOptionCount.peek()).toBe(0);
   });
 
   test("restarts the rating cycle at all from ratings outside it", () => {
-    const { handlers, activeSession } = setup();
+    const { handlers, activeSearch } = setup();
 
-    activeSession().updateSearchOptions({ allowedRatings: toRatingMask("explicit") | toRatingMask("safe") });
+    activeSearch().updateOptions({ allowedRatings: toRatingMask("explicit") | toRatingMask("safe") });
     handlers.cycleRating();
-    expect(activeSession().searchOptions.peek().allowedRatings).toBe(ALL_RATINGS_MASK);
+    expect(activeSearch().options.peek().allowedRatings).toBe(ALL_RATINGS_MASK);
   });
 
   test("cycles statuses through all, available, then removed", () => {
-    const { handlers, activeSession } = setup();
+    const { handlers, activeSearch } = setup();
 
     handlers.cycleStatus();
-    const available = activeSession().searchOptions.peek().allowedStatuses;
+    const available = activeSearch().options.peek().allowedStatuses;
 
     handlers.cycleStatus();
-    expect([available, activeSession().searchOptions.peek().allowedStatuses]).toEqual([
+    expect([available, activeSearch().options.peek().allowedStatuses]).toEqual([
       toPostStatusMask("active") | toPostStatusMask("deleted"),
       toPostStatusMask("purged")
     ]);
@@ -223,18 +220,19 @@ describe("createFavoritesCommandHandlers", () => {
 
     ownSetup.handlers.toggleBlacklist();
     othersSetup.handlers.toggleBlacklist();
-    expect([ownSetup.activeSession().searchOptions.peek().isBlacklistEnabled, othersSetup.activeSession().searchOptions.peek().isBlacklistEnabled])
+    expect([ownSetup.activeSearch().options.peek().isBlacklistEnabled, othersSetup.activeSearch().options.peek().isBlacklistEnabled])
       .toEqual([true, false]);
   });
 
-  test("steps through pages, staying in bounds", () => {
-    const { handlers, activeSession } = setup({ postCount: 5 });
+  test("steps the active tab's grid through pages, staying in bounds", () => {
+    const { handlers, favoritesWorkspace, activeSearch } = setup({ postCount: 5 });
+    const { virtualGridPager } = attachGrid(favoritesWorkspace);
     const pageNumbers: number[] = [];
     const record = (): void => {
-      pageNumbers.push(activeSession().pageNumber.peek());
+      pageNumbers.push(virtualGridPager.pageNumber.peek());
     };
 
-    activeSession().start();
+    activeSearch().start();
     handlers.goToPreviousPage();
     record();
     handlers.goToNextPage();
@@ -261,24 +259,16 @@ describe("createFavoritesCommandHandlers", () => {
     expect([indexes, favoritesWorkspace.tabManager.tabs.peek().length]).toEqual([[2, 0, 2], 2]);
   });
 
-  test("steps page size by 25 and tile size by one column, within the settings' limits", () => {
+  test("steps tile size by one column, within the setting's limits", () => {
     const { handlers, favoritesPreferences } = setup();
-    const { pageSize } = favoritesPreferences.pagination;
     const { columnCount } = favoritesPreferences.grid;
-    const pageSizes: number[] = [];
 
-    pageSize.set(50);
-    handlers.increasePageSize();
-    pageSizes.push(pageSize.peek());
-    pageSize.set(10);
-    handlers.decreasePageSize();
-    pageSizes.push(pageSize.peek());
     columnCount.set(1);
     handlers.increaseTileSize();
     const fewestColumns = columnCount.peek();
 
     handlers.decreaseTileSize();
-    expect([pageSizes, fewestColumns, columnCount.peek()]).toEqual([[75, 1], 1, 2]);
+    expect([fewestColumns, columnCount.peek()]).toEqual([1, 2]);
   });
 
   test("cycles the layout through the settings' layouts", () => {
@@ -332,16 +322,16 @@ describe("createFavoritesCommandHandlers", () => {
       .toEqual(["cherry", "dark", "off"]);
   });
 
-  test("opens the gallery on the page's first favorite, and does nothing on an empty page", () => {
+  test("opens the gallery on the grid's top favorite, and does nothing without results", () => {
     const emptySetup = setup();
     const filledSetup = setup({ postCount: 3 });
+    const { topIndex } = attachGrid(filledSetup.favoritesWorkspace);
 
     emptySetup.handlers.openGallery();
-    filledSetup.activeSession().start();
-    filledSetup.activeSession().goTo(2);
+    filledSetup.activeSearch().start();
+    topIndex.value = 2;
     filledSetup.handlers.openGallery();
     expect(emptySetup.openLightbox).not.toHaveBeenCalled();
-    expect(filledSetup.openLightbox.mock.calls).toEqual([[filledSetup.activeSession(), filledSetup.activeSession().pageFavorites.peek()[0]]]);
-    expect(filledSetup.activeSession().pageNumber.peek()).toBe(2);
+    expect(filledSetup.openLightbox.mock.calls).toEqual([[filledSetup.activeSearch(), filledSetup.activeSearch().matchedFavorites.peek()[2]]]);
   });
 });

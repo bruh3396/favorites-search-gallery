@@ -1,21 +1,18 @@
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
+import { FavoritesTab, createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { Mock, describe, expect, test, vi } from "vitest";
 import { Signal, effect } from "@/core/utils/reactive/signal";
-import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
-import { FavoritesBlacklist } from "@/core/features/favorites/search/favorites_blacklist";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
-import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
-import { FavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";
 import { Post } from "@/core/domain/post/post";
 import { StringInterner } from "@/core/utils/string/string_interner";
+import { buildFavoritesSearch } from "@/core/features/favorites/testing/favorites_search_builder";
 import { createPost } from "@/testing/post";
-import { createStoredTree } from "@/core/utils/storage/stored_tree";
 
 interface Setup {
   favoritesWorkspace: FavoritesWorkspace;
@@ -23,26 +20,19 @@ interface Setup {
 }
 
 function createWorkspace(localKeyedValues: MemoryLocalKeyedValues, posts: Post[] = []): FavoritesWorkspace {
-  const favoritesPaginationPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites.pagination;
   const favoritesSearchIndex = new FavoritesSearchIndex(new StringInterner());
 
-  favoritesPaginationPreferences.pageSize.set(2);
   favoritesSearchIndex.rebuild(new FavoritesCollection(new StringInterner()).append(posts));
   return new FavoritesWorkspace({
     favoritesWorkspaceSnapshot: new KeyedStoredValue(
       { key: "workspace", defaultValue: DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT },
       { storedValueStorage: localKeyedValues, codec: FAVORITES_WORKSPACE_SNAPSHOT_CODEC }
     ),
-    createSession: (favoritesSearchOptions): FavoritesSession => {
-      const favoritesSession = new FavoritesSession({ favoritesSearchOptions }, {
-        favoritesSearchIndex,
-        favoritesBlacklist: new FavoritesBlacklist({ blacklistedTags: [], force: false }),
-        favoritesPaginationPreferences,
-        randomSource: new MemoryRandomSource()
-      });
+    createTab: (favoritesSearchOptions): FavoritesTab => {
+      const favoritesSearch = buildFavoritesSearch(favoritesSearchIndex, favoritesSearchOptions);
 
-      vi.spyOn(favoritesSession, "start");
-      return favoritesSession;
+      vi.spyOn(favoritesSearch, "start");
+      return createFavoritesTab({ pageSize: 2 }, favoritesSearch);
     },
     randomSource: new MemoryRandomSource([0.25, 0.5])
   });
@@ -84,7 +74,7 @@ function attachTile(favoritesWorkspace: FavoritesWorkspace): AttachedTile {
 }
 
 function readFavoritesSearchOptions(favoritesWorkspace: FavoritesWorkspace): FavoritesSearchOptions[] {
-  return favoritesWorkspace.tabManager.tabs.value.map(tab => tab.value.session.searchOptions.value);
+  return favoritesWorkspace.tabManager.tabs.value.map(tab => tab.value.search.options.value);
 }
 
 function readQueries(favoritesWorkspace: FavoritesWorkspace): string[] {
@@ -107,23 +97,23 @@ describe("FavoritesWorkspace", () => {
     const [appleFavoritesTab, bananaFavoritesTab] = favoritesWorkspace.tabManager.tabs.value.map(tab => tab.value);
 
     expect(readQueries(favoritesWorkspace)).toEqual(["apple", "banana"]);
-    expect(favoritesWorkspace.activeFavoritesSession.value).toBe(bananaFavoritesTab.session);
-    expect([appleFavoritesTab.session.start, bananaFavoritesTab.session.start].map(start => vi.mocked(start).mock.calls.length)).toEqual([0, 1]);
+    expect(favoritesWorkspace.activeFavoritesSearch.value).toBe(bananaFavoritesTab.search);
+    expect([appleFavoritesTab.search.start, bananaFavoritesTab.search.start].map(start => vi.mocked(start).mock.calls.length)).toEqual([0, 1]);
   });
 
-  test("starts a tab's session once it is activated", () => {
+  test("starts a tab's search once it is activated", () => {
     const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
     const bananaTab = favoritesWorkspace.tabManager.tabs.value[1];
 
     favoritesWorkspace.tabManager.activate(bananaTab.id);
-    expect(bananaTab.value.session.start).toHaveBeenCalledOnce();
+    expect(bananaTab.value.search.start).toHaveBeenCalledOnce();
   });
 
   test("treats the first tab as active while the active tab is closed outside a batch", () => {
     const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
     const activeTabQueries: string[] = [];
 
-    effect(() => activeTabQueries.push(favoritesWorkspace.activeFavoritesSession.value.searchOptions.value.query));
+    effect(() => activeTabQueries.push(favoritesWorkspace.activeFavoritesSearch.value.options.value.query));
     favoritesWorkspace.tabManager.close(favoritesWorkspace.tabManager.tabs.value[0].id);
     expect(activeTabQueries).toEqual(["apple", "banana"]);
   });
@@ -131,7 +121,7 @@ describe("FavoritesWorkspace", () => {
   test("saves the tabs and which one is active as they change", () => {
     const { favoritesWorkspace, localKeyedValues } = setup(createStoredWorkspace(["apple"]));
 
-    favoritesWorkspace.activeFavoritesSession.value.submit("cherry");
+    favoritesWorkspace.activeFavoritesSearch.value.submit("cherry");
     favoritesWorkspace.openBlankTab();
     const reopenedFavoritesWorkspace = createWorkspace(localKeyedValues);
 
@@ -144,7 +134,7 @@ describe("FavoritesWorkspace", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
 
       favoritesWorkspace.openBlankTab();
-      expect(favoritesWorkspace.activeFavoritesSession.value.searchOptions.value).toEqual({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, shuffleSeed: 2 ** 30 });
+      expect(favoritesWorkspace.activeFavoritesSearch.value.options.value).toEqual({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, shuffleSeed: 2 ** 30 });
     });
 
     test("draws a different seed for each tab", () => {
@@ -214,7 +204,7 @@ describe("FavoritesWorkspace", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
 
       favoritesWorkspace.searchInNewTab("banana");
-      expect([readQueries(favoritesWorkspace), favoritesWorkspace.activeFavoritesSession.value.searchOptions.value])
+      expect([readQueries(favoritesWorkspace), favoritesWorkspace.activeFavoritesSearch.value.options.value])
         .toEqual([["apple", "banana"], { ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "banana", shuffleSeed: 2 ** 30 }]);
     });
 
@@ -330,7 +320,7 @@ describe("FavoritesWorkspace", () => {
     test("opens an active tab when no tab searches the query with default options", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["", "apple"]));
 
-      favoritesWorkspace.tabManager.tabs.peek()[0].value.session.updateSearchOptions({ isSortAscending: true });
+      favoritesWorkspace.tabManager.tabs.peek()[0].value.search.updateOptions({ isSortAscending: true });
       favoritesWorkspace.searchInMatchingTab("");
       expect([readQueries(favoritesWorkspace), readActiveIndex(favoritesWorkspace)]).toEqual([["", "apple", ""], 2]);
     });
@@ -341,10 +331,10 @@ describe("FavoritesWorkspace", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
       const appleTab = favoritesWorkspace.tabManager.tabs.value[0];
 
-      appleTab.value.session.submit("cherry");
+      appleTab.value.search.submit("cherry");
       favoritesWorkspace.duplicateTab(appleTab.id);
       expect([readFavoritesSearchOptions(favoritesWorkspace)[1], readQueries(favoritesWorkspace), readActiveIndex(favoritesWorkspace)])
-        .toEqual([appleTab.value.session.searchOptions.value, ["cherry", "cherry", "banana"], 1]);
+        .toEqual([appleTab.value.search.options.value, ["cherry", "cherry", "banana"], 1]);
     });
   });
 
@@ -365,12 +355,12 @@ describe("FavoritesWorkspace", () => {
         .toEqual([[{ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, shuffleSeed: 2 ** 30 }], 0]);
     });
 
-    test("disposes the closed tabs' sessions", () => {
+    test("disposes the closed tabs' searches", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
-      const sessions = favoritesWorkspace.tabManager.tabs.value.map(tab => vi.spyOn(tab.value.session, "dispose"));
+      const searches = favoritesWorkspace.tabManager.tabs.value.map(tab => vi.spyOn(tab.value.search, "dispose"));
 
       favoritesWorkspace.closeTabs(favoritesWorkspace.tabManager.tabs.value.map(tab => tab.id));
-      expect(sessions.map(dispose => dispose.mock.calls.length)).toEqual([1, 1]);
+      expect(searches.map(dispose => dispose.mock.calls.length)).toEqual([1, 1]);
     });
   });
 
@@ -389,35 +379,25 @@ describe("FavoritesWorkspace", () => {
       const favoritesWorkspace = createWorkspaceWithFavorites(1);
       const { tile } = attachTile(favoritesWorkspace);
 
-      expect(favoritesWorkspace.locate(favoritesWorkspace.activeFavoritesSession.peek().matchedFavorites.peek()[0])).toBe(tile);
-    });
-  });
-
-  describe("turnToPageContaining", () => {
-    test("turns the active tab to the item's page", () => {
-      const favoritesWorkspace = createWorkspaceWithFavorites(3);
-      const favoritesSession = favoritesWorkspace.activeFavoritesSession.peek();
-
-      favoritesWorkspace.turnToPageContaining(favoritesSession.matchedFavorites.peek()[2]);
-      expect(favoritesSession.pageFavorites.value.map(favorite => favorite.id)).toEqual(["3"]);
+      expect(favoritesWorkspace.locate(favoritesWorkspace.activeFavoritesSearch.peek().matchedFavorites.peek()[0])).toBe(tile);
     });
   });
 
   describe("reveal", () => {
-    test("turns to the item's page and centers its tile at its index on that page", () => {
+    test("centers the item's tile at its index in the results", () => {
       const favoritesWorkspace = createWorkspaceWithFavorites(3);
-      const favoritesSession = favoritesWorkspace.activeFavoritesSession.peek();
+      const favoritesSearch = favoritesWorkspace.activeFavoritesSearch.peek();
       const { scrollToIndex } = attachTile(favoritesWorkspace);
 
-      favoritesWorkspace.reveal(favoritesSession.matchedFavorites.peek()[2]);
-      expect([favoritesSession.pageFavorites.value.map(favorite => favorite.id), scrollToIndex.mock.calls]).toEqual([["3"], [[0, "center"]]]);
+      favoritesWorkspace.reveal(favoritesSearch.matchedFavorites.peek()[2]);
+      expect(scrollToIndex.mock.calls).toEqual([[2, "center"]]);
     });
 
     test("returns the item's tile", () => {
       const favoritesWorkspace = createWorkspaceWithFavorites(1);
       const { tile } = attachTile(favoritesWorkspace);
 
-      expect(favoritesWorkspace.reveal(favoritesWorkspace.activeFavoritesSession.peek().matchedFavorites.peek()[0])).toBe(tile);
+      expect(favoritesWorkspace.reveal(favoritesWorkspace.activeFavoritesSearch.peek().matchedFavorites.peek()[0])).toBe(tile);
     });
   });
 
@@ -436,7 +416,7 @@ describe("FavoritesWorkspace", () => {
 
       favoritesWorkspace.dispose();
       favoritesWorkspace.tabManager.activate(bananaTab.id);
-      expect(bananaTab.value.session.start).not.toHaveBeenCalled();
+      expect(bananaTab.value.search.start).not.toHaveBeenCalled();
     });
   });
 });

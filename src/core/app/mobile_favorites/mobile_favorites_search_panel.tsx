@@ -1,9 +1,10 @@
-import { Readable, computed } from "@/core/utils/reactive/signal";
+import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
-import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { FloatingPill } from "@/core/ui/components/floating_pill/floating_pill";
 import { PageStepper } from "@/core/ui/components/page_stepper/page_stepper";
 import { ToggledView } from "@/core/ui/components/toggled_view/toggled_view";
+import { VirtualGridPager } from "@/core/ui/virtual_grid/virtual_grid_pager";
+import { computed } from "@/core/utils/reactive/signal";
 import { describeFavoritesSearchPanelBody } from "@/core/features/favorites/search_panel/favorites_search_panel_body_describer";
 import { h } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";
@@ -15,52 +16,37 @@ export const MobileFavoritesSearchPanelClass = {
 
 export interface MobileFavoritesSearchPanelProps {
   favoritesService: Pick<FavoritesService, "loadState" | "searchable">;
-  favoritesSession: Pick<FavoritesSession, "isFiltered" | "matchedFavorites" | "pageNumber" | "pageCount" | "goTo" | "searched">;
-  infiniteScroll: Readable<boolean>;
+  favoritesSearch: Pick<FavoritesSearch, "isFiltered" | "matchedFavorites" | "searched">;
+  virtualGridPager: Pick<VirtualGridPager, "pageNumber" | "pageCount" | "goTo">;
   createSkeleton: (scrollContainer: HTMLElement) => HTMLElement;
   createGrid: (scrollContainer: HTMLElement) => Node;
 }
 
-const NEAR_END_DISTANCE = 400;
-
 export function MobileFavoritesSearchPanel({
-  favoritesService, favoritesSession, infiniteScroll, createSkeleton, createGrid
+  favoritesService, favoritesSearch, virtualGridPager, createSkeleton, createGrid
 }: MobileFavoritesSearchPanelProps): HTMLElement {
-  const { pageNumber, pageCount } = favoritesSession;
   const panelBody = computed(() => describeFavoritesSearchPanelBody({
-    resultCount: favoritesSession.matchedFavorites.value.length,
+    resultCount: favoritesSearch.matchedFavorites.value.length,
     isSearchable: favoritesService.searchable.reached,
     loadPhase: favoritesService.loadState.value.phase,
-    isFiltered: favoritesSession.isFiltered.value
+    isFiltered: favoritesSearch.isFiltered.value
   }));
   const root: HTMLElement = <div className={MobileFavoritesSearchPanelClass.root} />;
-  const showNextPageNearEnd = (): void => {
-    const isNearEnd = root.scrollTop + root.clientHeight >= root.scrollHeight - NEAR_END_DISTANCE;
-
-    if (isNearEnd && infiniteScroll.peek() && pageNumber.peek() < pageCount.peek()) {
-      favoritesSession.goTo(pageNumber.peek() + 1);
-    }
-  };
 
   root.append(
     <ToggledView when={computed(() => panelBody.value.kind === "skeleton")} render={() => createSkeleton(root)} />,
     createGrid(root),
-    <div className={MobileFavoritesSearchPanelClass.pager} hidden={computed(() => infiniteScroll.value || pageCount.value <= 1)}>
+    <div className={MobileFavoritesSearchPanelClass.pager} hidden={computed(() => virtualGridPager.pageCount.value <= 1)}>
       <FloatingPill>
         <PageStepper
-          pageNumber={pageNumber}
-          pageCount={pageCount}
-          onPageChange={requestedPageNumber => {
-            favoritesSession.goTo(requestedPageNumber);
-            root.scrollTop = 0;
-          }}
+          pageNumber={virtualGridPager.pageNumber}
+          pageCount={virtualGridPager.pageCount}
+          onPageChange={pageNumber => virtualGridPager.goTo(pageNumber)}
         />
       </FloatingPill>
     </div>
   );
-  root.addEventListener("scroll", showNextPageNearEnd, { passive: true });
-  onCleanup(() => root.removeEventListener("scroll", showNextPageNearEnd));
-  onCleanup(favoritesSession.searched.on(() => {
+  onCleanup(favoritesSearch.searched.on(() => {
     root.scrollTop = 0;
   }));
   return root;

@@ -57,7 +57,7 @@ async function setup({
   const localFavorites = new MemoryLocalFavorites();
   const localPosts = new MemoryLocalPosts();
   const memoryClient = createClient(localFavoritePosts, remoteFavoritePosts, purgedPostIds);
-  const remoteFavorites = new MemoryRemoteFavorites(memoryClient);
+  const remoteFavorites = new MemoryRemoteFavorites({ pageSize: 50 }, memoryClient);
   const remotePages = new MemoryRemotePages(memoryClient);
   const favoritesLoadStates: FavoritesLoadState[] = [];
   const refreshedPostIds: string[] = [];

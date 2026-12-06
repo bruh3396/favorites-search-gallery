@@ -15,7 +15,7 @@ import { h } from "@/core/ui/h/h";
 
 export interface MobileFavoritesSearchPanelDependencies {
   favoritesService: Pick<FavoritesService, "loadState" | "searchable" | "hydrated">;
-  favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "pagination">;
+  favoritesPreferences: Pick<AppPreferences["favorites"], "grid">;
   favoriteAspectRatioRecorder: Pick<FavoriteAspectRatioRecorder, "aspectRatios">;
   visibilityObserver: VisibilityObserver;
   sizeObserver: SizeObserver;
@@ -31,21 +31,20 @@ export function composeMobileFavoritesSearchPanel(favoritesTab: FavoritesTab, de
     favoritesService, favoritesPreferences, favoriteAspectRatioRecorder, visibilityObserver, sizeObserver, scheduler, thumbnailLoader, paused, remoteMedia,
     remotePages
   } = dependencies;
-  const { session: favoritesSession, virtualGridHandle } = favoritesTab;
+  const { search: favoritesSearch, virtualGridHandle, virtualGridPager } = favoritesTab;
   const { layout, columnCount } = favoritesPreferences.grid;
   return h(MobileFavoritesSearchPanel, {
     favoritesService,
-    favoritesSession,
-    infiniteScroll: favoritesPreferences.pagination.infiniteScroll,
+    favoritesSearch,
+    virtualGridPager,
     createSkeleton: scrollContainer => h(SkeletonGrid, {
       aspectRatios: favoriteAspectRatioRecorder.aspectRatios,
       layout,
       columnCount,
-      count: favoritesPreferences.pagination.pageSize.peek(),
       scrollContainer, sizeObserver, scheduler
     }),
     createGrid: scrollContainer => composePostGrid<Favorite>({
-      posts: favoritesSession.pageFavorites,
+      posts: favoritesSearch.matchedFavorites,
       changed: favoritesService.hydrated,
       readMedia: favorite => favorite.media,
       readAspectRatio: favorite => favorite.aspectRatio,

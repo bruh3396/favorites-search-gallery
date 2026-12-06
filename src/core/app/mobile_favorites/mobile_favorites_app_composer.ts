@@ -2,6 +2,7 @@ import { DEFAULT_FAVORITE_ASPECT_RATIO_RECORDER_CONFIGURATION, FavoriteAspectRat
 import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
 import { DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { FavoritesServiceConfiguration, FavoritesServiceDependencies, createFavoritesService } from "@/core/features/favorites/favorites_service";
+import { FavoritesTab, createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { Signal, computed } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
@@ -11,8 +12,6 @@ import { ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { DEFAULT_APP_FONT } from "@/core/ui/fonts/default_app_font";
 import FAVORITES_RESULT_COUNT_CSS from "@/core/app/mobile_favorites/favorites_result_count.css?inline";
 import { FavoritesResultCount } from "@/core/app/mobile_favorites/favorites_result_count";
-import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
-import { FavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { FloatingPill } from "@/core/ui/components/floating_pill/floating_pill";
 import { History } from "@/core/boundary/ports/history/history";
@@ -54,7 +53,7 @@ export interface MobileFavoritesAppConfiguration extends FavoritesServiceConfigu
   readonly colorScheme: ColorScheme;
 }
 
-export interface MobileFavoritesAppDependencies extends Omit<FavoritesServiceDependencies, "favoritesPaginationPreferences" | "postLibrary" | "remotePages"> {
+export interface MobileFavoritesAppDependencies extends Omit<FavoritesServiceDependencies, "postLibrary" | "remotePages"> {
   localPosts: LocalPosts;
   localTagCategories: LocalTagCategories;
   remoteTagDictionary: RemoteTagDictionary;
@@ -92,11 +91,14 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
   const favoritesService = createFavoritesService({
     userOwnsFavorites: configuration.userOwnsFavorites, userLoggedIn: configuration.userLoggedIn, blacklistedTags: configuration.blacklistedTags
   }, {
-    localFavorites, remoteFavorites, remotePages, scheduler, postLibrary, randomSource, favoritesPaginationPreferences: favoritesPreferences.pagination
+    localFavorites, remoteFavorites, remotePages, scheduler, postLibrary, randomSource
   });
   const favoritesWorkspace = new FavoritesWorkspace({
     favoritesWorkspaceSnapshot: ownerState.workspace, randomSource,
-    createSession: (favoritesSearchOptions): FavoritesSession => favoritesService.createSession({ favoritesSearchOptions })
+    createTab: (favoritesSearchOptions): FavoritesTab => createFavoritesTab(
+      { pageSize: remoteFavorites.pageSize },
+      favoritesService.createSearch({ options: favoritesSearchOptions })
+    )
   });
   const favoriteAspectRatioRecorder = new FavoriteAspectRatioRecorder(DEFAULT_FAVORITE_ASPECT_RATIO_RECORDER_CONFIGURATION, {
     aspectRatios: ownerState.aspectRatios, scheduler,

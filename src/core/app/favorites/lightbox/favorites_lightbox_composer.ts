@@ -7,8 +7,8 @@ import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoriteLightboxFilters } from "@/core/app/favorites/lightbox/favorite_lightbox_filters";
 import { FavoriteLightboxTags } from "@/core/app/favorites/lightbox/favorite_lightbox_tags";
 import { FavoritesLightboxSearch } from "@/core/app/favorites/lightbox/favorites_lightbox_search";
+import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
-import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { ListSequence } from "@/core/features/lightbox/navigation/list_sequence";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
@@ -30,7 +30,7 @@ export interface FavoritesLightboxDependencies {
   mediaResolver: LightboxDependencies<Favorite>["mediaResolver"];
   lightboxActions: LightboxDependencies<Favorite>["actions"];
   lightboxKeyBindings: LightboxDependencies<Favorite>["lightboxKeyBindings"];
-  favoritesPreferences: Pick<AppPreferences["favorites"], "lightbox" | "pagination">;
+  favoritesPreferences: Pick<AppPreferences["favorites"], "lightbox">;
   favoritesWorkspace: FavoritesWorkspace;
   favoritesService: Pick<FavoritesService, "isFavorited" | "actions" | "countFavoritesWithTag">;
   tagCategoryLibrary: Pick<TagCategoryLibrary, "get" | "getMany">;
@@ -41,8 +41,8 @@ export interface FavoritesLightboxDependencies {
 }
 
 export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependencies): Omit<Lightbox<Favorite>, "open" | "prefetch"> & {
-  open: (favoritesSession: Pick<FavoritesSession, "matchedFavorites">, favorite: Favorite) => boolean;
-  prefetch: (favoritesSession: Pick<FavoritesSession, "matchedFavorites">, favorite: Favorite) => void;
+  open: (favoritesSearch: Pick<FavoritesSearch, "matchedFavorites">, favorite: Favorite) => boolean;
+  prefetch: (favoritesSearch: Pick<FavoritesSearch, "matchedFavorites">, favorite: Favorite) => void;
 } {
   const {
     scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions, lightboxKeyBindings, favoritesPreferences, favoritesWorkspace,
@@ -57,22 +57,21 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
   const recordSearchedTag = (tag: string | undefined): void => {
     tagCategory.value = tag === undefined ? undefined : tagCategoryLibrary.get(tag);
   };
-  const createListSequence = (favoritesSession: Pick<FavoritesSession, "matchedFavorites">): ListSequence<Favorite> => new ListSequence(
-    { wraps: !favoritesPreferences.pagination.infiniteScroll.peek() },
-    favoritesSession.matchedFavorites
+  const createListSequence = (favoritesSearch: Pick<FavoritesSearch, "matchedFavorites">): ListSequence<Favorite> => (
+    new ListSequence(favoritesSearch.matchedFavorites)
   );
-  const show = (favoritesSession: Pick<FavoritesSession, "matchedFavorites">, favorite: Favorite): boolean => lightbox.open(
-    createListSequence(favoritesSession),
+  const show = (favoritesSearch: Pick<FavoritesSearch, "matchedFavorites">, favorite: Favorite): boolean => lightbox.open(
+    createListSequence(favoritesSearch),
     favorite
   );
-  const open = (favoritesSession: Pick<FavoritesSession, "matchedFavorites">, favorite: Favorite): boolean => {
+  const open = (favoritesSearch: Pick<FavoritesSearch, "matchedFavorites">, favorite: Favorite): boolean => {
     favoritesLightboxSearch.value = new FavoritesLightboxSearch({ originTabId: favoritesWorkspace.activeTabId.peek() }, { favoritesWorkspace });
-    return show(favoritesSession, favorite);
+    return show(favoritesSearch, favorite);
   };
   const reopen = (favorite: Favorite, previousFavorites: readonly Favorite[] = []): void => {
-    const favoritesSession = favoritesWorkspace.activeFavoritesSession.peek();
+    const favoritesSearch = favoritesWorkspace.activeFavoritesSearch.peek();
 
-    show(favoritesSession, findLandingFavorite(favorite, previousFavorites, favoritesSession.matchedFavorites.peek()));
+    show(favoritesSearch, findLandingFavorite(favorite, previousFavorites, favoritesSearch.matchedFavorites.peek()));
   };
   const lightbox = createLightbox<Favorite>({
     scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, actions: lightboxActions, lightboxKeyBindings, preferences: favoritesPreferences.lightbox,
@@ -95,7 +94,7 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
           search: (query, shownFavorite): void => {
             recordSearchedTag(query);
             readFavoritesLightboxSearch().search(query, shownFavorite);
-            show(favoritesWorkspace.activeFavoritesSession.peek(), shownFavorite);
+            show(favoritesWorkspace.activeFavoritesSearch.peek(), shownFavorite);
           },
           searchInGrid: (query): void => {
             readFavoritesLightboxSearch().search(query, favorite.peek()!);
@@ -140,7 +139,6 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
     }
   });
 
-  lightbox.settled.on(favorite => favoritesWorkspace.turnToPageContaining(favorite));
   lightbox.closed.on((favorite): void => {
     favoritesWorkspace.reveal(favorite);
     favoritesLightboxSearch.value = undefined;
@@ -148,7 +146,7 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
   return {
     ...lightbox,
     open,
-    prefetch: (favoritesSession, favorite): void => lightbox.prefetch(createListSequence(favoritesSession), favorite),
+    prefetch: (favoritesSearch, favorite): void => lightbox.prefetch(createListSequence(favoritesSearch), favorite),
     createView: (): HTMLElement => {
       const view = lightbox.createView();
 

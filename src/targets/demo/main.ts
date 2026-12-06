@@ -30,6 +30,7 @@ declare const SCRIPT_VERSION: string;
 
 const SAMPLE_POST_COUNT = 300;
 const FAVORITES_OWNER_ID = "demo";
+const FAVORITES_PAGE_SIZE = 50;
 
 function createDemoDependencies(): FavoritesAppDependencies {
   const memoryClient = new MemoryClient(createSamplePosts(SAMPLE_POST_COUNT));
@@ -41,7 +42,7 @@ function createDemoDependencies(): FavoritesAppDependencies {
     localTagCategories: new IndexedDbLocalTagCategories(indexedDbClient),
     remoteTagDictionary: new MemoryRemoteTagDictionary(),
     storedValueStorage: new BrowserLocalKeyedValues(),
-    remoteFavorites: new MemoryRemoteFavorites(memoryClient),
+    remoteFavorites: new MemoryRemoteFavorites({ pageSize: FAVORITES_PAGE_SIZE }, memoryClient),
     remotePosts: new MemoryRemotePosts(memoryClient),
     remoteMedia: new MemoryRemoteMedia(),
     visibilityObserver: new BrowserVisibilityObserver(DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION),

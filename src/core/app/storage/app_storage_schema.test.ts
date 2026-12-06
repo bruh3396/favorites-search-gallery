@@ -20,22 +20,11 @@ describe("APP_STORAGE_SCHEMA", () => {
     expect(createFavorites(localKeyedValues).grid.layout.value).toBe(defaultLayout);
   });
 
-  test("restores the favorites page size and infinite scroll it stores", () => {
-    const localKeyedValues = new MemoryLocalKeyedValues();
-    const { pagination } = createFavorites(localKeyedValues);
-
-    pagination.pageSize.set(100);
-    pagination.infiniteScroll.set(true);
-    const restored = createFavorites(localKeyedValues).pagination;
-
-    expect([restored.pageSize.value, restored.infiniteScroll.value]).toEqual([100, true]);
-  });
-
-  test("falls back to the default page size for one below 1", () => {
+  test("restores the favorites preferences beside a dropped pagination section", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
 
-    localKeyedValues.set("favorites", { pagination: { pageSize: 0 } });
-    expect(createFavorites(localKeyedValues).pagination.pageSize.value).toBe(createFavorites().pagination.pageSize.value);
+    localKeyedValues.set("favorites", { pagination: { pageSize: 100, infiniteScroll: true }, grid: { layout: "row" } });
+    expect(createFavorites(localKeyedValues).grid.layout.value).toBe("row");
   });
 
   test("falls back to 4 columns for a stored count outside 1 to 8", () => {

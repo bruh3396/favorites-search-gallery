@@ -13,8 +13,6 @@ describe("DEFAULT_FAVORITES_KEY_BINDINGS", () => {
     ["-", "decreaseTileSize"],
     ["Enter", "openGallery"],
     ["o", "toggleSearchOptions"],
-    ["]", "increasePageSize"],
-    ["[", "decreasePageSize"],
     ["l", "cycleLayout"],
     ["r", "cycleThumbnailQuality"],
     ["f", "cycleTileHeartVisibility"],

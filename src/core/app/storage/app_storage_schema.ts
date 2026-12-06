@@ -51,10 +51,6 @@ export const APP_STORAGE_SCHEMA = {
           isOpen: createStoredValueDefinition(true)
         }
       },
-      pagination: {
-        pageSize: createStoredValueDefinition(50, isPageSize),
-        infiniteScroll: createStoredValueDefinition(false)
-      },
       nativeHeaderVisible: createStoredValueDefinition(true),
       keyBindingOverrides: createStoredValueDefinition<KeyBindingOverrides<FavoritesCommand>>({}, isKeyBindingOverrides),
       activeTool: createStoredValueDefinition<FavoritesTool | null>(
@@ -82,8 +78,4 @@ export const APP_STORAGE_SCHEMA = {
 function isColumnCount(stored: unknown): stored is number {
   const { min, max } = FAVORITES_SETTING_RANGES.columnCount;
   return Number.isInteger(stored) && (stored as number) >= min && (stored as number) <= max;
-}
-
-function isPageSize(stored: unknown): stored is number {
-  return Number.isInteger(stored) && (stored as number) >= 1;
 }

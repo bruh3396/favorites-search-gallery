@@ -30,7 +30,7 @@ function renderSequenced(mediaSequence: Readable<ListSequence<Post> | undefined>
 }
 
 function createListSequence(posts: Readable<readonly Post[]> = new Signal(POSTS)): ListSequence<Post> {
-  return new ListSequence({ wraps: false }, posts);
+  return new ListSequence(posts);
 }
 
 function stubAnimations(): Pick<Animation, "cancel" | "play">[] {

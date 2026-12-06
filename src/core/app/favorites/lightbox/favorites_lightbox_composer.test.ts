@@ -1,14 +1,10 @@
-import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
 import { Mock, afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands/default_lightbox_key_bindings";
 import { FavoriteAddResult } from "@/core/features/favorites/actions/favorite_add_result";
-import { FavoritesBlacklist } from "@/core/features/favorites/search/favorites_blacklist";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
-import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
-import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
 import { LightboxPositionClass } from "@/core/features/lightbox/navigation/lightbox_position";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { MediaResolver } from "@/core/domain/media/media_resolver";
@@ -21,6 +17,7 @@ import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport
 import { Signal } from "@/core/utils/reactive/signal";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { TagCategory } from "@/core/domain/tag/tag_category";
+import { buildFavoritesWorkspace } from "@/core/features/favorites/testing/favorites_workspace_builder";
 import { composeFavoritesLightbox } from "@/core/app/favorites/lightbox/favorites_lightbox_composer";
 import { createPost } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
@@ -54,21 +51,8 @@ function setup(tagsByFavorite: readonly string[]): Setup {
   const announce = vi.fn<(message: string) => void>();
 
   favoritesSearchIndex.rebuild(new FavoritesCollection(new StringInterner()).append(posts));
-  favoritesPreferences.pagination.pageSize.set(2);
   favoritesPreferences.lightbox.details.isOpen.set(true);
-  const favoritesWorkspace = new FavoritesWorkspace({
-    favoritesWorkspaceSnapshot: new KeyedStoredValue(
-      { key: "workspace", defaultValue: DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT },
-      { storedValueStorage: new MemoryLocalKeyedValues(), codec: FAVORITES_WORKSPACE_SNAPSHOT_CODEC }
-    ),
-    createSession: (favoritesSearchOptions): FavoritesSession => new FavoritesSession({ favoritesSearchOptions }, {
-      favoritesSearchIndex,
-      favoritesBlacklist: new FavoritesBlacklist({ blacklistedTags: [], force: false }),
-      favoritesPaginationPreferences: favoritesPreferences.pagination,
-      randomSource: new MemoryRandomSource()
-    }),
-    randomSource: new MemoryRandomSource([0.25, 0.5])
-  });
+  const favoritesWorkspace = buildFavoritesWorkspace({ favoritesSearchIndex, randomSource: new MemoryRandomSource([0.25, 0.5]) });
   const favoritesLightbox = composeFavoritesLightbox({
     scheduler, sizeObserver: new MemorySizeObserver(), viewport: new MemoryViewport(), remoteMedia: new MemoryRemoteMedia(),
     mediaResolver: new MediaResolver(media => Promise.resolve(media)),
@@ -86,13 +70,13 @@ function setup(tagsByFavorite: readonly string[]): Setup {
     copyText, announce
   });
   const { result: view } = render(document, () => favoritesLightbox.createView());
-  const favorites = favoritesWorkspace.activeFavoritesSession.peek().matchedFavorites.peek();
+  const favorites = favoritesWorkspace.activeFavoritesSearch.peek().matchedFavorites.peek();
 
   document.body.append(view);
   return {
     favoritesLightbox, favoritesWorkspace, scheduler, view, add, open, copyText, copyId, announce,
     openAt: (index): void => {
-      favoritesLightbox.open(favoritesWorkspace.activeFavoritesSession.peek(), favorites[index]!);
+      favoritesLightbox.open(favoritesWorkspace.activeFavoritesSearch.peek(), favorites[index]!);
     }
   };
 }
@@ -108,7 +92,7 @@ async function chooseTagItem(view: HTMLElement, tag: string, itemText: string): 
 }
 
 function readActiveQuery(favoritesWorkspace: FavoritesWorkspace): string {
-  return favoritesWorkspace.activeFavoritesSession.peek().query.peek();
+  return favoritesWorkspace.activeFavoritesSearch.peek().query.peek();
 }
 
 function readPositionElement(view: HTMLElement): HTMLElement {
@@ -131,7 +115,7 @@ afterEach(() => {
 
 describe("composeFavoritesLightbox", () => {
   describe("open", () => {
-    test("steps through the given session's favorites", async() => {
+    test("steps through the given search's favorites", async() => {
       const { view, copyId, openAt } = setup(["solo", "duo"]);
 
       openAt(0);
@@ -142,25 +126,26 @@ describe("composeFavoritesLightbox", () => {
   });
 
   describe("prefetch", () => {
-    test("decodes a favorite and its neighbours in the given session", async() => {
+    test("decodes a favorite and its neighbours in the given search", async() => {
       const decodeImage = vi.spyOn(MemoryRemoteMedia.prototype, "decodeImage");
       const { favoritesLightbox, favoritesWorkspace } = setup(["solo", "duo"]);
-      const favoritesSession = favoritesWorkspace.activeFavoritesSession.peek();
+      const favoritesSearch = favoritesWorkspace.activeFavoritesSearch.peek();
 
       onTestFinished(() => decodeImage.mockRestore());
-      favoritesLightbox.prefetch(favoritesSession, favoritesSession.matchedFavorites.peek()[0]!);
+      favoritesLightbox.prefetch(favoritesSearch, favoritesSearch.matchedFavorites.peek()[0]!);
       await flushMicrotasks();
       expect(decodeImage).toHaveBeenNthCalledWith(1, { kind: "image", locator: "images/1" }, expect.any(AbortSignal), expect.anything());
       expect(decodeImage).toHaveBeenNthCalledWith(2, { kind: "image", locator: "images/2" }, expect.any(AbortSignal), expect.anything());
     });
   });
 
-  test("turns the workspace to the page holding the favorite it settles on", () => {
-    const { favoritesWorkspace, scheduler, openAt } = setup(["solo", "solo", "solo"]);
+  test("steps from the last favorite back to the first", async() => {
+    const { view, copyId, openAt } = setup(["solo", "duo", "trio"]);
 
     openAt(2);
-    scheduler.advance(LONGER_THAN_ANY_DELAY);
-    expect(favoritesWorkspace.activeFavoritesSession.peek().pageFavorites.peek().map(favorite => favorite.id)).toEqual(["3"]);
+    view.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+    await flushMicrotasks();
+    expect(readShownId(view, copyId)).toBe("1");
   });
 
   test("adds the favorite it shows through the favorites service, announcing the result", async() => {
@@ -334,7 +319,7 @@ describe("composeFavoritesLightbox", () => {
     scheduler.advance(LONGER_THAN_ANY_DELAY);
     openAt(0);
     await chooseTagItem(view, "solo", "Exclude1");
-    expect(favoritesWorkspace.tabManager.tabs.peek().map(tab => tab.value.session.query.peek())).toEqual(["", "smile", "smile -solo"]);
+    expect(favoritesWorkspace.tabManager.tabs.peek().map(tab => tab.value.search.query.peek())).toEqual(["", "smile", "smile -solo"]);
   });
 
   test("reveals the favorite it closes on", () => {

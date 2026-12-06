@@ -1,4 +1,6 @@
-import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
+import {
+  DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions, countChangedFavoritesSearchOptions, isFilteringFavoritesSearchOptions
+} from "@/core/features/favorites/search/favorites_search_options";
 import { Readable, Signal, batch, computed } from "@/core/utils/reactive/signal";
 import { Emitter } from "@/core/utils/reactive/emitter";
 import { Favorite } from "@/core/features/favorites/favorite";
@@ -9,17 +11,21 @@ import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
 import { compileFavoritesSearchRequest } from "@/core/features/favorites/search/favorites_search_request_compiler";
 import { randomUint32 } from "@/core/utils/random/random_utilities";
+
 export interface FavoritesSearchConfiguration {
-  readonly favoritesSearchOptions: FavoritesSearchOptions;
+  readonly options: FavoritesSearchOptions;
 }
 
 export interface FavoritesSearchDependencies {
-  favoritesSearchIndex: FavoritesSearchIndex;
+  index: FavoritesSearchIndex;
   favoritesBlacklist: FavoritesBlacklist;
   randomSource: RandomSource;
 }
 
 export class FavoritesSearch {
+  public readonly query: Readable<string>;
+  public readonly isFiltered: Readable<boolean>;
+  public readonly changedSearchOptionCount: Readable<number>;
   private readonly request: Readable<FavoritesSearchRequest>;
   private readonly stopListening: Array<() => void>;
   private hasStarted: boolean;
@@ -29,13 +35,16 @@ export class FavoritesSearch {
 
   constructor(configuration: FavoritesSearchConfiguration, private readonly dependencies: FavoritesSearchDependencies) {
     this.hasStarted = false;
-    this.#options = new Signal(configuration.favoritesSearchOptions);
+    this.#options = new Signal(configuration.options);
     this.#matchedFavorites = new Signal<readonly Favorite[]>([]);
     this.#searched = new Emitter<void>();
+    this.query = computed(() => this.#options.value.query);
+    this.isFiltered = computed(() => isFilteringFavoritesSearchOptions(this.#options.value));
+    this.changedSearchOptionCount = computed(() => countChangedFavoritesSearchOptions(this.#options.value));
     this.request = computed(() => compileFavoritesSearchRequest(this.#options.value, dependencies.favoritesBlacklist));
     this.stopListening = [
-      dependencies.favoritesSearchIndex.indexed.on(favorites => this.appendMatches(favorites)),
-      dependencies.favoritesSearchIndex.rebuilt.on(() => this.searchAll())
+      dependencies.index.indexed.on(favorites => this.appendMatches(favorites)),
+      dependencies.index.rebuilt.on(() => this.searchAll())
     ];
   }
 
@@ -56,6 +65,10 @@ export class FavoritesSearch {
       this.hasStarted = true;
       this.searchAll();
     }
+  }
+
+  public isPlainSearch(query: string): boolean {
+    return this.query.peek() === query && this.changedSearchOptionCount.peek() === 0;
   }
 
   public submit(query: string): void {
@@ -90,7 +103,7 @@ export class FavoritesSearch {
     if (!this.hasStarted || favoritesSearchRequest.searchExpression === undefined) {
       return 0;
     }
-    return this.dependencies.favoritesSearchIndex.match(favoritesSearchRequest).length;
+    return this.dependencies.index.match(favoritesSearchRequest).length;
   }
 
   public updateOptions(partialFavoritesSearchOptions: Partial<FavoritesSearchOptions>): void {
@@ -116,7 +129,7 @@ export class FavoritesSearch {
 
   private searchAll(): void {
     if (this.hasStarted) {
-      this.#matchedFavorites.value = this.dependencies.favoritesSearchIndex.search(this.request.peek());
+      this.#matchedFavorites.value = this.dependencies.index.search(this.request.peek());
     }
   }
 
@@ -124,7 +137,7 @@ export class FavoritesSearch {
     if (!this.hasStarted) {
       return;
     }
-    const matchedFavorites = this.dependencies.favoritesSearchIndex.match(this.request.peek(), favorites);
+    const matchedFavorites = this.dependencies.index.match(this.request.peek(), favorites);
 
     if (matchedFavorites.length > 0) {
       // eslint-disable-next-line unicorn/prefer-spread

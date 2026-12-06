@@ -9,7 +9,7 @@ function createMemory(...postIds: string[]): MemoryClient {
 }
 
 function createRemoteFavorites(...postIds: string[]): MemoryRemoteFavorites {
-  return new MemoryRemoteFavorites(createMemory(...postIds));
+  return new MemoryRemoteFavorites({ pageSize: 50 }, createMemory(...postIds));
 }
 
 async function fetchAllPostIds(remoteFavorites: MemoryRemoteFavorites): Promise<string[]> {
@@ -59,7 +59,7 @@ describe("MemoryRemoteFavorites", () => {
   test("removes a favorite from the list", async() => {
     const memoryClient = createMemory("3", "1", "2");
 
-    expect(await new MemoryRemoteFavorites(memoryClient).remove("1")).toBe(true);
+    expect(await new MemoryRemoteFavorites({ pageSize: 50 }, memoryClient).remove("1")).toBe(true);
     expect(memoryClient.readFavorites().map(post => post.id)).toEqual(["3", "2"]);
   });
 
@@ -67,7 +67,7 @@ describe("MemoryRemoteFavorites", () => {
     const memoryClient = createMemory("3", "1", "2");
 
     memoryClient.removeFavorite("1");
-    expect(await new MemoryRemoteFavorites(memoryClient).add("1")).toBe("added");
+    expect(await new MemoryRemoteFavorites({ pageSize: 50 }, memoryClient).add("1")).toBe("added");
     expect(memoryClient.readFavorites().map(post => post.id)).toEqual(["1", "3", "2"]);
   });
 });

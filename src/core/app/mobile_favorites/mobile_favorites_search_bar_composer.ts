@@ -18,7 +18,7 @@ import { scanSearchBoxTextSpans } from "@/core/app/search_box_text_span_scanner"
 const RECENT_SEARCH_COUNT = 8;
 
 export interface MobileFavoritesSearchBarDependencies {
-  favoritesWorkspace: Pick<FavoritesWorkspace, "activeFavoritesSession">;
+  favoritesWorkspace: Pick<FavoritesWorkspace, "activeFavoritesSearch">;
   favoritesService: Pick<FavoritesService, "getTagsStartingWith" | "countFavoritesWithTag">;
   tagCategoryLibrary: Pick<TagCategoryLibrary, "get">;
   searchHistory: Pick<SearchHistory, "submittedQueries" | "record">;
@@ -43,12 +43,12 @@ export function composeMobileFavoritesSearchBar(dependencies: MobileFavoritesSea
   const textEmpty = computed(() => text.value.trim() === "");
   const recentQueries = computed(() => searchHistory.submittedQueries.value.slice(0, RECENT_SEARCH_COUNT));
   const search = (query: string): void => {
-    favoritesWorkspace.activeFavoritesSession.peek().submit(query);
+    favoritesWorkspace.activeFavoritesSearch.peek().submit(query);
     searchHistory.record(query);
     backStack.back();
   };
   return h(MobileFavoritesSearchBar, {
-    query: computed(() => favoritesWorkspace.activeFavoritesSession.value.query.value),
+    query: computed(() => favoritesWorkspace.activeFavoritesSearch.value.query.value),
     text,
     typing,
     textEmpty,
@@ -74,7 +74,7 @@ export function composeMobileFavoritesSearchBar(dependencies: MobileFavoritesSea
     sizeObserver,
     getTextSpans: scanSearchBoxTextSpans,
     startTyping: () => {
-      text.value = favoritesWorkspace.activeFavoritesSession.peek().query.peek();
+      text.value = favoritesWorkspace.activeFavoritesSearch.peek().query.peek();
       typing.value = true;
       backStack.push(() => {
         typing.value = false;

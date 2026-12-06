@@ -49,7 +49,7 @@ function mount(posts: Post[] = [], remoteTagDictionary = new MemoryRemoteTagDict
     localPosts: new MemoryLocalPosts(),
     localTagCategories: new MemoryLocalTagCategories(),
     remoteTagDictionary,
-    remoteFavorites: new MemoryRemoteFavorites(memoryClient),
+    remoteFavorites: new MemoryRemoteFavorites({ pageSize: 50 }, memoryClient),
     remotePosts: new MemoryRemotePosts(memoryClient),
     remoteMedia: new MemoryRemoteMedia(),
     remotePages: new MemoryRemotePages(memoryClient),

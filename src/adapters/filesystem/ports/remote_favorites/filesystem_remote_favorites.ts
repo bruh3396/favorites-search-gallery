@@ -3,7 +3,11 @@ import { Post } from "@/core/domain/post/post";
 import { RemoteFavoriteAddResult } from "@/core/boundary/ports/remote_favorites/remote_favorite_add_result";
 import { RemoteFavorites } from "@/core/boundary/ports/remote_favorites/remote_favorites";
 
+const FILESYSTEM_PAGE_SIZE = 50;
+
 export class FilesystemRemoteFavorites implements RemoteFavorites {
+  public readonly pageSize = FILESYSTEM_PAGE_SIZE;
+
   constructor(private readonly filesystemClient: Pick<FilesystemClient, "readPostFiles" | "countPostFiles" | "deletePostFile">) { }
 
   public fetchCount(): Promise<number | null> {

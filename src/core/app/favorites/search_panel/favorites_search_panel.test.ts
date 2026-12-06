@@ -67,19 +67,22 @@ function setup(): Setup {
   const fieldTrailingChild = document.createElement("button");
   const subheaderChild = document.createElement("div");
   const favoritesService = { loadState, searchable };
-  const favoritesSession = {
+  const favoritesSearch = {
     query: computed(() => favoritesSearchOptions.value.query),
     isFiltered: computed(() => isFilteringFavoritesSearchOptions(favoritesSearchOptions.value)),
     matchedFavorites: searchResults,
     searched,
+    clearSearch
+  };
+  const virtualGridPager = {
     pageNumber,
     pageCount: computed(() => Math.max(1, Math.ceil(searchResults.value.length / PAGE_SIZE))),
-    goTo,
-    clearSearch
+    goTo
   };
   const { result: element, dispose } = render(document, () => h(FavoritesSearchPanel, {
     favoritesService,
-    favoritesSession,
+    favoritesSearch,
+    virtualGridPager,
     submittedQueries: new Signal<readonly string[]>(["cat"]),
     submit,
     focusSearch: new Emitter<void>(),
@@ -236,7 +239,7 @@ describe("FavoritesSearchPanel", () => {
     expect(createGrid).toHaveBeenCalledExactlyOnceWith(element.querySelector(`.${FavoritesSearchPanelClass.body}`));
   });
 
-  test("goes to the page clicked in the paginator", () => {
+  test("asks the pager for the page clicked in the paginator", () => {
     const { element, searchResults, goTo } = setup();
 
     searchResults.value = ["1", "2", "3"].map(createFavorite);
@@ -253,16 +256,6 @@ describe("FavoritesSearchPanel", () => {
 
     searchResults.value = ["1", "2", "3"].map(createFavorite);
     expect([onOnePage, isHidden(findPageButton())]).toEqual([true, false]);
-  });
-
-  test("scrolls the grid to the top when the paginator changes page", () => {
-    const { element, searchResults } = setup();
-    const body = element.querySelector<HTMLElement>(`.${FavoritesSearchPanelClass.body}`)!;
-
-    searchResults.value = ["1", "2", "3"].map(createFavorite);
-    body.scrollTop = 500;
-    element.querySelector<HTMLButtonElement>(`.${PageSlotClass.page}[data-page-number="2"]`)!.click();
-    expect(body.scrollTop).toBe(0);
   });
 
   test("scrolls the grid to the top after each search", () => {

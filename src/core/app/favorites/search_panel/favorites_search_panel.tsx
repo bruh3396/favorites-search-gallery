@@ -2,13 +2,14 @@ import { Child, h } from "@/core/ui/h/h";
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { Emitter } from "@/core/utils/reactive/emitter";
 import { EmptyState } from "@/core/ui/components/empty_state/empty_state";
+import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
-import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
 import { Paginator } from "@/core/ui/components/paginator/paginator";
 import { SearchBox } from "@/core/ui/components/search_box/search_box";
 import { SearchBoxTextSpan } from "@/core/ui/components/search_box/search_box_text_span";
 import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
 import { ToggledView } from "@/core/ui/components/toggled_view/toggled_view";
+import { VirtualGridPager } from "@/core/ui/virtual_grid/virtual_grid_pager";
 import { describeFavoritesSearchPanelBody } from "@/core/features/favorites/search_panel/favorites_search_panel_body_describer";
 import { onCleanup } from "@/core/utils/reactive/scope";
 import { redirectScrollKeys } from "@/core/app/favorites/search_panel/scroll_key_redirector";
@@ -25,7 +26,8 @@ export const FavoritesSearchPanelClass = {
 
 export interface FavoritesSearchPanelProps {
   favoritesService: Pick<FavoritesService, "loadState" | "searchable">;
-  favoritesSession: Pick<FavoritesSession, "query" | "isFiltered" | "matchedFavorites" | "searched" | "pageNumber" | "pageCount" | "goTo" | "clearSearch">;
+  favoritesSearch: Pick<FavoritesSearch, "query" | "isFiltered" | "matchedFavorites" | "searched" | "clearSearch">;
+  virtualGridPager: Pick<VirtualGridPager, "pageNumber" | "pageCount" | "goTo">;
   submittedQueries: Readable<readonly string[]>;
   submit: (query: string) => void;
   focusSearch: Emitter<void>;
@@ -41,14 +43,14 @@ export interface FavoritesSearchPanelProps {
 }
 
 export function FavoritesSearchPanel({
-  favoritesService, favoritesSession, submittedQueries, submit, focusSearch, fieldTrailingChild, subheaderChild, fieldPopupChild,
+  favoritesService, favoritesSearch, virtualGridPager, submittedQueries, submit, focusSearch, fieldTrailingChild, subheaderChild, fieldPopupChild,
   textAssist, activeDescendantElement, getSearchBoxTextSpans, createSkeleton, createGrid, searchElsewhere
 }: FavoritesSearchPanelProps): HTMLElement {
   const panelBody = computed(() => describeFavoritesSearchPanelBody({
-    resultCount: favoritesSession.matchedFavorites.value.length,
+    resultCount: favoritesSearch.matchedFavorites.value.length,
     isSearchable: favoritesService.searchable.reached,
     loadPhase: favoritesService.loadState.value.phase,
-    isFiltered: favoritesSession.isFiltered.value
+    isFiltered: favoritesSearch.isFiltered.value
   }));
   const body: HTMLElement = (
     <div className={FavoritesSearchPanelClass.body} tabIndex={-1}>
@@ -58,7 +60,7 @@ export function FavoritesSearchPanel({
           action={computed(() => (panelBody.value.kind === "empty" && panelBody.value.offersClear ? {
             label: "Clear Search",
             onClick: (): void => {
-              favoritesSession.clearSearch();
+              favoritesSearch.clearSearch();
               focusSearch.emit();
             }
           } : null))}
@@ -71,7 +73,7 @@ export function FavoritesSearchPanel({
   body.append(createGrid(body));
 
   onCleanup(redirectScrollKeys(body));
-  onCleanup(favoritesSession.searched.on(() => {
+  onCleanup(favoritesSearch.searched.on(() => {
     body.scrollTop = 0;
   }));
   return (
@@ -80,12 +82,12 @@ export function FavoritesSearchPanel({
         <div className={FavoritesSearchPanelClass.search}>
           <SearchBox
             label="Search Favorites"
-            query={favoritesSession.query}
+            query={favoritesSearch.query}
             submittedQueries={submittedQueries}
             trailingChild={[
               <span className={FavoritesSearchPanelClass.fieldTrailing}>{fieldTrailingChild}</span>,
               <span className={FavoritesSearchPanelClass.count}>
-                {computed(() => describeResultCount(favoritesSession.matchedFavorites.value.length))}
+                {computed(() => describeResultCount(favoritesSearch.matchedFavorites.value.length))}
               </span>
             ]}
             fieldPopupChild={fieldPopupChild}
@@ -97,14 +99,11 @@ export function FavoritesSearchPanel({
             searchElsewhere={searchElsewhere}
           />
         </div>
-        <div className={FavoritesSearchPanelClass.paginator} hidden={computed(() => favoritesSession.pageCount.value <= 1)}>
+        <div className={FavoritesSearchPanelClass.paginator} hidden={computed(() => virtualGridPager.pageCount.value <= 1)}>
           <Paginator
-            pageNumber={favoritesSession.pageNumber}
-            pageCount={favoritesSession.pageCount}
-            onPageChange={pageNumber => {
-              favoritesSession.goTo(pageNumber);
-              body.scrollTop = 0;
-            }}
+            pageNumber={virtualGridPager.pageNumber}
+            pageCount={virtualGridPager.pageCount}
+            onPageChange={pageNumber => virtualGridPager.goTo(pageNumber)}
           />
         </div>
       </header>

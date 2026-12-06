@@ -4,7 +4,6 @@ import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { MemoryHostPage } from "@/adapters/memory/ports/host_page/memory_host_page";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
-import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { createFavoritesSettingDescriptors } from "@/core/app/favorites/settings/favorites_setting_descriptors";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 
@@ -21,20 +20,12 @@ function setup(): Setup {
   const favoritesSettingDescriptors = createFavoritesSettingDescriptors({
     favoritesPreferences,
     sharedPreferences,
-    scheduler: new MemoryScheduler(),
     onThemePreview: () => undefined
   });
   return { favoritesSettingDescriptors, favoritesPreferences, sharedPreferences };
 }
 
 describe("createFavoritesSettingDescriptors", () => {
-  test("disables page size while infinite scroll is on", () => {
-    const { favoritesSettingDescriptors, favoritesPreferences } = setup();
-
-    favoritesPreferences.pagination.infiniteScroll.set(true);
-    expect(favoritesSettingDescriptors.pageSize.disabled?.value).toBe(true);
-  });
-
   test("disables tile size while the layout is native", () => {
     const { favoritesSettingDescriptors, favoritesPreferences } = setup();
     const { disabled } = favoritesSettingDescriptors.tileSize;

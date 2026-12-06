@@ -11,10 +11,7 @@ const ANNOUNCED_SETTING_BY_COMMAND: Readonly<Partial<Record<FavoritesCommand, ke
   cycleTileHeartVisibility: "tileHeartVisibility",
   cycleTheme: "theme",
   cycleGalleryMode: "lightboxMode",
-  toggleEnhancedPostsPage: "postListEnabled",
-  toggleInfiniteScroll: "infiniteScroll",
-  increasePageSize: "pageSize",
-  decreasePageSize: "pageSize"
+  toggleEnhancedPostsPage: "postListEnabled"
 };
 
 export function announceFavoritesCommandResults(

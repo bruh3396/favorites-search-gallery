@@ -30,6 +30,7 @@ const RETRY_BASE_DELAY = 1_500;
 const RETRY_MAX_DELAY = 60_000;
 
 export class Rule34RemoteFavorites implements RemoteFavorites {
+  public readonly pageSize = RULE34_PAGE_SIZE.favorites;
   private readonly favoritesOwnerId: string;
   private firstPagePosts: Post[] | null;
   private readonly computeRetryDelay: (failureCount: number) => number;
@@ -95,14 +96,14 @@ export class Rule34RemoteFavorites implements RemoteFavorites {
   }
 
   private createNewFavoritesFinder(): Rule34NewFavoritesFinder {
-    return new Rule34NewFavoritesFinder({ pageSize: RULE34_PAGE_SIZE.favorites, minimumLocalRunLength: MINIMUM_LOCAL_RUN_LENGTH, fetchDelay: FETCH_DELAY }, {
+    return new Rule34NewFavoritesFinder({ pageSize: this.pageSize, minimumLocalRunLength: MINIMUM_LOCAL_RUN_LENGTH, fetchDelay: FETCH_DELAY }, {
       fetch: (pageIndex): Promise<Post[]> => this.retry.retry(() => this.fetch(pageIndex)),
       scheduler: this.dependencies.scheduler
     });
   }
 
   private createMissingFavoritesFinder(): Rule34MissingFavoritesFinder {
-    return new Rule34MissingFavoritesFinder({ pageSize: RULE34_PAGE_SIZE.favorites, fetchDelay: FETCH_DELAY }, {
+    return new Rule34MissingFavoritesFinder({ pageSize: this.pageSize, fetchDelay: FETCH_DELAY }, {
       fetch: (pageIndex): Promise<Post[]> => this.retry.retry(() => this.fetch(pageIndex)),
       scheduler: this.dependencies.scheduler
     });

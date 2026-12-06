@@ -1,6 +1,6 @@
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { BackStack } from "@/core/ui/back_stack/back_stack";
-import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
+import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { MemoryHistory } from "@/adapters/memory/ports/history/memory_history";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { MobileFavoritesSearchBarClass } from "@/core/app/mobile_favorites/mobile_favorites_search_bar";
@@ -24,17 +24,17 @@ const RECENT_QUERIES = ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9"];
 
 function setup(recentQueries: readonly string[] = RECENT_QUERIES): Setup {
   const query = new Signal("cat");
-  const favoritesSession = {
+  const favoritesSearch = {
     query,
     submit: vi.fn((submittedQuery: string) => {
       query.value = submittedQuery;
     })
-  } as unknown as FavoritesSession;
+  } as unknown as FavoritesSearch;
   const history = new MemoryHistory();
   const backStack = new BackStack({ history });
   const submittedQueries = createStoredValue<readonly string[]>(recentQueries);
   const { result: bar, dispose } = render(document, () => composeMobileFavoritesSearchBar({
-    favoritesWorkspace: { activeFavoritesSession: new Signal(favoritesSession) },
+    favoritesWorkspace: { activeFavoritesSearch: new Signal(favoritesSearch) },
     favoritesService: { getTagsStartingWith: prefix => ["fox", "foxes"].filter(tag => tag.startsWith(prefix)), countFavoritesWithTag: () => 3 },
     tagCategoryLibrary: { get: () => undefined },
     searchHistory: new SearchHistory({ limit: 25 }, { submittedQueries }),

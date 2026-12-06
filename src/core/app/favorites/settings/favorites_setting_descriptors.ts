@@ -8,21 +8,19 @@ import { FAVORITES_GRID_LAYOUT_KINDS } from "@/core/app/favorites/settings/favor
 import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/settings/favorites_setting_ranges";
 import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { Icon } from "@/core/ui/components/icon/icon";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { SettingDescriptor } from "@/core/ui/settings/setting_descriptor";
 import { SharedPreferences } from "@/core/app/storage/shared_preferences";
 import { computed } from "@/core/utils/reactive/signal";
 
 interface FavoritesSettingDescriptorsDependencies {
-  favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "lightbox" | "nativeHeaderVisible" | "pagination">;
+  favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "lightbox" | "nativeHeaderVisible">;
   sharedPreferences: SharedPreferences;
   onThemePreview: (theme: Theme | null) => void;
-  scheduler: Pick<Scheduler, "schedule">;
 }
 
 type FavoritesSetting =
   | "postListEnabled" | "lightboxMode" | "theme" | "colorScheme" | "nativeHeaderVisible"
-  | "thumbnailQuality" | "layout" | "tileSize" | "tileHeartVisibility" | "pageSize" | "infiniteScroll";
+  | "thumbnailQuality" | "layout" | "tileSize" | "tileHeartVisibility";
 
 const COLOR_SCHEME_LABELS: Readonly<Record<ColorScheme, string>> = { light: "Light", dark: "Dark" };
 const COLOR_SCHEME_ICONS: Readonly<Record<ColorScheme, Icon>> = { light: "sun", dark: "moon" };
@@ -39,7 +37,7 @@ const LAYOUT_ICONS: Readonly<Record<GridLayoutKind, Icon>> = {
 };
 
 export function createFavoritesSettingDescriptors({
-  favoritesPreferences, sharedPreferences, onThemePreview, scheduler
+  favoritesPreferences, sharedPreferences, onThemePreview
 }: FavoritesSettingDescriptorsDependencies): Readonly<Record<FavoritesSetting, SettingDescriptor>> {
   return {
     postListEnabled: {
@@ -79,15 +77,6 @@ export function createFavoritesSettingDescriptors({
     tileHeartVisibility: {
       kind: "choice", label: "Heart", control: "segmented",
       settingPreference: favoritesPreferences.grid.tileHeartVisibility, members: TILE_HEART_VISIBILITIES, labels: TILE_HEART_VISIBILITY_LABELS
-    },
-    pageSize: {
-      kind: "number", label: "Page Size",
-      settingPreference: favoritesPreferences.pagination.pageSize, ...FAVORITES_SETTING_RANGES.pageSize, scheduler,
-      disabled: favoritesPreferences.pagination.infiniteScroll
-    },
-    infiniteScroll: {
-      kind: "switch", label: "Infinite Scroll",
-      settingPreference: favoritesPreferences.pagination.infiniteScroll
     }
   };
 }

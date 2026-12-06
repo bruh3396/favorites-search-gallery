@@ -1,7 +1,6 @@
 import { FavoritesService, createFavoritesService } from "@/core/features/favorites/favorites_service";
 import { describe, expect, test } from "vitest";
-import { FavoritesPaginationDependencies } from "@/core/features/favorites/session/favorites_pagination";
-import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
+import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
 import { MemoryLocalFavorites } from "@/adapters/memory/ports/local_favorites/memory_local_favorites";
 import { MemoryLocalPosts } from "@/adapters/memory/ports/local_posts/memory_local_posts";
@@ -15,13 +14,11 @@ import { Post } from "@/core/domain/post/post";
 import { PostLibrary } from "@/core/features/favorites/load/post_library";
 import { buildFavoritesSearchOptions } from "@/core/features/favorites/testing/favorites_search_options_builder";
 import { createPost } from "@/testing/post";
-import { createStoredValue } from "@/testing/stored_value";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 interface Setup {
   favoritesService: FavoritesService;
-  favoritesSession: FavoritesSession;
-  favoritesPaginationPreferences: FavoritesPaginationDependencies["preferences"];
+  favoritesSearch: FavoritesSearch;
   localFavorites: MemoryLocalFavorites;
   hydratedPostIds: string[];
 }
@@ -30,17 +27,15 @@ interface Created {
   favoritesService: FavoritesService;
   memoryClient: MemoryClient;
   localFavorites: MemoryLocalFavorites;
-  favoritesPaginationPreferences: FavoritesPaginationDependencies["preferences"];
 }
 
 function create(posts: Post[], { userOwnsFavorites = true }: { userOwnsFavorites?: boolean } = {}): Created {
   const memoryClient = new MemoryClient(posts);
   const localFavorites = new MemoryLocalFavorites();
-  const favoritesPaginationPreferences = { pageSize: createStoredValue(2), infiniteScroll: createStoredValue(false) };
   const scheduler = new MemoryScheduler();
   const favoritesService = createFavoritesService({ userOwnsFavorites, userLoggedIn: true, blacklistedTags: [] }, {
     localFavorites,
-    remoteFavorites: new MemoryRemoteFavorites(memoryClient),
+    remoteFavorites: new MemoryRemoteFavorites({ pageSize: 50 }, memoryClient),
     remotePages: new MemoryRemotePages(memoryClient),
     scheduler,
     postLibrary: new PostLibrary({
@@ -51,49 +46,48 @@ function create(posts: Post[], { userOwnsFavorites = true }: { userOwnsFavorites
       tagDictionary: (): undefined => undefined,
       scheduler
     }),
-    randomSource: new MemoryRandomSource([0.25, 0.5]),
-    favoritesPaginationPreferences
+    randomSource: new MemoryRandomSource([0.25, 0.5])
   });
-  return { favoritesService, memoryClient, localFavorites, favoritesPaginationPreferences };
+  return { favoritesService, memoryClient, localFavorites };
 }
 
 async function setup(posts: Post[], { localPostIds = [] }: { localPostIds?: string[] } = {}): Promise<Setup> {
-  const { favoritesService, localFavorites, favoritesPaginationPreferences } = create(posts);
+  const { favoritesService, localFavorites } = create(posts);
   const hydratedPostIds: string[] = [];
 
   await localFavorites.setAll(localPostIds);
-  const favoritesSession = createStartedSession(favoritesService);
+  const favoritesSearch = createStartedSearch(favoritesService);
 
   favoritesService.hydrated.on(favorite => hydratedPostIds.push(favorite.id));
   await favoritesService.load();
-  return { favoritesService, favoritesSession, favoritesPaginationPreferences, localFavorites, hydratedPostIds };
+  return { favoritesService, favoritesSearch, localFavorites, hydratedPostIds };
 }
 
 function readPostIds(memoryClient: MemoryClient): string[] {
   return memoryClient.readFavorites().map(post => post.id);
 }
 
-function createStartedSession(favoritesService: FavoritesService): FavoritesSession {
-  const favoritesSession = favoritesService.createSession({ favoritesSearchOptions: buildFavoritesSearchOptions() });
+function createStartedSearch(favoritesService: FavoritesService): FavoritesSearch {
+  const favoritesSearch = favoritesService.createSearch({ options: buildFavoritesSearchOptions() });
 
-  favoritesSession.start();
-  return favoritesSession;
+  favoritesSearch.start();
+  return favoritesSearch;
 }
 
 function createTaggedPosts(...tags: string[]): Post[] {
   return tags.map((tag, index) => createPost({ id: String(index + 1), tags: tag }));
 }
 
-function getResultPostIds(favoritesSession: FavoritesSession): string[] {
-  return favoritesSession.matchedFavorites.value.map(favorite => favorite.id);
+function getResultPostIds(favoritesSearch: FavoritesSearch): string[] {
+  return favoritesSearch.matchedFavorites.value.map(favorite => favorite.id);
 }
 
 describe("createFavoritesService", () => {
   test("loads the remote favorites and shows them all", async() => {
-    const { favoritesService, favoritesSession } = await setup(createTaggedPosts("apple", "banana", "cherry"));
+    const { favoritesService, favoritesSearch } = await setup(createTaggedPosts("apple", "banana", "cherry"));
 
     expect(favoritesService.loadState.value.phase).toBe("loaded");
-    expect(getResultPostIds(favoritesSession)).toEqual(["1", "2", "3"]);
+    expect(getResultPostIds(favoritesSearch)).toEqual(["1", "2", "3"]);
   });
 
   test("becomes searchable once favorites are loaded", async() => {
@@ -120,34 +114,19 @@ describe("createFavoritesService", () => {
   });
 
   test("shows the favorites matching the typed query", async() => {
-    const { favoritesSession } = await setup(createTaggedPosts("apple", "banana", "apple"));
+    const { favoritesSearch } = await setup(createTaggedPosts("apple", "banana", "apple"));
 
-    favoritesSession.submit("apple");
-    expect(getResultPostIds(favoritesSession)).toEqual(["1", "3"]);
+    favoritesSearch.submit("apple");
+    expect(getResultPostIds(favoritesSearch)).toEqual(["1", "3"]);
   });
 
-  test("searches each session on its own", async() => {
-    const { favoritesService, favoritesSession } = await setup(createTaggedPosts("apple", "banana", "apple"));
-    const otherFavoritesSession = createStartedSession(favoritesService);
+  test("keeps each search apart", async() => {
+    const { favoritesService, favoritesSearch } = await setup(createTaggedPosts("apple", "banana", "apple"));
+    const otherFavoritesSearch = createStartedSearch(favoritesService);
 
-    favoritesSession.submit("apple");
-    otherFavoritesSession.submit("banana");
-    expect([getResultPostIds(favoritesSession), getResultPostIds(otherFavoritesSession)]).toEqual([["1", "3"], ["2"]]);
-  });
-
-  test("shows the page of the results it went to", async() => {
-    const { favoritesSession } = await setup(createTaggedPosts("apple", "banana", "cherry"));
-
-    favoritesSession.goTo(2);
-    expect(favoritesSession.pageFavorites.value.map(favorite => favorite.id)).toEqual(["3"]);
-  });
-
-  test("goes back to the first page when its page size changes", async() => {
-    const { favoritesSession, favoritesPaginationPreferences } = await setup(createTaggedPosts("a", "a", "a", "a", "a"));
-
-    favoritesSession.goTo(2);
-    favoritesPaginationPreferences.pageSize.set(1);
-    expect(favoritesSession.pageNumber.value).toBe(1);
+    favoritesSearch.submit("apple");
+    otherFavoritesSearch.submit("banana");
+    expect([getResultPostIds(favoritesSearch), getResultPostIds(otherFavoritesSearch)]).toEqual([["1", "3"], ["2"]]);
   });
 
   test("publishes each placeholder once it is hydrated", async() => {

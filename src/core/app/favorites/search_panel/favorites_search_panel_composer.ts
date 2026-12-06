@@ -39,7 +39,7 @@ export interface FavoritesSearchPanelDependencies {
     FavoritesService,
     "loadState" | "searchable" | "hydrated" | "getTagsStartingWith" | "countFavoritesWithTag" | "isFavorited" | "actions"
   >;
-  favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "pagination">;
+  favoritesPreferences: Pick<AppPreferences["favorites"], "grid">;
   favoritesSearchOptionsVisible: StoredValue<boolean>;
   keyBindings: Readable<Pick<KeyBindings<FavoritesCommand>, "toggleSearchOptions">>;
   searchHistory: Pick<SearchHistory, "submittedQueries" | "record">;
@@ -75,13 +75,14 @@ export function composeFavoritesSearchPanel(
   const { textAssist, activeDescendantElement, popupChild } = createFavoritesAutocomplete({
     favoritesService, snippetLibrary, tagCategoryLibrary, navigator
   });
-  const { changedSearchOptionCount } = favoritesTab.session;
+  const { changedSearchOptionCount } = favoritesTab.search;
   return h(FavoritesSearchPanel, {
     favoritesService,
-    favoritesSession: favoritesTab.session,
+    favoritesSearch: favoritesTab.search,
+    virtualGridPager: favoritesTab.virtualGridPager,
     submittedQueries: searchHistory.submittedQueries,
     submit: query => {
-      favoritesTab.session.submit(query);
+      favoritesTab.search.submit(query);
       searchHistory.record(query);
     },
     focusSearch: favoritesTab.focusSearch,
@@ -96,7 +97,7 @@ export function composeFavoritesSearchPanel(
     subheaderChild: h(
       "div",
       { hidden: computed(() => !favoritesSearchOptionsVisible.value) },
-      composeFavoritesSearchOptionsRow({ userOwnsFavorites: configuration.userOwnsFavorites }, { favoritesSession: favoritesTab.session })
+      composeFavoritesSearchOptionsRow({ userOwnsFavorites: configuration.userOwnsFavorites }, { favoritesSearch: favoritesTab.search })
     ),
     fieldPopupChild: popupChild,
     textAssist,
@@ -106,11 +107,10 @@ export function composeFavoritesSearchPanel(
       aspectRatios: favoriteAspectRatioRecorder.aspectRatios,
       layout: favoritesPreferences.grid.layout,
       columnCount: favoritesPreferences.grid.columnCount,
-      count: favoritesPreferences.pagination.pageSize.peek(),
       scrollContainer, sizeObserver, scheduler
     }),
     createGrid: scrollContainer => composePostGrid<Favorite>({
-      posts: favoritesTab.session.pageFavorites,
+      posts: favoritesTab.search.matchedFavorites,
       changed: mergeOccurrences<MediaItem>(favoritesService.hydrated, mediaResolver.corrected),
       pinnedPostIds,
       readMedia: favorite => mediaResolver.readMedia(favorite.id) ?? favorite.media,

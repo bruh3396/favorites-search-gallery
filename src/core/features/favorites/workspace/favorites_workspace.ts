@@ -1,8 +1,8 @@
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
-import { FavoritesTab, createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { Readable, batch, computed, effect } from "@/core/utils/reactive/signal";
 import { Favorite } from "@/core/features/favorites/favorite";
-import { FavoritesSession } from "@/core/features/favorites/session/favorites_session";
+import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
+import { FavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { FavoritesWorkspaceSnapshot } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
 import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
 import { StoredValue } from "@/core/utils/storage/stored_value";
@@ -12,22 +12,22 @@ import { randomUint32 } from "@/core/utils/random/random_utilities";
 
 export interface FavoritesWorkspaceDependencies {
   favoritesWorkspaceSnapshot: StoredValue<FavoritesWorkspaceSnapshot>;
-  createSession: (favoritesSearchOptions: FavoritesSearchOptions) => FavoritesSession;
+  createTab: (favoritesSearchOptions: FavoritesSearchOptions) => FavoritesTab;
   randomSource: RandomSource;
 }
 
 export class FavoritesWorkspace {
   public readonly tabManager: TabManager<FavoritesTab>;
   public readonly activeTabId: Readable<string>;
-  public readonly activeFavoritesSession: Readable<FavoritesSession>;
+  public readonly activeFavoritesSearch: Readable<FavoritesSearch>;
   public readonly matchedFavorites: Readable<readonly Favorite[]>;
-  private readonly activeFavoritesTab: Readable<FavoritesTab>;
+  public readonly activeFavoritesTab: Readable<FavoritesTab>;
   private tabCount: number;
   private readonly stopStartingActiveTab: () => void;
   private readonly stopPersisting: () => void;
 
   constructor(private readonly dependencies: FavoritesWorkspaceDependencies) {
-    this.tabManager = new TabManager<FavoritesTab>({ dispose: (favoritesTab): void => favoritesTab.session.dispose() });
+    this.tabManager = new TabManager<FavoritesTab>({ dispose: (favoritesTab): void => favoritesTab.search.dispose() });
     this.tabCount = 0;
     const tabGroup = dependencies.favoritesWorkspaceSnapshot.peek().tabGroups[0];
     const restoredTabs = tabGroup.favoritesSearchOptions.map(favoritesSearchOptions => this.openTab(favoritesSearchOptions));
@@ -35,9 +35,9 @@ export class FavoritesWorkspace {
     this.tabManager.activate(restoredTabs[tabGroup.activeIndex].id);
     this.activeFavoritesTab = computed(() => this.findActiveTab().value);
     this.activeTabId = computed(() => this.findActiveTab().id);
-    this.activeFavoritesSession = computed(() => this.activeFavoritesTab.value.session);
-    this.matchedFavorites = computed(() => this.activeFavoritesSession.value.matchedFavorites.value);
-    this.stopStartingActiveTab = effect(() => this.activeFavoritesSession.value.start());
+    this.activeFavoritesSearch = computed(() => this.activeFavoritesTab.value.search);
+    this.matchedFavorites = computed(() => this.activeFavoritesSearch.value.matchedFavorites.value);
+    this.stopStartingActiveTab = effect(() => this.activeFavoritesSearch.value.start());
     this.stopPersisting = effect(() => dependencies.favoritesWorkspaceSnapshot.set(this.createSnapshot()));
   }
 
@@ -59,7 +59,7 @@ export class FavoritesWorkspace {
   }
 
   public searchInTab(tabId: string, query: string): void {
-    this.findSession(tabId).submit(query);
+    this.findSearch(tabId).submit(query);
     this.tabManager.activate(tabId);
   }
 
@@ -74,11 +74,11 @@ export class FavoritesWorkspace {
   }
 
   public findMatchingTabId(query: string): string | undefined {
-    return this.tabManager.tabs.peek().find(tab => tab.value.session.isPlainSearch(query))?.id;
+    return this.tabManager.tabs.peek().find(tab => tab.value.search.isPlainSearch(query))?.id;
   }
 
   public isPlainSearch(query: string): boolean {
-    return this.activeFavoritesSession.peek().isPlainSearch(query);
+    return this.activeFavoritesSearch.peek().isPlainSearch(query);
   }
 
   public hasTab(tabId: string): boolean {
@@ -98,21 +98,21 @@ export class FavoritesWorkspace {
   }
 
   public readSearchOptions(tabId: string): FavoritesSearchOptions {
-    return this.findSession(tabId).searchOptions.peek();
+    return this.findSearch(tabId).options.peek();
   }
 
   public updateSearchOptions(tabId: string, partialFavoritesSearchOptions: Partial<FavoritesSearchOptions>): void {
-    this.findSession(tabId).updateSearchOptions(partialFavoritesSearchOptions);
+    this.findSearch(tabId).updateOptions(partialFavoritesSearchOptions);
   }
 
   public countMatchedFavorites(favoritesSearchOptions: FavoritesSearchOptions): number {
-    return this.activeFavoritesSession.peek().countMatchedFavorites(favoritesSearchOptions);
+    return this.activeFavoritesSearch.peek().countMatchedFavorites(favoritesSearchOptions);
   }
 
   public duplicateTab(tabId: string): void {
     const tabs = this.tabManager.tabs.peek();
     const index = tabs.findIndex(tab => tab.id === tabId);
-    const tab = this.openTab(tabs[index].value.session.searchOptions.peek());
+    const tab = this.openTab(tabs[index].value.search.options.peek());
 
     this.tabManager.move(tab.id, index + 1);
     this.tabManager.activate(tab.id);
@@ -137,15 +137,10 @@ export class FavoritesWorkspace {
     return this.activeFavoritesTab.peek().virtualGridHandle.locate(favorite.id);
   }
 
-  public turnToPageContaining(favorite: Favorite): void {
-    this.activeFavoritesSession.peek().goToPageContaining(favorite);
-  }
-
   public reveal(favorite: Favorite): HTMLElement | undefined {
-    this.turnToPageContaining(favorite);
-    const { session: favoritesSession, virtualGridHandle } = this.activeFavoritesTab.peek();
+    const { search: favoritesSearch, virtualGridHandle } = this.activeFavoritesTab.peek();
 
-    virtualGridHandle.scrollToIndex(favoritesSession.pageFavorites.peek().findIndex(({ id }) => id === favorite.id), "center");
+    virtualGridHandle.scrollToIndex(favoritesSearch.matchedFavorites.peek().indexOf(favorite), "center");
     return this.locate(favorite);
   }
 
@@ -159,7 +154,7 @@ export class FavoritesWorkspace {
     return {
       tabGroups: [
         {
-          favoritesSearchOptions: tabs.map(tab => tab.value.session.searchOptions.value),
+          favoritesSearchOptions: tabs.map(tab => tab.value.search.options.value),
           activeIndex: tabs.indexOf(this.findActiveTab())
         }
       ]
@@ -168,11 +163,11 @@ export class FavoritesWorkspace {
 
   private openTab(favoritesSearchOptions: FavoritesSearchOptions): Tab<FavoritesTab> {
     this.tabCount += 1;
-    return this.tabManager.open(`tab-${this.tabCount}`, createFavoritesTab(this.dependencies.createSession(favoritesSearchOptions)));
+    return this.tabManager.open(`tab-${this.tabCount}`, this.dependencies.createTab(favoritesSearchOptions));
   }
 
-  private findSession(tabId: string): FavoritesSession {
-    return this.tabManager.tabs.peek().find(tab => tab.id === tabId)!.value.session;
+  private findSearch(tabId: string): FavoritesSearch {
+    return this.tabManager.tabs.peek().find(tab => tab.id === tabId)!.value.search;
   }
 
   private findActiveTab(): Tab<FavoritesTab> {

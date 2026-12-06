@@ -12,8 +12,7 @@ export const FAVORITES_COMMAND_SECTIONS = [
     title: "Navigation",
     favoritesCommands: [
       "goToNextPage", "goToPreviousPage",
-      "openNewTab", "closeTab", "goToNextTab", "goToPreviousTab", "toggleTabs",
-      "toggleInfiniteScroll", "increasePageSize", "decreasePageSize"
+      "openNewTab", "closeTab", "goToNextTab", "goToPreviousTab", "toggleTabs"
     ]
   },
   {

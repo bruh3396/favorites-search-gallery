@@ -1,4 +1,4 @@
-import { FavoritesSession, FavoritesSessionConfiguration } from "@/core/features/favorites/session/favorites_session";
+import { FavoritesSearch, FavoritesSearchConfiguration } from "@/core/features/favorites/search/favorites_search";
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { Fact } from "@/core/utils/reactive/fact";
 import { Favorite } from "@/core/features/favorites/favorite";
@@ -8,7 +8,6 @@ import { FavoritesCollection } from "@/core/features/favorites/collection/favori
 import { FavoritesFetcher } from "@/core/features/favorites/load/favorites_fetcher";
 import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
 import { FavoritesLoader } from "@/core/features/favorites/load/favorites_loader";
-import { FavoritesPaginationDependencies } from "@/core/features/favorites/session/favorites_pagination";
 import { FavoritesReindexer } from "@/core/features/favorites/load/favorites_reindexer";
 import { FavoritesReloader } from "@/core/features/favorites/load/favorites_reloader";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
@@ -36,7 +35,6 @@ export interface FavoritesServiceDependencies {
   scheduler: Scheduler;
   postLibrary: PostLibrary;
   randomSource: RandomSource;
-  favoritesPaginationPreferences: FavoritesPaginationDependencies["preferences"];
 }
 
 export interface FavoritesService {
@@ -46,7 +44,7 @@ export interface FavoritesService {
   readonly loadStatus: Readable<string>;
   readonly restored: Fact;
   readonly searchable: Fact;
-  createSession: (favoritesSessionConfiguration: FavoritesSessionConfiguration) => FavoritesSession;
+  createSearch: (favoritesSearchConfiguration: FavoritesSearchConfiguration) => FavoritesSearch;
   isFavorited: (postId: string) => boolean;
   countFavoritesWithTag: (tag: string) => number;
   getTagsStartingWith: (prefix: string) => readonly string[];
@@ -82,11 +80,10 @@ export function createFavoritesService(configuration: FavoritesServiceConfigurat
     loadStatus: computed(() => describeFavoritesLoadState(favoritesLoader.state.value)),
     restored: favoritesLoader.restored,
     searchable: favoritesSearchIndex.populated,
-    createSession: favoritesSessionConfiguration => new FavoritesSession(favoritesSessionConfiguration, {
-      favoritesSearchIndex,
+    createSearch: favoritesSearchConfiguration => new FavoritesSearch(favoritesSearchConfiguration, {
+      index: favoritesSearchIndex,
       favoritesBlacklist,
-      randomSource: dependencies.randomSource,
-      favoritesPaginationPreferences: dependencies.favoritesPaginationPreferences
+      randomSource: dependencies.randomSource
     }),
     isFavorited: postId => favoritesActions.isFavorited(postId),
     countFavoritesWithTag: tag => favoritesSearchIndex.countFavoritesWithTag(tag),
