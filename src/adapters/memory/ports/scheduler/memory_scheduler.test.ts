@@ -94,6 +94,20 @@ describe("MemoryScheduler", () => {
     expect(wake).toHaveBeenCalledOnce();
   });
 
+  test("rejects a sleep with the abort reason when its signal aborts", async() => {
+    const scheduler = new MemoryScheduler();
+    const abortController = new AbortController();
+    const sleep = scheduler.sleep(100, abortController.signal);
+
+    abortController.abort("cancelled");
+
+    await expect(sleep).rejects.toBe("cancelled");
+  });
+
+  test("rejects a sleep at once when its signal already aborted", async() => {
+    await expect(new MemoryScheduler().sleep(100, AbortSignal.abort("cancelled"))).rejects.toBe("cancelled");
+  });
+
   test("resolves a paint wait without advancing time", async() => {
     await expect(new MemoryScheduler().waitForPaint()).resolves.toBeUndefined();
   });

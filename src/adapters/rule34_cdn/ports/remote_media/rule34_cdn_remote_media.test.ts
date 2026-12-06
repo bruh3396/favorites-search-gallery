@@ -20,7 +20,7 @@ interface FakeRule34CdnClient {
   displayUrl: ReturnType<typeof vi.fn<(media: Media) => Promise<string>>>;
   decodeImage: ReturnType<typeof vi.fn<RemoteMedia["decodeImage"]>>;
   loadOriginal: ReturnType<typeof vi.fn<(media: Media, signal?: AbortSignal) => Promise<HTMLImageElement>>>;
-  fetchOriginal: ReturnType<typeof vi.fn<(media: Media) => Promise<File>>>;
+  fetchOriginal: ReturnType<typeof vi.fn<(media: Media, signal?: AbortSignal) => Promise<File>>>;
   probeDurationSeconds: ReturnType<typeof vi.fn<(media: Media) => Promise<number>>>;
   probePreviewAspectRatio: ReturnType<typeof vi.fn<(media: Media) => Promise<number>>>;
 }
@@ -77,8 +77,10 @@ describe("Rule34CdnRemoteMedia", () => {
   test("fetches the original's file", async() => {
     const { remoteMedia, rule34CdnClient } = setup();
 
-    expect(await remoteMedia.fetchOriginal(VIDEO)).toBe(FILE);
-    expect(rule34CdnClient.fetchOriginal).toHaveBeenCalledWith(VIDEO);
+    const signal = new AbortController().signal;
+
+    expect(await remoteMedia.fetchOriginal(VIDEO, signal)).toBe(FILE);
+    expect(rule34CdnClient.fetchOriginal).toHaveBeenCalledWith(VIDEO, signal);
   });
 
   test("probes the original's duration", async() => {

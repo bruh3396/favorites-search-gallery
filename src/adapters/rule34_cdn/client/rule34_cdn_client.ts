@@ -85,10 +85,10 @@ export class Rule34CdnClient {
     return image;
   }
 
-  public async fetchOriginal(media: Media): Promise<File> {
+  public async fetchOriginal(media: Media, signal?: AbortSignal): Promise<File> {
     const rule34CdnFileExtension = await this.extension(media);
     const url = RULE34_CDN_URLS.file(media.locator, rule34CdnFileExtension);
-    const blob = await fetchRule34CdnBlob(this.dependencies.fetch, url);
+    const blob = await fetchRule34CdnBlob(this.dependencies.fetch, url, { signal });
     return new File([blob], `${readRule34CdnLocator(media.locator).stem}.${rule34CdnFileExtension}`, { type: blob.type });
   }
 

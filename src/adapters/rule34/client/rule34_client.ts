@@ -3,7 +3,7 @@ import { MediaMinter } from "@/core/domain/media/media_minter";
 import { Post } from "@/core/domain/post/post";
 import { RULE34_URLS } from "@/adapters/rule34/client/rule34_urls";
 import { RateLimiter } from "@/core/utils/async/rate_limiter";
-import { Retry } from "@/core/utils/async/retry";
+import { Retrier } from "@/core/utils/async/retrier";
 import { Rule34Document } from "@/adapters/rule34/document/rule34_document";
 import { Rule34Fetch } from "@/adapters/rule34/client/rule34_fetch";
 import { Rule34PostListPage } from "@/adapters/rule34/client/rule34_post_list_page";
@@ -30,11 +30,11 @@ const USER_ID_FETCH_RETRY_DELAY = 1_000;
 export class Rule34Client {
   private readonly favoritesFetches = new Set<Promise<void>>();
   private readonly rateLimiter: RateLimiter;
-  private readonly userIdRetry: Retry;
+  private readonly userIdRetrier: Retrier;
 
   constructor(private readonly dependencies: Rule34ClientDependencies) {
     this.rateLimiter = new RateLimiter(PAGE_RATE_LIMIT, dependencies.scheduler);
-    this.userIdRetry = new Retry({ attempts: USER_ID_FETCH_ATTEMPTS }, {
+    this.userIdRetrier = new Retrier({ maxAttempts: USER_ID_FETCH_ATTEMPTS }, {
       scheduler: dependencies.scheduler,
       computeDelay: (): number => USER_ID_FETCH_RETRY_DELAY,
       isRetryable: isRetryableRule34Error
@@ -76,7 +76,7 @@ export class Rule34Client {
   }
 
   public fetchUserId(): Promise<string> {
-    return this.userIdRetry.retry(async() => parseRule34UserId(await this.fetchHtml(RULE34_URLS.accountHomePage())));
+    return this.userIdRetrier.retry(async() => parseRule34UserId(await this.fetchHtml(RULE34_URLS.accountHomePage())));
   }
 
   public async fetchPostListPage(searchQuery: string, pageIndex: number): Promise<Post[]> {

@@ -45,6 +45,19 @@ describe("BrowserScheduler", () => {
     expect(wake).toHaveBeenCalledOnce();
   });
 
+  test("rejects a sleep with the abort reason when its signal aborts", async() => {
+    const abortController = new AbortController();
+    const sleep = new BrowserScheduler().sleep(100, abortController.signal);
+
+    abortController.abort("cancelled");
+
+    await expect(sleep).rejects.toBe("cancelled");
+  });
+
+  test("rejects a sleep at once when its signal already aborted", async() => {
+    await expect(new BrowserScheduler().sleep(100, AbortSignal.abort("cancelled"))).rejects.toBe("cancelled");
+  });
+
   test("waits for the next frame to be drawn before resolving", async() => {
     const frames: FrameRequestCallback[] = [];
     const wake = vi.fn();

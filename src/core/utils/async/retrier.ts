@@ -1,19 +1,19 @@
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 
-export interface RetryConfiguration {
-  readonly attempts: number;
+export interface RetrierConfiguration {
+  readonly maxAttempts: number;
 }
 
-export interface RetryDependencies {
+export interface RetrierDependencies {
   scheduler: Scheduler;
   computeDelay: (failureCount: number) => number;
   isRetryable: (error: unknown) => boolean;
 }
 
-export class Retry {
+export class Retrier {
   constructor(
-    private readonly configuration: RetryConfiguration,
-    private readonly dependencies: RetryDependencies
+    private readonly configuration: RetrierConfiguration,
+    private readonly dependencies: RetrierDependencies
   ) {}
 
   public retry<T>(task: () => Promise<T>): Promise<T> {
@@ -25,7 +25,7 @@ export class Retry {
       return await task();
     } catch (error) {
       if (
-        count >= this.configuration.attempts ||
+        count >= this.configuration.maxAttempts ||
         !this.dependencies.isRetryable(error)
       ) {
         throw error;

@@ -8,7 +8,7 @@ export interface RemoteMedia {
   resolveOriginalUrl: (media: Media) => Promise<string>;
   decodeImage: (media: Media, signal: AbortSignal, decodeTarget: DecodeTarget) => Promise<DecodedImage>;
   loadOriginal: (media: Media, signal?: AbortSignal) => Promise<HTMLImageElement>;
-  fetchOriginal: (media: Media) => Promise<File>;
+  fetchOriginal: (media: Media, signal?: AbortSignal) => Promise<File>;
   probeDurationSeconds: (media: Media) => Promise<number>;
   probePreviewAspectRatio: (media: Media) => Promise<number>;
 }

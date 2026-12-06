@@ -28,7 +28,7 @@ interface ZippedFile {
   readonly offset: number;
 }
 
-export async function writeZip(files: readonly File[]): Promise<Blob> {
+export async function encodeZip(files: readonly File[]): Promise<Blob> {
   if (files.length > MAX_FILE_COUNT) {
     throw new RangeError(`A zip holds at most ${MAX_FILE_COUNT} files`);
   }

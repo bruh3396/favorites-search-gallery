@@ -1,23 +1,40 @@
 import { BULK_DOWNLOAD_FILENAME_CATEGORIES, BulkDownloadFilenameCategory } from "@/core/features/bulk_download/bulk_download_filename_category";
-import { CategorizedPost } from "@/core/domain/post/categorized_post";
+import { MediaItem } from "@/core/domain/media/media_item";
+import { Searchable } from "@/core/domain/search/searchable";
+import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
 import { compareStrings } from "@/core/utils/string/string_utilities";
+
+export interface BulkDownloadFilenameBuilderConfiguration {
+  readonly bulkDownloadFilenameCategories: ReadonlySet<BulkDownloadFilenameCategory>;
+}
+
+export interface BulkDownloadFilenameBuilderDependencies {
+  tagDictionary: TagDictionary;
+}
 
 const MAX_BULK_DOWNLOAD_FILENAME_LENGTH = 200;
 const QUALIFIED_TAG_NAME = /^(.+)_\([^()]*\)$/u;
 
-export function buildBulkDownloadFilename(
-  categorizedPost: CategorizedPost,
-  bulkDownloadFilenameCategories: ReadonlySet<BulkDownloadFilenameCategory>,
-  extension: string
-): string {
-  const { post, tagCategories } = categorizedPost;
-  const idPart = extension === "" ? post.id : `${post.id}.${extension}`;
-  const tagNames = post.tags.split(" ").filter(tagName => tagName !== "");
-  const chosenTagNames = BULK_DOWNLOAD_FILENAME_CATEGORIES
-    .filter(bulkDownloadFilenameCategory => bulkDownloadFilenameCategories.has(bulkDownloadFilenameCategory))
-    .flatMap(bulkDownloadFilenameCategory => listFilenameTagNames(tagNames.filter(tagName => tagCategories.get(tagName) === bulkDownloadFilenameCategory)));
-  const tagPart = fitTagNames([...new Set(chosenTagNames)], MAX_BULK_DOWNLOAD_FILENAME_LENGTH - ` - ${idPart}`.length);
-  return tagPart === "" ? idPart : `${tagPart} - ${idPart}`;
+export class BulkDownloadFilenameBuilder {
+  constructor(
+    private readonly configuration: BulkDownloadFilenameBuilderConfiguration,
+    private readonly dependencies: BulkDownloadFilenameBuilderDependencies
+  ) { }
+
+  public build({ id, tags }: Pick<MediaItem, "id"> & Searchable, extension: string): string {
+    const idSuffix = extension === "" ? id : `${id}.${extension}`;
+    const tagPrefix = fitTagNames(this.chooseTagNames(tags), MAX_BULK_DOWNLOAD_FILENAME_LENGTH - ` - ${idSuffix}`.length);
+    return tagPrefix === "" ? idSuffix : `${tagPrefix} - ${idSuffix}`;
+  }
+
+  private chooseTagNames(tags: ReadonlySet<string>): string[] {
+    const { tagDictionary } = this.dependencies;
+    const tagNames = [...tags];
+    const chosenTagNames = BULK_DOWNLOAD_FILENAME_CATEGORIES
+      .filter(bulkDownloadFilenameCategory => this.configuration.bulkDownloadFilenameCategories.has(bulkDownloadFilenameCategory))
+      .flatMap(bulkDownloadFilenameCategory => listFilenameTagNames(tagNames.filter(tagName => tagDictionary(tagName) === bulkDownloadFilenameCategory)));
+    return [...new Set(chosenTagNames)];
+  }
 }
 
 function listFilenameTagNames(tagNames: readonly string[]): string[] {
@@ -30,21 +47,21 @@ function listFilenameTagNames(tagNames: readonly string[]): string[] {
 }
 
 function fitTagNames(tagNames: readonly string[], maxLength: number): string {
-  let tagPart = "";
+  let tagPrefix = "";
 
   for (const tagName of tagNames) {
-    const extendedTagPart = tagPart === "" ? tagName : `${tagPart} ${tagName}`;
+    const extendedTagPrefix = tagPrefix === "" ? tagName : `${tagPrefix} ${tagName}`;
 
-    if (extendedTagPart.length > maxLength) {
+    if (extendedTagPrefix.length > maxLength) {
       break;
     }
-    tagPart = extendedTagPart;
+    tagPrefix = extendedTagPrefix;
   }
 
-  if (tagPart === "" && tagNames.length > 0) {
+  if (tagPrefix === "" && tagNames.length > 0) {
     return trimFilenameEdges(tagNames[0].slice(0, maxLength));
   }
-  return tagPart;
+  return tagPrefix;
 }
 
 function foldToFilenameAscii(tagName: string): string {

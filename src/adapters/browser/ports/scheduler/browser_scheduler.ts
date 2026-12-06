@@ -10,8 +10,20 @@ export class BrowserScheduler implements Scheduler {
     return (): void => clearTimeout(handle);
   }
 
-  public sleep(duration: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, duration));
+  public sleep(duration: number, signal?: AbortSignal): Promise<void> {
+    return new Promise((resolve, reject) => {
+      signal?.throwIfAborted();
+      const onAbort = (): void => {
+        clearTimeout(handle);
+        reject(signal?.reason);
+      };
+      const handle = setTimeout(() => {
+        signal?.removeEventListener("abort", onAbort);
+        resolve();
+      }, duration);
+
+      signal?.addEventListener("abort", onAbort, { once: true });
+    });
   }
 
   public waitForPaint(): Promise<void> {

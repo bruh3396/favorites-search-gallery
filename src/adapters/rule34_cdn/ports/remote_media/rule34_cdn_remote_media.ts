@@ -28,8 +28,8 @@ export class Rule34CdnRemoteMedia implements RemoteMedia {
     return this.rule34CdnClient.loadOriginal(media, signal);
   }
 
-  public fetchOriginal(media: Media): Promise<File> {
-    return this.rule34CdnClient.fetchOriginal(media);
+  public fetchOriginal(media: Media, signal?: AbortSignal): Promise<File> {
+    return this.rule34CdnClient.fetchOriginal(media, signal);
   }
 
   public probeDurationSeconds(media: Media): Promise<number> {

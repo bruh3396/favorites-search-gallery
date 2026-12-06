@@ -1,7 +1,7 @@
 import { isMissingPageRule34Error, isRetryableRule34Error } from "@/adapters/rule34/client/rule34_error";
 import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
-import { Retry } from "@/core/utils/async/retry";
+import { Retrier } from "@/core/utils/async/retrier";
 import { Rule34Client } from "@/adapters/rule34/client/rule34_client";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { createExponentialBackoff } from "@/core/utils/async/exponential_backoff";
@@ -16,10 +16,10 @@ const MAX_FETCH_ATTEMPTS = 3;
 const RETRY_BASE_DELAY = 1_000;
 
 export class Rule34RemotePages implements RemotePages {
-  private readonly retry: Retry;
+  private readonly retrier: Retrier;
 
   constructor(private readonly dependencies: Rule34RemotePagesDependencies) {
-    this.retry = new Retry({ attempts: MAX_FETCH_ATTEMPTS }, {
+    this.retrier = new Retrier({ maxAttempts: MAX_FETCH_ATTEMPTS }, {
       scheduler: dependencies.scheduler,
       computeDelay: createExponentialBackoff({ baseDelay: RETRY_BASE_DELAY }, dependencies.randomSource),
       isRetryable: isRetryableRule34Error
@@ -39,7 +39,7 @@ export class Rule34RemotePages implements RemotePages {
   }
 
   public postExists(postId: string): Promise<boolean> {
-    return this.retry.retry(() => this.dependencies.rule34Client.fetchPostPage(postId)).then(
+    return this.retrier.retry(() => this.dependencies.rule34Client.fetchPostPage(postId)).then(
       () => true,
       (error: unknown) => {
         if (isMissingPageRule34Error(error)) {

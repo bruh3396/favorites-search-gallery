@@ -6,7 +6,7 @@ import { Post } from "@/core/domain/post/post";
 import { PostUnavailableError } from "@/core/boundary/ports/remote_posts/post_unavailable_error";
 import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
 import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
-import { Retry } from "@/core/utils/async/retry";
+import { Retrier } from "@/core/utils/async/retrier";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { UnreachableError } from "@/core/utils/error/unreachable_error";
 import { createExponentialBackoff } from "@/core/utils/async/exponential_backoff";
@@ -23,10 +23,10 @@ const MAX_FETCH_ATTEMPTS = 5;
 const RETRY_BASE_DELAY = 1_000;
 
 export class FrozenCobaltRemotePosts implements RemotePosts {
-  private readonly retry: Retry;
+  private readonly retrier: Retrier;
 
   constructor(private readonly dependencies: FrozenCobaltRemotePostsDependencies) {
-    this.retry = new Retry({ attempts: MAX_FETCH_ATTEMPTS }, {
+    this.retrier = new Retrier({ maxAttempts: MAX_FETCH_ATTEMPTS }, {
       scheduler: dependencies.scheduler,
       computeDelay: createExponentialBackoff({ baseDelay: RETRY_BASE_DELAY }, dependencies.randomSource),
       isRetryable: isRetryableFrozenCobaltError
@@ -37,7 +37,7 @@ export class FrozenCobaltRemotePosts implements RemotePosts {
     if (post.status !== "active") {
       return Promise.reject(new PostUnavailableError(post.id));
     }
-    return this.retry.retry(() => this.fetchOnce(post.id));
+    return this.retrier.retry(() => this.fetchOnce(post.id));
   }
 
   private async fetchOnce(postId: string): Promise<CategorizedPost> {

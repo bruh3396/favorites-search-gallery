@@ -188,12 +188,13 @@ describe("Rule34CdnClient", () => {
     expect(fetch).toHaveBeenCalledExactlyOnceWith("https://rule34.xxx/images/1234/a1b2c3.png?fsg", { signal });
   });
 
-  test("fetches an original's file, named for its URL", async() => {
+  test("fetches an original's file, named for its URL, under the signal given", async() => {
     const { rule34CdnClient, fetch } = setup();
-    const file = await rule34CdnClient.fetchOriginal(media("video", "1234/a1b2c3"));
+    const signal = new AbortController().signal;
+    const file = await rule34CdnClient.fetchOriginal(media("video", "1234/a1b2c3"), signal);
 
     expect([file.name, await file.text()]).toEqual(["a1b2c3.mp4", "bytes"]);
-    expect(fetch).toHaveBeenCalledExactlyOnceWith("https://ahrimp4.rule34.xxx/images/1234/a1b2c3.mp4", undefined);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith("https://ahrimp4.rule34.xxx/images/1234/a1b2c3.mp4", { signal });
   });
 
   test("rejects an original its host won't serve", async() => {

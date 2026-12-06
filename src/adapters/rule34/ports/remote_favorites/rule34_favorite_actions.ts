@@ -2,7 +2,7 @@ import { RULE34_URLS } from "@/adapters/rule34/client/rule34_urls";
 import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
 import { RateLimiter } from "@/core/utils/async/rate_limiter";
 import { RemoteFavoriteAddResult } from "@/core/boundary/ports/remote_favorites/remote_favorite_add_result";
-import { Retry } from "@/core/utils/async/retry";
+import { Retrier } from "@/core/utils/async/retrier";
 import { Rule34Fetch } from "@/adapters/rule34/client/rule34_fetch";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { createExponentialBackoff } from "@/core/utils/async/exponential_backoff";
@@ -31,13 +31,13 @@ const ADD_ANSWERS: Record<number, RemoteFavoriteAddResult> = {
 export class Rule34FavoriteActions {
   private readonly addRateLimiter: RateLimiter;
   private readonly removeRateLimiter: RateLimiter;
-  private readonly removeRetry: Retry;
+  private readonly removeRetrier: Retrier;
   private readonly intents = new Map<string, Intent>();
 
   constructor(private readonly dependencies: Rule34FavoriteActionsDependencies) {
     this.addRateLimiter = new RateLimiter(ADD_RATE_LIMIT, dependencies.scheduler);
     this.removeRateLimiter = new RateLimiter(REMOVE_RATE_LIMIT, dependencies.scheduler);
-    this.removeRetry = new Retry({ attempts: REMOVE_ATTEMPTS }, {
+    this.removeRetrier = new Retrier({ maxAttempts: REMOVE_ATTEMPTS }, {
       scheduler: dependencies.scheduler,
       computeDelay: createExponentialBackoff({ baseDelay: REMOVE_RETRY_DELAY }, dependencies.randomSource),
       isRetryable: isRetryableRule34Error
@@ -64,7 +64,7 @@ export class Rule34FavoriteActions {
       }
       const url = RULE34_URLS.removeFavorite(postId);
 
-      await this.removeRetry.retry(() => sendRule34Request(this.dependencies.fetch, url, { redirect: "manual", throwsHttpErrors: false }));
+      await this.removeRetrier.retry(() => sendRule34Request(this.dependencies.fetch, url, { redirect: "manual", throwsHttpErrors: false }));
       return true;
     });
   }

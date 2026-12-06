@@ -1,21 +1,21 @@
 import { describe, expect, test, vi } from "vitest";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
-import { Retry } from "@/core/utils/async/retry";
+import { Retrier } from "@/core/utils/async/retrier";
 import { advanceAndSettle } from "@/testing/microtask_utilities";
 
-function createRetry(scheduler: MemoryScheduler, isRetryable: (error: unknown) => boolean = () => true): Retry {
-  return new Retry(
-    { attempts: 3 },
+function createRetrier(scheduler: MemoryScheduler, isRetryable: (error: unknown) => boolean = () => true): Retrier {
+  return new Retrier(
+    { maxAttempts: 3 },
     { scheduler, computeDelay: failureCount => failureCount * 100, isRetryable }
   );
 }
 
-describe("Retry", () => {
+describe("Retrier", () => {
   describe("retry", () => {
     test("resolves with the first success", async() => {
       const scheduler = new MemoryScheduler();
       const task = vi.fn().mockRejectedValueOnce(new Error("flaky")).mockResolvedValueOnce("done");
-      const retried = createRetry(scheduler).retry(task);
+      const retried = createRetrier(scheduler).retry(task);
 
       await advanceAndSettle(scheduler, 1_000);
       expect(await retried).toBe("done");
@@ -25,7 +25,7 @@ describe("Retry", () => {
     test("rejects with the last failure once attempts run out", async() => {
       const scheduler = new MemoryScheduler();
       const task = vi.fn(() => Promise.reject(new Error("down")));
-      const retried = createRetry(scheduler).retry(task);
+      const retried = createRetrier(scheduler).retry(task);
 
       retried.catch(() => {});
       await advanceAndSettle(scheduler, 1_000);
@@ -36,7 +36,7 @@ describe("Retry", () => {
     test("rejects at once on a failure that isn't retryable", async() => {
       const scheduler = new MemoryScheduler();
       const task = vi.fn(() => Promise.reject(new Error("fatal")));
-      const retried = createRetry(scheduler, () => false).retry(task);
+      const retried = createRetrier(scheduler, () => false).retry(task);
 
       retried.catch(() => {});
       await advanceAndSettle(scheduler, 1_000);
@@ -48,7 +48,7 @@ describe("Retry", () => {
       const scheduler = new MemoryScheduler();
       const task = vi.fn(() => Promise.reject(new Error("down")));
 
-      createRetry(scheduler).retry(task).catch(() => {});
+      createRetrier(scheduler).retry(task).catch(() => {});
       await advanceAndSettle(scheduler, 100);
       expect(task).toHaveBeenCalledTimes(2);
       await advanceAndSettle(scheduler, 190);

@@ -3,7 +3,7 @@ import { RULE34_PAGE_SIZE } from "@/adapters/rule34/client/rule34_page_size";
 import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
 import { RemoteFavoriteAddResult } from "@/core/boundary/ports/remote_favorites/remote_favorite_add_result";
 import { RemoteFavorites } from "@/core/boundary/ports/remote_favorites/remote_favorites";
-import { Retry } from "@/core/utils/async/retry";
+import { Retrier } from "@/core/utils/async/retrier";
 import { Rule34AllFavoritesFetcher } from "@/adapters/rule34/ports/remote_favorites/rule34_all_favorites_fetcher";
 import { Rule34Client } from "@/adapters/rule34/client/rule34_client";
 import { Rule34Document } from "@/adapters/rule34/document/rule34_document";
@@ -34,14 +34,14 @@ export class Rule34RemoteFavorites implements RemoteFavorites {
   private readonly favoritesOwnerId: string;
   private firstPagePosts: Post[] | null;
   private readonly computeRetryDelay: (failureCount: number) => number;
-  private readonly retry: Retry;
+  private readonly retrier: Retrier;
   private readonly favoriteActions: Rule34FavoriteActions;
 
   constructor(private readonly dependencies: Rule34RemoteFavoritesDependencies) {
     this.favoritesOwnerId = dependencies.rule34Document.readFavoritesOwnerId();
     this.firstPagePosts = dependencies.rule34Client.readFirstFavoritesPage();
     this.computeRetryDelay = createExponentialBackoff({ baseDelay: RETRY_BASE_DELAY, maxDelay: RETRY_MAX_DELAY }, dependencies.randomSource);
-    this.retry = new Retry({ attempts: MAX_FETCH_ATTEMPTS }, {
+    this.retrier = new Retrier({ maxAttempts: MAX_FETCH_ATTEMPTS }, {
       scheduler: dependencies.scheduler,
       computeDelay: this.computeRetryDelay,
       isRetryable: isRetryableRule34Error
@@ -54,7 +54,7 @@ export class Rule34RemoteFavorites implements RemoteFavorites {
   }
 
   public fetchCount(): Promise<number | null> {
-    return this.retry.retry(() => this.dependencies.rule34Client.fetchFavoriteCount(this.favoritesOwnerId))
+    return this.retrier.retry(() => this.dependencies.rule34Client.fetchFavoriteCount(this.favoritesOwnerId))
       .catch(() => null);
   }
 
@@ -97,14 +97,14 @@ export class Rule34RemoteFavorites implements RemoteFavorites {
 
   private createNewFavoritesFinder(): Rule34NewFavoritesFinder {
     return new Rule34NewFavoritesFinder({ pageSize: this.pageSize, minimumLocalRunLength: MINIMUM_LOCAL_RUN_LENGTH, fetchDelay: FETCH_DELAY }, {
-      fetch: (pageIndex): Promise<Post[]> => this.retry.retry(() => this.fetch(pageIndex)),
+      fetch: (pageIndex): Promise<Post[]> => this.retrier.retry(() => this.fetch(pageIndex)),
       scheduler: this.dependencies.scheduler
     });
   }
 
   private createMissingFavoritesFinder(): Rule34MissingFavoritesFinder {
     return new Rule34MissingFavoritesFinder({ pageSize: this.pageSize, fetchDelay: FETCH_DELAY }, {
-      fetch: (pageIndex): Promise<Post[]> => this.retry.retry(() => this.fetch(pageIndex)),
+      fetch: (pageIndex): Promise<Post[]> => this.retrier.retry(() => this.fetch(pageIndex)),
       scheduler: this.dependencies.scheduler
     });
   }

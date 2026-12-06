@@ -1,6 +1,6 @@
 /* eslint-disable unicorn/numeric-separators-style */
 import { describe, expect, test } from "vitest";
-import { writeZip } from "@/core/features/bulk_download/zip_writer";
+import { encodeZip } from "@/core/features/bulk_download/zip_encoder";
 
 interface ReadZipFile {
   readonly name: string;
@@ -45,16 +45,16 @@ async function readZip(zip: Blob): Promise<ReadZipFile[]> {
   return readZipFiles;
 }
 
-describe("writeZip", () => {
+describe("encodeZip", () => {
   test("writes an empty zip as its end record alone", async() => {
-    const zip = await writeZip([]);
+    const zip = await encodeZip([]);
 
     expect(zip.size).toBe(22);
     expect(await readZip(zip)).toEqual([]);
   });
 
   test("stores each file under its name", async() => {
-    const zip = await writeZip([new File(["one"], "1.jpg"), new File(["two"], "2.png")]);
+    const zip = await encodeZip([new File(["one"], "1.jpg"), new File(["two"], "2.png")]);
 
     expect(zip.type).toBe("application/zip");
     expect((await readZip(zip)).map(({ name, text, method }) => ({ name, text, method })))
@@ -62,28 +62,28 @@ describe("writeZip", () => {
   });
 
   test("flags a name as UTF-8", async() => {
-    const [readZipFile] = await readZip(await writeZip([new File([""], "pokémon.jpg")]));
+    const [readZipFile] = await readZip(await encodeZip([new File([""], "pokémon.jpg")]));
 
     expect(readZipFile.name).toBe("pokémon.jpg");
     expect(readZipFile.flags & 0x0800).toBe(0x0800);
   });
 
   test("records each file's CRC-32", async() => {
-    const [readZipFile] = await readZip(await writeZip([new File(["123456789"], "check.txt")]));
+    const [readZipFile] = await readZip(await encodeZip([new File(["123456789"], "check.txt")]));
 
     expect(readZipFile.crc32).toBe(0xCBF43926);
   });
 
   test("records each file's local modification time to two seconds", async() => {
     const lastModified = new Date(2026, 11, 2, 13, 45, 31).getTime();
-    const [readZipFile] = await readZip(await writeZip([new File([""], "a.jpg", { lastModified })]));
+    const [readZipFile] = await readZip(await encodeZip([new File([""], "a.jpg", { lastModified })]));
 
     expect(readZipFile.dosTime).toBe((13 << 11) | (45 << 5) | 15);
     expect(readZipFile.dosDate).toBe((46 << 9) | (12 << 5) | 2);
   });
 
   test("dates a file modified before 1980 to the start of 1980", async() => {
-    const [readZipFile] = await readZip(await writeZip([new File([""], "a.jpg", { lastModified: 0 })]));
+    const [readZipFile] = await readZip(await encodeZip([new File([""], "a.jpg", { lastModified: 0 })]));
 
     expect([readZipFile.dosTime, readZipFile.dosDate]).toEqual([0, (1 << 5) | 1]);
   });
@@ -91,13 +91,13 @@ describe("writeZip", () => {
   test("rejects more files than a zip can count", async() => {
     const files = Array.from({ length: 0x10000 }, () => new File([], "a"));
 
-    await expect(writeZip(files)).rejects.toThrow(RangeError);
+    await expect(encodeZip(files)).rejects.toThrow(RangeError);
   });
 
   test("rejects files past 4 GiB", async() => {
     const file = new File([], "huge.mp4");
 
     Object.defineProperty(file, "size", { value: 2 ** 32 });
-    await expect(writeZip([file])).rejects.toThrow(RangeError);
+    await expect(encodeZip([file])).rejects.toThrow(RangeError);
   });
 });

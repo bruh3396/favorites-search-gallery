@@ -27,8 +27,20 @@ export class MemoryScheduler implements Scheduler {
     };
   }
 
-  public sleep(duration: number): Promise<void> {
-    return new Promise(resolve => this.schedule(resolve, duration));
+  public sleep(duration: number, signal?: AbortSignal): Promise<void> {
+    return new Promise((resolve, reject) => {
+      signal?.throwIfAborted();
+      const onAbort = (): void => {
+        cancel();
+        reject(signal?.reason);
+      };
+      const cancel = this.schedule(() => {
+        signal?.removeEventListener("abort", onAbort);
+        resolve();
+      }, duration);
+
+      signal?.addEventListener("abort", onAbort, { once: true });
+    });
   }
 
   public waitForPaint(): Promise<void> {
