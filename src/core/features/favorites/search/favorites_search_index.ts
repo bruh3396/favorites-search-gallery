@@ -67,6 +67,10 @@ export class FavoritesSearchIndex {
     return this.bitSearchEngine.countDocsWithTerm(tag);
   }
 
+  public getFavoritesWithTag(tag: string): readonly Favorite[] {
+    return this.bitSearchEngine.getDocsWithTerm(tag);
+  }
+
   public getTagsStartingWith(prefix: string): readonly string[] {
     return this.bitSearchEngine.getTermsStartingWith(prefix);
   }

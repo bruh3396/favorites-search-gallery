@@ -1,5 +1,5 @@
 import { FavoritesApp, FavoritesAppClass } from "@/core/app/favorites/favorites_app";
-import { describe, expect, test } from "vitest";
+import { Mock, describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import APP_CSS from "@/core/app/favorites/favorites_app.css?inline";
 import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
@@ -12,6 +12,8 @@ interface Setup {
   element: HTMLElement;
   lightboxView: HTMLElement;
   tabsHeader: HTMLElement;
+  sideTab: HTMLElement;
+  onTabsFocus: Mock<() => void>;
   loadState: Signal<FavoritesLoadState>;
   zenEnabled: Signal<boolean>;
   zenExitKeys: Signal<readonly string[]>;
@@ -22,6 +24,8 @@ function setup(): Setup {
   const loadState = new Signal<FavoritesLoadState>({ phase: "fetching", loadedCount: 150, expectedCount: 600 });
   const lightboxView = document.createElement("dialog");
   const tabsHeader = document.createElement("nav");
+  const sideTab = document.createElement("section");
+  const onTabsFocus = vi.fn<() => void>();
   const zenEnabled = new Signal(false);
   const zenExitKeys = new Signal<readonly string[]>(["z", "Escape"]);
   const nativeHeaderVisible = new Signal(true);
@@ -31,12 +35,14 @@ function setup(): Setup {
     lightboxView,
     activityBar: document.createElement("aside"),
     tabsHeaderChild: tabsHeader,
+    sideTabChild: sideTab,
     zenEnabled,
     zenExitKeys,
     nativeHeaderVisible,
-    renderPanel: () => document.createElement("section")
+    renderPanel: () => document.createElement("section"),
+    onTabsFocus
   }));
-  return { elements, element: elements[0], lightboxView, tabsHeader, loadState, zenEnabled, zenExitKeys, nativeHeaderVisible };
+  return { elements, element: elements[0], lightboxView, tabsHeader, sideTab, onTabsFocus, loadState, zenEnabled, zenExitKeys, nativeHeaderVisible };
 }
 
 function readProgressBar(element: HTMLElement): HTMLElement {
@@ -52,6 +58,22 @@ describe("FavoritesApp", () => {
     const { elements, element, lightboxView } = setup();
 
     expect(elements).toEqual([element, lightboxView]);
+  });
+
+  test("shows the side tab it is given", () => {
+    const { element, sideTab } = setup();
+
+    expect(element.contains(sideTab)).toBe(true);
+  });
+
+  test("asks to focus the tabs when pressed or focused inside them, not inside the side tab", () => {
+    const { element, tabsHeader, sideTab, onTabsFocus } = setup();
+
+    document.body.replaceChildren(element);
+    tabsHeader.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    tabsHeader.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    sideTab.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(onTabsFocus).toHaveBeenCalledTimes(2);
   });
 
   test("shows the tab panels it renders", () => {

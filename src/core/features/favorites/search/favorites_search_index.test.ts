@@ -76,6 +76,14 @@ describe("FavoritesSearchIndex", () => {
     });
   });
 
+  describe("getFavoritesWithTag", () => {
+    test("finds the favorites carrying a tag", () => {
+      const { favoritesSearchIndex } = setup(createTaggedPosts("apple", "apple banana", "cherry"));
+
+      expect(["apple", "banana", "ghost"].map(tag => favoritesSearchIndex.getFavoritesWithTag(tag).length)).toEqual([2, 1, 0]);
+    });
+  });
+
   describe("getTagsStartingWith", () => {
     test("finds the tags with a prefix, alphabetically", () => {
       const { favoritesSearchIndex } = setup(createTaggedPosts("apricot", "apple banana"));

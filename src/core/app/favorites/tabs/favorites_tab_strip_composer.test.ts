@@ -5,7 +5,7 @@ import { Signal } from "@/core/utils/reactive/signal";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { TabStripClass } from "@/core/ui/components/tabs/tab_strip";
 import { buildFavoritesWorkspace } from "@/core/features/favorites/testing/favorites_workspace_builder";
-import { composeFavoritesTabStrip } from "@/core/app/favorites/tab_strip/favorites_tab_strip_composer";
+import { composeFavoritesTabStrip } from "@/core/app/favorites/tabs/favorites_tab_strip_composer";
 import { render } from "@/core/ui/h/h";
 
 interface Setup {
@@ -51,6 +51,26 @@ describe("composeFavoritesTabStrip", () => {
     tabStrip.querySelectorAll("[role=tab]")[1]!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, composed: true }));
     [...tabStrip.querySelectorAll<HTMLElement>("[role=menuitem]")].find(menuItem => menuItem.textContent === "Duplicate")!.click();
     expect(favoritesWorkspace.tabManager.tabs.peek().map(tab => tab.value.search.query.peek())).toEqual(["", "solo", "solo"]);
+  });
+
+  test("opens a tab's search in split view from its menu, keeping the tab", () => {
+    const { tabStrip, favoritesWorkspace } = setup();
+
+    favoritesWorkspace.searchInNewTab("solo");
+    tabStrip.querySelectorAll("[role=tab]")[1]!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, composed: true }));
+    [...tabStrip.querySelectorAll<HTMLElement>("[role=menuitem]")].find(menuItem => menuItem.textContent === "Open in Split View")!.click();
+    expect([
+      favoritesWorkspace.tabManager.tabs.peek().map(tab => tab.value.search.query.peek()),
+      favoritesWorkspace.sideFavoritesTab.peek()?.search.query.peek()
+    ]).toEqual([["", "solo"], "solo"]);
+  });
+
+  test("takes focus back from the split view when a tab is clicked", () => {
+    const { tabStrip, favoritesWorkspace } = setup();
+
+    favoritesWorkspace.toggleSideTab();
+    tabStrip.querySelector<HTMLElement>("[role=tab]")!.click();
+    expect(favoritesWorkspace.sideTabActive.peek()).toBe(false);
   });
 
   test("closes a tab", () => {

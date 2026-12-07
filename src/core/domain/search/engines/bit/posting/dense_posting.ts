@@ -21,6 +21,10 @@ export class DensePosting implements Posting {
     return this.bitSet.positions();
   }
 
+  public gather<T>(source: readonly T[]): T[] {
+    return this.bitSet.gather(source);
+  }
+
   public andInto(workingBitSet: BitSet): boolean {
     return workingBitSet.andInPlace(this.bitSet);
   }

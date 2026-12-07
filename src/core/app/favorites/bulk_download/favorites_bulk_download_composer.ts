@@ -1,6 +1,6 @@
 import { BulkDownloadDoneView, BulkDownloadDoneViewProps } from "@/core/features/bulk_download/bulk_download_done_view";
 import { Mosaic, MosaicProps } from "@/core/features/bulk_download/mosaic";
-import { Signal, computed } from "@/core/utils/reactive/signal";
+import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { BulkDownloadFailureReport } from "@/core/features/bulk_download/bulk_download_failure_report";
 import { BulkDownloadFilenameBuilder } from "@/core/features/bulk_download/bulk_download_filename_builder";
@@ -11,12 +11,13 @@ import { BulkDownloadRunningView } from "@/core/features/bulk_download/bulk_down
 import { BulkDownloadState } from "@/core/features/bulk_download/bulk_download_state";
 import { BulkDownloadSummary } from "@/core/features/bulk_download/bulk_download_summary";
 import { BulkDownloader } from "@/core/features/bulk_download/bulk_downloader";
+import { BulkDownloaderState } from "@/core/features/bulk_download/bulk_downloader_state";
 import { EmptyState } from "@/core/ui/components/empty_state/empty_state";
 import { FAVORITES_TOOL_DEFINITIONS } from "@/core/app/favorites/favorites_tool";
 import { Fact } from "@/core/utils/reactive/fact";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
+import { MatchedView } from "@/core/ui/components/matched_view/matched_view";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
-import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
 import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { ViewPane } from "@/core/ui/components/view_pane/view_pane";
 import { buildPostIdQuery } from "@/core/domain/search/parsers/post_id_query_builder";
@@ -29,7 +30,9 @@ const MOSAIC_MAX_HEIGHT = 240;
 const TIME_LEFT_TICK_INTERVAL = 1_000;
 const BULK_DOWNLOAD_TONES: readonly BulkDownloadMediaItemStatus["phase"][] = ["failed", "fetching", "queued", "zipped"];
 
-type BulkDownloadView = "loading" | "ready" | BulkDownloadState["phase"];
+type BulkDownloadPaneState = { readonly phase: "loading" } | BulkDownloaderState;
+
+const LOADING: BulkDownloadPaneState = { phase: "loading" };
 
 export interface FavoritesBulkDownloadDependencies {
   bulkDownloader: Pick<BulkDownloader, "state" | "download" | "retry" | "cancel" | "reset">;
@@ -45,12 +48,7 @@ export function composeFavoritesBulkDownload(dependencies: FavoritesBulkDownload
   const { bulkDownloader, scheduler, favoritesLoaded, favoritesWorkspace, bulkDownloadPreferences, tagCategoryLookup, viewport } = dependencies;
   const { matchedFavorites } = favoritesWorkspace;
   const { zipCapacityFiles, filenameCategories } = bulkDownloadPreferences;
-  const bulkDownloadView = computed((): BulkDownloadView => {
-    if (!favoritesLoaded.reached) {
-      return "loading";
-    }
-    return bulkDownloader.state.value?.phase ?? "ready";
-  });
+  const bulkDownloadPaneState = computed((): BulkDownloadPaneState => (favoritesLoaded.reached ? bulkDownloader.state.value : LOADING));
   const renderReadyView = (): HTMLElement => {
     return h(BulkDownloadReadyView, {
       resultCount: computed(() => matchedFavorites.value.length),
@@ -71,13 +69,10 @@ export function composeFavoritesBulkDownload(dependencies: FavoritesBulkDownload
       }
     });
   };
-  const renderRunningView = (): HTMLElement => {
+  const renderRunningView = (bulkDownloadState: Readable<BulkDownloadState>): HTMLElement => {
     const now = new Signal(scheduler.now());
     const itemsPerCell = new Signal(1);
-    const bulkDownloadProgress = computed(() => {
-      const bulkDownloadState = bulkDownloader.state.value;
-      return bulkDownloadState === null ? null : new BulkDownloadProgress(bulkDownloadState);
-    });
+    const bulkDownloadProgress = computed(() => new BulkDownloadProgress(bulkDownloadState.value));
     let cancelTick = scheduler.schedule(function tick(): void {
       now.value = scheduler.now();
       cancelTick = scheduler.schedule(tick, TIME_LEFT_TICK_INTERVAL);
@@ -86,12 +81,12 @@ export function composeFavoritesBulkDownload(dependencies: FavoritesBulkDownload
     onCleanup(() => cancelTick());
     return h(BulkDownloadRunningView, {
       summary: h(BulkDownloadSummary, {
-        leading: computed(() => `${bulkDownloadProgress.value?.percent ?? 0}%`),
-        trailing: computed(() => describeTimeLeft(bulkDownloadProgress.value?.estimateTimeLeft(now.value) ?? null))
+        leading: computed(() => `${bulkDownloadProgress.value.percent}%`),
+        trailing: computed(() => describeTimeLeft(bulkDownloadProgress.value.estimateTimeLeft(now.value)))
       }),
       itemsPerCell,
       mosaic: h(Mosaic<BulkDownloadMediaItemStatus["phase"]>, {
-        items: computed(() => (bulkDownloader.state.value?.mediaItemStatuses ?? []).map(bulkDownloadMediaItemStatus => ({
+        items: computed(() => bulkDownloadState.value.mediaItemStatuses.map(bulkDownloadMediaItemStatus => ({
           tone: bulkDownloadMediaItemStatus.phase,
           band: bulkDownloadMediaItemStatus.phase === "zipped" ? bulkDownloadMediaItemStatus.zipNumber : null
         }))),
@@ -106,12 +101,12 @@ export function composeFavoritesBulkDownload(dependencies: FavoritesBulkDownload
       onCancel: () => bulkDownloader.cancel()
     });
   };
-  const renderDoneView = (phase: BulkDownloadDoneViewProps["phase"]): HTMLElement => {
-    const bulkDownloadState = bulkDownloader.state.peek();
-    const bulkDownloadFailures = bulkDownloadState?.failures ?? [];
+  const renderDoneView = (doneBulkDownloadState: Readable<BulkDownloadState & { readonly phase: BulkDownloadDoneViewProps["phase"] }>): HTMLElement => {
+    const currentBulkDownloadState = doneBulkDownloadState.peek();
+    const bulkDownloadFailures = currentBulkDownloadState.failures;
     return h(BulkDownloadDoneView, {
-      percent: bulkDownloadState === null ? 0 : new BulkDownloadProgress(bulkDownloadState).percent,
-      phase,
+      percent: new BulkDownloadProgress(currentBulkDownloadState).percent,
+      phase: currentBulkDownloadState.phase,
       failureReport: h(BulkDownloadFailureReport, {
         bulkDownloadFailures,
         onRetry: (): void => {
@@ -124,26 +119,19 @@ export function composeFavoritesBulkDownload(dependencies: FavoritesBulkDownload
       onRestart: () => bulkDownloader.reset()
     });
   };
-  const renderView = (currentBulkDownloadView: BulkDownloadView): HTMLElement => {
-    switch (currentBulkDownloadView) {
-      case "loading": {
-        return h(EmptyState, { message: computed(() => "Waiting for favorites to load") });
-      }
-      case "running": {
-        return renderRunningView();
-      }
-      case "completed":
-      case "cancelled": {
-        return renderDoneView(currentBulkDownloadView);
-      }
-      default: {
-        return renderReadyView();
-      }
-    }
-  };
   return h(
     ViewPane,
     { title: FAVORITES_TOOL_DEFINITIONS.bulkDownload.label },
-    h(SwitchedView<BulkDownloadView>, { value: bulkDownloadView, render: renderView })
+    h(MatchedView<BulkDownloadPaneState, "phase">, {
+      value: bulkDownloadPaneState,
+      tag: "phase",
+      renderByTag: {
+        loading: () => h(EmptyState, { message: computed(() => "Waiting for favorites to load") }),
+        idle: renderReadyView,
+        running: renderRunningView,
+        completed: renderDoneView,
+        cancelled: renderDoneView
+      }
+    })
   );
 }

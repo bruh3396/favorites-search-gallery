@@ -198,6 +198,14 @@ describe("FavoritesWorkspace", () => {
       favoritesWorkspace.closeActiveTab();
       expect(readQueries(favoritesWorkspace)).toEqual(["apple", "cherry"]);
     });
+
+    test("closes the side tab when it is active, keeping the strip's tabs", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+
+      favoritesWorkspace.toggleSideTab();
+      favoritesWorkspace.closeActiveTab();
+      expect([favoritesWorkspace.sideFavoritesTab.peek(), readQueries(favoritesWorkspace)]).toEqual([null, ["apple"]]);
+    });
   });
 
   describe("searchInNewTab", () => {
@@ -277,6 +285,23 @@ describe("FavoritesWorkspace", () => {
 
       favoritesWorkspace.activateTab(bananaTabId);
       expect(favoritesWorkspace.activeTabId.peek()).toBe(bananaTabId);
+    });
+
+    test("makes a strip tab active over a focused side tab", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
+
+      favoritesWorkspace.toggleSideTab();
+      favoritesWorkspace.activateTab(favoritesWorkspace.tabManager.tabs.peek()[0].id);
+      expect(favoritesWorkspace.activeFavoritesSearch.peek().query.peek()).toBe("apple");
+    });
+
+    test("makes the side tab active again by its id", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+
+      favoritesWorkspace.toggleSideTab();
+      favoritesWorkspace.activateTab(favoritesWorkspace.tabManager.tabs.peek()[0].id);
+      favoritesWorkspace.activateTab("side");
+      expect(favoritesWorkspace.activeFavoritesTab.peek()).toBe(favoritesWorkspace.sideFavoritesTab.peek());
     });
   });
 
@@ -373,6 +398,83 @@ describe("FavoritesWorkspace", () => {
       expect([readFavoritesSearchOptions(favoritesWorkspace), readActiveIndex(favoritesWorkspace)])
         .toEqual([[{ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, shuffleSeed: 2 ** 30 }], 0]);
     });
+  });
+
+  describe("toggleSideTab", () => {
+    test("opens the side tab as the active tab", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+
+      favoritesWorkspace.toggleSideTab();
+      expect([favoritesWorkspace.activeFavoritesTab.peek(), favoritesWorkspace.activeTabId.peek()])
+        .toEqual([favoritesWorkspace.sideFavoritesTab.peek(), "side"]);
+    });
+
+    test("closes an open side tab, making the strip's tab active again", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+
+      favoritesWorkspace.toggleSideTab();
+      favoritesWorkspace.toggleSideTab();
+      expect([favoritesWorkspace.sideFavoritesTab.peek(), favoritesWorkspace.activeFavoritesSearch.peek().query.peek()]).toEqual([null, "apple"]);
+    });
+  });
+
+  describe("closeSideTab", () => {
+    test("closes the side tab, keeping the strip's tabs", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+
+      favoritesWorkspace.toggleSideTab();
+      favoritesWorkspace.closeSideTab();
+      expect([favoritesWorkspace.sideFavoritesTab.peek(), readQueries(favoritesWorkspace)]).toEqual([null, ["apple"]]);
+    });
+  });
+
+  describe("sideTabActive", () => {
+    test("holds only while an open side tab is focused", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+      const sideTabActiveStates = [favoritesWorkspace.sideTabActive.peek()];
+
+      favoritesWorkspace.focusSideTab();
+      sideTabActiveStates.push(favoritesWorkspace.sideTabActive.peek());
+      favoritesWorkspace.toggleSideTab();
+      sideTabActiveStates.push(favoritesWorkspace.sideTabActive.peek());
+      favoritesWorkspace.blurSideTab();
+      sideTabActiveStates.push(favoritesWorkspace.sideTabActive.peek());
+      expect(sideTabActiveStates).toEqual([false, false, true, false]);
+    });
+  });
+
+  describe("openSideTab", () => {
+    test.each([false, true])("opens the given search as the active tab, whether or not one was open (%s)", wasOpen => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+
+      if (wasOpen) {
+        favoritesWorkspace.toggleSideTab();
+      }
+      favoritesWorkspace.openSideTab({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "banana" });
+      expect([readQueries(favoritesWorkspace), favoritesWorkspace.activeFavoritesSearch.peek().query.peek()]).toEqual([["apple"], "banana"]);
+    });
+  });
+
+  describe("openInSideTab", () => {
+    test("opens a copy of a tab's search in the side tab, keeping the tab", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
+
+      favoritesWorkspace.openInSideTab(favoritesWorkspace.tabManager.tabs.peek()[1].id);
+      expect([readQueries(favoritesWorkspace), favoritesWorkspace.sideFavoritesTab.peek()?.search.query.peek()])
+        .toEqual([["apple", "banana"], "banana"]);
+    });
+  });
+
+  test("saves the side tab and restores it unfocused", () => {
+    const { favoritesWorkspace, localKeyedValues } = setup(createStoredWorkspace(["apple"]));
+
+    favoritesWorkspace.openSideTab({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "banana" });
+    const reopenedFavoritesWorkspace = createWorkspace(localKeyedValues);
+
+    expect([
+      reopenedFavoritesWorkspace.sideFavoritesTab.peek()?.search.query.peek(),
+      reopenedFavoritesWorkspace.activeFavoritesSearch.peek().query.peek()
+    ]).toEqual(["banana", "apple"]);
   });
 
   describe("locate", () => {

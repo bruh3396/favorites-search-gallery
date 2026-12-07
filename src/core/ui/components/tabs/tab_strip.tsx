@@ -25,12 +25,14 @@ interface TabStripItem {
 export interface TabStripProps {
   tabs: Readable<readonly TabStripItem[]>;
   activeTabId: Readable<string | null>;
+  focused?: Readable<boolean>;
   trailingChild?: Child;
   onActivate: (tabId: string) => void;
   onDuplicate: (tabId: string) => void;
   onClose: (tabIds: readonly string[]) => void;
   onMove: (tabId: string, index: number) => void;
   onAdd: () => void;
+  listAddedMenuItems?: (tabId: string) => readonly ContextMenuItem[];
 }
 
 type DropSide = "before" | "after";
@@ -46,7 +48,9 @@ interface TabProps {
 const MIDDLE_BUTTON = 1;
 const TAB_DRAG_TYPE = "application/x-fsg-tab";
 
-export function TabStrip({ tabs, activeTabId, trailingChild, onActivate, onDuplicate, onClose, onMove, onAdd }: TabStripProps): HTMLElement {
+export function TabStrip({
+  tabs, activeTabId, focused, trailingChild, onActivate, onDuplicate, onClose, onMove, onAdd, listAddedMenuItems = (): readonly ContextMenuItem[] => []
+}: TabStripProps): HTMLElement {
   let isRendered = false;
   const moveNextTo = (targetTabId: string, draggedTabId: string, dropSide: DropSide): void => {
     if (draggedTabId === targetTabId) {
@@ -102,13 +106,13 @@ export function TabStrip({ tabs, activeTabId, trailingChild, onActivate, onDupli
   return (
     <ContextMenu
       target={
-        <div className={TabStripClass.root}>
+        <div className={TabStripClass.root} data-unfocused={computed(() => (focused === undefined || focused.value ? null : ""))}>
           {list}
           <IconButton className={TabStripClass.add} icon="add" label="New Tab" size="small" onClick={onAdd} />
           <div className={TabStripClass.trailing}>{trailingChild}</div>
         </div>
       }
-      listItems={event => listTabMenuItems(tabs.peek(), readTabId(event), { onDuplicate, onClose })}
+      listItems={event => listTabMenuItems(tabs.peek(), readTabId(event), { onDuplicate, onClose, listAddedMenuItems })}
     />
   );
 }
@@ -125,7 +129,7 @@ function readTabId(event: MouseEvent): string | undefined {
 function listTabMenuItems(
   tabStripItems: readonly TabStripItem[],
   tabId: string | undefined,
-  { onDuplicate, onClose }: Pick<TabStripProps, "onDuplicate" | "onClose">
+  { onDuplicate, onClose, listAddedMenuItems }: Required<Pick<TabStripProps, "onDuplicate" | "onClose" | "listAddedMenuItems">>
 ): readonly ContextMenuItem[] {
   const index = tabStripItems.findIndex(tabStripItem => tabStripItem.id === tabId);
 
@@ -138,6 +142,7 @@ function listTabMenuItems(
   const allTabIds = listClosableTabIds(tabStripItems);
   return [
     { label: "Duplicate", onChoose: () => onDuplicate(tabStripItem.id) },
+    ...listAddedMenuItems(tabStripItem.id),
     { label: "Close", disabled: !tabStripItem.closable, startsGroup: true, onChoose: () => onClose([tabStripItem.id]) },
     { label: "Close Other Tabs", disabled: otherTabIds.length === 0, startsGroup: true, onChoose: () => onClose(otherTabIds) },
     { label: "Close Tabs to the Right", disabled: rightTabIds.length === 0, onChoose: () => onClose(rightTabIds) },

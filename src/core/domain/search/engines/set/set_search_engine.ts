@@ -45,6 +45,10 @@ export class SetSearchEngine<Doc> implements SearchEngine<Doc> {
     return this.invertedIndex.docsForTerm(term)?.size ?? 0;
   }
 
+  public getDocsWithTerm(term: string): readonly Doc[] {
+    return [...this.invertedIndex.docsForTerm(term) ?? []];
+  }
+
   public getTermsStartingWith(prefix: string): string[] {
     return this.wildcardDocResolver.getTermsStartingWith(prefix);
   }

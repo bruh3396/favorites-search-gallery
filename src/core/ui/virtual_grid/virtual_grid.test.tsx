@@ -299,6 +299,23 @@ describe("VirtualGrid", () => {
     expect(callCounts).toEqual([20, 20]);
   });
 
+  test("keeps the top cell at the same point in the view on relayout", () => {
+    const { element, columnCount, scheduler, virtualGridHandle, scrollTo } = setup();
+
+    scrollTo(385);
+    columnCount.value = 3;
+    scheduler.runFrame();
+    expect([virtualGridHandle.topIndex.value, -element.getBoundingClientRect().top]).toEqual([6, expect.closeTo(181.5, 1)]);
+  });
+
+  test("keeps the scroll position when the values change", () => {
+    const { element, values, scrollTo } = setup();
+
+    scrollTo(385);
+    values.value = [...values.peek()].reverse();
+    expect(-element.getBoundingClientRect().top).toBe(385);
+  });
+
   test("skips a row that ends exactly at the top of the view", () => {
     const { element, scrollTo } = setup();
 

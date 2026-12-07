@@ -35,6 +35,10 @@ export class BitSearchEngine<Doc> implements SearchEngine<Doc> {
     return this.index.findPosting(term)?.cardinality ?? 0;
   }
 
+  public getDocsWithTerm(term: string): readonly Doc[] {
+    return this.index.findPosting(term)?.gather(this.index.allDocs()) ?? [];
+  }
+
   public getTermsStartingWith(prefix: string): string[] {
     return this.wildcardPostingResolver.getTermsStartingWith(prefix);
   }

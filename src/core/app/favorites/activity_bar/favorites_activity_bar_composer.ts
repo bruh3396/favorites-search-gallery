@@ -25,10 +25,12 @@ export interface FavoritesActivityBarConfiguration {
 export interface FavoritesActivityBarDependencies {
   favoritesPreferences: Pick<AppPreferences["favorites"], "activeTool">;
   favoritesTabStripVisible: StoredValue<boolean>;
-  favoritesWorkspace: Pick<FavoritesWorkspace, "closeAllTabs" | "openBlankTab"> & { tabManager: Pick<TabManager<unknown>, "tabs"> };
+  favoritesWorkspace: Pick<FavoritesWorkspace, "closeAllTabs" | "openBlankTab" | "sideFavoritesTab" | "toggleSideTab"> & {
+    tabManager: Pick<TabManager<unknown>, "tabs">;
+  };
   keyBindings: Readable<Pick<
     KeyBindings<FavoritesCommand>,
-    "toggleTabs" | "toggleZen" | "openNewTab" | (typeof FAVORITES_TOOL_DEFINITIONS)[FavoritesTool]["command"]
+    "toggleTabs" | "toggleSideTab" | "toggleZen" | "openNewTab" | (typeof FAVORITES_TOOL_DEFINITIONS)[FavoritesTool]["command"]
   >>;
   renderViewByTool: Readonly<Record<FavoritesTool, () => HTMLElement>>;
   progressByTool: Readonly<Partial<Record<FavoritesTool, Readable<number | null>>>>;
@@ -86,6 +88,14 @@ export function composeFavoritesActivityBar(
           onClick: toggleTabStrip
         }),
         listItems: listTabsMenuItems
+      }),
+      h(IconButton, {
+        icon: "panelRight",
+        label: "Split View",
+        title: computed(() => formatCommandTitle("Split View", keyBindings.value.toggleSideTab)),
+        size: "large",
+        pressed: computed(() => favoritesWorkspace.sideFavoritesTab.value !== null),
+        onClick: () => favoritesWorkspace.toggleSideTab()
       }),
       h(IconButton, {
         icon: "leaf",

@@ -1,7 +1,8 @@
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
-import { Readable, batch, computed, effect } from "@/core/utils/reactive/signal";
+import { Readable, Signal, batch, computed, effect } from "@/core/utils/reactive/signal";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
+import { FavoritesSideTab } from "@/core/features/favorites/workspace/favorites_side_tab";
 import { FavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { FavoritesWorkspaceSnapshot } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
 import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
@@ -16,12 +17,18 @@ export interface FavoritesWorkspaceDependencies {
   randomSource: RandomSource;
 }
 
+const SIDE_TAB_ID = "side";
+
 export class FavoritesWorkspace {
   public readonly tabManager: TabManager<FavoritesTab>;
   public readonly activeTabId: Readable<string>;
   public readonly activeFavoritesSearch: Readable<FavoritesSearch>;
   public readonly matchedFavorites: Readable<readonly Favorite[]>;
   public readonly activeFavoritesTab: Readable<FavoritesTab>;
+  public readonly sideTabActive: Readable<boolean>;
+  public readonly sideFavoritesTab: Readable<FavoritesTab | null>;
+  private readonly sideTab: FavoritesSideTab;
+  private readonly sideTabFocused = new Signal(false);
   private tabCount: number;
   private readonly stopStartingActiveTab: () => void;
   private readonly stopPersisting: () => void;
@@ -29,28 +36,59 @@ export class FavoritesWorkspace {
   constructor(private readonly dependencies: FavoritesWorkspaceDependencies) {
     this.tabManager = new TabManager<FavoritesTab>({ dispose: (favoritesTab): void => favoritesTab.search.dispose() });
     this.tabCount = 0;
-    const tabGroup = dependencies.favoritesWorkspaceSnapshot.peek().tabGroups[0];
+    const { tabGroups: [tabGroup], sideTabSnapshot } = dependencies.favoritesWorkspaceSnapshot.peek();
     const restoredTabs = tabGroup.favoritesSearchOptions.map(favoritesSearchOptions => this.openTab(favoritesSearchOptions));
 
     this.tabManager.activate(restoredTabs[tabGroup.activeIndex].id);
-    this.activeFavoritesTab = computed(() => this.findActiveTab().value);
-    this.activeTabId = computed(() => this.findActiveTab().id);
+    this.sideTab = new FavoritesSideTab(sideTabSnapshot, { createTab: dependencies.createTab });
+    this.sideFavoritesTab = this.sideTab.favoritesTab;
+    this.activeFavoritesTab = computed(() => this.findFocusedSideFavoritesTab() ?? this.findActiveTab().value);
+    this.sideTabActive = computed(() => this.findFocusedSideFavoritesTab() !== null);
+    this.activeTabId = computed(() => (this.sideTabActive.value ? SIDE_TAB_ID : this.findActiveTab().id));
     this.activeFavoritesSearch = computed(() => this.activeFavoritesTab.value.search);
     this.matchedFavorites = computed(() => this.activeFavoritesSearch.value.matchedFavorites.value);
     this.stopStartingActiveTab = effect(() => this.activeFavoritesSearch.value.start());
     this.stopPersisting = effect(() => dependencies.favoritesWorkspaceSnapshot.set(this.createSnapshot()));
   }
 
-  public openBlankTab(): void {
-    const tab = this.openTab(this.createSearchOptions(DEFAULT_FAVORITES_SEARCH_OPTIONS.query));
+  public toggleSideTab(): void {
+    if (this.sideTab.favoritesTab.peek() === null) {
+      this.sideTab.reopen();
+      this.focusSideTab();
+    } else {
+      this.closeSideTab();
+    }
+  }
 
-    this.tabManager.activate(tab.id);
+  public closeSideTab(): void {
+    this.sideTab.close();
+  }
+
+  public openSideTab(favoritesSearchOptions: FavoritesSearchOptions): void {
+    this.sideTab.open(favoritesSearchOptions);
+    this.focusSideTab();
+  }
+
+  public openInSideTab(tabId: string): void {
+    this.openSideTab(this.readSearchOptions(tabId));
+  }
+
+  public focusSideTab(): void {
+    this.sideTabFocused.value = true;
+  }
+
+  public blurSideTab(): void {
+    this.sideTabFocused.value = false;
+  }
+
+  public openBlankTab(): void {
+    this.activateTab(this.openTab(this.createSearchOptions(DEFAULT_FAVORITES_SEARCH_OPTIONS.query)).id);
   }
 
   public openActiveTab(favoritesSearchOptions: FavoritesSearchOptions): string {
     const { id: tabId } = this.openTab(favoritesSearchOptions);
 
-    this.tabManager.activate(tabId);
+    this.activateTab(tabId);
     return tabId;
   }
 
@@ -59,8 +97,8 @@ export class FavoritesWorkspace {
   }
 
   public searchInTab(tabId: string, query: string): void {
-    this.findSearch(tabId).submit(query);
-    this.tabManager.activate(tabId);
+    this.findFavoritesTab(tabId)!.search.submit(query);
+    this.activateTab(tabId);
   }
 
   public searchInMatchingTab(query: string): void {
@@ -69,7 +107,7 @@ export class FavoritesWorkspace {
     if (matchingTabId === undefined) {
       this.searchInNewTab(query);
     } else {
-      this.tabManager.activate(matchingTabId);
+      this.activateTab(matchingTabId);
     }
   }
 
@@ -82,15 +120,25 @@ export class FavoritesWorkspace {
   }
 
   public hasTab(tabId: string): boolean {
-    return this.tabManager.tabs.peek().some(tab => tab.id === tabId);
+    return this.findFavoritesTab(tabId) !== undefined;
   }
 
   public activateTab(tabId: string): void {
-    this.tabManager.activate(tabId);
+    if (tabId === SIDE_TAB_ID) {
+      this.focusSideTab();
+      return;
+    }
+    batch(() => {
+      this.sideTabFocused.value = false;
+      this.tabManager.activate(tabId);
+    });
   }
 
   public activateRelativeTab(offset: number): void {
-    this.tabManager.activateRelative(offset);
+    batch(() => {
+      this.sideTabFocused.value = false;
+      this.tabManager.activateRelative(offset);
+    });
   }
 
   public focusSearch(): void {
@@ -98,11 +146,11 @@ export class FavoritesWorkspace {
   }
 
   public readSearchOptions(tabId: string): FavoritesSearchOptions {
-    return this.findSearch(tabId).options.peek();
+    return this.findFavoritesTab(tabId)!.search.options.peek();
   }
 
   public updateSearchOptions(tabId: string, partialFavoritesSearchOptions: Partial<FavoritesSearchOptions>): void {
-    this.findSearch(tabId).updateOptions(partialFavoritesSearchOptions);
+    this.findFavoritesTab(tabId)!.search.updateOptions(partialFavoritesSearchOptions);
   }
 
   public countMatchedFavorites(favoritesSearchOptions: FavoritesSearchOptions): number {
@@ -115,14 +163,20 @@ export class FavoritesWorkspace {
     const tab = this.openTab(tabs[index].value.search.options.peek());
 
     this.tabManager.move(tab.id, index + 1);
-    this.tabManager.activate(tab.id);
+    this.activateTab(tab.id);
   }
 
   public closeTabs(tabIds: readonly string[]): void {
-    if (this.tabManager.tabs.peek().every(tab => tabIds.includes(tab.id))) {
+    const filteredTabIds = tabIds.filter(tabId => tabId !== SIDE_TAB_ID);
+
+    if (filteredTabIds.length < tabIds.length) {
+      this.closeSideTab();
+    }
+
+    if (filteredTabIds.length > 0 && this.tabManager.tabs.peek().every(tab => filteredTabIds.includes(tab.id))) {
       this.openBlankTab();
     }
-    batch(() => tabIds.forEach(tabId => this.tabManager.close(tabId)));
+    batch(() => filteredTabIds.forEach(tabId => this.tabManager.close(tabId)));
   }
 
   public closeAllTabs(): void {
@@ -157,7 +211,8 @@ export class FavoritesWorkspace {
           favoritesSearchOptions: tabs.map(tab => tab.value.search.options.value),
           activeIndex: tabs.indexOf(this.findActiveTab())
         }
-      ]
+      ],
+      sideTabSnapshot: this.sideTab.createSnapshot()
     };
   }
 
@@ -166,8 +221,12 @@ export class FavoritesWorkspace {
     return this.tabManager.open(`tab-${this.tabCount}`, this.dependencies.createTab(favoritesSearchOptions));
   }
 
-  private findSearch(tabId: string): FavoritesSearch {
-    return this.tabManager.tabs.peek().find(tab => tab.id === tabId)!.value.search;
+  private findFavoritesTab(tabId: string): FavoritesTab | undefined {
+    return tabId === SIDE_TAB_ID ? this.sideTab.favoritesTab.peek() ?? undefined : this.tabManager.tabs.peek().find(tab => tab.id === tabId)?.value;
+  }
+
+  private findFocusedSideFavoritesTab(): FavoritesTab | null {
+    return this.sideTabFocused.value ? this.sideTab.favoritesTab.value : null;
   }
 
   private findActiveTab(): Tab<FavoritesTab> {

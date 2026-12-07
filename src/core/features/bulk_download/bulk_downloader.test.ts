@@ -45,8 +45,8 @@ function createBulkDownloader(fakeBulkDownloads: FakeBulkDownload[]): BulkDownlo
 }
 
 describe("BulkDownloader", () => {
-  test("holds no state before the first download", () => {
-    expect(createBulkDownloader([]).state.peek()).toBeNull();
+  test("starts idle", () => {
+    expect(createBulkDownloader([]).state.peek()).toEqual({ phase: "idle" });
   });
 
   describe("download", () => {
@@ -146,7 +146,7 @@ describe("BulkDownloader", () => {
   });
 
   describe("reset", () => {
-    test("clears a download that is done", () => {
+    test("goes back to idle from a download that is done", () => {
       const fakeBulkDownloads: FakeBulkDownload[] = [];
       const bulkDownloader = createBulkDownloader(fakeBulkDownloads);
 
@@ -154,7 +154,7 @@ describe("BulkDownloader", () => {
       fakeBulkDownloads[0].finish();
       bulkDownloader.reset();
 
-      expect(bulkDownloader.state.peek()).toBeNull();
+      expect(bulkDownloader.state.peek()).toEqual({ phase: "idle" });
     });
 
     test("keeps a download that is running", () => {

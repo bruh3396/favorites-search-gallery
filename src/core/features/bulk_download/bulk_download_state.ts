@@ -2,4 +2,4 @@ import { BulkDownloadTracker } from "@/core/features/bulk_download/bulk_download
 
 type BulkDownloadProgress = ReturnType<BulkDownloadTracker["snapshot"]> & { readonly startedAt: number };
 
-export type BulkDownloadState = BulkDownloadProgress & { readonly phase: "running" | "completed" | "cancelled" };
+export type BulkDownloadState = BulkDownloadProgress & ({ readonly phase: "running" } | { readonly phase: "completed" } | { readonly phase: "cancelled" });

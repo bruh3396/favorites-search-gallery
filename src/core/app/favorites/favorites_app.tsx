@@ -15,6 +15,7 @@ export const FavoritesAppClass = {
   root: "fsg-FavoritesApp",
   loadLine: "fsg-FavoritesApp-loadLine",
   panes: "fsg-FavoritesApp-panes",
+  workspace: "fsg-FavoritesApp-workspace",
   tabs: "fsg-FavoritesApp-tabs",
   zenHint: "fsg-FavoritesApp-zenHint"
 } as const;
@@ -25,15 +26,17 @@ export interface FavoritesAppProps {
   lightboxView: HTMLElement;
   activityBar: HTMLElement;
   tabsHeaderChild: Child;
+  sideTabChild: Child;
   zenEnabled: Readable<boolean>;
   zenExitKeys: Readable<readonly string[]>;
   nativeHeaderVisible: Readable<boolean>;
   renderPanel: (favoritesTab: FavoritesTab) => HTMLElement;
+  onTabsFocus: () => void;
 }
 
 export function FavoritesApp({
-  favoritesService, favoritesWorkspace, lightboxView, activityBar, tabsHeaderChild,
-  zenEnabled, zenExitKeys, nativeHeaderVisible, renderPanel
+  favoritesService, favoritesWorkspace, lightboxView, activityBar, tabsHeaderChild, sideTabChild,
+  zenEnabled, zenExitKeys, nativeHeaderVisible, renderPanel, onTabsFocus
 }: FavoritesAppProps): HTMLElement[] {
   activityBar.setAttribute("data-zen-hidden", "");
   return [
@@ -47,9 +50,12 @@ export function FavoritesApp({
       </div>
       <main className={FavoritesAppClass.panes}>
         {activityBar}
-        <div className={FavoritesAppClass.tabs}>
-          <div data-zen-hidden="">{tabsHeaderChild}</div>
-          <TabPanel<FavoritesTab> tabManager={favoritesWorkspace.tabManager} renderPanel={({ value: favoritesTab }) => renderPanel(favoritesTab)} />
+        <div className={FavoritesAppClass.workspace}>
+          <div className={FavoritesAppClass.tabs} onPointerdown={onTabsFocus} onFocusin={onTabsFocus}>
+            <div data-zen-hidden="">{tabsHeaderChild}</div>
+            <TabPanel<FavoritesTab> tabManager={favoritesWorkspace.tabManager} renderPanel={({ value: favoritesTab }) => renderPanel(favoritesTab)} />
+          </div>
+          {sideTabChild}
         </div>
       </main>
       <div

@@ -13,12 +13,21 @@ interface TabGroup {
   readonly activeIndex: number;
 }
 
-export interface FavoritesWorkspaceSnapshot {
-  readonly tabGroups: readonly TabGroup[];
+interface SideTabSnapshot {
+  readonly favoritesSearchOptions: FavoritesSearchOptions;
+  readonly isOpen: boolean;
 }
 
+export interface FavoritesWorkspaceSnapshot {
+  readonly tabGroups: readonly TabGroup[];
+  readonly sideTabSnapshot: SideTabSnapshot;
+}
+
+const DEFAULT_SIDE_TAB_SNAPSHOT: SideTabSnapshot = { favoritesSearchOptions: DEFAULT_FAVORITES_SEARCH_OPTIONS, isOpen: false };
+
 export const DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT: FavoritesWorkspaceSnapshot = {
-  tabGroups: [{ favoritesSearchOptions: [DEFAULT_FAVORITES_SEARCH_OPTIONS], activeIndex: 0 }]
+  tabGroups: [{ favoritesSearchOptions: [DEFAULT_FAVORITES_SEARCH_OPTIONS], activeIndex: 0 }],
+  sideTabSnapshot: DEFAULT_SIDE_TAB_SNAPSHOT
 };
 const FAVORITES_SEARCH_OPTIONS_GUARDS: FieldGuards<FavoritesSearchOptions> = {
   query: createSameKindGuard(""),
@@ -31,7 +40,18 @@ const FAVORITES_SEARCH_OPTIONS_GUARDS: FieldGuards<FavoritesSearchOptions> = {
   isShuffled: isBoolean,
   shuffleSeed: isSeed
 };
-const TABS_CODEC = createListCodec(createRecordCodec(DEFAULT_FAVORITES_SEARCH_OPTIONS, FAVORITES_SEARCH_OPTIONS_GUARDS));
+const FAVORITES_SEARCH_OPTIONS_CODEC = createRecordCodec(DEFAULT_FAVORITES_SEARCH_OPTIONS, FAVORITES_SEARCH_OPTIONS_GUARDS);
+const TABS_CODEC = createListCodec(FAVORITES_SEARCH_OPTIONS_CODEC);
+const SIDE_TAB_SNAPSHOT_CODEC: Codec<SideTabSnapshot> = {
+  decode: (stored): SideTabSnapshot | undefined => (isRecord(stored) ? {
+    favoritesSearchOptions: FAVORITES_SEARCH_OPTIONS_CODEC.decode(stored.favoritesSearchOptions) ?? DEFAULT_SIDE_TAB_SNAPSHOT.favoritesSearchOptions,
+    isOpen: isBoolean(stored.isOpen) ? stored.isOpen : DEFAULT_SIDE_TAB_SNAPSHOT.isOpen
+  } : undefined),
+  encode: (sideTabSnapshot): unknown => ({
+    favoritesSearchOptions: FAVORITES_SEARCH_OPTIONS_CODEC.encode(sideTabSnapshot.favoritesSearchOptions),
+    isOpen: sideTabSnapshot.isOpen
+  })
+};
 const TAB_GROUPS_CODEC = createListCodec<TabGroup>({
   decode: (stored): TabGroup | undefined => {
     if (!isRecord(stored)) {
@@ -48,10 +68,20 @@ const TAB_GROUPS_CODEC = createListCodec<TabGroup>({
 
 export const FAVORITES_WORKSPACE_SNAPSHOT_CODEC: Codec<FavoritesWorkspaceSnapshot> = {
   decode: (stored): FavoritesWorkspaceSnapshot | undefined => {
-    const tabGroups = isRecord(stored) ? TAB_GROUPS_CODEC.decode(stored.tabGroups) : undefined;
-    return tabGroups !== undefined && tabGroups.length > 0 ? { tabGroups } : undefined;
+    if (!isRecord(stored)) {
+      return undefined;
+    }
+    const tabGroups = TAB_GROUPS_CODEC.decode(stored.tabGroups);
+
+    if (tabGroups === undefined || tabGroups.length === 0) {
+      return undefined;
+    }
+    return { tabGroups, sideTabSnapshot: SIDE_TAB_SNAPSHOT_CODEC.decode(stored.sideTabSnapshot) ?? DEFAULT_SIDE_TAB_SNAPSHOT };
   },
-  encode: (favoritesWorkspaceSnapshot): unknown => ({ tabGroups: TAB_GROUPS_CODEC.encode(favoritesWorkspaceSnapshot.tabGroups) })
+  encode: (favoritesWorkspaceSnapshot): unknown => ({
+    tabGroups: TAB_GROUPS_CODEC.encode(favoritesWorkspaceSnapshot.tabGroups),
+    sideTabSnapshot: SIDE_TAB_SNAPSHOT_CODEC.encode(favoritesWorkspaceSnapshot.sideTabSnapshot)
+  })
 };
 
 function isSeed(stored: unknown): stored is number {

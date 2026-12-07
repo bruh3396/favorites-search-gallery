@@ -245,6 +245,17 @@ describe("createFavoritesCommandHandlers", () => {
     expect(pageNumbers).toEqual([1, 2, 3, 3]);
   });
 
+  test("toggles the side tab", () => {
+    const { handlers, favoritesWorkspace } = setup();
+    const openStates: boolean[] = [];
+
+    handlers.toggleSideTab();
+    openStates.push(favoritesWorkspace.sideFavoritesTab.peek() !== null);
+    handlers.toggleSideTab();
+    openStates.push(favoritesWorkspace.sideFavoritesTab.peek() !== null);
+    expect(openStates).toEqual([true, false]);
+  });
+
   test("opens, steps between and closes tabs", () => {
     const { handlers, favoritesWorkspace, activeTabIndex } = setup();
     const indexes: number[] = [];

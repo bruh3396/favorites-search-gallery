@@ -17,6 +17,7 @@ export const FAVORITES_COMMAND_DEFINITIONS = {
   goToNextTab: { label: "Go to Next Tab", repeatable: true },
   goToPreviousTab: { label: "Go to Previous Tab", repeatable: true },
   toggleTabs: { label: "Toggle Tabs" },
+  toggleSideTab: { label: "Toggle Split View" },
   increaseTileSize: { label: "Increase Tile Size", repeatable: true },
   decreaseTileSize: { label: "Decrease Tile Size", repeatable: true },
   cycleLayout: { label: "Cycle Layout", reversible: true },

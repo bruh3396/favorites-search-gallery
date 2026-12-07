@@ -114,6 +114,18 @@ describe("TabStrip", () => {
     expect([findTab(element, "Home"), findTab(element, "apple")].map(tab => tab.getAttribute("aria-selected"))).toEqual(["false", "true"]);
   });
 
+  test("marks itself unfocused only while not focused", () => {
+    const focused = new Signal(true);
+    const { result: element } = render(document, () => (
+      <TabStrip tabs={new Signal([createTab("Home")])} activeTabId={new Signal("Home")} focused={focused} onActivate={vi.fn()} onDuplicate={vi.fn()} onClose={vi.fn()} onMove={vi.fn()} onAdd={vi.fn()} />
+    ));
+    const unfocusedStates = [element.hasAttribute("data-unfocused")];
+
+    focused.value = false;
+    unfocusedStates.push(element.hasAttribute("data-unfocused"));
+    expect(unfocusedStates).toEqual([false, true]);
+  });
+
   test("activates a clicked tab", () => {
     const { element, onActivate } = setup();
 

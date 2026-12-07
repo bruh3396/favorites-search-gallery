@@ -18,6 +18,16 @@ export class SparsePosting implements Posting {
     return workingBitSet;
   }
 
+  public gather<T>(source: readonly T[]): T[] {
+    const positionArray = this.positionArray;
+    const result = new Array<T>(positionArray.length);
+
+    for (let i = 0; i < positionArray.length; i += 1) {
+      result[i] = source[positionArray[i]];
+    }
+    return result;
+  }
+
   public andInto(workingBitSet: BitSet): boolean {
     return workingBitSet.andPositionsInPlace(this.positionArray);
   }

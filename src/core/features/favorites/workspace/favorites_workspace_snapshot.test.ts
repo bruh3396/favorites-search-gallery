@@ -8,17 +8,35 @@ function readQueries(stored: unknown): string[] | undefined {
 
 describe("DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT", () => {
   test("holds one blank tab, active", () => {
-    expect(DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT).toEqual({ tabGroups: [{ favoritesSearchOptions: [DEFAULT_FAVORITES_SEARCH_OPTIONS], activeIndex: 0 }] });
+    expect(DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT).toEqual({
+      tabGroups: [{ favoritesSearchOptions: [DEFAULT_FAVORITES_SEARCH_OPTIONS], activeIndex: 0 }],
+      sideTabSnapshot: { favoritesSearchOptions: DEFAULT_FAVORITES_SEARCH_OPTIONS, isOpen: false }
+    });
   });
 });
 
 describe("FAVORITES_WORKSPACE_SNAPSHOT_CODEC", () => {
   test("decodes what it encoded", () => {
     const favoritesSearchOptions = ["apple", "banana"].map(query => ({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query }));
-    const favoritesWorkspaceSnapshot = { tabGroups: [{ favoritesSearchOptions, activeIndex: 1 }] };
+    const favoritesWorkspaceSnapshot = {
+      tabGroups: [{ favoritesSearchOptions, activeIndex: 1 }],
+      sideTabSnapshot: { favoritesSearchOptions: favoritesSearchOptions[0], isOpen: true }
+    };
     const encoded = FAVORITES_WORKSPACE_SNAPSHOT_CODEC.encode(favoritesWorkspaceSnapshot);
 
     expect(FAVORITES_WORKSPACE_SNAPSHOT_CODEC.decode(encoded)).toEqual(favoritesWorkspaceSnapshot);
+  });
+
+  test("decodes a missing side tab as closed with the default search", () => {
+    const stored = { tabGroups: [{ favoritesSearchOptions: [{ query: "apple" }] }] };
+
+    expect(FAVORITES_WORKSPACE_SNAPSHOT_CODEC.decode(stored)?.sideTabSnapshot).toEqual(DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT.sideTabSnapshot);
+  });
+
+  test("fills a stored side tab's invalid fields with their defaults", () => {
+    const stored = { tabGroups: [{ favoritesSearchOptions: [{ query: "apple" }] }], sideTabSnapshot: { favoritesSearchOptions: "apple", isOpen: "yes" } };
+
+    expect(FAVORITES_WORKSPACE_SNAPSHOT_CODEC.decode(stored)?.sideTabSnapshot).toEqual(DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT.sideTabSnapshot);
   });
 
   test("activates the first tab when the stored active tab is missing or out of range", () => {

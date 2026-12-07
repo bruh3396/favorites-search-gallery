@@ -5,6 +5,7 @@ import { BulkDownloadFailure } from "@/core/features/bulk_download/bulk_download
 import { BulkDownloadMediaItemStatus } from "@/core/features/bulk_download/bulk_download_media_item_status";
 import { BulkDownloadReadyViewClass } from "@/core/features/bulk_download/bulk_download_ready_view";
 import { BulkDownloadState } from "@/core/features/bulk_download/bulk_download_state";
+import { BulkDownloaderState } from "@/core/features/bulk_download/bulk_downloader_state";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
@@ -20,7 +21,7 @@ import { render } from "@/core/ui/h/h";
 
 interface Setup {
   element: HTMLElement;
-  bulkDownloadState: Signal<BulkDownloadState | null>;
+  bulkDownloaderState: Signal<BulkDownloaderState>;
   favoritesLoaded: Milestone;
   matchedFavorites: Signal<readonly Favorite[]>;
   bulkDownloadPreferences: AppPreferences["favorites"]["bulkDownload"];
@@ -64,7 +65,7 @@ function setup(): Setup {
   const localKeyedValues = new MemoryLocalKeyedValues();
   const { favorites: favoritesPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]);
   const bulkDownloadPreferences = favoritesPreferences.bulkDownload;
-  const bulkDownloadState = new Signal<BulkDownloadState | null>(null);
+  const bulkDownloaderState = new Signal<BulkDownloaderState>({ phase: "idle" });
   const favoritesLoaded = new Milestone();
   const matchedFavorites = new Signal<readonly Favorite[]>([]);
   const scheduler = new MemoryScheduler();
@@ -74,7 +75,7 @@ function setup(): Setup {
   const reset = vi.fn<() => void>();
   const searchInNewTab = vi.fn<(query: string) => string>(() => "tab");
   const { result: element, dispose } = render(document, () => composeFavoritesBulkDownload({
-    bulkDownloader: { state: bulkDownloadState, download, retry, cancel, reset },
+    bulkDownloader: { state: bulkDownloaderState, download, retry, cancel, reset },
     scheduler,
     favoritesLoaded,
     favoritesWorkspace: { matchedFavorites, searchInNewTab },
@@ -89,7 +90,7 @@ function setup(): Setup {
     element.remove();
   });
   return {
-    element, bulkDownloadState, favoritesLoaded, matchedFavorites, bulkDownloadPreferences, scheduler, download, retry, cancel, reset, searchInNewTab
+    element, bulkDownloaderState, favoritesLoaded, matchedFavorites, bulkDownloadPreferences, scheduler, download, retry, cancel, reset, searchInNewTab
   };
 }
 
@@ -141,10 +142,10 @@ describe("composeFavoritesBulkDownload", () => {
   });
 
   test("shows a running download's progress, counting down its time left", () => {
-    const { element, favoritesLoaded, bulkDownloadState, scheduler } = setup();
+    const { element, favoritesLoaded, bulkDownloaderState, scheduler } = setup();
 
     favoritesLoaded.reach();
-    bulkDownloadState.value = createBulkDownloadState("running", [{ phase: "zipped", zipNumber: 1 }, { phase: "queued" }]);
+    bulkDownloaderState.value = createBulkDownloadState("running", [{ phase: "zipped", zipNumber: 1 }, { phase: "queued" }]);
     const started = element.textContent;
 
     scheduler.advance(10_000);
@@ -152,42 +153,42 @@ describe("composeFavoritesBulkDownload", () => {
   });
 
   test("says how many posts a mosaic cell stands for", () => {
-    const { element, favoritesLoaded, bulkDownloadState, scheduler } = setup();
+    const { element, favoritesLoaded, bulkDownloaderState, scheduler } = setup();
 
     favoritesLoaded.reach();
-    bulkDownloadState.value = createBulkDownloadState("running", Array.from({ length: 120 }, () => ({ phase: "queued" })));
+    bulkDownloaderState.value = createBulkDownloadState("running", Array.from({ length: 120 }, () => ({ phase: "queued" })));
     scheduler.runFrame();
     expect(element.textContent).toContain("1 cell = 2 posts");
   });
 
   test("offers a new download once the downloader clears its state", () => {
-    const { element, favoritesLoaded, bulkDownloadState } = setup();
+    const { element, favoritesLoaded, bulkDownloaderState } = setup();
 
     favoritesLoaded.reach();
-    bulkDownloadState.value = createBulkDownloadState("running", [{ phase: "queued" }]);
-    bulkDownloadState.value = null;
+    bulkDownloaderState.value = createBulkDownloadState("running", [{ phase: "queued" }]);
+    bulkDownloaderState.value = { phase: "idle" };
     expect(findButton(element, "Start")).toBeDefined();
   });
 
   test("cancels a running download on Cancel", () => {
-    const { element, favoritesLoaded, bulkDownloadState, cancel } = setup();
+    const { element, favoritesLoaded, bulkDownloaderState, cancel } = setup();
 
     favoritesLoaded.reach();
-    bulkDownloadState.value = createBulkDownloadState("running", [{ phase: "queued" }]);
+    bulkDownloaderState.value = createBulkDownloadState("running", [{ phase: "queued" }]);
     findButton(element, "Cancel").click();
     expect(cancel).toHaveBeenCalledOnce();
   });
 
   test("reports a finished download, retrying or searching its failures", () => {
-    const { element, favoritesLoaded, bulkDownloadState, retry, searchInNewTab } = setup();
+    const { element, favoritesLoaded, bulkDownloaderState, retry, searchInNewTab } = setup();
     const bulkDownloadFailures: BulkDownloadFailure[] = [
       { taggedMediaItem: createTaggedMediaItem({ id: "7" }), reason: "network" },
       { taggedMediaItem: createTaggedMediaItem({ id: "9" }), reason: "timeout" }
     ];
 
     favoritesLoaded.reach();
-    bulkDownloadState.value = createBulkDownloadState("running", [{ phase: "queued" }, { phase: "fetching" }]);
-    bulkDownloadState.value = createBulkDownloadState("completed", [{ phase: "failed" }, { phase: "failed" }], bulkDownloadFailures);
+    bulkDownloaderState.value = createBulkDownloadState("running", [{ phase: "queued" }, { phase: "fetching" }]);
+    bulkDownloaderState.value = createBulkDownloadState("completed", [{ phase: "failed" }, { phase: "failed" }], bulkDownloadFailures);
     findButton(element, "Retry 2").click();
     findButton(element, "Search Failures").click();
     expect([element.textContent.includes("100%"), element.textContent.includes("Done"), retry.mock.calls.length, searchInNewTab.mock.calls])
@@ -195,22 +196,22 @@ describe("composeFavoritesBulkDownload", () => {
   });
 
   test("stops counting down once a download leaves running", () => {
-    const { favoritesLoaded, bulkDownloadState, scheduler } = setup();
+    const { favoritesLoaded, bulkDownloaderState, scheduler } = setup();
     const now = vi.spyOn(scheduler, "now");
 
     favoritesLoaded.reach();
-    bulkDownloadState.value = createBulkDownloadState("running", [{ phase: "queued" }]);
-    bulkDownloadState.value = createBulkDownloadState("cancelled", [{ phase: "queued" }]);
+    bulkDownloaderState.value = createBulkDownloadState("running", [{ phase: "queued" }]);
+    bulkDownloaderState.value = createBulkDownloadState("cancelled", [{ phase: "queued" }]);
     now.mockClear();
     scheduler.advance(10_000);
     expect(now).not.toHaveBeenCalled();
   });
 
   test("labels a cancelled download, restarting on Restart", () => {
-    const { element, favoritesLoaded, bulkDownloadState, reset } = setup();
+    const { element, favoritesLoaded, bulkDownloaderState, reset } = setup();
 
     favoritesLoaded.reach();
-    bulkDownloadState.value = createBulkDownloadState("cancelled", [{ phase: "queued" }]);
+    bulkDownloaderState.value = createBulkDownloadState("cancelled", [{ phase: "queued" }]);
     findButton(element, "Restart").click();
     expect([element.textContent.includes("Cancelled"), reset.mock.calls.length]).toEqual([true, 1]);
   });

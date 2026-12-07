@@ -1,0 +1,22 @@
+@layer components {
+  .fsg-SidePaneHeader {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    block-size: 24px;
+    padding-inline: 12px 4px;
+  }
+
+  .fsg-SidePaneHeader-title {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--fsg-color-on-surface-variant);
+  }
+
+  .fsg-SidePaneHeader[data-active] .fsg-SidePaneHeader-title {
+    color: var(--fsg-color-on-surface);
+  }
+}

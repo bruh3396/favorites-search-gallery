@@ -2,6 +2,7 @@ import { FavoritesActivityBarDependencies, composeFavoritesActivityBar } from "@
 import { Mock, describe, expect, test, vi } from "vitest";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { CountBadgeClass } from "@/core/ui/components/count_badge/count_badge";
+import { FavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
 import { Signal } from "@/core/utils/reactive/signal";
@@ -19,6 +20,7 @@ interface Setup {
   enterZen: Mock<() => void>;
   closeAllTabs: Mock<() => void>;
   openBlankTab: Mock<() => void>;
+  sideFavoritesTab: Signal<FavoritesTab | null>;
   bulkDownloadProgress: Signal<number | null>;
 }
 
@@ -50,15 +52,20 @@ function setup(): Setup {
   const { favoritesTabStripVisible } = createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["favoritesTabStripVisible"]);
   const tabs = new Signal<readonly Tab<unknown>[]>(createTabs(1));
   const keyBindings: Setup["keyBindings"] = new Signal({
-    toggleTabs: ["t"], toggleZen: ["z"], openNewTab: ["n"], toggleSettings: [","], toggleSnippets: [], toggleBulkDownload: [], toggleKeyboardShortcuts: ["?"]
+    toggleTabs: ["t"], toggleSideTab: [], toggleZen: ["z"], openNewTab: ["n"], toggleSettings: [","], toggleSnippets: [], toggleBulkDownload: [], toggleKeyboardShortcuts: ["?"]
   });
   const enterZen = vi.fn<() => void>();
   const closeAllTabs = vi.fn<() => void>();
   const openBlankTab = vi.fn<() => void>();
   const navigator = new MemoryNavigator();
   const bulkDownloadProgress = new Signal<number | null>(null);
+  const sideFavoritesTab = new Signal<FavoritesTab | null>(null);
+  const toggleSideTab = (): void => {
+    sideFavoritesTab.value = sideFavoritesTab.peek() === null ? ({} as FavoritesTab) : null;
+  };
   const { result: element } = render(document, () => composeFavoritesActivityBar({ scriptVersion: "2.0.0" }, {
-    favoritesPreferences, favoritesTabStripVisible, favoritesWorkspace: { tabManager: { tabs }, closeAllTabs, openBlankTab }, keyBindings, navigator, enterZen,
+    favoritesPreferences, favoritesTabStripVisible, keyBindings, navigator, enterZen,
+    favoritesWorkspace: { tabManager: { tabs }, closeAllTabs, openBlankTab, sideFavoritesTab, toggleSideTab },
     renderViewByTool: {
       settings: () => document.createElement("section"),
       keyBindings: () => document.createElement("section"),
@@ -67,7 +74,7 @@ function setup(): Setup {
     },
     progressByTool: { bulkDownload: bulkDownloadProgress }
   }));
-  return { element, favoritesTabStripVisible, tabs, keyBindings, navigator, enterZen, closeAllTabs, openBlankTab, bulkDownloadProgress };
+  return { element, favoritesTabStripVisible, tabs, keyBindings, navigator, enterZen, closeAllTabs, openBlankTab, sideFavoritesTab, bulkDownloadProgress };
 }
 
 function findButton(element: HTMLElement, label: string): HTMLButtonElement {
@@ -81,6 +88,18 @@ describe("composeFavoritesActivityBar", () => {
 
     findButton(element, "Tabs").click();
     expect([wasVisible, favoritesTabStripVisible.value]).toEqual([true, false]);
+  });
+
+  test("toggles split view from Split View, pressed while it is open", () => {
+    const { element } = setup();
+    const button = findButton(element, "Split View");
+    const pressedStates = [button.getAttribute("aria-pressed")];
+
+    button.click();
+    pressedStates.push(button.getAttribute("aria-pressed"));
+    button.click();
+    pressedStates.push(button.getAttribute("aria-pressed"));
+    expect(pressedStates).toEqual(["false", "true", "false"]);
   });
 
   test("counts the open tabs on Tabs only while the strip hides more than one", () => {

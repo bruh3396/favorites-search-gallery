@@ -10,6 +10,11 @@ class EmptyPosting implements Posting {
     return new BitSet(size);
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  public gather<T>(_source: readonly T[]): T[] {
+    return [];
+  }
+
   public andInto(workingBitSet: BitSet): boolean {
     workingBitSet.andPositionsInPlace(EMPTY_POSITIONS);
     return true;

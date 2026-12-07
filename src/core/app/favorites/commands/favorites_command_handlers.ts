@@ -32,7 +32,7 @@ export interface FavoritesCommandHandlersConfiguration {
 export interface FavoritesCommandHandlersDependencies {
   favoritesWorkspace: Pick<
     FavoritesWorkspace,
-    "activeFavoritesTab" | "activeFavoritesSearch" | "focusSearch" | "openBlankTab" | "closeActiveTab" | "activateRelativeTab"
+    "activeFavoritesTab" | "activeFavoritesSearch" | "focusSearch" | "openBlankTab" | "closeActiveTab" | "activateRelativeTab" | "toggleSideTab"
   >;
   favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "lightbox" | "nativeHeaderVisible" | "activeTool">;
   sharedPreferences: Pick<SharedPreferences, "theme" | "colorScheme" | "glassEnabled" | "postListEnabled">;
@@ -85,6 +85,7 @@ export function createFavoritesCommandHandlers(
     goToNextTab: () => favoritesWorkspace.activateRelativeTab(1),
     goToPreviousTab: () => favoritesWorkspace.activateRelativeTab(-1),
     toggleTabs: () => toggle(favoritesTabStripVisible),
+    toggleSideTab: () => favoritesWorkspace.toggleSideTab(),
     increaseTileSize: () => stepDown(favoritesGridPreferences.columnCount, FAVORITES_SETTING_RANGES.columnCount),
     decreaseTileSize: () => stepUp(favoritesGridPreferences.columnCount, FAVORITES_SETTING_RANGES.columnCount),
     cycleLayout: () => favoritesGridPreferences.layout.set(findCycled(FAVORITES_GRID_LAYOUT_KINDS, favoritesGridPreferences.layout.peek())),

@@ -1,0 +1,10 @@
+@layer components {
+  .fsg-SidePane {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 0;
+    border-inline-start: 1px solid var(--fsg-color-outline-variant);
+  }
+}

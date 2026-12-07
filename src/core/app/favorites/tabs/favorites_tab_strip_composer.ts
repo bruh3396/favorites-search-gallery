@@ -6,7 +6,10 @@ import { computed } from "@/core/utils/reactive/signal";
 import { h } from "@/core/ui/h/h";
 
 export interface FavoritesTabStripDependencies {
-  favoritesWorkspace: Pick<FavoritesWorkspace, "tabManager" | "duplicateTab" | "closeTabs" | "openBlankTab">;
+  favoritesWorkspace: Pick<
+    FavoritesWorkspace,
+    "tabManager" | "sideTabActive" | "activateTab" | "duplicateTab" | "openInSideTab" | "closeTabs" | "openBlankTab"
+  >;
   favoritesService: Pick<FavoritesService, "loadStatus">;
 }
 
@@ -16,11 +19,13 @@ export function composeFavoritesTabStrip(dependencies: FavoritesTabStripDependen
   return h(TabStrip, {
     tabs: computed(() => tabManager.tabs.value.map(tab => ({ id: tab.id, label: tab.value.title, closable: tab.closable }))),
     activeTabId: tabManager.activeTabId,
+    focused: computed(() => !favoritesWorkspace.sideTabActive.value),
     trailingChild: h(StatusText, { text: favoritesService.loadStatus }),
-    onActivate: tabId => tabManager.activate(tabId),
+    onActivate: tabId => favoritesWorkspace.activateTab(tabId),
     onDuplicate: tabId => favoritesWorkspace.duplicateTab(tabId),
     onClose: tabIds => favoritesWorkspace.closeTabs(tabIds),
     onMove: (tabId, index) => tabManager.move(tabId, index),
-    onAdd: () => favoritesWorkspace.openBlankTab()
+    onAdd: () => favoritesWorkspace.openBlankTab(),
+    listAddedMenuItems: tabId => [{ label: "Open in Split View", onChoose: () => favoritesWorkspace.openInSideTab(tabId) }]
   });
 }

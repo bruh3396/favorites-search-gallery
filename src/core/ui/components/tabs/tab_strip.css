@@ -70,6 +70,10 @@
   color: inherit;
 }
 
+.fsg-TabStrip[data-unfocused] .fsg-TabStrip-select[aria-selected="true"] {
+  color: var(--fsg-color-on-surface-variant);
+}
+
 .fsg-TabStrip-label {
   overflow: hidden;
   text-overflow: ellipsis;

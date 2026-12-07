@@ -101,6 +101,7 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
   let mountedElements = new Set<HTMLElement>();
   let mountedKeys = new Set<string>();
   let shownGridLayout: GridLayout | undefined;
+  let shownValues: readonly T[] | undefined;
   let previousViewportTop = 0;
   let isScrollingDown = true;
   let cancelFrame: (() => void) | undefined;
@@ -150,17 +151,21 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
     onCleanup(hoverIntent.observe(scrollTarget));
   }
 
+  const scrollGridTo = (top: number): void => {
+    const scroller = scrollContainer ?? ownerWindow.document.scrollingElement ?? ownerWindow.document.documentElement;
+    const gridTop = root.getBoundingClientRect().top - (scrollContainer?.getBoundingClientRect().top ?? 0) + scroller.scrollTop;
+
+    scroller.scrollTop = Math.max(0, gridTop + top);
+  };
   const scrollToIndex = (index: number, scrollBlock: ScrollLogicalPosition): void => {
     const currentGridLayout = gridLayout.peek();
 
     if (index < 0 || index >= currentGridLayout.tops.length) {
       return;
     }
-    const scroller = scrollContainer ?? ownerWindow.document.scrollingElement ?? ownerWindow.document.documentElement;
-    const gridTop = root.getBoundingClientRect().top - (scrollContainer?.getBoundingClientRect().top ?? 0) + scroller.scrollTop;
     const centering = scrollBlock === "center" ? (viewportHeight.peek() - currentGridLayout.heights[index]) / 2 : 0;
 
-    scroller.scrollTop = Math.max(0, gridTop + currentGridLayout.tops[index] - centering);
+    scrollGridTo(currentGridLayout.tops[index] - centering);
   };
 
   const mountCells = (): void => {
@@ -170,7 +175,9 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
     const currentGridLayout = gridLayout.value;
     const currentValues = values.value;
     const currentIndexByKey = indexByKey.value;
-    const top = viewportTop.value - overscan;
+    const anchoredViewportTop = shownGridLayout !== undefined && currentGridLayout !== shownGridLayout && currentValues === shownValues && pendingScroll === undefined ? findAnchoredViewportTop(shownGridLayout, currentGridLayout, viewportTop.value) : undefined;
+    const currentViewportTop = anchoredViewportTop ?? viewportTop.value;
+    const top = currentViewportTop - overscan;
     const shownIndices = listShownIndices(currentGridLayout, top, top + viewportHeight.value + (2 * overscan));
     const shownKeys = new Set(shownIndices.map(index => readKey(currentValues[index])));
 
@@ -181,11 +188,11 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
     }
     const currentPinnedKeys = pinnedKeys.peek();
     const newKeys = [...shownKeys].filter(key => !mountedKeys.has(key) && !currentPinnedKeys.has(key));
-    const viewportBottom = viewportTop.value + viewportHeight.value;
+    const viewportBottom = currentViewportTop + viewportHeight.value;
     const measureDistance = (key: string): number => {
       const index = currentIndexByKey.get(key)!;
       const cellTop = currentGridLayout.tops[index];
-      return Math.max(0, viewportTop.value - cellTop - currentGridLayout.heights[index], cellTop - viewportBottom);
+      return Math.max(0, currentViewportTop - cellTop - currentGridLayout.heights[index], cellTop - viewportBottom);
     };
     const deferredKeys = new Set(newKeys.sort((a, b) => measureDistance(a) - measureDistance(b)).slice(mountBudget));
 
@@ -222,24 +229,30 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
     });
     root.style.height = `${currentGridLayout.height}px`;
 
+    if (anchoredViewportTop !== undefined) {
+      scrollGridTo(anchoredViewportTop);
+      requestRead();
+    }
+
     if (pendingScroll !== undefined) {
       pendingScroll();
       pendingScroll = undefined;
       requestRead();
     }
-    placeholderLayer.draw(currentGridLayout, viewportTop.value, viewportHeight.value);
+    placeholderLayer.draw(currentGridLayout, currentViewportTop, viewportHeight.value);
 
-    if (viewportTop.value !== previousViewportTop) {
-      isScrollingDown = viewportTop.value > previousViewportTop;
-      previousViewportTop = viewportTop.value;
+    if (currentViewportTop !== previousViewportTop) {
+      isScrollingDown = currentViewportTop > previousViewportTop;
+      previousViewportTop = currentViewportTop;
     }
     const prefetchIndices = listPrefetchIndices(currentGridLayout, {
-      viewportTop: viewportTop.value, viewportBottom, overscan, prefetchDistance, isScrollingDown
+      viewportTop: currentViewportTop, viewportBottom, overscan, prefetchDistance, isScrollingDown
     });
 
     prefetch(prefetchIndices.map(index => ({ value: currentValues[index], width: currentGridLayout.widths[index], top: currentGridLayout.tops[index] })));
     mountedElements = nextElements;
     mountedKeys = new Set(nextKeys);
+    shownValues = currentValues;
 
     if (currentGridLayout !== shownGridLayout) {
       shownGridLayout = currentGridLayout;
@@ -319,6 +332,16 @@ function findTopIndex(gridLayout: GridLayout, top: number): number {
     }
   }
   return Math.min(end, Math.max(0, gridLayout.tops.length - 1));
+}
+
+function findAnchoredViewportTop(shownGridLayout: GridLayout, gridLayout: GridLayout, viewportTop: number): number | undefined {
+  if (viewportTop <= 0 || shownGridLayout.tops.length === 0) {
+    return undefined;
+  }
+  const index = findTopIndex(shownGridLayout, viewportTop);
+  const shownHeight = shownGridLayout.heights[index];
+  const offsetFraction = shownHeight > 0 ? (viewportTop - shownGridLayout.tops[index]) / shownHeight : 0;
+  return Math.max(0, gridLayout.tops[index] + (offsetFraction * gridLayout.heights[index]));
 }
 
 function findLastTopIndex(gridLayout: GridLayout, top: number): number {

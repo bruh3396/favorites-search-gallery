@@ -45,6 +45,8 @@ import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { RemoteTagDictionary } from "@/core/boundary/ports/remote_tag_dictionary/remote_tag_dictionary";
 import { SAMPLE_SNIPPETS } from "@/core/app/samples/sample_snippets";
 import SEARCH_PANEL_CSS from "@/core/app/favorites/search_panel/favorites_search_panel.css?inline";
+import SIDE_PANE_CSS from "@/core/app/favorites/tabs/side_pane.css?inline";
+import SIDE_PANE_HEADER_CSS from "@/core/app/favorites/tabs/side_pane_header.css?inline";
 import { SILENT_THUMBNAIL_EVENTS } from "@/core/boundary/ports/thumbnail_events/silent_thumbnail_events";
 import SNIPPETS_CSS from "@/core/features/snippets/styles.css?inline";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
@@ -69,8 +71,9 @@ import { composeFavoritesKeyBindings } from "@/core/app/favorites/key_bindings/f
 import { composeFavoritesLightbox } from "@/core/app/favorites/lightbox/favorites_lightbox_composer";
 import { composeFavoritesSearchPanel } from "@/core/app/favorites/search_panel/favorites_search_panel_composer";
 import { composeFavoritesSettings } from "@/core/app/favorites/settings/favorites_settings_composer";
+import { composeFavoritesSidePane } from "@/core/app/favorites/tabs/favorites_side_pane_composer";
 import { composeFavoritesSnippets } from "@/core/app/favorites/snippets/favorites_snippets_composer";
-import { composeFavoritesTabStrip } from "@/core/app/favorites/tab_strip/favorites_tab_strip_composer";
+import { composeFavoritesTabStrip } from "@/core/app/favorites/tabs/favorites_tab_strip_composer";
 import { createAppStorage } from "@/core/app/storage/app_storage";
 import { createBulkDownloadService } from "@/core/features/bulk_download/bulk_download_service";
 import { createFavoritesSettingDescriptors } from "@/core/app/favorites/settings/favorites_setting_descriptors";
@@ -207,8 +210,8 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   };
   const progressByTool: Partial<Record<FavoritesTool, Readable<number | null>>> = {
     bulkDownload: computed(() => {
-      const bulkDownloadState = bulkDownloader.state.value;
-      return bulkDownloadState?.phase === "running" ? new BulkDownloadProgress(bulkDownloadState).percent / 100 : null;
+      const currentBulkDownloaderState = bulkDownloader.state.value;
+      return currentBulkDownloaderState.phase === "running" ? new BulkDownloadProgress(currentBulkDownloaderState).percent / 100 : null;
     })
   };
   return {
@@ -216,12 +219,22 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
       const appRoot = new AppRoot({
         colorScheme: sharedPreferences.colorScheme.peek(), themeDefinition: THEME_DEFINITIONS[sharedPreferences.theme.peek()], appFont: DEFAULT_APP_FONT,
         styles: [
-          UI_CSS, APP_CSS, SEARCH_PANEL_CSS, FAVORITES_SEARCH_OPTIONS_ROW_CSS, SNIPPETS_CSS, BULK_DOWNLOAD_CSS,
+          UI_CSS, APP_CSS, SEARCH_PANEL_CSS, FAVORITES_SEARCH_OPTIONS_ROW_CSS, SIDE_PANE_CSS, SIDE_PANE_HEADER_CSS, SNIPPETS_CSS, BULK_DOWNLOAD_CSS,
           LIGHTBOX_CSS, FAVORITE_LIGHTBOX_FILTERS_CSS, LIGHTBOX_TAGS_CSS, LIGHTBOX_TAG_CSS, TAG_SUGGESTER_CSS, QUERY_EXPANSION_CSS
         ]
       }, container.ownerDocument);
 
       appRoot.mount(container);
+      const favoritesSearchPanelConfiguration = { userOwnsFavorites: configuration.userOwnsFavorites };
+      const renderPanel = (favoritesTab: FavoritesTab): HTMLElement => composeFavoritesSearchPanel(favoritesTab, favoritesSearchPanelConfiguration, {
+        favoritesService, favoritesPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteAspectRatioRecorder,
+        visibilityObserver, sizeObserver, thumbnailLoader, paused, remoteMedia, remotePages, navigator, postActions, snippetLibrary, tagCategoryLibrary,
+        mediaResolver, scheduler, pinnedPostIds,
+        openLightbox: favorite => favoritesLightbox.open(favoritesTab.search, favorite),
+        prefetchLightbox: favorite => favoritesLightbox.prefetch(favoritesTab.search, favorite),
+        cancelLightboxPrefetch: () => favoritesLightbox.cancelPrefetch()
+      });
+
       appRoot.element.append(...render(container.ownerDocument, () => h(FavoritesApp, {
         favoritesService, favoritesWorkspace, lightboxView: favoritesLightbox.createView(), zenEnabled,
         zenExitKeys: computed(() => [...keyBindings.value.toggleZen, ...keyBindings.value.exitZen]),
@@ -237,14 +250,9 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
           { hidden: computed(() => !favoritesTabStripVisible.value) },
           composeFavoritesTabStrip({ favoritesWorkspace, favoritesService })
         ),
-        renderPanel: favoritesTab => composeFavoritesSearchPanel(favoritesTab, { userOwnsFavorites: configuration.userOwnsFavorites }, {
-          favoritesService, favoritesPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteAspectRatioRecorder,
-          visibilityObserver, sizeObserver, thumbnailLoader, paused, remoteMedia, remotePages, navigator, postActions, snippetLibrary, tagCategoryLibrary,
-          mediaResolver, scheduler, pinnedPostIds,
-          openLightbox: favorite => favoritesLightbox.open(favoritesTab.search, favorite),
-          prefetchLightbox: favorite => favoritesLightbox.prefetch(favoritesTab.search, favorite),
-          cancelLightboxPrefetch: () => favoritesLightbox.cancelPrefetch()
-        })
+        sideTabChild: composeFavoritesSidePane({ favoritesWorkspace, favoritesTabStripVisible, renderPanel }),
+        renderPanel,
+        onTabsFocus: () => favoritesWorkspace.blurSideTab()
       })).result, render(container.ownerDocument, () => h(Toast, { toastNotice, scheduler, shownDuration: 3_000 })).result);
       const windowFill = fillWindow(appRoot.element, sizeObserver);
 

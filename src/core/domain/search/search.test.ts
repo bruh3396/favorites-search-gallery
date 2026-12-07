@@ -58,6 +58,23 @@ for (const { name, createEngine } of engines) {
       });
     });
 
+    describe("getDocsWithTerm", () => {
+      test("finds the docs carrying a term", () => {
+        const searchEngine = createEngine([createDoc("a", "apple"), createDoc("b", "banana"), createDoc("c", "apple", "banana")]);
+
+        expect(["apple", "banana", "ghost"].map(term => searchEngine.getDocsWithTerm(term).map(getName).toSorted())).toEqual([["a", "c"], ["b", "c"], []]);
+      });
+
+      test("follows added and corrected docs", () => {
+        const doc = createDoc("a", "apple");
+        const searchEngine = createEngine([doc]);
+
+        searchEngine.add([createDoc("b", "apple")]);
+        searchEngine.update([{ doc, oldTerms: new Set(["apple"]), newTerms: new Set(["banana"]) }]);
+        expect([searchEngine.getDocsWithTerm("apple").map(getName), searchEngine.getDocsWithTerm("banana").map(getName)]).toEqual([["b"], ["a"]]);
+      });
+    });
+
     describe("getTermsStartingWith", () => {
       test("finds the terms with a prefix, alphabetically", () => {
         const searchEngine = createEngine([createDoc("a", "apricot"), createDoc("b", "apple", "banana")]);
