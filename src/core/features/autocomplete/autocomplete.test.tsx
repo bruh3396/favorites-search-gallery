@@ -145,11 +145,19 @@ describe("Autocomplete", () => {
 
       type(autocomplete, "ca");
 
-      for (const key of ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp"]) {
+      for (const key of ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp"]) {
         expect(press(autocomplete, key)).toBe(true);
         highlightedIndices.push(autocomplete.highlightedIndex.value);
       }
-      expect(highlightedIndices).toEqual([0, 1, 2, 0, 2]);
+      expect(highlightedIndices).toEqual([1, 2, 0, 2]);
+    });
+
+    test("starts past the first row on ArrowDown, since that row already shows as Tab's pick", () => {
+      const { autocomplete } = setup();
+
+      type(autocomplete, "ca");
+      press(autocomplete, "ArrowDown");
+      expect(autocomplete.highlightedIndex.value).toBe(1);
     });
 
     test("starts from the last row on ArrowUp", () => {
@@ -171,7 +179,6 @@ describe("Autocomplete", () => {
       const { autocomplete, textEdits } = setup();
 
       type(autocomplete, "ca");
-      press(autocomplete, "ArrowDown");
       press(autocomplete, "ArrowDown");
       press(autocomplete, "Tab");
       expect(textEdits).toEqual([{ start: 0, end: 2, text: "cat_ears" }]);
@@ -238,7 +245,6 @@ describe("Autocomplete", () => {
       const { autocomplete, textEdits } = setup();
 
       type(autocomplete, "ca");
-      press(autocomplete, "ArrowDown");
       press(autocomplete, "ArrowDown");
       press(autocomplete, "Tab", { shiftKey: true });
       expect(textEdits).toEqual([{ start: 0, end: 2, text: "cat_ears" }]);

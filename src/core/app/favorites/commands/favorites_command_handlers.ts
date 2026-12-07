@@ -102,6 +102,7 @@ export function createFavoritesCommandHandlers(
     },
     toggleSettings: () => toggleTool("settings"),
     toggleSnippets: () => toggleTool("snippets"),
+    toggleBulkDownload: () => toggleTool("bulkDownload"),
     toggleKeyboardShortcuts: () => toggleTool("keyBindings"),
     cycleTheme: () => sharedPreferences.theme.set(findCycled(THEMES, sharedPreferences.theme.peek())),
     toggleColorScheme: () => sharedPreferences.colorScheme.set(findCycled<ColorScheme>(COLOR_SCHEMES, sharedPreferences.colorScheme.peek())),

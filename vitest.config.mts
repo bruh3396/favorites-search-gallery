@@ -25,6 +25,7 @@ const DOM_TESTS = [
   "src/adapters/rule34/document/rule34_document.test.ts",
   "src/adapters/rule34_cdn/client/{rule34_cdn_client,rule34_cdn_video_duration_prober}.test.ts",
   "src/adapters/rule34_cdn/ports/remote_media/rule34_cdn_remote_media.test.ts",
+  "src/adapters/userscript/gm_fetch.test.ts",
   "src/targets/lab/**/*.test.tsx"
 ];
 

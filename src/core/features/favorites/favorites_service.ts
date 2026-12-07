@@ -42,6 +42,7 @@ export interface FavoritesService {
   readonly hydrated: Occurrence<Favorite>;
   readonly loadState: Readable<FavoritesLoadState>;
   readonly loadStatus: Readable<string>;
+  readonly loaded: Fact;
   readonly restored: Fact;
   readonly searchable: Fact;
   createSearch: (favoritesSearchConfiguration: FavoritesSearchConfiguration) => FavoritesSearch;
@@ -78,6 +79,7 @@ export function createFavoritesService(configuration: FavoritesServiceConfigurat
     hydrated: favoritesCollection.hydrated,
     loadState: favoritesLoader.state,
     loadStatus: computed(() => describeFavoritesLoadState(favoritesLoader.state.value)),
+    loaded,
     restored: favoritesLoader.restored,
     searchable: favoritesSearchIndex.populated,
     createSearch: favoritesSearchConfiguration => new FavoritesSearch(favoritesSearchConfiguration, {

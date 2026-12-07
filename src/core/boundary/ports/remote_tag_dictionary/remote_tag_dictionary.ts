@@ -1,5 +1,5 @@
-import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
+import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 
 export interface RemoteTagDictionary {
-  fetch: () => Promise<TagDictionary>;
+  fetch: () => Promise<TagCategoryLookup>;
 }

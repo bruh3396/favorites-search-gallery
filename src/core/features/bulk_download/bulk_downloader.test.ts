@@ -28,7 +28,7 @@ class FakeBulkDownload {
   }
 
   public finish(bulkDownloadFailures: readonly BulkDownloadFailure[] = []): void {
-    this.state.value = { phase: "done", startedAt: 0, mediaItemStatuses: [], zippedCount: 0, failures: bulkDownloadFailures, cancelled: false };
+    this.state.value = { phase: "completed", startedAt: 0, mediaItemStatuses: [], zippedCount: 0, failures: bulkDownloadFailures };
     this.finished.resolve();
   }
 }
@@ -142,6 +142,29 @@ describe("BulkDownloader", () => {
 
     test("does nothing before the first download", () => {
       expect(() => createBulkDownloader([]).cancel()).not.toThrow();
+    });
+  });
+
+  describe("reset", () => {
+    test("clears a download that is done", () => {
+      const fakeBulkDownloads: FakeBulkDownload[] = [];
+      const bulkDownloader = createBulkDownloader(fakeBulkDownloads);
+
+      void bulkDownloader.download(TAGGED_MEDIA_ITEMS);
+      fakeBulkDownloads[0].finish();
+      bulkDownloader.reset();
+
+      expect(bulkDownloader.state.peek()).toBeNull();
+    });
+
+    test("keeps a download that is running", () => {
+      const fakeBulkDownloads: FakeBulkDownload[] = [];
+      const bulkDownloader = createBulkDownloader(fakeBulkDownloads);
+
+      void bulkDownloader.download(TAGGED_MEDIA_ITEMS);
+      bulkDownloader.reset();
+
+      expect(bulkDownloader.state.peek()).toBe(fakeBulkDownloads[0].state.peek());
     });
   });
 });

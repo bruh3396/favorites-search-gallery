@@ -6,6 +6,7 @@ import { BulkDownloadTracker } from "@/core/features/bulk_download/bulk_download
 import { BulkDownloadZipWriter } from "@/core/features/bulk_download/bulk_download_zip_writer";
 import { TaskQueue } from "@/core/utils/async/task_queue";
 import { createTaggedMediaItems } from "@/core/features/bulk_download/testing/tagged_media_item";
+import { doNothing } from "@/core/utils/function/function_utilities";
 import { effect } from "@/core/utils/reactive/signal";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
@@ -44,8 +45,7 @@ function createBulkDownload(
       filenameBuilder: { build: (taggedMediaItem, extension) => `${taggedMediaItem.id}.${extension}` },
       zipWriter,
       tracker: new BulkDownloadTracker({ taggedMediaItems: TAGGED_MEDIA_ITEMS }),
-      taskQueue: new TaskQueue({ concurrency }),
-      abortController: new AbortController()
+      taskQueue: new TaskQueue({ concurrency })
     }
   );
 }
@@ -101,6 +101,34 @@ describe("BulkDownload", () => {
       expect(bulkDownload.failedTaggedMediaItems).toEqual([TAGGED_MEDIA_ITEMS[0], TAGGED_MEDIA_ITEMS[2]]);
     });
 
+    test("runs once however often it is called", async() => {
+      const fetch = vi.fn<FetchOriginal>(succeed);
+      const bulkDownload = createBulkDownload(fetch);
+      const completion = bulkDownload.start();
+
+      expect(bulkDownload.start()).toBe(completion);
+      await completion;
+      await bulkDownload.start();
+
+      expect(fetch).toHaveBeenCalledTimes(3);
+    });
+
+    test("records an unexpected error as a failure and logs it", async() => {
+      const error = new Error("unexpected");
+      const logError = vi.spyOn(console, "error").mockImplementation(doNothing);
+      const fetch = vi.fn<FetchOriginal>().mockImplementationOnce(succeed).mockRejectedValueOnce(error).mockImplementationOnce(succeed);
+      const bulkDownload = createBulkDownload(fetch);
+
+      await bulkDownload.start();
+
+      expect(bulkDownload.state.peek()).toMatchObject({
+        mediaItemStatuses: [{ phase: "zipped", zipNumber: 1 }, { phase: "failed" }, { phase: "zipped", zipNumber: 1 }],
+        failures: [{ taggedMediaItem: TAGGED_MEDIA_ITEMS[1], reason: "unexpected" }]
+      });
+      expect(logError).toHaveBeenCalledWith(error);
+      logError.mockRestore();
+    });
+
     test("fetches no more media items at once than its task queue allows", async() => {
       const fetch = vi.fn<FetchOriginal>(hang);
       const bulkDownload = createBulkDownload(fetch, undefined, 2);
@@ -133,7 +161,7 @@ describe("BulkDownload", () => {
 
       expect(close).toHaveBeenCalledOnce();
       expect(bulkDownload.running).toBe(false);
-      expect(bulkDownload.state.peek()).toMatchObject({ phase: "done", startedAt: STARTED_AT, zippedCount: 3, cancelled: false });
+      expect(bulkDownload.state.peek()).toMatchObject({ phase: "completed", startedAt: STARTED_AT, zippedCount: 3 });
     });
 
     test("publishes a new state as each media item changes", async() => {
@@ -165,8 +193,19 @@ describe("BulkDownload", () => {
 
       expect(fetch).toHaveBeenCalledTimes(2);
       expect(close).toHaveBeenCalledOnce();
-      expect(bulkDownload.state.peek()).toMatchObject({ phase: "done", zippedCount: 1, failures: [], cancelled: true });
+      expect(bulkDownload.state.peek()).toMatchObject({ phase: "cancelled", zippedCount: 1, failures: [] });
       expect(bulkDownload.failedTaggedMediaItems).toEqual([]);
+    });
+
+    test("puts a media item it stopped mid-fetch back in the queue", async() => {
+      const bulkDownload = createBulkDownload(hang, undefined, 1);
+      const started = bulkDownload.start();
+
+      await flushMicrotasks();
+      bulkDownload.cancel();
+      await started;
+
+      expect(bulkDownload.state.peek().mediaItemStatuses).toEqual([{ phase: "queued" }, { phase: "queued" }, { phase: "queued" }]);
     });
   });
 });

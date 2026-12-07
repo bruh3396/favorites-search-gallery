@@ -135,6 +135,30 @@ describe("ActivityBar", () => {
     expect(findItem(element, "Downloads").title).toBe("Downloads");
   });
 
+  test("rings each item with its progress from readProgress, following its changes", () => {
+    const progress = new Signal<number | null>(0.4);
+    const { result: element } = render(document, () => (
+      <ActivityBar
+        items={ITEMS}
+        value={new Signal<ItemId | null>(null)}
+        renderViewById={{ settings: () => <p />, downloads: () => <p /> }}
+        onValueChange={vi.fn()}
+        readProgress={id => (id === "downloads" ? progress : new Signal(null))}
+      />
+    ));
+    const readProgresses = (): (string | undefined)[] => [findItem(element, "Settings").dataset.progress, findItem(element, "Downloads").dataset.progress];
+    const initialProgresses = readProgresses();
+
+    progress.value = null;
+    expect([initialProgresses, readProgresses()]).toEqual([[undefined, "0.4"], [undefined, undefined]]);
+  });
+
+  test("rings no item without readProgress", () => {
+    const { element } = setup();
+
+    expect(element.querySelectorAll("[data-progress]")).toHaveLength(0);
+  });
+
   test("shows the footer it is given in the rail", () => {
     const { result: element } = render(document, () => (
       <ActivityBar items={{}} value={new Signal<string | null>(null)} renderViewById={{}} onValueChange={vi.fn()} footerChild={<span>Logo</span>} />

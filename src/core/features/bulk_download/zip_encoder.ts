@@ -28,37 +28,41 @@ interface ZippedFile {
   readonly offset: number;
 }
 
-export async function encodeZip(files: readonly File[]): Promise<Blob> {
-  if (files.length > MAX_FILE_COUNT) {
-    throw new RangeError(`A zip holds at most ${MAX_FILE_COUNT} files`);
-  }
-  const textEncoder = new TextEncoder();
-  const blobParts: BlobPart[] = [];
-  const centralDirectoryHeaders: Uint8Array<ArrayBuffer>[] = [];
-  let offset = 0;
+export class ZipEncoder {
+  private readonly textEncoder = new TextEncoder();
+  private readonly blobParts: BlobPart[] = [];
+  private readonly centralDirectoryHeaders: Uint8Array<ArrayBuffer>[] = [];
+  private offset = 0;
+  private fileCount = 0;
 
-  for (const file of files) {
+  public async add(file: File): Promise<void> {
+    if (this.fileCount >= MAX_FILE_COUNT) {
+      throw new RangeError(`A zip holds at most ${MAX_FILE_COUNT} files`);
+    }
     const zippedFile: ZippedFile = {
-      encodedName: textEncoder.encode(file.name),
+      encodedName: this.textEncoder.encode(file.name),
       crc32: computeCrc32(new Uint8Array(await file.arrayBuffer())),
       size: file.size,
       ...encodeDosDateTime(file.lastModified),
-      offset
+      offset: this.offset
     };
     const localFileHeader = writeLocalFileHeader(zippedFile);
-
-    blobParts.push(localFileHeader, file);
-    centralDirectoryHeaders.push(writeCentralDirectoryHeader(zippedFile));
-    offset += localFileHeader.length + file.size;
+    const offset = this.offset + localFileHeader.length + file.size;
 
     if (offset > MAX_OFFSET) {
       throw new RangeError("A zip holds at most 4 GiB");
     }
+    this.blobParts.push(localFileHeader, file);
+    this.centralDirectoryHeaders.push(writeCentralDirectoryHeader(zippedFile));
+    this.offset = offset;
+    this.fileCount += 1;
   }
-  const centralDirectoryLength = centralDirectoryHeaders.reduce((length, centralDirectoryHeader) => length + centralDirectoryHeader.length, 0);
 
-  blobParts.push(...centralDirectoryHeaders, writeEndOfCentralDirectory(files.length, centralDirectoryLength, offset));
-  return new Blob(blobParts, { type: "application/zip" });
+  public finish(): Blob {
+    const centralDirectoryLength = this.centralDirectoryHeaders.reduce((length, centralDirectoryHeader) => length + centralDirectoryHeader.length, 0);
+    const endOfCentralDirectory = writeEndOfCentralDirectory(this.fileCount, centralDirectoryLength, this.offset);
+    return new Blob([...this.blobParts, ...this.centralDirectoryHeaders, endOfCentralDirectory], { type: "application/zip" });
+  }
 }
 
 function writeLocalFileHeader(zippedFile: ZippedFile): Uint8Array<ArrayBuffer> {

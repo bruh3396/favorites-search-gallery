@@ -1,0 +1,27 @@
+.fsg-BulkDownloadRunningView {
+  --fsg-Mosaic-queued-color: var(--fsg-color-outline);
+  --fsg-Mosaic-fetching-color: var(--fsg-color-primary);
+  --fsg-Mosaic-zipped-color: var(--fsg-color-gain);
+  --fsg-Mosaic-failed-color: var(--fsg-color-error);
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  font-size: 0.9em;
+}
+
+.fsg-BulkDownloadRunningView-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--fsg-color-surface-container-high);
+}
+
+.fsg-BulkDownloadRunningView-caption {
+  display: flex;
+  justify-content: space-between;
+  color: var(--fsg-color-on-surface-variant);
+}

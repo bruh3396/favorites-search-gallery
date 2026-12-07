@@ -26,6 +26,10 @@ export class BulkDownloadTracker {
     this.mediaItemStatuses = configuration.taggedMediaItems.map(() => QUEUED);
   }
 
+  public markQueued(index: number): void {
+    this.mediaItemStatuses[index] = QUEUED;
+  }
+
   public markFetching(index: number): void {
     this.mediaItemStatuses[index] = FETCHING;
   }

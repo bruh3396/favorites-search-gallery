@@ -3,6 +3,7 @@ import { BulkDownloadFilenameBuilder } from "@/core/features/bulk_download/bulk_
 import { BulkDownloadFilenameCategory } from "@/core/features/bulk_download/bulk_download_filename_category";
 import { BulkDownloadOriginalFetcher } from "@/core/features/bulk_download/bulk_download_original_fetcher";
 import { BulkDownloadTracker } from "@/core/features/bulk_download/bulk_download_tracker";
+import { BulkDownloadZipCapacity } from "@/core/features/bulk_download/bulk_download_zip_capacity";
 import { BulkDownloadZipNamer } from "@/core/features/bulk_download/bulk_download_zip_namer";
 import { BulkDownloadZipWriter } from "@/core/features/bulk_download/bulk_download_zip_writer";
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
@@ -10,7 +11,7 @@ import { RandomSource } from "@/core/boundary/ports/random_source/random_source"
 import { Readable } from "@/core/utils/reactive/signal";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
-import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
+import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { TaggedMediaItem } from "@/core/features/bulk_download/tagged_media_item";
 import { TaskQueue } from "@/core/utils/async/task_queue";
 import { createExponentialBackoff } from "@/core/utils/async/exponential_backoff";
@@ -28,9 +29,9 @@ export interface BulkDownloadServiceDependencies {
   scheduler: Pick<Scheduler, "now" | "schedule" | "sleep">;
   randomSource: RandomSource;
   fileSaver: Pick<FileSaver, "save">;
-  tagDictionary: TagDictionary;
-  zipCapacityFiles: Readable<100 | 250 | 500>;
-  filenameCategories: Readable<ReadonlySet<BulkDownloadFilenameCategory>>;
+  tagCategoryLookup: TagCategoryLookup;
+  zipCapacityFiles: Readable<BulkDownloadZipCapacity>;
+  bulkDownloadFilenameCategories: Readable<ReadonlySet<BulkDownloadFilenameCategory>>;
 }
 
 export interface BulkDownloadService {
@@ -38,7 +39,7 @@ export interface BulkDownloadService {
 }
 
 export function createBulkDownloadService(dependencies: BulkDownloadServiceDependencies): BulkDownloadService {
-  const { remoteMedia, scheduler, randomSource, fileSaver, tagDictionary, zipCapacityFiles, filenameCategories } = dependencies;
+  const { remoteMedia, scheduler, randomSource, fileSaver, tagCategoryLookup, zipCapacityFiles, bulkDownloadFilenameCategories } = dependencies;
   const bulkDownloadOriginalFetcher = new BulkDownloadOriginalFetcher(
     { maxAttempts: MAX_ATTEMPTS, attemptTimeout: ATTEMPT_TIMEOUT, rateLimitCooldown: RATE_LIMIT_COOLDOWN },
     {
@@ -54,14 +55,13 @@ export function createBulkDownloadService(dependencies: BulkDownloadServiceDepen
         { taggedMediaItems, startedAt },
         {
           originalFetcher: bulkDownloadOriginalFetcher,
-          filenameBuilder: new BulkDownloadFilenameBuilder({ bulkDownloadFilenameCategories: filenameCategories.peek() }, { tagDictionary }),
+          filenameBuilder: new BulkDownloadFilenameBuilder({ bulkDownloadFilenameCategories: bulkDownloadFilenameCategories.peek() }, { tagCategoryLookup }),
           zipWriter: new BulkDownloadZipWriter(
             { zipCapacityFiles: zipCapacityFiles.peek(), zipCapacityBytes: ZIP_CAPACITY_BYTES },
             { fileSaver, bulkDownloadZipNamer: new BulkDownloadZipNamer({ startedAt }) }
           ),
           tracker: new BulkDownloadTracker({ taggedMediaItems }),
-          taskQueue: new TaskQueue({ concurrency: CONCURRENCY }),
-          abortController: new AbortController()
+          taskQueue: new TaskQueue({ concurrency: CONCURRENCY })
         }
       );
     }

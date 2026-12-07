@@ -34,6 +34,7 @@ function rejectEveryImage(): Promise<HTMLImageElement> {
 interface Setup {
   rule34CdnClient: Rule34CdnClient;
   fetch: FetchMock;
+  fetchVideo: FetchMock;
   scheduler: MemoryScheduler;
   decodeBitmap: ReturnType<typeof vi.fn<DecodeBitmap>>;
   loadImageElement: ReturnType<typeof vi.fn<LoadImageElement>>;
@@ -42,6 +43,7 @@ interface Setup {
 
 function setup(respond: Fetch = respondWithBytes, load: LoadImageElement = rejectEveryImage): Setup {
   const fetch = vi.fn<Fetch>(respond);
+  const fetchVideo = vi.fn<Fetch>(respond);
   const scheduler = new MemoryScheduler();
   const decodeBitmap = vi.fn<DecodeBitmap>(() => Promise.resolve(DECODED_IMAGE));
   const loadImageElement = vi.fn<LoadImageElement>(load);
@@ -50,9 +52,9 @@ function setup(respond: Fetch = respondWithBytes, load: LoadImageElement = rejec
     rule34CdnImageDecoderConfiguration: DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION,
     rule34CdnPreviewAspectRatioProberConfiguration: DEFAULT_RULE34_CDN_PREVIEW_ASPECT_RATIO_PROBER_CONFIGURATION
   }, {
-    fetch, scheduler, loadImageElement, decodeBitmap, decodeInWorker
+    fetch, fetchVideo, scheduler, loadImageElement, decodeBitmap, decodeInWorker
   });
-  return { rule34CdnClient, fetch, scheduler, decodeBitmap, loadImageElement, decodeInWorker };
+  return { rule34CdnClient, fetch, fetchVideo, scheduler, decodeBitmap, loadImageElement, decodeInWorker };
 }
 
 function createDecodableImage(): HTMLImageElement {
@@ -188,13 +190,23 @@ describe("Rule34CdnClient", () => {
     expect(fetch).toHaveBeenCalledExactlyOnceWith("https://rule34.xxx/images/1234/a1b2c3.png?fsg", { signal });
   });
 
-  test("fetches an original's file, named for its URL, under the signal given", async() => {
-    const { rule34CdnClient, fetch } = setup();
+  test("fetches a video original's file through the video fetch, named for its URL, under the signal given", async() => {
+    const { rule34CdnClient, fetch, fetchVideo } = setup();
     const signal = new AbortController().signal;
     const file = await rule34CdnClient.fetchOriginal(media("video", "1234/a1b2c3"), signal);
 
     expect([file.name, await file.text()]).toEqual(["a1b2c3.mp4", "bytes"]);
-    expect(fetch).toHaveBeenCalledExactlyOnceWith("https://ahrimp4.rule34.xxx/images/1234/a1b2c3.mp4", { signal });
+    expect(fetchVideo).toHaveBeenCalledExactlyOnceWith("https://ahrimp4.rule34.xxx/images/1234/a1b2c3.mp4", { signal });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  test("fetches an image original's file through the plain fetch", async() => {
+    const { rule34CdnClient, fetch, fetchVideo } = setup();
+    const file = await rule34CdnClient.fetchOriginal(media("image", "1234/a1b2c3.png"));
+
+    expect(file.name).toBe("a1b2c3.png");
+    expect(fetch).toHaveBeenCalledExactlyOnceWith("https://rule34.xxx/images/1234/a1b2c3.png?fsg", { signal: undefined });
+    expect(fetchVideo).not.toHaveBeenCalled();
   });
 
   test("rejects an original its host won't serve", async() => {

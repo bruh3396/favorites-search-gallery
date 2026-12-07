@@ -1,7 +1,7 @@
 import { FrozenCobaltError } from "@/adapters/frozen_cobalt/client/frozen_cobalt_error";
 import { RemoteTagDictionary } from "@/core/boundary/ports/remote_tag_dictionary/remote_tag_dictionary";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
-import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
+import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { parseFrozenCobaltTagDictionary } from "@/adapters/frozen_cobalt/wire/frozen_cobalt_tag_dictionary_parser";
 
 export interface FrozenCobaltRemoteTagDictionaryConfiguration {
@@ -25,7 +25,7 @@ export class FrozenCobaltRemoteTagDictionary implements RemoteTagDictionary {
     private readonly dependencies: FrozenCobaltRemoteTagDictionaryDependencies
   ) { }
 
-  public async fetch(): Promise<TagDictionary> {
+  public async fetch(): Promise<TagCategoryLookup> {
     return parseFrozenCobaltTagDictionary(await this.request());
   }
 

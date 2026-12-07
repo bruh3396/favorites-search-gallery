@@ -105,6 +105,19 @@ describe("BulkDownloadOriginalFetcher", () => {
       await expect(fetched).rejects.toBe("cancelled");
     });
 
+    test("aborts an attempt in flight when cancelled", async() => {
+      const scheduler = new MemoryScheduler();
+      const abortController = new AbortController();
+      const fetchOriginal = vi.fn<FetchOriginal>(hang);
+      const fetched = createBulkDownloadOriginalFetcher(scheduler, fetchOriginal).fetch(NO_MEDIA, abortController.signal);
+
+      await advanceAndSettle(scheduler, 10);
+      abortController.abort("cancelled");
+
+      await expect(fetched).rejects.toBe("cancelled");
+      expect(fetchOriginal.mock.calls[0][1]?.aborted).toBe(true);
+    });
+
     test("rejects at once when cancelled during a backoff", async() => {
       const scheduler = new MemoryScheduler();
       const abortController = new AbortController();
@@ -129,6 +142,26 @@ describe("BulkDownloadOriginalFetcher", () => {
       expect(fetchOriginal).toHaveBeenCalledOnce();
 
       await advanceAndSettle(scheduler, RATE_LIMIT_COOLDOWN);
+      expect(await fetched).toBeInstanceOf(File);
+      expect(await otherFetched).toBeInstanceOf(File);
+    });
+
+    test("keeps the running cooldown when another 429 lands during it", async() => {
+      const scheduler = new MemoryScheduler();
+      const lateFailWithStatus429 = (): Promise<File> => new Promise((_resolve, reject) => {
+        scheduler.schedule(() => reject(new RequestError("http", { status: 429 })), ATTEMPT_TIMEOUT / 2);
+      });
+      const fetchOriginal = vi.fn<FetchOriginal>()
+        .mockImplementationOnce(failWithStatus(429))
+        .mockImplementationOnce(lateFailWithStatus429)
+        .mockImplementation(succeed);
+      const bulkDownloadOriginalFetcher = createBulkDownloadOriginalFetcher(scheduler, fetchOriginal);
+      const fetched = bulkDownloadOriginalFetcher.fetch(NO_MEDIA, new AbortController().signal);
+      const otherFetched = bulkDownloadOriginalFetcher.fetch(NO_MEDIA, new AbortController().signal);
+
+      await advanceAndSettle(scheduler, RATE_LIMIT_COOLDOWN);
+
+      expect(fetchOriginal).toHaveBeenCalledTimes(4);
       expect(await fetched).toBeInstanceOf(File);
       expect(await otherFetched).toBeInstanceOf(File);
     });

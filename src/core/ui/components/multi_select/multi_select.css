@@ -33,6 +33,20 @@
   font-size: var(--fsg-typescale-label-medium-size);
 }
 
+.fsg-MultiSelect[data-width="fill"] {
+  display: flex;
+  inline-size: 100%;
+}
+
+.fsg-MultiSelect[data-width="fill"] .fsg-MultiSelect-option {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 0;
+  padding-inline: 4px;
+}
+
 .fsg-MultiSelect-option:hover:not(:disabled, [aria-pressed="true"]) {
   background: color-mix(in srgb, currentColor var(--fsg-state-hover-state-layer-opacity), transparent);
 }

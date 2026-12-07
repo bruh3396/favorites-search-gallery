@@ -1,11 +1,11 @@
 import { LocalTagCategories } from "@/core/boundary/ports/local_tag_categories/local_tag_categories";
 import { Milestone } from "@/core/utils/reactive/milestone";
 import { TagCategory } from "@/core/domain/tag/tag_category";
-import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
+import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 
 export interface TagCategoryLibraryDependencies {
   localTagCategories: LocalTagCategories;
-  tagDictionary: TagDictionary;
+  remoteTagCategoryLookup: TagCategoryLookup;
 }
 
 export class TagCategoryLibrary {
@@ -27,7 +27,7 @@ export class TagCategoryLibrary {
   }
 
   public get(tagName: string): TagCategory | undefined {
-    return this.dependencies.tagDictionary(tagName) ?? this.storedTagCategories.get(tagName);
+    return this.dependencies.remoteTagCategoryLookup(tagName) ?? this.storedTagCategories.get(tagName);
   }
 
   public async getMany(tagNames: readonly string[]): Promise<ReadonlyMap<string, TagCategory>> {

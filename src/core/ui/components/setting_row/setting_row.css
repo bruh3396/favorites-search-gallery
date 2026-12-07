@@ -37,7 +37,7 @@
 .fsg-SettingRow-control {
   display: flex;
   flex: none;
-  inline-size: 160px;
+  inline-size: var(--fsg-SettingRow-control-inline-size, 160px);
 }
 
 .fsg-SettingRow[data-size="small"] .fsg-SettingRow-label {

@@ -313,6 +313,16 @@ describe("createFavoritesCommandHandlers", () => {
     expect([opened, favoritesPreferences.activeTool.peek()]).toEqual(["snippets", null]);
   });
 
+  test("toggles the bulk download pane", () => {
+    const { handlers, favoritesPreferences } = setup();
+
+    handlers.toggleBulkDownload();
+    const opened = favoritesPreferences.activeTool.peek();
+
+    handlers.toggleBulkDownload();
+    expect([opened, favoritesPreferences.activeTool.peek()]).toEqual(["bulkDownload", null]);
+  });
+
   test("cycles the theme, the color scheme and the gallery mode", () => {
     const { handlers, sharedPreferences, favoritesPreferences } = setup();
 

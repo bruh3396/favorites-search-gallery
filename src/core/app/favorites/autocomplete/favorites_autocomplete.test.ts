@@ -50,7 +50,7 @@ describe("createFavoritesAutocomplete", () => {
 
     favoritesAutocomplete.textAssist.update("sol", 3);
     favoritesAutocomplete.textAssist.handleKey(new KeyboardEvent("keydown", { key: "ArrowDown" }));
-    expect(favoritesAutocomplete.activeDescendantElement.peek()).toBe(popup.querySelector("[role=option]"));
+    expect(favoritesAutocomplete.activeDescendantElement.peek()).toBe(popup.querySelectorAll("[role=option]")[1]);
   });
 
   test("names the keys that accept a suggestion in its footer", () => {

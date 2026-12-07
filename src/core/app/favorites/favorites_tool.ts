@@ -1,6 +1,7 @@
 export const FAVORITES_TOOL_DEFINITIONS = {
   settings: { label: "Settings", icon: "settings", command: "toggleSettings" },
   snippets: { label: "Snippets", icon: "bookmark", command: "toggleSnippets" },
+  bulkDownload: { label: "Download", icon: "download", command: "toggleBulkDownload" },
   keyBindings: { label: "Keyboard Shortcuts", icon: "keyboard", command: "toggleKeyboardShortcuts" }
 } as const;
 

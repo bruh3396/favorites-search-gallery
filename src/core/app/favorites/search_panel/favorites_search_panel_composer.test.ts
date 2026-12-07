@@ -266,7 +266,7 @@ describe("composeFavoritesSearchPanel", () => {
     textarea.value = "sc";
     textarea.dispatchEvent(new Event("input"));
     textarea.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", cancelable: true }));
-    expect(textarea.ariaActiveDescendantElement).toBe(element.querySelector("[role=option]"));
+    expect(textarea.ariaActiveDescendantElement).toBe(element.querySelectorAll("[role=option]")[1]);
   });
 
   test("colors grouping operators in the search box by depth, leaving a stray ) and a top-level ~ plain", () => {

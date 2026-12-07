@@ -429,8 +429,8 @@ describe("VirtualGridHandle", () => {
     test("detaches its grid", () => {
       const virtualGridHandle = new VirtualGridHandle();
 
-      virtualGridHandle.attach(createVirtualGridControls({ topIndex: new Signal(2) }))();
-      expect(virtualGridHandle.topIndex.value).toBe(0);
+      virtualGridHandle.attach(createVirtualGridControls({ topIndex: new Signal(2), lastTopIndex: new Signal(2), isScrolledToEnd: new Signal(true) }))();
+      expect([virtualGridHandle.topIndex.value, virtualGridHandle.lastTopIndex.value, virtualGridHandle.isScrolledToEnd.value]).toEqual([0, 0, false]);
     });
   });
 

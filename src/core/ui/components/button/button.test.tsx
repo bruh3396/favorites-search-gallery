@@ -52,6 +52,10 @@ describe("Button", () => {
     expect(setup().hasAttribute("aria-pressed")).toBe(false);
   });
 
+  test("defaults to the medium size", () => {
+    expect([setup().dataset.size, setup({ size: "large" }).dataset.size]).toEqual(["medium", "large"]);
+  });
+
   test("keeps the classes it is given beside its own", () => {
     expect(setup({ className: "fsg-Host-action" }).className).toBe(`${ButtonClass.root} fsg-Host-action`);
   });

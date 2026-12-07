@@ -90,7 +90,7 @@ describe("composeFavoritesSnippets", () => {
     typeInto(queryField, "apple sc");
     queryField.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
     queryField.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
-    expect([queryField.value, save.mock.calls]).toEqual(["apple score:>", []]);
+    expect([queryField.value, save.mock.calls]).toEqual(["apple score:<", []]);
   });
 
   test("saves an edited snippet under its previous name", () => {

@@ -1,13 +1,13 @@
 import { ControlSize } from "@/core/ui/components/control/control_size";
 import { Setting } from "@/core/ui/settings/setting";
 import { SettingDescriptor } from "@/core/ui/settings/setting_descriptor";
+import { SettingGroup } from "@/core/ui/components/setting_group/setting_group";
 import { h } from "@/core/ui/h/h";
 
 export const SettingsScreenClass = {
   root: "fsg-SettingsScreen",
   section: "fsg-SettingsScreen-section",
-  heading: "fsg-SettingsScreen-heading",
-  group: "fsg-SettingsScreen-group"
+  heading: "fsg-SettingsScreen-heading"
 } as const;
 
 export interface SettingsScreenProps<SettingId extends string> {
@@ -47,7 +47,7 @@ function Section({ title, settingDescriptors, renderSetting }: SectionProps): HT
   const element = (
     <section className={SettingsScreenClass.section}>
       {heading}
-      <div className={SettingsScreenClass.group}>{settingDescriptors.map(renderSetting)}</div>
+      <SettingGroup>{settingDescriptors.map(renderSetting)}</SettingGroup>
     </section>
   );
 

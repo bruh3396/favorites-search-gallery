@@ -26,6 +26,7 @@ export const FAVORITES_COMMAND_DEFINITIONS = {
   exitZen: { label: "Exit Zen" },
   toggleSettings: { label: "Toggle Settings" },
   toggleSnippets: { label: "Toggle Snippets" },
+  toggleBulkDownload: { label: "Toggle Download" },
   toggleKeyboardShortcuts: { label: "Toggle Keyboard Shortcuts" },
   cycleTheme: { label: "Cycle Theme", reversible: true },
   toggleColorScheme: { label: "Toggle Color Scheme" },

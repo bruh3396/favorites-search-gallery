@@ -1,0 +1,15 @@
+.fsg-BulkDownloadReadyView {
+  --fsg-SettingRow-control-inline-size: 184px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  font-size: 0.9em;
+}
+
+.fsg-BulkDownloadReadyView-filenamePreview {
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, monospace;
+}

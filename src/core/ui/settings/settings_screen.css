@@ -18,18 +18,6 @@
   font-weight: 600;
 }
 
-.fsg-SettingsScreen-group {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: var(--fsg-shape-corner-small);
-  background: var(--fsg-color-surface-container-high);
-}
-
-.fsg-SettingsScreen-group > :not([hidden]) ~ * {
-  border-block-start: 1px solid var(--fsg-color-outline-variant);
-}
-
 .fsg-SettingsScreen[data-size="small"] {
   gap: 12px;
 }

@@ -58,6 +58,14 @@ describe("MultiSelect", () => {
     expect(result.dataset.size).toBe("small");
   });
 
+  test("fits its options unless told to fill", () => {
+    const value = new Signal<readonly string[]>([]);
+    const { result } = render(document, () => <MultiSelect<string> controlChoices={CHOICES} value={value} onValueChange={vi.fn()} controlWidth="fill" />);
+
+    expect(setup().element.dataset.width).toBe("fit");
+    expect(result.dataset.width).toBe("fill");
+  });
+
   test("follows its value", () => {
     const { toggles, value } = setup();
 
@@ -87,6 +95,19 @@ describe("MultiSelect", () => {
     expect(onValueChange).not.toHaveBeenCalled();
     expect(readLockedStates(toggles)).toEqual([false, true, false]);
     expect(toggles[1].disabled).toBe(false);
+  });
+
+  test("lets the last pressed option go when it allows none", () => {
+    const value = new Signal<readonly Action[]>(["download"]);
+    const onValueChange = vi.fn();
+    const { result } = render(document, () => (
+      <MultiSelect<Action> controlChoices={CHOICES} value={value} onValueChange={onValueChange} allowsNone />
+    ));
+    const toggles = [...result.querySelectorAll("button")];
+
+    toggles[1].click();
+    expect(onValueChange).toHaveBeenLastCalledWith([]);
+    expect(readLockedStates(toggles)).toEqual([false, false, false]);
   });
 
   test("unlocks once another option is pressed", () => {

@@ -63,7 +63,7 @@ function createFavoritesAppDependencies(): FavoritesAppDependencies {
     rule34CdnImageDecoderConfiguration: DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION,
     rule34CdnPreviewAspectRatioProberConfiguration: DEFAULT_RULE34_CDN_PREVIEW_ASPECT_RATIO_PROBER_CONFIGURATION
   }, {
-    fetch: boundFetch, scheduler, loadImageElement, decodeBitmap,
+    fetch: boundFetch, fetchVideo: boundFetch, scheduler, loadImageElement, decodeBitmap,
     decodeInWorker: workerImageDecoder.decode.bind(workerImageDecoder)
   });
   const mintMedia: MediaMinter = file => rule34CdnClient.mintMediaFromUrl(file);

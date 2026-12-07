@@ -1,6 +1,6 @@
 import { BulkDownloadZipNamer } from "@/core/features/bulk_download/bulk_download_zip_namer";
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
-import { encodeZip } from "@/core/features/bulk_download/zip_encoder";
+import { ZipEncoder } from "@/core/features/bulk_download/zip_encoder";
 
 export interface BulkDownloadZipWriterConfiguration {
   readonly zipCapacityFiles: number;
@@ -13,7 +13,9 @@ export interface BulkDownloadZipWriterDependencies {
 }
 
 export class BulkDownloadZipWriter {
-  private files: File[] = [];
+  private zipEncoder = new ZipEncoder();
+  private encoding: Promise<void> = Promise.resolve();
+  private fileCount = 0;
   private byteCount = 0;
   private zipNumber = 1;
 
@@ -23,32 +25,35 @@ export class BulkDownloadZipWriter {
   ) { }
 
   public write(file: File): number {
-    if (this.files.length > 0 && this.byteCount + file.size > this.configuration.zipCapacityBytes) {
+    if (this.fileCount > 0 && this.byteCount + file.size > this.configuration.zipCapacityBytes) {
       this.close();
     }
-    const { zipNumber } = this;
+    const { zipNumber, zipEncoder } = this;
 
-    this.files.push(file);
+    this.encoding = this.encoding.then(() => zipEncoder.add(file));
+    this.fileCount += 1;
     this.byteCount += file.size;
 
-    if (this.files.length >= this.configuration.zipCapacityFiles) {
+    if (this.fileCount >= this.configuration.zipCapacityFiles) {
       this.close();
     }
     return zipNumber;
   }
 
   public close(): void {
-    if (this.files.length === 0) {
+    if (this.fileCount === 0) {
       return;
     }
-    const { files } = this;
+    const { zipEncoder, encoding } = this;
     const zipName = this.dependencies.bulkDownloadZipNamer.name(this.zipNumber);
 
-    this.files = [];
+    this.zipEncoder = new ZipEncoder();
+    this.encoding = Promise.resolve();
+    this.fileCount = 0;
     this.byteCount = 0;
     this.zipNumber += 1;
-    encodeZip(files)
-      .then(zip => this.dependencies.fileSaver.save(zip, zipName))
+    encoding
+      .then(() => this.dependencies.fileSaver.save(zipEncoder.finish(), zipName))
       .catch(console.error);
   }
 }

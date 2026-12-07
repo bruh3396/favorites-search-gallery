@@ -66,7 +66,7 @@ export class Autocomplete implements TextAssist {
 
     switch (event.key) {
       case "ArrowDown":
-        this.#highlightedIndex.value = ((currentHighlightedIndex ?? -1) + 1) % currentSuggestions.length;
+        this.#highlightedIndex.value = ((currentHighlightedIndex ?? 0) + 1) % currentSuggestions.length;
         return true;
       case "ArrowUp":
         this.#highlightedIndex.value = ((currentHighlightedIndex ?? 0) + currentSuggestions.length - 1) % currentSuggestions.length;

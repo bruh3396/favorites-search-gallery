@@ -1,0 +1,73 @@
+.fsg-BulkDownloadFailureReport {
+  --fsg-BulkDownloadFailureReport-network-color: var(--fsg-color-error);
+  --fsg-BulkDownloadFailureReport-server-color: var(--fsg-color-tag-artist);
+  --fsg-BulkDownloadFailureReport-timeout-color: var(--fsg-color-tag-character);
+  --fsg-BulkDownloadFailureReport-unexpected-color: var(--fsg-color-outline);
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--fsg-color-surface-container-high);
+  color: var(--fsg-color-on-surface-variant);
+
+  [data-reason="network"] {
+    --fsg-BulkDownloadFailureReport-reason-color: var(--fsg-BulkDownloadFailureReport-network-color);
+  }
+
+  [data-reason="server"] {
+    --fsg-BulkDownloadFailureReport-reason-color: var(--fsg-BulkDownloadFailureReport-server-color);
+  }
+
+  [data-reason="timeout"] {
+    --fsg-BulkDownloadFailureReport-reason-color: var(--fsg-BulkDownloadFailureReport-timeout-color);
+  }
+
+  [data-reason="unexpected"] {
+    --fsg-BulkDownloadFailureReport-reason-color: var(--fsg-BulkDownloadFailureReport-unexpected-color);
+  }
+}
+
+.fsg-BulkDownloadFailureReport-title {
+  color: var(--fsg-color-on-surface);
+  font-weight: 600;
+}
+
+.fsg-BulkDownloadFailureReport-bar {
+  display: flex;
+  gap: 2px;
+  block-size: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.fsg-BulkDownloadFailureReport-segment {
+  flex-basis: 0;
+  background: var(--fsg-BulkDownloadFailureReport-reason-color);
+}
+
+.fsg-BulkDownloadFailureReport-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+
+  span::before {
+    content: "";
+    display: inline-block;
+    inline-size: 8px;
+    block-size: 8px;
+    margin-inline-end: 6px;
+    border-radius: 2px;
+    background: var(--fsg-BulkDownloadFailureReport-reason-color);
+  }
+}
+
+.fsg-BulkDownloadFailureReport-actions {
+  display: flex;
+  gap: 8px;
+
+  > * {
+    flex: 1;
+  }
+}

@@ -5,11 +5,14 @@ import { FAVORITES_COMMAND_DEFINITIONS, FavoritesCommand } from "@/core/app/favo
 import { FavoritesCommandHandlersConfiguration, createFavoritesCommandHandlers } from "@/core/app/favorites/commands/favorites_command_handlers";
 import { FavoritesServiceConfiguration, FavoritesServiceDependencies, createFavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesTab, createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
-import { Signal, computed, effect } from "@/core/utils/reactive/signal";
+import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
 import APP_CSS from "@/core/app/favorites/favorites_app.css?inline";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { AppRoot } from "@/core/ui/app_root/app_root";
+import BULK_DOWNLOAD_CSS from "@/core/features/bulk_download/styles.css?inline";
+import { BulkDownloadProgress } from "@/core/features/bulk_download/bulk_download_progress";
+import { BulkDownloader } from "@/core/features/bulk_download/bulk_downloader";
 import { Clipboard } from "@/core/boundary/ports/clipboard/clipboard";
 import { ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { CommandHandlers } from "@/core/ui/key_bindings/command_handlers";
@@ -50,7 +53,7 @@ import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
 import TAG_SUGGESTER_CSS from "@/core/features/autocomplete/tag_suggester.css?inline";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
-import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
+import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { Theme } from "@/core/ui/theme/theme";
 import { Toast } from "@/core/ui/components/toast/toast";
 import { ToastNotice } from "@/core/ui/components/toast/toast_notice";
@@ -61,6 +64,7 @@ import { announceFavoritesCommandResults } from "@/core/app/favorites/commands/f
 import { applyKeyBindingOverrides } from "@/core/ui/key_bindings/key_binding_overrides";
 import { bindHostAppearance } from "@/core/app/host_appearance_binder";
 import { composeFavoritesActivityBar } from "@/core/app/favorites/activity_bar/favorites_activity_bar_composer";
+import { composeFavoritesBulkDownload } from "@/core/app/favorites/bulk_download/favorites_bulk_download_composer";
 import { composeFavoritesKeyBindings } from "@/core/app/favorites/key_bindings/favorites_key_bindings_composer";
 import { composeFavoritesLightbox } from "@/core/app/favorites/lightbox/favorites_lightbox_composer";
 import { composeFavoritesSearchPanel } from "@/core/app/favorites/search_panel/favorites_search_panel_composer";
@@ -68,6 +72,7 @@ import { composeFavoritesSettings } from "@/core/app/favorites/settings/favorite
 import { composeFavoritesSnippets } from "@/core/app/favorites/snippets/favorites_snippets_composer";
 import { composeFavoritesTabStrip } from "@/core/app/favorites/tab_strip/favorites_tab_strip_composer";
 import { createAppStorage } from "@/core/app/storage/app_storage";
+import { createBulkDownloadService } from "@/core/features/bulk_download/bulk_download_service";
 import { createFavoritesSettingDescriptors } from "@/core/app/favorites/settings/favorites_setting_descriptors";
 import { createSeededFlag } from "@/core/app/samples/seeded_flag";
 import { createSharedPreferences } from "@/core/app/storage/shared_preferences";
@@ -117,11 +122,12 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const { favorites: favoritesState, favoritesSearchHistory, favoritesTabStripVisible, favoritesSearchOptionsVisible, seededSamples } = appState;
   const ownerState = favoritesState.get(favoritesOwnerId);
   const searchHistory = new SearchHistory(DEFAULT_SEARCH_HISTORY_CONFIGURATION, { submittedQueries: favoritesSearchHistory });
-  const fetchedTagDictionary = new Signal<TagDictionary>(() => undefined);
-  const tagDictionary: TagDictionary = tagName => fetchedTagDictionary.value(tagName);
-  const tagCategoryLibrary = new TagCategoryLibrary({ localTagCategories, tagDictionary });
+  const fetchedTagCategoryLookup = new Signal<TagCategoryLookup>(() => undefined);
+  const remoteTagCategoryLookup: TagCategoryLookup = tagName => fetchedTagCategoryLookup.value(tagName);
+  const tagCategoryLibrary = new TagCategoryLibrary({ localTagCategories, remoteTagCategoryLookup });
+  const tagCategoryLookup: TagCategoryLookup = tagName => tagCategoryLibrary.get(tagName);
   const postLibrary = new PostLibrary({
-    localPosts, remotePosts, remoteMedia, tagDictionary, scheduler,
+    localPosts, remotePosts, remoteMedia, remoteTagCategoryLookup, scheduler,
     saveTagCategories: (tagCategories): Promise<void> => tagCategoryLibrary.save(tagCategories)
   });
   const favoritesService = createFavoritesService({
@@ -136,6 +142,12 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
       favoritesService.createSearch({ options: favoritesSearchOptions })
     )
   });
+  const bulkDownloadPreferences = favoritesPreferences.bulkDownload;
+  const bulkDownloadService = createBulkDownloadService({
+    remoteMedia, scheduler, randomSource, fileSaver, tagCategoryLookup,
+    zipCapacityFiles: bulkDownloadPreferences.zipCapacityFiles, bulkDownloadFilenameCategories: bulkDownloadPreferences.filenameCategories
+  });
+  const bulkDownloader = new BulkDownloader({ createBulkDownload: bulkDownloadService.createBulkDownload });
   const favoriteAspectRatioRecorder = new FavoriteAspectRatioRecorder(DEFAULT_FAVORITE_ASPECT_RATIO_RECORDER_CONFIGURATION, {
     aspectRatios: ownerState.aspectRatios, scheduler,
     results: favoritesWorkspace.matchedFavorites
@@ -187,14 +199,24 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
       keyBindings, keyBindingOverrides: favoritesPreferences.keyBindingOverrides,
       lightboxKeyBindings, lightboxKeyBindingOverrides: sharedPreferences.lightboxKeyBindingOverrides, confirmer
     }),
-    snippets: () => composeFavoritesSnippets({ snippetLibrary, favoritesService, tagCategoryLibrary, navigator, favoritesWorkspace, confirmer })
+    snippets: () => composeFavoritesSnippets({ snippetLibrary, favoritesService, tagCategoryLibrary, navigator, favoritesWorkspace, confirmer }),
+    bulkDownload: () => composeFavoritesBulkDownload({
+      bulkDownloader, scheduler, favoritesLoaded: favoritesService.loaded, favoritesWorkspace,
+      bulkDownloadPreferences, tagCategoryLookup, viewport
+    })
+  };
+  const progressByTool: Partial<Record<FavoritesTool, Readable<number | null>>> = {
+    bulkDownload: computed(() => {
+      const bulkDownloadState = bulkDownloader.state.value;
+      return bulkDownloadState?.phase === "running" ? new BulkDownloadProgress(bulkDownloadState).percent / 100 : null;
+    })
   };
   return {
     mount: (container): void => {
       const appRoot = new AppRoot({
         colorScheme: sharedPreferences.colorScheme.peek(), themeDefinition: THEME_DEFINITIONS[sharedPreferences.theme.peek()], appFont: DEFAULT_APP_FONT,
         styles: [
-          UI_CSS, APP_CSS, SEARCH_PANEL_CSS, FAVORITES_SEARCH_OPTIONS_ROW_CSS, SNIPPETS_CSS,
+          UI_CSS, APP_CSS, SEARCH_PANEL_CSS, FAVORITES_SEARCH_OPTIONS_ROW_CSS, SNIPPETS_CSS, BULK_DOWNLOAD_CSS,
           LIGHTBOX_CSS, FAVORITE_LIGHTBOX_FILTERS_CSS, LIGHTBOX_TAGS_CSS, LIGHTBOX_TAG_CSS, TAG_SUGGESTER_CSS, QUERY_EXPANSION_CSS
         ]
       }, container.ownerDocument);
@@ -205,7 +227,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         zenExitKeys: computed(() => [...keyBindings.value.toggleZen, ...keyBindings.value.exitZen]),
         nativeHeaderVisible: computed(() => hostPage.hasHeader && favoritesPreferences.nativeHeaderVisible.value),
         activityBar: composeFavoritesActivityBar({ scriptVersion }, {
-          favoritesPreferences, favoritesTabStripVisible, favoritesWorkspace, keyBindings, renderViewByTool, navigator,
+          favoritesPreferences, favoritesTabStripVisible, favoritesWorkspace, keyBindings, renderViewByTool, progressByTool, navigator,
           enterZen: (): void => {
             zenEnabled.value = true;
           }
@@ -242,8 +264,8 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         hostPage.setHeaderVisible(favoritesPreferences.nativeHeaderVisible.value);
         windowFill.refit();
       });
-      remoteTagDictionary.fetch().then(receivedTagDictionary => {
-        fetchedTagDictionary.value = receivedTagDictionary;
+      remoteTagDictionary.fetch().then(receivedTagCategoryLookup => {
+        fetchedTagCategoryLookup.value = receivedTagCategoryLookup;
       }, console.error);
       favoritesService.restored.wait().then(() => {
         tagCategoryLibrary.load().catch(console.error);

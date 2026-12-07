@@ -7,6 +7,7 @@ import { Media } from "@/core/domain/media/media";
 import { MediaKind } from "@/core/domain/media/media_kind";
 import { RULE34_CDN_URLS } from "@/adapters/rule34_cdn/client/rule34_cdn_urls";
 import { Rule34CdnExtensionProber } from "@/adapters/rule34_cdn/client/rule34_cdn_extension_prober";
+import { Rule34CdnFetch } from "@/adapters/rule34_cdn/client/rule34_cdn_fetch";
 import { Rule34CdnVideoDurationProber } from "@/adapters/rule34_cdn/client/rule34_cdn_video_duration_prober";
 import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
 import { fetchRule34CdnBlob } from "@/adapters/rule34_cdn/client/rule34_cdn_blob_fetcher";
@@ -21,6 +22,7 @@ export interface Rule34CdnClientConfiguration {
 
 export interface Rule34CdnClientDependencies extends Rule34CdnImageDecoderDependencies {
   scheduler: Scheduler;
+  fetchVideo: Rule34CdnFetch;
 }
 
 const KIND_EXTENSIONS: Record<MediaKind, Rule34CdnFileExtension | null> = { image: null, video: "mp4", gif: "gif" };
@@ -88,7 +90,8 @@ export class Rule34CdnClient {
   public async fetchOriginal(media: Media, signal?: AbortSignal): Promise<File> {
     const rule34CdnFileExtension = await this.extension(media);
     const url = RULE34_CDN_URLS.file(media.locator, rule34CdnFileExtension);
-    const blob = await fetchRule34CdnBlob(this.dependencies.fetch, url, { signal });
+    const fetch = rule34CdnFileExtension === "mp4" ? this.dependencies.fetchVideo : this.dependencies.fetch;
+    const blob = await fetchRule34CdnBlob(fetch, url, { signal });
     return new File([blob], `${readRule34CdnLocator(media.locator).stem}.${rule34CdnFileExtension}`, { type: blob.type });
   }
 

@@ -1,5 +1,5 @@
 import { FAVORITES_TOOL_DEFINITIONS, FavoritesTool } from "@/core/app/favorites/favorites_tool";
-import { Readable, computed } from "@/core/utils/reactive/signal";
+import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { ActivityBar } from "@/core/ui/components/activity_bar/activity_bar";
 import { AppMark } from "@/core/ui/app_mark/app_mark";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
@@ -31,6 +31,7 @@ export interface FavoritesActivityBarDependencies {
     "toggleTabs" | "toggleZen" | "openNewTab" | (typeof FAVORITES_TOOL_DEFINITIONS)[FavoritesTool]["command"]
   >>;
   renderViewByTool: Readonly<Record<FavoritesTool, () => HTMLElement>>;
+  progressByTool: Readonly<Partial<Record<FavoritesTool, Readable<number | null>>>>;
   navigator: Pick<Navigator, "open">;
   enterZen: () => void;
 }
@@ -39,8 +40,11 @@ export function composeFavoritesActivityBar(
   configuration: FavoritesActivityBarConfiguration,
   dependencies: FavoritesActivityBarDependencies
 ): HTMLElement {
-  const { favoritesPreferences, favoritesTabStripVisible, favoritesWorkspace, keyBindings, renderViewByTool, navigator, enterZen } = dependencies;
+  const {
+    favoritesPreferences, favoritesTabStripVisible, favoritesWorkspace, keyBindings, renderViewByTool, progressByTool, navigator, enterZen
+  } = dependencies;
   const { tabManager } = favoritesWorkspace;
+  const noProgress = new Signal<number | null>(null);
   const hiddenTabCount = computed(() => {
     const tabCount = tabManager.tabs.value.length;
     return !favoritesTabStripVisible.value && tabCount > 1 ? tabCount : 0;
@@ -69,6 +73,7 @@ export function composeFavoritesActivityBar(
       const { label, command } = FAVORITES_TOOL_DEFINITIONS[tool];
       return computed(() => formatCommandTitle(label, keyBindings.value[command]));
     },
+    readProgress: tool => progressByTool[tool] ?? noProgress,
     footerChild: [
       h(ContextMenu, {
         target: h(CountToggleButton, {

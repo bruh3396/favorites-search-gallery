@@ -20,6 +20,10 @@
     border-color var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard);
 }
 
+.fsg-Button:where([data-size="large"]) {
+  block-size: var(--fsg-control-size-large);
+}
+
 .fsg-Button:where(:hover:enabled) {
   background-color: color-mix(in srgb, currentColor var(--fsg-state-hover-state-layer-opacity), transparent);
 }

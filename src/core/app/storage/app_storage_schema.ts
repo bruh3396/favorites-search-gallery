@@ -1,3 +1,5 @@
+import { BULK_DOWNLOAD_FILENAME_CATEGORIES, BulkDownloadFilenameCategory } from "@/core/features/bulk_download/bulk_download_filename_category";
+import { BULK_DOWNLOAD_ZIP_CAPACITIES, BulkDownloadZipCapacity } from "@/core/features/bulk_download/bulk_download_zip_capacity";
 import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
 import { DEFAULT_THEME, THEMES, Theme } from "@/core/ui/theme/theme";
 import { FAVORITES_TOOL_DEFINITIONS, FavoritesTool } from "@/core/app/favorites/favorites_tool";
@@ -15,6 +17,7 @@ import { SQUARE_ASPECT_RATIO } from "@/core/utils/geometry/square_aspect_ratio";
 import { StoredMapDefinition } from "@/core/utils/storage/stored_map_definition";
 import { createListGuard } from "@/core/utils/guard/list_guard";
 import { createOneOfGuard } from "@/core/utils/guard/one_of_guard";
+import { createSetCodec } from "@/core/utils/codec/codec";
 import { createStoredValueDefinition } from "@/core/utils/storage/stored_value_definition";
 
 const POST_GRID = {
@@ -56,7 +59,14 @@ export const APP_STORAGE_SCHEMA = {
       activeTool: createStoredValueDefinition<FavoritesTool | null>(
         null,
         createOneOfGuard<FavoritesTool | null>([null, ...Object.keys(FAVORITES_TOOL_DEFINITIONS) as FavoritesTool[]])
-      )
+      ),
+      bulkDownload: {
+        zipCapacityFiles: createStoredValueDefinition<BulkDownloadZipCapacity>(250, createOneOfGuard(BULK_DOWNLOAD_ZIP_CAPACITIES)),
+        filenameCategories: createStoredValueDefinition<ReadonlySet<BulkDownloadFilenameCategory>>(
+          new Set(BULK_DOWNLOAD_FILENAME_CATEGORIES),
+          createSetCodec(createOneOfGuard(BULK_DOWNLOAD_FILENAME_CATEGORIES))
+        )
+      }
     },
     postList: {
       grid: POST_GRID,

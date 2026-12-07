@@ -19,6 +19,7 @@ interface Setup {
   enterZen: Mock<() => void>;
   closeAllTabs: Mock<() => void>;
   openBlankTab: Mock<() => void>;
+  bulkDownloadProgress: Signal<number | null>;
 }
 
 function createTabs(tabCount: number): Tab<unknown>[] {
@@ -49,21 +50,24 @@ function setup(): Setup {
   const { favoritesTabStripVisible } = createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["favoritesTabStripVisible"]);
   const tabs = new Signal<readonly Tab<unknown>[]>(createTabs(1));
   const keyBindings: Setup["keyBindings"] = new Signal({
-    toggleTabs: ["t"], toggleZen: ["z"], openNewTab: ["n"], toggleSettings: [","], toggleSnippets: [], toggleKeyboardShortcuts: ["?"]
+    toggleTabs: ["t"], toggleZen: ["z"], openNewTab: ["n"], toggleSettings: [","], toggleSnippets: [], toggleBulkDownload: [], toggleKeyboardShortcuts: ["?"]
   });
   const enterZen = vi.fn<() => void>();
   const closeAllTabs = vi.fn<() => void>();
   const openBlankTab = vi.fn<() => void>();
   const navigator = new MemoryNavigator();
+  const bulkDownloadProgress = new Signal<number | null>(null);
   const { result: element } = render(document, () => composeFavoritesActivityBar({ scriptVersion: "2.0.0" }, {
     favoritesPreferences, favoritesTabStripVisible, favoritesWorkspace: { tabManager: { tabs }, closeAllTabs, openBlankTab }, keyBindings, navigator, enterZen,
     renderViewByTool: {
       settings: () => document.createElement("section"),
       keyBindings: () => document.createElement("section"),
-      snippets: () => document.createElement("section")
-    }
+      snippets: () => document.createElement("section"),
+      bulkDownload: () => document.createElement("section")
+    },
+    progressByTool: { bulkDownload: bulkDownloadProgress }
   }));
-  return { element, favoritesTabStripVisible, tabs, keyBindings, navigator, enterZen, closeAllTabs, openBlankTab };
+  return { element, favoritesTabStripVisible, tabs, keyBindings, navigator, enterZen, closeAllTabs, openBlankTab, bulkDownloadProgress };
 }
 
 function findButton(element: HTMLElement, label: string): HTMLButtonElement {
@@ -162,6 +166,13 @@ describe("composeFavoritesActivityBar", () => {
 
     keyBindings.value = { ...keyBindings.peek(), toggleTabs: ["b"], toggleZen: [] };
     expect([bound, readTitles()]).toEqual([["Tabs (T)", "Zen (Z)"], ["Tabs (B)", "Zen"]]);
+  });
+
+  test("rings only the tool given progress", () => {
+    const { element, bulkDownloadProgress } = setup();
+
+    bulkDownloadProgress.value = 0.25;
+    expect(["Settings", "Download"].map(label => findButton(element, label).dataset.progress)).toEqual([undefined, "0.25"]);
   });
 
   test("names the bound keys in the tool tooltips, following rebinding", () => {

@@ -43,7 +43,7 @@ function create(posts: Post[], { userOwnsFavorites = true }: { userOwnsFavorites
       saveTagCategories: (): Promise<void> => Promise.resolve(),
       remotePosts: new MemoryRemotePosts(memoryClient),
       remoteMedia: new MemoryRemoteMedia(),
-      tagDictionary: (): undefined => undefined,
+      remoteTagCategoryLookup: (): undefined => undefined,
       scheduler
     }),
     randomSource: new MemoryRandomSource([0.25, 0.5])

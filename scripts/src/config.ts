@@ -1,5 +1,5 @@
 import { BuildOptions } from "esbuild";
-import { buildDefine } from "./define";
+import { buildDefine, readEnvironmentFlag } from "./define";
 import { buildHeader } from "./header";
 import { inlinePlugin } from "./inline_plugin";
 import { readFileSync } from "fs";
@@ -60,6 +60,6 @@ export function createBuildOptions(target: Target, bundle: Bundle): BuildOptions
     ...BROWSER_BUILD_OPTIONS,
     ...common,
     define: buildDefine(version, target.defaults ?? {}),
-    ...(target.userscript === true ? { metafile: true, banner: { js: buildHeader(version) } } : {})
+    ...(target.userscript === true ? { metafile: true, banner: { js: buildHeader(version, readEnvironmentFlag("USE_USERSCRIPT_SANDBOX")) } } : {})
   };
 }

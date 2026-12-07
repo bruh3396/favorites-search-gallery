@@ -12,17 +12,20 @@ export const ActivityBarClass = {
   view: "fsg-ActivityBar-view"
 } as const;
 
+const PROGRESS_PROPERTY = "--fsg-ActivityBar-item-progress";
+
 export interface ActivityBarProps<Id extends string> {
   items: Readonly<Record<Id, { readonly label: string; readonly icon: Icon }>>;
   value: Readable<Id | null>;
   renderViewById: Readonly<Record<Id, () => HTMLElement>>;
   onValueChange: (id: Id | null) => void;
   readTitle?: (id: Id) => Reactive<string>;
+  readProgress?: (id: Id) => Readable<number | null>;
   footerChild?: Child;
 }
 
 export function ActivityBar<Id extends string>({
-  items, value, renderViewById, onValueChange, readTitle, footerChild
+  items, value, renderViewById, onValueChange, readTitle, readProgress, footerChild
 }: ActivityBarProps<Id>): HTMLElement {
   const ids = Object.keys(items) as Id[];
   const activeId = computed(() => ids.find(id => id === value.value) ?? null);
@@ -60,6 +63,11 @@ export function ActivityBar<Id extends string>({
     );
 
     button.ariaControlsElements = [view];
+    const progress = readProgress?.(id);
+
+    if (progress !== undefined) {
+      effect(() => showProgress(button, progress.value));
+    }
     return button;
   });
   return (
@@ -71,4 +79,14 @@ export function ActivityBar<Id extends string>({
       {view}
     </div>
   );
+}
+
+function showProgress(button: HTMLElement, progress: number | null): void {
+  if (progress === null) {
+    delete button.dataset.progress;
+    button.style.removeProperty(PROGRESS_PROPERTY);
+    return;
+  }
+  button.dataset.progress = String(progress);
+  button.style.setProperty(PROGRESS_PROPERTY, `${progress}turn`);
 }

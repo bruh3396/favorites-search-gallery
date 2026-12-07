@@ -1,0 +1,7 @@
+.fsg-BulkDownloadDoneView {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  font-size: 0.9em;
+}

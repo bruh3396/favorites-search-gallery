@@ -1,0 +1,149 @@
+import { BulkDownloadDoneView, BulkDownloadDoneViewProps } from "@/core/features/bulk_download/bulk_download_done_view";
+import { Mosaic, MosaicProps } from "@/core/features/bulk_download/mosaic";
+import { Signal, computed } from "@/core/utils/reactive/signal";
+import { AppPreferences } from "@/core/app/storage/app_preferences";
+import { BulkDownloadFailureReport } from "@/core/features/bulk_download/bulk_download_failure_report";
+import { BulkDownloadFilenameBuilder } from "@/core/features/bulk_download/bulk_download_filename_builder";
+import { BulkDownloadMediaItemStatus } from "@/core/features/bulk_download/bulk_download_media_item_status";
+import { BulkDownloadProgress } from "@/core/features/bulk_download/bulk_download_progress";
+import { BulkDownloadReadyView } from "@/core/features/bulk_download/bulk_download_ready_view";
+import { BulkDownloadRunningView } from "@/core/features/bulk_download/bulk_download_running_view";
+import { BulkDownloadState } from "@/core/features/bulk_download/bulk_download_state";
+import { BulkDownloadSummary } from "@/core/features/bulk_download/bulk_download_summary";
+import { BulkDownloader } from "@/core/features/bulk_download/bulk_downloader";
+import { EmptyState } from "@/core/ui/components/empty_state/empty_state";
+import { FAVORITES_TOOL_DEFINITIONS } from "@/core/app/favorites/favorites_tool";
+import { Fact } from "@/core/utils/reactive/fact";
+import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
+import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
+import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
+import { ViewPane } from "@/core/ui/components/view_pane/view_pane";
+import { buildPostIdQuery } from "@/core/domain/search/parsers/post_id_query_builder";
+import { describeTimeLeft } from "@/core/features/bulk_download/time_left_describer";
+import { h } from "@/core/ui/h/h";
+import { onCleanup } from "@/core/utils/reactive/scope";
+
+const FILENAME_PREVIEW_EXTENSION = "jpg";
+const MOSAIC_MAX_HEIGHT = 240;
+const TIME_LEFT_TICK_INTERVAL = 1_000;
+const BULK_DOWNLOAD_TONES: readonly BulkDownloadMediaItemStatus["phase"][] = ["failed", "fetching", "queued", "zipped"];
+
+type BulkDownloadView = "loading" | "ready" | BulkDownloadState["phase"];
+
+export interface FavoritesBulkDownloadDependencies {
+  bulkDownloader: Pick<BulkDownloader, "state" | "download" | "retry" | "cancel" | "reset">;
+  scheduler: Pick<Scheduler, "now" | "schedule" | "requestFrame">;
+  favoritesLoaded: Fact;
+  favoritesWorkspace: Pick<FavoritesWorkspace, "matchedFavorites" | "searchInNewTab">;
+  bulkDownloadPreferences: AppPreferences["favorites"]["bulkDownload"];
+  tagCategoryLookup: TagCategoryLookup;
+  viewport: MosaicProps<BulkDownloadMediaItemStatus["phase"]>["viewport"];
+}
+
+export function composeFavoritesBulkDownload(dependencies: FavoritesBulkDownloadDependencies): HTMLElement {
+  const { bulkDownloader, scheduler, favoritesLoaded, favoritesWorkspace, bulkDownloadPreferences, tagCategoryLookup, viewport } = dependencies;
+  const { matchedFavorites } = favoritesWorkspace;
+  const { zipCapacityFiles, filenameCategories } = bulkDownloadPreferences;
+  const bulkDownloadView = computed((): BulkDownloadView => {
+    if (!favoritesLoaded.reached) {
+      return "loading";
+    }
+    return bulkDownloader.state.value?.phase ?? "ready";
+  });
+  const renderReadyView = (): HTMLElement => {
+    return h(BulkDownloadReadyView, {
+      resultCount: computed(() => matchedFavorites.value.length),
+      zipCapacityFiles,
+      onZipCapacityFilesChange: changedZipCapacityFiles => zipCapacityFiles.set(changedZipCapacityFiles),
+      filenameCategories,
+      onFilenameCategoriesChange: changedFilenameCategories => filenameCategories.set(changedFilenameCategories),
+      filenamePreview: computed(() => {
+        const [firstFavorite] = matchedFavorites.value;
+        const bulkDownloadFilenameBuilder = new BulkDownloadFilenameBuilder(
+          { bulkDownloadFilenameCategories: filenameCategories.value },
+          { tagCategoryLookup }
+        );
+        return firstFavorite === undefined ? "" : bulkDownloadFilenameBuilder.build(firstFavorite, FILENAME_PREVIEW_EXTENSION);
+      }),
+      onStart: (): void => {
+        void bulkDownloader.download(matchedFavorites.peek());
+      }
+    });
+  };
+  const renderRunningView = (): HTMLElement => {
+    const now = new Signal(scheduler.now());
+    const itemsPerCell = new Signal(1);
+    const bulkDownloadProgress = computed(() => {
+      const bulkDownloadState = bulkDownloader.state.value;
+      return bulkDownloadState === null ? null : new BulkDownloadProgress(bulkDownloadState);
+    });
+    let cancelTick = scheduler.schedule(function tick(): void {
+      now.value = scheduler.now();
+      cancelTick = scheduler.schedule(tick, TIME_LEFT_TICK_INTERVAL);
+    }, TIME_LEFT_TICK_INTERVAL);
+
+    onCleanup(() => cancelTick());
+    return h(BulkDownloadRunningView, {
+      summary: h(BulkDownloadSummary, {
+        leading: computed(() => `${bulkDownloadProgress.value?.percent ?? 0}%`),
+        trailing: computed(() => describeTimeLeft(bulkDownloadProgress.value?.estimateTimeLeft(now.value) ?? null))
+      }),
+      itemsPerCell,
+      mosaic: h(Mosaic<BulkDownloadMediaItemStatus["phase"]>, {
+        items: computed(() => (bulkDownloader.state.value?.mediaItemStatuses ?? []).map(bulkDownloadMediaItemStatus => ({
+          tone: bulkDownloadMediaItemStatus.phase,
+          band: bulkDownloadMediaItemStatus.phase === "zipped" ? bulkDownloadMediaItemStatus.zipNumber : null
+        }))),
+        tones: BULK_DOWNLOAD_TONES,
+        maxHeight: MOSAIC_MAX_HEIGHT,
+        scheduler,
+        viewport,
+        onItemsPerCellChange: changedItemsPerCell => {
+          itemsPerCell.value = changedItemsPerCell;
+        }
+      }),
+      onCancel: () => bulkDownloader.cancel()
+    });
+  };
+  const renderDoneView = (phase: BulkDownloadDoneViewProps["phase"]): HTMLElement => {
+    const bulkDownloadState = bulkDownloader.state.peek();
+    const bulkDownloadFailures = bulkDownloadState?.failures ?? [];
+    return h(BulkDownloadDoneView, {
+      percent: bulkDownloadState === null ? 0 : new BulkDownloadProgress(bulkDownloadState).percent,
+      phase,
+      failureReport: h(BulkDownloadFailureReport, {
+        bulkDownloadFailures,
+        onRetry: (): void => {
+          void bulkDownloader.retry();
+        },
+        onSearch: (): void => {
+          favoritesWorkspace.searchInNewTab(buildPostIdQuery(bulkDownloadFailures.map(bulkDownloadFailure => bulkDownloadFailure.taggedMediaItem.id)));
+        }
+      }),
+      onRestart: () => bulkDownloader.reset()
+    });
+  };
+  const renderView = (currentBulkDownloadView: BulkDownloadView): HTMLElement => {
+    switch (currentBulkDownloadView) {
+      case "loading": {
+        return h(EmptyState, { message: computed(() => "Waiting for favorites to load") });
+      }
+      case "running": {
+        return renderRunningView();
+      }
+      case "completed":
+      case "cancelled": {
+        return renderDoneView(currentBulkDownloadView);
+      }
+      default: {
+        return renderReadyView();
+      }
+    }
+  };
+  return h(
+    ViewPane,
+    { title: FAVORITES_TOOL_DEFINITIONS.bulkDownload.label },
+    h(SwitchedView<BulkDownloadView>, { value: bulkDownloadView, render: renderView })
+  );
+}

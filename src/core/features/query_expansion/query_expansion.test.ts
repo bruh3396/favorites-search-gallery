@@ -2,7 +2,7 @@ import { AssociatedTermRanker, DEFAULT_ASSOCIATED_TERM_RANKER_CONFIGURATION } fr
 import { describe, expect, test, vi } from "vitest";
 import { QueryExpansion } from "@/core/features/query_expansion/query_expansion";
 import { Signal } from "@/core/utils/reactive/signal";
-import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
+import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 
 const docs = [
   ...createDocs(20, ["a", "a_variant"]),
@@ -23,7 +23,7 @@ function matchDocs(query: string): readonly (readonly string[])[] {
 }
 
 function createQueryExpansion(
-  tagDictionary: TagDictionary = (): "general" => "general",
+  tagCategoryLookup: TagCategoryLookup = (): "general" => "general",
   givenMatchDocs: (query: string) => readonly (readonly string[])[] = matchDocs
 ): QueryExpansion<readonly string[]> {
   return new QueryExpansion<readonly string[]>({
@@ -32,7 +32,7 @@ function createQueryExpansion(
       getTerms: (doc): Iterable<string> => doc,
       countDocsWithTerm: (term): number => docs.filter(doc => doc.includes(term)).length
     }),
-    tagDictionary,
+    tagCategoryLookup,
     docCount: new Signal(docs.length)
   });
 }
@@ -71,8 +71,8 @@ describe("QueryExpansion", () => {
     });
 
     test("ranks only candidates of the first plain seed term's category", () => {
-      const tagDictionary: TagDictionary = tagName => (tagName === "a_variant" ? "general" : "artist");
-      const queryExpansion = createQueryExpansion(tagDictionary);
+      const tagCategoryLookup: TagCategoryLookup = tagName => (tagName === "a_variant" ? "general" : "artist");
+      const queryExpansion = createQueryExpansion(tagCategoryLookup);
 
       queryExpansion.addSeedTerm("*missing*");
       queryExpansion.addSeedTerm("a");
@@ -169,8 +169,8 @@ describe("QueryExpansion", () => {
     });
 
     test("gives the candidate's tag category", () => {
-      const tagDictionary: TagDictionary = tagName => (tagName === "a_related" ? "artist" : undefined);
-      const queryExpansion = createQueryExpansion(tagDictionary);
+      const tagCategoryLookup: TagCategoryLookup = tagName => (tagName === "a_related" ? "artist" : undefined);
+      const queryExpansion = createQueryExpansion(tagCategoryLookup);
 
       queryExpansion.addSeedTerm("a");
       expect(queryExpansion.describeCandidate("a_related").category).toBe("artist");

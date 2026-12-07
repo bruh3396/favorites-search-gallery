@@ -7,9 +7,10 @@ async function setup(storedTagCategories: ReadonlyMap<string, TagCategory>, tagC
   tagCategoryLibrary: TagCategoryLibrary; localTagCategories: MemoryLocalTagCategories;
 }> {
   const localTagCategories = new MemoryLocalTagCategories();
+  const remoteTagCategoryLookup = (tagName: string): TagCategory | undefined => tagCategoryByName.get(tagName);
 
   await localTagCategories.setMany(storedTagCategories);
-  return { tagCategoryLibrary: new TagCategoryLibrary({ localTagCategories, tagDictionary: tagName => tagCategoryByName.get(tagName) }), localTagCategories };
+  return { tagCategoryLibrary: new TagCategoryLibrary({ localTagCategories, remoteTagCategoryLookup }), localTagCategories };
 }
 
 describe("TagCategoryLibrary", () => {

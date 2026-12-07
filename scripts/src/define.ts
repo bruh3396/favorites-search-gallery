@@ -1,7 +1,11 @@
 import { existsSync, readFileSync } from "fs";
 
 const ENVIRONMENT_FILE = ".env";
-const SHARED_DEFAULTS: Record<string, string> = { USE_LOCAL_SERVER: "false" };
+const SHARED_DEFAULTS: Record<string, string> = { USE_LOCAL_SERVER: "false", USE_USERSCRIPT_SANDBOX: "true" };
+
+export function readEnvironmentFlag(key: string): boolean {
+  return parseValue({ ...SHARED_DEFAULTS, ...loadEnvironment() }[key] ?? "false") === true;
+}
 
 export function buildDefine(scriptVersion: string, defaults: Record<string, string>): Record<string, string> {
   const values = { ...SHARED_DEFAULTS, ...defaults, ...loadEnvironment() };

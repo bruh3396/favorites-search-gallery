@@ -1,4 +1,7 @@
-export function buildHeader(scriptVersion: string): string {
+const SANDBOX_GRANTS = `// @grant        GM_xmlhttpRequest
+// @connect      ahrimp4.rule34.xxx`;
+
+export function buildHeader(scriptVersion: string, useUserscriptSandbox: boolean): string {
   return `// ==UserScript==
 // @name         Rule34 Favorites Search Gallery
 // @namespace    bruh3396
@@ -15,7 +18,7 @@ export function buildHeader(scriptVersion: string): string {
 // @compatible   Opera
 // @match        https://rule34.xxx/index.php?page=favorites&s=view&id=*
 // @match        https://rule34.xxx/index.php?page=post&s=list*
-// @grant        none
+${useUserscriptSandbox ? SANDBOX_GRANTS : "// @grant        none"}
 
 // ==/UserScript==`;
 }

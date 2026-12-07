@@ -1,7 +1,7 @@
 import { Mock, describe, expect, test, vi } from "vitest";
 import { FrozenCobaltRemoteTagDictionary } from "@/adapters/frozen_cobalt/ports/remote_tag_dictionary/frozen_cobalt_remote_tag_dictionary";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
-import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
+import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { advanceAndSettle } from "@/testing/microtask_utilities";
 import { createFrozenCobaltTagDictionary } from "@/testing/frozen_cobalt_tag_dictionary";
 
@@ -14,7 +14,7 @@ function answerWith(body: BodyInit, status = 200): Fetch {
   return vi.fn(() => Promise.resolve(new Response(body, { status })));
 }
 
-async function fetchTagDictionary(fetch: Fetch): Promise<TagDictionary> {
+async function fetchTagDictionary(fetch: Fetch): Promise<TagCategoryLookup> {
   const scheduler = new MemoryScheduler();
   const fetched = new FrozenCobaltRemoteTagDictionary({ url: URL, requestTimeout: REQUEST_TIMEOUT }, { scheduler, fetch }).fetch();
 
@@ -25,9 +25,9 @@ async function fetchTagDictionary(fetch: Fetch): Promise<TagDictionary> {
 
 describe("FrozenCobaltRemoteTagDictionary", () => {
   test("finds categories in the downloaded dictionary", async() => {
-    const tagDictionary = await fetchTagDictionary(answerWith(createFrozenCobaltTagDictionary(new Map([["mileena", "character"]]))));
+    const tagCategoryLookup = await fetchTagDictionary(answerWith(createFrozenCobaltTagDictionary(new Map([["mileena", "character"]]))));
 
-    expect([tagDictionary("mileena"), tagDictionary("female")]).toEqual(["character", undefined]);
+    expect([tagCategoryLookup("mileena"), tagCategoryLookup("female")]).toEqual(["character", undefined]);
   });
 
   test("fetches the url it was given", async() => {

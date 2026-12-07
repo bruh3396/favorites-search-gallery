@@ -2,14 +2,14 @@ import { Readable, Signal, batch, computed } from "@/core/utils/reactive/signal"
 import { AssociatedTermRanker } from "@/core/features/query_expansion/associated_term_ranker";
 import { QueryExpansionCandidate } from "@/core/features/query_expansion/query_expansion_candidate";
 import { TagCategory } from "@/core/domain/tag/tag_category";
-import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
+import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { buildOrGroup } from "@/core/domain/search/parsers/or_group_builder";
 import { isWildcardTerm } from "@/core/domain/search/parsers/wildcard_term";
 
 export interface QueryExpansionDependencies<Doc> {
   matchDocs: (query: string) => readonly Doc[];
   associatedTermRanker: Pick<AssociatedTermRanker<Doc>, "rank">;
-  tagDictionary: TagDictionary;
+  tagCategoryLookup: TagCategoryLookup;
   docCount: Readable<number>;
 }
 
@@ -116,7 +116,7 @@ export class QueryExpansion<Doc> {
   }
 
   private findCategory(tag: string): TagCategory {
-    return this.dependencies.tagDictionary(tag) ?? "general";
+    return this.dependencies.tagCategoryLookup(tag) ?? "general";
   }
 
   private findSeedCategory(seedTerms: readonly string[]): TagCategory {

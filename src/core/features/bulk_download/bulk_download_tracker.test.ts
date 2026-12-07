@@ -28,6 +28,15 @@ describe("BulkDownloadTracker", () => {
       });
     });
 
+    test("puts a media item back in the queue", () => {
+      const bulkDownloadTracker = new BulkDownloadTracker({ taggedMediaItems: TAGGED_MEDIA_ITEMS });
+
+      bulkDownloadTracker.markFetching(0);
+      bulkDownloadTracker.markQueued(0);
+
+      expect(bulkDownloadTracker.snapshot().mediaItemStatuses[0]).toEqual({ phase: "queued" });
+    });
+
     test("never changes a snapshot it already returned", () => {
       const bulkDownloadTracker = new BulkDownloadTracker({ taggedMediaItems: TAGGED_MEDIA_ITEMS });
       const bulkDownloadTrackerSnapshot = bulkDownloadTracker.snapshot();

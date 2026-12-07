@@ -13,7 +13,7 @@ function buildFilename(
   const tagCategoryMap = new Map(Object.entries(tagCategories));
   const bulkDownloadFilenameBuilder = new BulkDownloadFilenameBuilder(
     { bulkDownloadFilenameCategories },
-    { tagDictionary: (tagName): TagCategory | undefined => tagCategoryMap.get(tagName) }
+    { tagCategoryLookup: (tagName): TagCategory | undefined => tagCategoryMap.get(tagName) }
   );
   return bulkDownloadFilenameBuilder.build({ id: "123", tags: new Set(Object.keys(tagCategories)) }, extension);
 }
@@ -41,7 +41,7 @@ describe("BulkDownloadFilenameBuilder", () => {
     test("treats a tag the dictionary lacks as general", () => {
       const bulkDownloadFilenameBuilder = new BulkDownloadFilenameBuilder(
         { bulkDownloadFilenameCategories: EVERY_BULK_DOWNLOAD_FILENAME_CATEGORY },
-        { tagDictionary: (): undefined => undefined }
+        { tagCategoryLookup: (): undefined => undefined }
       );
 
       expect(bulkDownloadFilenameBuilder.build({ id: "123", tags: new Set(["pikachu"]) }, "jpg")).toBe("123.jpg");

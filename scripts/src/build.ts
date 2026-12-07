@@ -4,12 +4,15 @@ import { dirname, join } from "path";
 import { build } from "esbuild";
 import { filterMetafile } from "./metafile_filter";
 import { postProcess } from "./post_process";
+import { readEnvironmentFlag } from "./define";
 
 async function buildBundle(target: Target, bundle: Bundle): Promise<void> {
   const result = await build(createBuildOptions(target, bundle));
 
   if (bundle.platform !== "node") {
-    writeFileSync(bundle.outfile, postProcess(readFileSync(bundle.outfile, "utf8")), "utf8");
+    const useUserscriptSandbox = target.userscript === true && readEnvironmentFlag("USE_USERSCRIPT_SANDBOX");
+
+    writeFileSync(bundle.outfile, postProcess(readFileSync(bundle.outfile, "utf8"), useUserscriptSandbox), "utf8");
   }
 
   if (target.userscript === true) {

@@ -7,9 +7,12 @@ export const ButtonClass = {
 
 type ButtonEmphasis = "outlined" | "filled" | "destructive";
 
+type ButtonSize = "medium" | "large";
+
 export interface ButtonProps {
   label: Reactive<string>;
   emphasis?: ButtonEmphasis;
+  size?: ButtonSize;
   pressed?: Readable<boolean>;
   disabled?: Reactive<boolean>;
   type?: "button" | "submit";
@@ -18,13 +21,14 @@ export interface ButtonProps {
 }
 
 export function Button({
-  label, emphasis: buttonEmphasis = "outlined", pressed, disabled, type = "button", className, onClick
+  label, emphasis: buttonEmphasis = "outlined", size: buttonSize = "medium", pressed, disabled, type = "button", className, onClick
 }: ButtonProps): HTMLElement {
   return (
     <button
       className={className === undefined ? ButtonClass.root : `${ButtonClass.root} ${className}`}
       type={type}
       data-emphasis={buttonEmphasis}
+      data-size={buttonSize}
       aria-pressed={pressed === undefined ? undefined : computed(() => String(pressed.value))}
       disabled={disabled}
       onClick={onClick}

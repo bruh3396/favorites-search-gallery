@@ -1,7 +1,6 @@
 import { BULK_DOWNLOAD_FILENAME_CATEGORIES, BulkDownloadFilenameCategory } from "@/core/features/bulk_download/bulk_download_filename_category";
-import { MediaItem } from "@/core/domain/media/media_item";
-import { TagDictionary } from "@/core/domain/tag/tag_dictionary";
-import { Tagged } from "@/core/domain/tag/tagged";
+import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
+import { TaggedMediaItem } from "@/core/features/bulk_download/tagged_media_item";
 import { compareStrings } from "@/core/utils/string/string_utilities";
 
 export interface BulkDownloadFilenameBuilderConfiguration {
@@ -9,7 +8,7 @@ export interface BulkDownloadFilenameBuilderConfiguration {
 }
 
 export interface BulkDownloadFilenameBuilderDependencies {
-  tagDictionary: TagDictionary;
+  tagCategoryLookup: TagCategoryLookup;
 }
 
 const MAX_BULK_DOWNLOAD_FILENAME_LENGTH = 200;
@@ -21,23 +20,23 @@ export class BulkDownloadFilenameBuilder {
     private readonly dependencies: BulkDownloadFilenameBuilderDependencies
   ) { }
 
-  public build({ id, tags }: Pick<MediaItem, "id"> & Tagged, extension: string): string {
+  public build({ id, tags }: Pick<TaggedMediaItem, "id" | "tags">, extension: string): string {
     const idSuffix = extension === "" ? id : `${id}.${extension}`;
     const tagPrefix = fitTagNames(this.chooseTagNames(tags), MAX_BULK_DOWNLOAD_FILENAME_LENGTH - ` - ${idSuffix}`.length);
     return tagPrefix === "" ? idSuffix : `${tagPrefix} - ${idSuffix}`;
   }
 
   private chooseTagNames(tags: ReadonlySet<string>): string[] {
-    const { tagDictionary } = this.dependencies;
+    const { tagCategoryLookup } = this.dependencies;
     const tagNames = [...tags];
     const chosenTagNames = BULK_DOWNLOAD_FILENAME_CATEGORIES
       .filter(bulkDownloadFilenameCategory => this.configuration.bulkDownloadFilenameCategories.has(bulkDownloadFilenameCategory))
-      .flatMap(bulkDownloadFilenameCategory => listFilenameTagNames(tagNames.filter(tagName => tagDictionary(tagName) === bulkDownloadFilenameCategory)));
+      .flatMap(bulkDownloadFilenameCategory => toFilenameTagNames(tagNames.filter(tagName => tagCategoryLookup(tagName) === bulkDownloadFilenameCategory)));
     return [...new Set(chosenTagNames)];
   }
 }
 
-function listFilenameTagNames(tagNames: readonly string[]): string[] {
+function toFilenameTagNames(tagNames: readonly string[]): string[] {
   const presentTagNames = new Set(tagNames);
   return tagNames
     .filter(tagName => !presentTagNames.has(QUALIFIED_TAG_NAME.exec(tagName)?.[1] ?? ""))
@@ -67,7 +66,7 @@ function fitTagNames(tagNames: readonly string[], maxLength: number): string {
 function foldToFilenameAscii(tagName: string): string {
   const foldedTagName = tagName
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/gu, "")
+    .replace(/\p{M}/gu, "")
     .replace(/[^ -~]|[<>:"/\\|?*]/gu, "_")
     .replace(/_+/gu, "_");
   return trimFilenameEdges(foldedTagName);

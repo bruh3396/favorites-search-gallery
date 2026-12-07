@@ -33,4 +33,10 @@ export class BulkDownloader {
   public cancel(): void {
     this.activeBulkDownload.peek()?.cancel();
   }
+
+  public reset(): void {
+    if (this.activeBulkDownload.peek()?.running !== true) {
+      this.activeBulkDownload.value = null;
+    }
+  }
 }
