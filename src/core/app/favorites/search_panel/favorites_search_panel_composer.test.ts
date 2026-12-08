@@ -1,5 +1,5 @@
 import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
-import { FavoritesTab, createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
+import { FavoritesTab, createFavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { CountBadgeClass } from "@/core/ui/components/count_badge/count_badge";
@@ -28,6 +28,7 @@ import { Signal } from "@/core/utils/reactive/signal";
 import { Size } from "@/core/utils/geometry/size";
 import { Snippet } from "@/core/domain/snippet/snippet";
 import { StringInterner } from "@/core/utils/string/string_interner";
+import { TERM_GROUP_ASPECT_RATIO } from "@/core/app/favorites/search_panel/term_group_aspect_ratio";
 import { TermGroupCellClass } from "@/core/app/favorites/search_panel/term_group_cell";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
@@ -380,10 +381,25 @@ describe("composeFavoritesSearchPanel", () => {
 
     favoritesTab.groupedTagCategory.value = "artist";
 
-    for (const grid of element.querySelectorAll(`.${VirtualGridClass.root}`)) {
-      sizeObserver.resize(grid, SHOWN_SIZE);
+    for (const sized of element.querySelectorAll(`.${FavoritesSearchPanelClass.body}, .${VirtualGridClass.root}`)) {
+      sizeObserver.resize(sized, SHOWN_SIZE);
     }
     expect([...element.querySelectorAll(`.${TermGroupCellClass.term}`)].map(term => term.textContent)).toEqual(["painter"]);
+  });
+
+  test("shows term group shaped placeholders while the tab is grouped before its tag categories are known", () => {
+    const { element, favoritesTab, sizeObserver } = setup([createPost({ id: "1", tags: "painter" })]);
+
+    favoritesTab.groupedTagCategory.value = "artist";
+
+    for (const sized of element.querySelectorAll(`.${FavoritesSearchPanelClass.body}, .${VirtualGridClass.root}`)) {
+      sizeObserver.resize(sized, SHOWN_SIZE);
+    }
+    const placeholderTiles = [...element.querySelectorAll<HTMLElement>(`.${TileClass.root}`)]
+      .filter(tile => tile.closest(`.${TermGroupCellClass.root}`) === null);
+    const aspectRatios = placeholderTiles.map(tile => tile.style.getPropertyValue("--fsg-Tile-aspect-ratio"));
+
+    expect([aspectRatios.length > 0, new Set(aspectRatios)]).toEqual([true, new Set([String(TERM_GROUP_ASPECT_RATIO)])]);
   });
 
   test("watches its tiles within the panel's scrolling body", () => {

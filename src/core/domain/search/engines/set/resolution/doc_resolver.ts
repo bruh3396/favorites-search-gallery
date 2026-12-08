@@ -1,5 +1,5 @@
 import { InvertedIndex } from "@/core/domain/search/engines/set/indexes/inverted_index";
-import { MetricComparison } from "@/core/domain/search/parsers/metric_comparison";
+import { MetricComparison } from "@/core/domain/search/metric_comparison";
 import { MetricIndex } from "@/core/domain/search/engines/set/indexes/metric_index";
 import { MetricSearchTerm } from "@/core/domain/search/terms/metric_search_term";
 import { NumericSearchTerm } from "@/core/domain/search/terms/numeric_search_term";

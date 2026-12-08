@@ -10,7 +10,7 @@ import { SearchBoxTextSpan } from "@/core/ui/components/search_box/search_box_te
 import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
 import { ToggledView } from "@/core/ui/components/toggled_view/toggled_view";
 import { VirtualGridPager } from "@/core/ui/virtual_grid/virtual_grid_pager";
-import { describeFavoritesSearchPanelBody } from "@/core/features/favorites/search_panel/favorites_search_panel_body_describer";
+import { describeFavoritesSearchPanelBody } from "@/core/app/favorites/search_panel/favorites_search_panel_body_describer";
 import { onCleanup } from "@/core/utils/reactive/scope";
 import { redirectScrollKeys } from "@/core/app/favorites/search_panel/scroll_key_redirector";
 

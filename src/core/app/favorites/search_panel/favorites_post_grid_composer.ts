@@ -1,4 +1,4 @@
-import { FavoritePivotTagPickerConfiguration, pickFavoritePivotTags } from "@/core/features/favorites/search_panel/favorite_pivot_tag_picker";
+import { FavoritePivotTagPickerConfiguration, pickFavoritePivotTags } from "@/core/app/favorites/search_panel/favorite_pivot_tag_picker";
 import { PostGridDependencies, composePostGrid } from "@/core/ui/post_grid/post_grid_composer";
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { TileThumbnailBindingDependencies, createTileThumbnailBinding } from "@/core/features/thumbnails/tile_thumbnail_binding";

@@ -1,10 +1,10 @@
-import { DEFAULT_FAVORITE_ASPECT_RATIO_RECORDER_CONFIGURATION, FavoriteAspectRatioRecorder } from "@/core/features/favorites/search_panel/favorite_aspect_ratio_recorder";
+import { DEFAULT_FAVORITE_ASPECT_RATIO_RECORDER_CONFIGURATION, FavoriteAspectRatioRecorder } from "@/core/app/favorites/search_panel/favorite_aspect_ratio_recorder";
 import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
 import { DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { FAVORITES_COMMAND_DEFINITIONS, FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
 import { FavoritesCommandHandlersConfiguration, createFavoritesCommandHandlers } from "@/core/app/favorites/commands/favorites_command_handlers";
 import { FavoritesServiceConfiguration, FavoritesServiceDependencies, createFavoritesService } from "@/core/features/favorites/favorites_service";
-import { FavoritesTab, createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
+import { FavoritesTab, createFavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
 import APP_CSS from "@/core/app/favorites/favorites_app.css?inline";
@@ -24,7 +24,7 @@ import FAVORITES_SEARCH_OPTIONS_ROW_CSS from "@/core/app/favorites/search_option
 import FAVORITE_LIGHTBOX_FILTERS_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_filters.css?inline";
 import { FavoritesApp } from "@/core/app/favorites/favorites_app";
 import { FavoritesTool } from "@/core/app/favorites/favorites_tool";
-import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
 import { HostPage } from "@/core/boundary/ports/host_page/host_page";
 import LIGHTBOX_CSS from "@/core/features/lightbox/styles.css?inline";

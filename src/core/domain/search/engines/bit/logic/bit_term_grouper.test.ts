@@ -14,7 +14,7 @@ function group(indexedItems: Item[], terms: string[], items: readonly Item[]): [
   const bitIndex = new BitIndex<Item>({ getTerms: (item): Iterable<string> => item.tags, stringInterner: new StringInterner() });
 
   bitIndex.build(indexedItems);
-  return new BitTermGrouper(bitIndex).groupDocsByTerm(terms, items).map(({ term, count, representativeDoc: item }) => [term, count, item.id]);
+  return new BitTermGrouper(bitIndex).groupDocsByTerm(terms, items).map(termGroup => [termGroup.term, termGroup.count, termGroup.representativeDoc.id]);
 }
 
 describe("BitTermGrouper", () => {

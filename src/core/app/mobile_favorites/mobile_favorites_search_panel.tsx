@@ -5,7 +5,7 @@ import { PageStepper } from "@/core/ui/components/page_stepper/page_stepper";
 import { ToggledView } from "@/core/ui/components/toggled_view/toggled_view";
 import { VirtualGridPager } from "@/core/ui/virtual_grid/virtual_grid_pager";
 import { computed } from "@/core/utils/reactive/signal";
-import { describeFavoritesSearchPanelBody } from "@/core/features/favorites/search_panel/favorites_search_panel_body_describer";
+import { describeFavoritesSearchPanelBody } from "@/core/app/favorites/search_panel/favorites_search_panel_body_describer";
 import { h } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";
 

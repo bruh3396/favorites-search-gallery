@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
-import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { TabStripClass } from "@/core/ui/components/tabs/tab_strip";
-import { buildFavoritesWorkspace } from "@/core/features/favorites/testing/favorites_workspace_builder";
+import { buildFavoritesWorkspace } from "@/core/app/favorites/testing/favorites_workspace_builder";
 import { composeFavoritesTabStrip } from "@/core/app/favorites/tabs/favorites_tab_strip_composer";
 import { render } from "@/core/ui/h/h";
 

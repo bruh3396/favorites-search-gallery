@@ -3,8 +3,8 @@ import { MetricTagged } from "@/core/domain/search/metric_tagged";
 import { SearchEngineDependencies } from "@/core/domain/search/engines/search_engine";
 import { SetSearchEngine } from "@/core/domain/search/engines/set/set_search_engine";
 import { StringInterner } from "@/core/utils/string/string_interner";
-import { parseSearchExpression } from "@/core/domain/search/parsers/search_expression_parser";
-import { parseSearchQuery } from "@/core/domain/search/parsers/search_query_parser";
+import { parseSearchExpression } from "@/core/domain/search/syntax/parsers/search_expression_parser";
+import { parseSearchQuery } from "@/core/domain/search/syntax/parsers/search_query_parser";
 
 type BenchmarkEngine = "bit" | "set" | "linear";
 

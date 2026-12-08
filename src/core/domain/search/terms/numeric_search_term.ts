@@ -1,4 +1,4 @@
-import { MetricComparison } from "@/core/domain/search/parsers/metric_comparison";
+import { MetricComparison } from "@/core/domain/search/metric_comparison";
 import { MetricTagged } from "@/core/domain/search/metric_tagged";
 import { ParsedTerm } from "@/core/domain/search/terms/parsed_term";
 import { SearchTerm } from "@/core/domain/search/terms/search_term";

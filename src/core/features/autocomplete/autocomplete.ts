@@ -1,15 +1,15 @@
 import { Readable, Signal } from "@/core/utils/reactive/signal";
 import { AutocompleteSuggestion } from "@/core/features/autocomplete/autocomplete_suggestion";
 import { Emitter } from "@/core/utils/reactive/emitter";
-import { FoundSearchTerm } from "@/core/domain/search/parsers/found_search_term";
+import { FoundSearchTerm } from "@/core/domain/search/syntax/scanners/found_search_term";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { Suggester } from "@/core/features/autocomplete/suggester";
 import { Suggestion } from "@/core/ui/components/suggestion_list/suggestion";
 import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
 import { TextEdit } from "@/core/ui/components/text_assist/text_edit";
-import { findSearchTerm } from "@/core/domain/search/parsers/search_term_finder";
-import { isSearchExpressionOperator } from "@/core/domain/search/parsers/search_expression_operator";
-import { isWildcardTerm } from "@/core/domain/search/parsers/wildcard_term";
+import { findSearchTerm } from "@/core/domain/search/syntax/scanners/search_term_finder";
+import { isSearchExpressionOperator } from "@/core/domain/search/syntax/search_expression_operator";
+import { isWildcardTerm } from "@/core/domain/search/syntax/parsers/wildcard_term";
 
 export interface AutocompleteDependencies {
   suggesters: readonly Suggester[];

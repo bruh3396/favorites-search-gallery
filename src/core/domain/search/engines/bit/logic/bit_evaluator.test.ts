@@ -7,7 +7,7 @@ import { SearchExpression } from "@/core/domain/search/expressions/search_expres
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { Tagged } from "@/core/domain/tag/tagged";
 import { WildcardPostingResolver } from "@/core/domain/search/engines/bit/resolution/wildcard_posting_resolver";
-import { parseSearchTerm } from "@/core/domain/search/parsers/search_term_parser";
+import { parseSearchTerm } from "@/core/domain/search/syntax/parsers/search_term_parser";
 
 interface Item extends Tagged { id: string }
 

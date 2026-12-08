@@ -1,9 +1,9 @@
 @import "./lightbox_dialog.css" layer(components);
 @import "./lightbox_frame.css" layer(components);
 @import "./media/lightbox_placeholder.css" layer(components);
-@import "./media/lightbox_image.css" layer(components);
-@import "./media/lightbox_gif.css" layer(components);
-@import "./media/lightbox_video.css" layer(components);
+@import "./media/image/lightbox_image.css" layer(components);
+@import "./media/gif/lightbox_gif.css" layer(components);
+@import "./media/video/lightbox_video.css" layer(components);
 @import "./zoom/lightbox_viewport.css" layer(components);
 @import "./overlay/lightbox_overlay.css" layer(components);
 @import "./overlay/lightbox_button.css" layer(components);

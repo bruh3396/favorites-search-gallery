@@ -15,12 +15,12 @@ import { BulkDownloaderState } from "@/core/features/bulk_download/bulk_download
 import { EmptyState } from "@/core/ui/components/empty_state/empty_state";
 import { FAVORITES_TOOL_DEFINITIONS } from "@/core/app/favorites/favorites_tool";
 import { Fact } from "@/core/utils/reactive/fact";
-import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { MatchedView } from "@/core/ui/components/matched_view/matched_view";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { ViewPane } from "@/core/ui/components/view_pane/view_pane";
-import { buildPostIdQuery } from "@/core/domain/search/parsers/post_id_query_builder";
+import { buildPostIdQuery } from "@/core/domain/search/syntax/builders/post_id_query_builder";
 import { describeTimeLeft } from "@/core/features/bulk_download/view/time_left_describer";
 import { h } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { Metric } from "@/core/domain/search/metric";
 import { MetricTagged } from "@/core/domain/search/metric_tagged";
-import { parseSearchTerm } from "@/core/domain/search/parsers/search_term_parser";
+import { parseSearchTerm } from "@/core/domain/search/syntax/parsers/search_term_parser";
 
 function createMetricTagged(metrics: Partial<Record<Metric, number>>): MetricTagged {
   const values: Record<Metric, number> = {

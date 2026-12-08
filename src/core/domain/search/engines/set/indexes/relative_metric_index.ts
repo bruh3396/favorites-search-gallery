@@ -1,5 +1,5 @@
 import { Metric } from "@/core/domain/search/metric";
-import { MetricComparison } from "@/core/domain/search/parsers/metric_comparison";
+import { MetricComparison } from "@/core/domain/search/metric_comparison";
 
 const EMPTY: ReadonlySet<never> = new Set<never>();
 

@@ -3,8 +3,8 @@ import { AssociatedTermRanker } from "@/core/features/query_expansion/associated
 import { QueryExpansionCandidate } from "@/core/features/query_expansion/query_expansion_candidate";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
-import { buildOrGroup } from "@/core/domain/search/parsers/or_group_builder";
-import { isWildcardTerm } from "@/core/domain/search/parsers/wildcard_term";
+import { buildOrGroup } from "@/core/domain/search/syntax/builders/or_group_builder";
+import { isWildcardTerm } from "@/core/domain/search/syntax/parsers/wildcard_term";
 
 export interface QueryExpansionDependencies<Doc> {
   matchDocs: (query: string) => readonly Doc[];

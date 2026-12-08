@@ -9,8 +9,8 @@ import { SearchExpression } from "@/core/domain/search/expressions/search_expres
 import { SetSearchEngine } from "@/core/domain/search/engines/set/set_search_engine";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { Tagged } from "@/core/domain/tag/tagged";
-import { parseSearchExpression } from "@/core/domain/search/parsers/search_expression_parser";
-import { parseSearchQuery } from "@/core/domain/search/parsers/search_query_parser";
+import { parseSearchExpression } from "@/core/domain/search/syntax/parsers/search_expression_parser";
+import { parseSearchQuery } from "@/core/domain/search/syntax/parsers/search_query_parser";
 
 type Doc = Tagged & { name: string; getMetric?: (metric: Metric) => number };
 type Searcher = (query: string, docs: Doc[]) => string[];

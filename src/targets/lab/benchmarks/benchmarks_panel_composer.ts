@@ -17,7 +17,7 @@ import { StringInterner } from "@/core/utils/string/string_interner";
 import { TextFieldClass } from "@/core/ui/components/text_field/text_field";
 import { createBenchmarkCases } from "@/targets/lab/benchmarks/benchmark_cases";
 import { h } from "@/core/ui/h/h";
-import { parseSearchExpression } from "@/core/domain/search/parsers/search_expression_parser";
+import { parseSearchExpression } from "@/core/domain/search/syntax/parsers/search_expression_parser";
 
 type BenchmarkCase = ReturnType<typeof createBenchmarkCases>[number];
 type BenchmarkMeasurement = ReturnType<BenchmarkRunner["measure"]>;

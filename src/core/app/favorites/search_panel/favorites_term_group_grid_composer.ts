@@ -1,12 +1,12 @@
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
-import { DEFAULT_FAVORITES_TAB_VIEW, FavoritesTabView } from "@/core/features/favorites/workspace/favorites_tab_view";
+import { DEFAULT_FAVORITES_TAB_VIEW, FavoritesTabView } from "@/core/app/favorites/workspace/favorites_tab_view";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { VirtualGrid, VirtualGridProps } from "@/core/ui/virtual_grid/virtual_grid";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
-import { GROUPABLE_TAG_CATEGORIES } from "@/core/features/favorites/workspace/groupable_tag_categories";
+import { GROUPABLE_TAG_CATEGORIES } from "@/core/app/favorites/workspace/groupable_tag_categories";
 import { Media } from "@/core/domain/media/media";
 import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
@@ -18,7 +18,7 @@ import { TERM_GROUP_ASPECT_RATIO } from "@/core/app/favorites/search_panel/term_
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TermGroup } from "@/core/domain/search/engines/term_group";
 import { TermGroupCell } from "@/core/app/favorites/search_panel/term_group_cell";
-import { TermGroupSortKey } from "@/core/features/favorites/workspace/term_group_sort_key";
+import { TermGroupSortKey } from "@/core/app/favorites/workspace/term_group_sort_key";
 import { ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { Tile } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
@@ -29,7 +29,7 @@ import { h } from "@/core/ui/h/h";
 import { narrowFavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options_narrower";
 import { prefetchThumbnails } from "@/core/features/thumbnails/thumbnail_prefetcher";
 import { readPostGridGap } from "@/core/ui/post_grid/post_grid_gap_reader";
-import { sortTermGroups } from "@/core/features/favorites/workspace/term_group_sorter";
+import { sortTermGroups } from "@/core/app/favorites/workspace/term_group_sorter";
 
 export interface FavoritesTermGroupGridConfiguration {
   readonly tagCategory: TagCategory;

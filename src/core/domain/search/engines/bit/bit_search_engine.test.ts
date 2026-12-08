@@ -6,7 +6,7 @@ import { MetricTagged } from "@/core/domain/search/metric_tagged";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { Tagged } from "@/core/domain/tag/tagged";
 import { TermUpdate } from "@/core/domain/search/engines/term_update";
-import { parseSearchExpression } from "@/core/domain/search/parsers/search_expression_parser";
+import { parseSearchExpression } from "@/core/domain/search/syntax/parsers/search_expression_parser";
 
 type MetricDoc = MetricTagged & { name: string };
 

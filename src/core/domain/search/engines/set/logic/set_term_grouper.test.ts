@@ -18,7 +18,7 @@ function group(indexedItems: Item[], terms: string[], items: readonly Item[]): [
   positionIndex.build(indexedItems);
   return new SetTermGrouper(invertedIndex, positionIndex)
     .groupDocsByTerm(terms, items)
-    .map(({ term, count, representativeDoc: item }) => [term, count, item.id]);
+    .map(termGroup => [termGroup.term, termGroup.count, termGroup.representativeDoc.id]);
 }
 
 describe("SetTermGrouper", () => {

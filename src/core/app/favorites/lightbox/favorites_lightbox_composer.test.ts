@@ -4,7 +4,7 @@ import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands
 import { FavoriteAddResult } from "@/core/features/favorites/actions/favorite_add_result";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
-import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { LightboxPositionClass } from "@/core/features/lightbox/navigation/lightbox_position";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { MediaResolver } from "@/core/domain/media/media_resolver";
@@ -17,7 +17,7 @@ import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport
 import { Signal } from "@/core/utils/reactive/signal";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { TagCategory } from "@/core/domain/tag/tag_category";
-import { buildFavoritesWorkspace } from "@/core/features/favorites/testing/favorites_workspace_builder";
+import { buildFavoritesWorkspace } from "@/core/app/favorites/testing/favorites_workspace_builder";
 import { composeFavoritesLightbox } from "@/core/app/favorites/lightbox/favorites_lightbox_composer";
 import { createPost } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";

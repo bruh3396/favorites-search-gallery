@@ -1,9 +1,9 @@
 import { TileThumbnailBindingDependencies, createTileThumbnailBinding } from "@/core/features/thumbnails/tile_thumbnail_binding";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { Favorite } from "@/core/features/favorites/favorite";
-import { FavoriteAspectRatioRecorder } from "@/core/features/favorites/search_panel/favorite_aspect_ratio_recorder";
+import { FavoriteAspectRatioRecorder } from "@/core/app/favorites/search_panel/favorite_aspect_ratio_recorder";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
-import { FavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
+import { FavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { Media } from "@/core/domain/media/media";
 import { MobileFavoritesSearchPanel } from "@/core/app/mobile_favorites/mobile_favorites_search_panel";
 import { Readable } from "@/core/utils/reactive/signal";

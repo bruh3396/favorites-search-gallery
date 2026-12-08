@@ -8,8 +8,8 @@ import { RelativeMetricIndex } from "@/core/domain/search/engines/set/indexes/re
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { Tagged } from "@/core/domain/tag/tagged";
 import { WildcardDocResolver } from "@/core/domain/search/engines/set/resolution/wildcard_doc_resolver";
-import { parseSearchTerm } from "@/core/domain/search/parsers/search_term_parser";
-import { parseWildcardSearchTerm } from "@/core/domain/search/parsers/wildcard_search_term_parser";
+import { parseSearchTerm } from "@/core/domain/search/syntax/parsers/search_term_parser";
+import { parseWildcardSearchTerm } from "@/core/domain/search/syntax/parsers/wildcard_search_term_parser";
 
 type Doc = Tagged & { name: string; metrics: Partial<Record<Metric, number>> };
 

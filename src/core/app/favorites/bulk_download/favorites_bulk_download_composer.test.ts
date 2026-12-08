@@ -13,7 +13,7 @@ import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport
 import { Milestone } from "@/core/utils/reactive/milestone";
 import { Signal } from "@/core/utils/reactive/signal";
 import { TaggedMediaItem } from "@/core/features/bulk_download/tagged_media_item";
-import { buildPostIdQuery } from "@/core/domain/search/parsers/post_id_query_builder";
+import { buildPostIdQuery } from "@/core/domain/search/syntax/builders/post_id_query_builder";
 import { composeFavoritesBulkDownload } from "@/core/app/favorites/bulk_download/favorites_bulk_download_composer";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { createTaggedMediaItem } from "@/core/features/bulk_download/testing/tagged_media_item";

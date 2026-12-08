@@ -1,6 +1,6 @@
 import { Readable, computed } from "@/core/utils/reactive/signal";
-import { FavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
-import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
+import { FavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
+import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { SidePane } from "@/core/app/favorites/tabs/side_pane";
 import { SidePaneHeader } from "@/core/app/favorites/tabs/side_pane_header";
 import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";

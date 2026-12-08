@@ -1,5 +1,4 @@
 import { h, render } from "@/core/ui/h/h";
-import { AppRootClass } from "@/core/ui/app_root/app_root";
 import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
 import { ListboxClass } from "@/core/ui/components/listbox/listbox";
 import { PopoverClass } from "@/core/ui/components/popover/popover";
@@ -54,6 +53,9 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
       onPointerleave={() => activate(NO_ITEM)}
     />
   );
+
+  scrim.popover = "manual";
+  popup.popover = "manual";
 
   for (const type of CONTAINED_EVENT_TYPES) {
     scrim.addEventListener(type, blockEvent, { passive: false });
@@ -166,9 +168,11 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
       target.setAttribute("aria-expanded", "true");
       target.ownerDocument.addEventListener("pointerdown", handleOutsidePointerdown, { capture: true });
     } else {
-      findMenuLayer(target).append(scrim, popup);
+      target.append(scrim, popup);
+      scrim.showPopover();
       openingPointer = event;
     }
+    popup.showPopover();
     placePopup();
     ownerWindow?.addEventListener("resize", placePopup);
     ownerWindow?.addEventListener("blur", close);
@@ -264,16 +268,6 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
   }
   onCleanup(close);
   return target;
-}
-
-function findMenuLayer(target: HTMLElement): ParentNode {
-  const layer = target.closest<HTMLElement>(`dialog[open], .${AppRootClass.root}`);
-
-  if (layer !== null) {
-    return layer;
-  }
-  const rootNode = target.getRootNode();
-  return rootNode === target.ownerDocument ? target.ownerDocument.body : rootNode as ParentNode;
 }
 
 function readViewport(popup: HTMLElement): { zoom: number; width: number; height: number } {

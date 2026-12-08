@@ -10,13 +10,13 @@ import { FavoritesCollection } from "@/core/features/favorites/collection/favori
 import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
-import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { VirtualGridPager } from "@/core/ui/virtual_grid/virtual_grid_pager";
-import { buildFavoritesWorkspace } from "@/core/features/favorites/testing/favorites_workspace_builder";
+import { buildFavoritesWorkspace } from "@/core/app/favorites/testing/favorites_workspace_builder";
 import { createPost } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { createVirtualGridControls } from "@/core/ui/virtual_grid/testing/virtual_grid_controls";

@@ -4,7 +4,7 @@ import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoriteLightboxTag } from "@/core/app/favorites/lightbox/favorite_lightbox_tag";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
-import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { Icon } from "@/core/ui/components/icon/icon";
 import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
 import { TagCategory } from "@/core/domain/tag/tag_category";

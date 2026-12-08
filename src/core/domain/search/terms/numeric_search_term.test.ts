@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { Metric } from "@/core/domain/search/metric";
 import { MetricTagged } from "@/core/domain/search/metric_tagged";
-import { parseSearchTerm } from "@/core/domain/search/parsers/search_term_parser";
+import { parseSearchTerm } from "@/core/domain/search/syntax/parsers/search_term_parser";
 
 function createDoc(id: number, tags: string[] = []): MetricTagged {
   const values: Record<Metric, number> = {

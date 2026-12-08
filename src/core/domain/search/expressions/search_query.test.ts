@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { SearchQuery } from "@/core/domain/search/expressions/search_query";
 import { Tagged } from "@/core/domain/tag/tagged";
 import { createTagged } from "@/core/domain/tag/testing/tagged";
-import { parseSearchTerm } from "@/core/domain/search/parsers/search_term_parser";
+import { parseSearchTerm } from "@/core/domain/search/syntax/parsers/search_term_parser";
 
 const appleTagged = createTagged(["red", "fruit", "sweet"]);
 const cherryTagged = createTagged(["red", "fruit"]);

@@ -1,7 +1,6 @@
 import { ContextMenu, ContextMenuClass, ContextMenuProps } from "@/core/ui/components/context_menu/context_menu";
 import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import { AppRootClass } from "@/core/ui/app_root/app_root";
 import CONTEXT_MENU_CSS from "@/core/ui/components/context_menu/context_menu.css?inline";
 import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
 import { expectClassesStyled } from "@/testing/css_utilities";
@@ -108,35 +107,20 @@ describe("ContextMenu", () => {
       .toEqual([true, [["Close", "false"], ["Close All", "true"]]]);
   });
 
-  test("opens its menu in the enclosing app root, outside its target, so the target's stacking can't trap it", () => {
+  test("opens its scrim and then its menu in the top layer, so no stacking context or open dialog can cover them", () => {
     const { target } = setup([buildContextMenuItem()]);
-    const appRoot = document.createElement("div");
-    const wrapper = document.createElement("div");
+    const showPopover = vi.spyOn(HTMLElement.prototype, "showPopover");
 
-    appRoot.className = AppRootClass.root;
-    wrapper.append(target);
-    appRoot.append(wrapper);
-    document.body.append(appRoot);
-    onTestFinished(() => appRoot.remove());
     rightClick(target);
-    expect([appRoot.contains(queryMenu()), target.contains(queryMenu())]).toEqual([true, false]);
+    expect([showPopover.mock.contexts, queryScrim().popover, queryMenu()!.popover]).toEqual([[queryScrim(), queryMenu()], "manual", "manual"]);
   });
 
-  test("opens its menu in an enclosing open dialog, so the dialog doesn't cover it", () => {
-    const { target } = setup([buildContextMenuItem()]);
-    const dialog = document.createElement("dialog");
-    const appRoot = document.createElement("div");
-    const wrapper = document.createElement("div");
+  test("opens its menu from its button in the top layer", () => {
+    const { target } = setup([buildContextMenuItem()], { opensOn: "click" });
+    const showPopover = vi.spyOn(HTMLElement.prototype, "showPopover");
 
-    appRoot.className = AppRootClass.root;
-    appRoot.append(dialog);
-    dialog.setAttribute("open", "");
-    wrapper.append(target);
-    dialog.append(wrapper);
-    document.body.append(appRoot);
-    onTestFinished(() => appRoot.remove());
-    rightClick(target);
-    expect([dialog.contains(queryMenu()), target.contains(queryMenu())]).toEqual([true, false]);
+    clickTarget(target);
+    expect(showPopover.mock.contexts).toEqual([queryMenu()]);
   });
 
   test("shows the heading it reads above its items", () => {

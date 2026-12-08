@@ -1,12 +1,16 @@
 .fsg-ContextMenu-scrim {
-  position: fixed;
   inset: 0;
-  z-index: 10;
+  inline-size: auto;
+  block-size: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .fsg-ContextMenu {
-  position: fixed;
-  z-index: 11;
+  inset: auto;
+  margin: 0;
   min-inline-size: 168px;
   outline: none;
   transform-origin: top;

@@ -2,7 +2,7 @@ import { FavoritesBlacklist } from "@/core/features/favorites/search/favorites_b
 import { FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { FavoritesSearchRequest } from "@/core/features/favorites/search/favorites_search_request";
 import { SearchExpression } from "@/core/domain/search/expressions/search_expression";
-import { parseSearchExpression } from "@/core/domain/search/parsers/search_expression_parser";
+import { parseSearchExpression } from "@/core/domain/search/syntax/parsers/search_expression_parser";
 
 export function compileFavoritesSearchRequest(
   favoritesSearchOptions: FavoritesSearchOptions,

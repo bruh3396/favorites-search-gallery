@@ -4,7 +4,7 @@ import { h, render } from "@/core/ui/h/h";
 import APP_CSS from "@/core/app/favorites/favorites_app.css?inline";
 import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
 import { Signal } from "@/core/utils/reactive/signal";
-import { buildFavoritesWorkspace } from "@/core/features/favorites/testing/favorites_workspace_builder";
+import { buildFavoritesWorkspace } from "@/core/app/favorites/testing/favorites_workspace_builder";
 import { expectClassesStyled } from "@/testing/css_utilities";
 
 interface Setup {

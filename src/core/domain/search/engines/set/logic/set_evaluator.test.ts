@@ -9,7 +9,7 @@ import { SearchExpression } from "@/core/domain/search/expressions/search_expres
 import { SetEvaluator } from "@/core/domain/search/engines/set/logic/set_evaluator";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { WildcardDocResolver } from "@/core/domain/search/engines/set/resolution/wildcard_doc_resolver";
-import { parseSearchExpression } from "@/core/domain/search/parsers/search_expression_parser";
+import { parseSearchExpression } from "@/core/domain/search/syntax/parsers/search_expression_parser";
 
 const { fruits, invertedIndex } = FRUIT_CORPUS;
 const positionIndex = new PositionIndex<Fruit>();

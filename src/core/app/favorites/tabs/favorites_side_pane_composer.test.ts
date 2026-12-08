@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS } from "@/core/features/favorites/search/favorites_search_options";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
-import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StringInterner } from "@/core/utils/string/string_interner";
-import { buildFavoritesWorkspace } from "@/core/features/favorites/testing/favorites_workspace_builder";
+import { buildFavoritesWorkspace } from "@/core/app/favorites/testing/favorites_workspace_builder";
 import { composeFavoritesSidePane } from "@/core/app/favorites/tabs/favorites_side_pane_composer";
 import { render } from "@/core/ui/h/h";
 

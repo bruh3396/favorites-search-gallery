@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { SearchExpression } from "@/core/domain/search/expressions/search_expression";
-import { parseSearchTerm } from "@/core/domain/search/parsers/search_term_parser";
+import { parseSearchTerm } from "@/core/domain/search/syntax/parsers/search_term_parser";
 
 const appleSearchExpression = SearchExpression.term(parseSearchTerm("apple"));
 const bananaSearchExpression = SearchExpression.term(parseSearchTerm("banana"));

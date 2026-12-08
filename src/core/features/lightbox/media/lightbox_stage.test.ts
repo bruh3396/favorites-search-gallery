@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { LightboxImageCache } from "@/core/features/lightbox/media/lightbox_image_cache";
+import { LightboxImageCache } from "@/core/features/lightbox/media/image/lightbox_image_cache";
 import { LightboxStage } from "@/core/features/lightbox/media/lightbox_stage";
 import { Media } from "@/core/domain/media/media";
 import { MediaResolver } from "@/core/domain/media/media_resolver";

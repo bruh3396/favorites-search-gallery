@@ -189,7 +189,7 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
     const currentIndexByKey = indexByKey.value;
     const isRelayout = currentValues === shownValues && pendingScroll === undefined && currentGridLayout !== shownGridLayout;
     const anchoredGridLayout = isRelayout ? shownGridLayout : undefined;
-    const anchoredViewportTop = anchoredGridLayout === undefined ? undefined : findAnchoredViewportTop(anchoredGridLayout, currentGridLayout, viewportTop.value);
+    const anchoredViewportTop = anchoredGridLayout && findAnchoredViewportTop(anchoredGridLayout, currentGridLayout, viewportTop.value);
     const currentViewportTop = anchoredViewportTop ?? viewportTop.value;
     const top = currentViewportTop - overscan;
     const shownIndices = listShownIndices(currentGridLayout, top, top + viewportHeight.value + (2 * overscan));

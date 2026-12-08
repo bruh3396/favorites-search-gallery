@@ -5,7 +5,7 @@ import { MetricBitIndex } from "@/core/domain/search/engines/bit/indexes/metric_
 import { PostingResolver } from "@/core/domain/search/engines/bit/resolution/posting_resolver";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { WildcardPostingResolver } from "@/core/domain/search/engines/bit/resolution/wildcard_posting_resolver";
-import { parseSearchTerm } from "@/core/domain/search/parsers/search_term_parser";
+import { parseSearchTerm } from "@/core/domain/search/syntax/parsers/search_term_parser";
 
 interface Doc {
   readonly id: number;

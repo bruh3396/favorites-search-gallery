@@ -9,7 +9,7 @@ import { FavoriteLightboxTags } from "@/core/app/favorites/lightbox/favorite_lig
 import { FavoritesLightboxSearch } from "@/core/app/favorites/lightbox/favorites_lightbox_search";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
-import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { ListSequence } from "@/core/features/lightbox/navigation/list_sequence";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";

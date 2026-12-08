@@ -1,5 +1,5 @@
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
-import { DEFAULT_FAVORITES_TAB_VIEW, FavoritesTabView } from "@/core/features/favorites/workspace/favorites_tab_view";
+import { DEFAULT_FAVORITES_TAB_VIEW, FavoritesTabView } from "@/core/app/favorites/workspace/favorites_tab_view";
 import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
@@ -16,7 +16,7 @@ import { Post } from "@/core/domain/post/post";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { TermGroupCellClass } from "@/core/app/favorites/search_panel/term_group_cell";
-import { TermGroupSortKey } from "@/core/features/favorites/workspace/term_group_sort_key";
+import { TermGroupSortKey } from "@/core/app/favorites/workspace/term_group_sort_key";
 import { ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";

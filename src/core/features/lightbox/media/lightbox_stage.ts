@@ -1,5 +1,5 @@
 import { Readable, computed, effect } from "@/core/utils/reactive/signal";
-import { LightboxImageCache } from "@/core/features/lightbox/media/lightbox_image_cache";
+import { LightboxImageCache } from "@/core/features/lightbox/media/image/lightbox_image_cache";
 import { LightboxMediaElement } from "@/core/features/lightbox/media/lightbox_media_element";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { MediaResolver } from "@/core/domain/media/media_resolver";

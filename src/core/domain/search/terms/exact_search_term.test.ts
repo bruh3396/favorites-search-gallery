@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { FRUIT_VOCABULARY } from "@/core/domain/search/testing/fruit_vocabulary";
 import { createTagged } from "@/core/domain/tag/testing/tagged";
-import { parseExactSearchTerm } from "@/core/domain/search/parsers/exact_search_term_parser";
+import { parseExactSearchTerm } from "@/core/domain/search/syntax/parsers/exact_search_term_parser";
 
 const positiveCases = [
   ["banana", true],

@@ -7,7 +7,7 @@ import { ContextMenu } from "@/core/ui/components/context_menu/context_menu";
 import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
 import { CountToggleButton } from "@/core/ui/components/count_toggle_button/count_toggle_button";
 import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
-import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { HELP_LINKS } from "@/core/app/help_links";
 import { IconButton } from "@/core/ui/components/icon_button/icon_button";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";

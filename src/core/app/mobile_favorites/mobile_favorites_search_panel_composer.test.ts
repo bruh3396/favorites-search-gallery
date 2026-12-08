@@ -23,7 +23,7 @@ import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { buildFavoritesSearch } from "@/core/features/favorites/testing/favorites_search_builder";
 import { composeMobileFavoritesSearchPanel } from "@/core/app/mobile_favorites/mobile_favorites_search_panel_composer";
-import { createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
+import { createFavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { createPosts } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { doNothing } from "@/core/utils/function/function_utilities";

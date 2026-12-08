@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Metric } from "@/core/domain/search/metric";
-import { MetricComparison } from "@/core/domain/search/parsers/metric_comparison";
+import { MetricComparison } from "@/core/domain/search/metric_comparison";
 import { RelativeMetricIndex } from "@/core/domain/search/engines/set/indexes/relative_metric_index";
 
 type Doc = { name: string; metrics: Partial<Record<Metric, number>> };

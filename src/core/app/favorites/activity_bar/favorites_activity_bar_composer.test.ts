@@ -2,7 +2,7 @@ import { FavoritesActivityBarDependencies, composeFavoritesActivityBar } from "@
 import { Mock, describe, expect, test, vi } from "vitest";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { CountBadgeClass } from "@/core/ui/components/count_badge/count_badge";
-import { FavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
+import { FavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
 import { Signal } from "@/core/utils/reactive/signal";

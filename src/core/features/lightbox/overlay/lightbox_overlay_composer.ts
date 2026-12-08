@@ -11,12 +11,12 @@ import { LightboxAutoplay } from "@/core/features/lightbox/autoplay/lightbox_aut
 import { LightboxAutoplayBar } from "@/core/features/lightbox/autoplay/lightbox_autoplay_bar";
 import { LightboxButtonProps } from "@/core/features/lightbox/overlay/lightbox_button";
 import { LightboxDetails } from "@/core/features/lightbox/details/lightbox_details";
-import { LightboxFavorite } from "@/core/features/lightbox/favorite/lightbox_favorite";
+import { LightboxFavorite } from "@/core/features/lightbox/lightbox_favorite";
 import { LightboxNavigation } from "@/core/features/lightbox/navigation/lightbox_navigation";
 import { LightboxOverlay } from "@/core/features/lightbox/overlay/lightbox_overlay";
 import { LightboxOverlayVisibility } from "@/core/features/lightbox/overlay/lightbox_overlay_visibility";
 import { LightboxPosition } from "@/core/features/lightbox/navigation/lightbox_position";
-import { LightboxVideoPlayer } from "@/core/features/lightbox/media/lightbox_video_player";
+import { LightboxVideoPlayer } from "@/core/features/lightbox/media/video/lightbox_video_player";
 import { LightboxZoom } from "@/core/features/lightbox/zoom/lightbox_zoom";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { formatLightboxCommandTitle } from "@/core/features/lightbox/commands/lightbox_command_title_formatter";

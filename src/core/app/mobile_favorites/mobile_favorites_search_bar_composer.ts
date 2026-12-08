@@ -3,7 +3,7 @@ import { Signal, computed } from "@/core/utils/reactive/signal";
 import { Autocomplete } from "@/core/features/autocomplete/autocomplete";
 import { BackStack } from "@/core/ui/back_stack/back_stack";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
-import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
+import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { MetatagSuggester } from "@/core/features/autocomplete/metatag_suggester";
 import { MobileFavoritesSearchBar } from "@/core/app/mobile_favorites/mobile_favorites_search_bar";
 import { RecentSearchList } from "@/core/ui/components/recent_search_list/recent_search_list";

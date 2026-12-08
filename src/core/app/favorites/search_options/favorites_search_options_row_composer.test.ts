@@ -6,7 +6,7 @@ import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { OptionMenuClass } from "@/core/ui/components/option_menu/option_menu";
 import { TagCategory } from "@/core/domain/tag/tag_category";
-import { TermGroupSortKey } from "@/core/features/favorites/workspace/term_group_sort_key";
+import { TermGroupSortKey } from "@/core/app/favorites/workspace/term_group_sort_key";
 import { buildFavoritesSearchOptions } from "@/core/features/favorites/testing/favorites_search_options_builder";
 import { render } from "@/core/ui/h/h";
 
