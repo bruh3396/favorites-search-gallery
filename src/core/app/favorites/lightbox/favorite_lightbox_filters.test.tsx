@@ -49,7 +49,7 @@ function setup(literals: readonly string[], getMany: () => Promise<ReadonlyMap<s
   });
   const readTerms = (): string[] => [...element.querySelectorAll("li")].map(item => item.textContent ?? "");
   const readCategories = (): string[] => [...element.querySelectorAll<HTMLElement>(`.${FavoriteLightboxFiltersClass.filter}`)]
-    .map(item => item.dataset.category ?? "");
+    .map(item => item.dataset.tagCategory ?? "");
   const clickButton = (label: string): void => {
     [...element.querySelectorAll("button")].find(button => (button.getAttribute("aria-label") ?? button.textContent) === label)!.click();
   };

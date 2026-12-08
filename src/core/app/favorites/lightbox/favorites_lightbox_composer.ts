@@ -16,7 +16,6 @@ import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { announceFavoriteAdd } from "@/core/features/favorites/actions/favorite_add_announcer";
-import { describeLightboxPositionGlowColor } from "@/core/app/favorites/lightbox/lightbox_position_glow_color_describer";
 import { h } from "@/core/ui/h/h";
 
 const NO_FILTERS: ReadonlyMap<string, ExactSearchTerm> = new Map();
@@ -150,13 +149,14 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
     createView: (): HTMLElement => {
       const view = lightbox.createView();
 
+      view.style.setProperty(GLOW_COLOR_PROPERTY, "var(--fsg-color-tag)");
       effect(() => {
-        const lightboxPositionGlowColor = describeLightboxPositionGlowColor(tagCategory.value);
+        const currentTagCategory = tagCategory.value;
 
-        if (lightboxPositionGlowColor === undefined) {
-          view.style.removeProperty(GLOW_COLOR_PROPERTY);
+        if (currentTagCategory === undefined) {
+          delete view.dataset.tagCategory;
         } else {
-          view.style.setProperty(GLOW_COLOR_PROPERTY, lightboxPositionGlowColor);
+          view.dataset.tagCategory = currentTagCategory;
         }
       });
       return view;

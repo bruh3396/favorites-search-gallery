@@ -233,14 +233,14 @@ describe("composeFavoritesLightbox", () => {
 
   test("glows the position in the searched tag's category color until the search is undone", async() => {
     const { view, openAt } = setup(["solo", "solo smile", "smile"]);
-    const readGlowColor = (): string => view.style.getPropertyValue("--fsg-LightboxPosition-glow-color");
 
     openAt(0);
     await chooseTagItem(view, "solo", "Include2");
-    const filteredGlowColor = readGlowColor();
+    const filteredTagCategory = view.dataset.tagCategory;
 
     clickByText(view, "button", "Undo");
-    expect([filteredGlowColor, readGlowColor()]).toEqual(["var(--fsg-color-tag-character)", ""]);
+    expect([filteredTagCategory, view.dataset.tagCategory, view.style.getPropertyValue("--fsg-LightboxPosition-glow-color")])
+      .toEqual(["character", undefined, "var(--fsg-color-tag)"]);
   });
 
   test("removes a filter, staying on the favorite it shows", async() => {

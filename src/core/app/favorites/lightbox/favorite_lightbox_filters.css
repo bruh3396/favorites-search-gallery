@@ -47,20 +47,8 @@
   text-overflow: ellipsis;
 }
 
-.fsg-FavoriteLightboxFilters-filter[data-category="artist"] {
-  color: var(--fsg-color-tag-artist);
-}
-
-.fsg-FavoriteLightboxFilters-filter[data-category="character"] {
-  color: var(--fsg-color-tag-character);
-}
-
-.fsg-FavoriteLightboxFilters-filter[data-category="copyright"] {
-  color: var(--fsg-color-tag-copyright);
-}
-
-.fsg-FavoriteLightboxFilters-filter[data-category="metadata"] {
-  color: var(--fsg-color-tag-metadata);
+.fsg-FavoriteLightboxFilters-filter {
+  color: var(--fsg-color-tag, #f3f3f4);
 }
 
 .fsg-FavoriteLightboxFilters-minus {

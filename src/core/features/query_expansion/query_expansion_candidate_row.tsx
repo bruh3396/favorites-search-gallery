@@ -41,7 +41,7 @@ export function QueryExpansionCandidateRow({
       onClick={selectUnlessChecking}
     >
       {checkbox}
-      <span className={QueryExpansionCandidateRowClass.term} data-category={category}>{term}</span>
+      <span className={QueryExpansionCandidateRowClass.term} data-tag-category={category}>{term}</span>
       <span className={QueryExpansionCandidateRowClass.added}>
         {computed(() => `+${queryExpansionCandidate.value.addedDocs.length.toLocaleString()}`)}
       </span>

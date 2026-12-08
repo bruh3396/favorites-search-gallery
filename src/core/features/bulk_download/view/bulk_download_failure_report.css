@@ -1,7 +1,7 @@
 .fsg-BulkDownloadFailureReport {
   --fsg-BulkDownloadFailureReport-network-color: var(--fsg-color-error);
-  --fsg-BulkDownloadFailureReport-server-color: var(--fsg-color-tag-artist);
-  --fsg-BulkDownloadFailureReport-timeout-color: var(--fsg-color-tag-character);
+  --fsg-BulkDownloadFailureReport-server-color: light-dark(oklch(0.52 0.15 28), oklch(0.84 0.1 28));
+  --fsg-BulkDownloadFailureReport-timeout-color: light-dark(oklch(0.52 0.12 100), oklch(0.86 0.11 100));
   --fsg-BulkDownloadFailureReport-unexpected-color: var(--fsg-color-outline);
 
   display: flex;

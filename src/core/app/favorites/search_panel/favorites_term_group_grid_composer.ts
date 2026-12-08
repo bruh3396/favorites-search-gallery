@@ -1,6 +1,7 @@
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { DEFAULT_FAVORITES_TAB_VIEW, FavoritesTabView } from "@/core/app/favorites/workspace/favorites_tab_view";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
+import { TAG_CATEGORY_DEFINITIONS, TagCategory } from "@/core/domain/tag/tag_category";
 import { VirtualGrid, VirtualGridProps } from "@/core/ui/virtual_grid/virtual_grid";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { Favorite } from "@/core/features/favorites/favorite";
@@ -13,9 +14,7 @@ import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { ObjectFit } from "@/core/utils/geometry/object_fit";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
-import { TAG_CATEGORY_LABELS } from "@/core/app/favorites/tag_category_labels";
 import { TERM_GROUP_ASPECT_RATIO } from "@/core/app/favorites/search_panel/term_group_aspect_ratio";
-import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TermGroup } from "@/core/domain/search/engines/term_group";
 import { TermGroupCell } from "@/core/app/favorites/search_panel/term_group_cell";
 import { TermGroupSortKey } from "@/core/app/favorites/workspace/term_group_sort_key";
@@ -118,7 +117,7 @@ export function composeFavoritesTermGroupGrid(
           onChoose: (): void => searchInMatchingTab(term)
         },
         ...GROUPABLE_TAG_CATEGORIES.map(groupedTagCategory => ({
-          label: TAG_CATEGORY_LABELS[groupedTagCategory], icon: "layoutGrid" as const,
+          label: TAG_CATEGORY_DEFINITIONS[groupedTagCategory].label, icon: "layoutGrid" as const,
           onChoose: (): void => openActiveTab({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: term }, { ...DEFAULT_FAVORITES_TAB_VIEW, groupedTagCategory })
         })),
         { label: "Copy", icon: "copy", startsGroup: true, onChoose: (): void => copyText(term, `Copied ${term}`) },
@@ -128,6 +127,6 @@ export function composeFavoritesTermGroupGrid(
     }
   });
 
-  virtualGrid.style.setProperty("--fsg-TermGroupCell-term-color", `var(--fsg-color-tag-${tagCategory})`);
+  virtualGrid.dataset.tagCategory = tagCategory;
   return virtualGrid;
 }

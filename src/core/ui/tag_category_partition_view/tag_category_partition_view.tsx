@@ -15,7 +15,7 @@ export function TagCategoryPartitionView({ tagCategoryPartition, renderTag }: Ta
   return (
     <div className={TagCategoryPartitionViewClass.root}>
       {[...tagCategoryPartition].map(([category, tags]) => (
-        <ul className={TagCategoryPartitionViewClass.group} data-category={category}>
+        <ul className={TagCategoryPartitionViewClass.group} data-tag-category={category}>
           {tags.map(tag => <li>{renderTag(tag)}</li>)}
         </ul>
       ))}

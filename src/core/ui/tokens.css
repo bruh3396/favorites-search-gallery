@@ -94,6 +94,27 @@
     0 8px 32px light-dark(rgb(0 0 0 / 12%), rgb(0 0 0 / 40%));
 }
 
+[data-tag-category="artist"] {
+  --fsg-color-tag: var(--fsg-color-tag-artist);
+}
+
+[data-tag-category="character"] {
+  --fsg-color-tag: var(--fsg-color-tag-character);
+}
+
+[data-tag-category="copyright"] {
+  --fsg-color-tag: var(--fsg-color-tag-copyright);
+}
+
+[data-tag-category="metadata"] {
+  --fsg-color-tag: var(--fsg-color-tag-metadata);
+}
+
+[data-tag-category="general"],
+[data-tag-category="unknown"] {
+  --fsg-color-tag: initial;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fsg-App {
     --fsg-motion-duration-short: 0ms;

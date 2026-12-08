@@ -44,7 +44,7 @@ export function FavoriteLightboxFilters({
     const shownAnchorQuery = currentAnchorQuery === "" ? "All favorites" : currentAnchorQuery;
     const showCategories = (categories: ReadonlyMap<string, TagCategory>): void => {
       for (const [tag, filterElement] of filterElements) {
-        filterElement.dataset.category = categories.get(tag) ?? "general";
+        filterElement.dataset.tagCategory = categories.get(tag) ?? "general";
       }
     };
 

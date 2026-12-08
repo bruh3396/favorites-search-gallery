@@ -30,7 +30,7 @@
     flex: 1;
     overflow: hidden;
     font-weight: 600;
-    color: var(--fsg-TermGroupCell-term-color, #fff);
+    color: var(--fsg-color-tag, #fff);
     text-overflow: ellipsis;
     white-space: nowrap;
   }

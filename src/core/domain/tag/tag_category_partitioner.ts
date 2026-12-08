@@ -1,8 +1,8 @@
-import { TagCategory } from "@/core/domain/tag/tag_category";
+import { TAG_CATEGORIES, TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { TagCategoryPartition } from "@/core/domain/tag/tag_category_partition";
 
-const PARTITION_ORDER = ["artist", "character", "copyright", "metadata", "general"] as const satisfies readonly TagCategory[];
+const PARTITION_ORDER = TAG_CATEGORIES.filter((category): category is Exclude<TagCategory, "unknown"> => category !== "unknown");
 
 export function partitionTagsByCategory(
   tags: readonly string[],

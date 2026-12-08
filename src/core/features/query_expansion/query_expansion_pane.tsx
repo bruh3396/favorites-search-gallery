@@ -143,7 +143,7 @@ export function QueryExpansionPane<Doc>({
     return (
       <div className={QueryExpansionPaneClass.preview}>
         <div className={QueryExpansionPaneClass.previewHead}>
-          <span className={QueryExpansionCandidateRowClass.term} data-category={computed(() => selectedQueryExpansionCandidate.value?.category ?? null)}>
+          <span className={QueryExpansionCandidateRowClass.term} data-tag-category={computed(() => selectedQueryExpansionCandidate.value?.category ?? null)}>
             {computed(() => selectedCandidate.value ?? "")}
           </span>
           <span className={QueryExpansionPaneClass.added}>

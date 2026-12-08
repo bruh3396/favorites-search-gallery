@@ -176,7 +176,7 @@ describe("composeFavoritesTermGroupGrid", () => {
   test("lists a tag's actions, headed by the tag", () => {
     expect(openMenu(setup().element, "painter")).toEqual([
       "painter", "Open in Split View2", "Open in New Tab", "Exclude From This Tab", "Search2",
-      "Character", "Artist", "Copyright", "Metadata", "Copy", "Search Rule34Middle", "Rule34 Wiki"
+      "Artist", "Character", "Copyright", "Metadata", "Copy", "Search Rule34Middle", "Rule34 Wiki"
     ]);
   });
 

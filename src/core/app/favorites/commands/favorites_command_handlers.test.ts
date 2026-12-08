@@ -177,7 +177,7 @@ describe("createFavoritesCommandHandlers", () => {
       return favoritesWorkspace.activeFavoritesTab.peek().groupedTagCategory.peek();
     });
 
-    expect(views).toEqual(["character", "artist", "copyright", "metadata", undefined]);
+    expect(views).toEqual(["artist", "character", "copyright", "metadata", undefined]);
   });
 
   test("cycles the view backward with a backward step", () => {

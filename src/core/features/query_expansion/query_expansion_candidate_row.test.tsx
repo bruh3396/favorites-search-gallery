@@ -33,7 +33,7 @@ describe("QueryExpansionCandidateRow", () => {
     const term = row.querySelector<HTMLElement>(`.${QueryExpansionCandidateRowClass.term}`)!;
 
     expect(term.textContent).toBe("a_variant");
-    expect(term.dataset.category).toBe("artist");
+    expect(term.dataset.tagCategory).toBe("artist");
     expect(row.querySelector(`.${QueryExpansionCandidateRowClass.added}`)!.textContent).toBe("+1,234");
   });
 

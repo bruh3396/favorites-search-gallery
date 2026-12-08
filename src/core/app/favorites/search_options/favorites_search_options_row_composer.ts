@@ -1,3 +1,4 @@
+import { TAG_CATEGORY_DEFINITIONS, TagCategory } from "@/core/domain/tag/tag_category";
 import { Chip } from "@/core/ui/components/chip/chip";
 import { ControlChoice } from "@/core/ui/components/control/control_choice";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
@@ -6,16 +7,14 @@ import { FavoritesSortChip } from "@/core/app/favorites/search_options/favorites
 import { FavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { GROUPABLE_TAG_CATEGORIES } from "@/core/app/favorites/workspace/groupable_tag_categories";
 import { MaskChip } from "@/core/ui/components/mask_chip/mask_chip";
+import { POST_STATUS_FILTER_CHOICES } from "@/core/app/favorites/search_options/post_status_filter_choices";
+import { RATING_FILTER_CHOICES } from "@/core/app/favorites/search_options/rating_filter_choices";
 import { SelectChip } from "@/core/app/favorites/search_options/select_chip";
 import { SortChip } from "@/core/ui/components/sort_chip/sort_chip";
 import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
-import { TAG_CATEGORY_LABELS } from "@/core/app/favorites/tag_category_labels";
-import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TermGroupSortKey } from "@/core/app/favorites/workspace/term_group_sort_key";
 import { computed } from "@/core/utils/reactive/signal";
 import { h } from "@/core/ui/h/h";
-import { toPostStatusMask } from "@/core/domain/post/post_status_mask";
-import { toRatingMask } from "@/core/domain/post/rating_mask";
 
 export interface FavoritesSearchOptionsRowConfiguration {
   readonly userOwnsFavorites: boolean;
@@ -36,7 +35,7 @@ const TERM_GROUP_SORT_CHOICES: readonly ControlChoice<TermGroupSortKey>[] = [
 
 const VIEW_CHOICES: readonly ControlChoice<TagCategory | undefined>[] = [
   { value: undefined, label: "Posts" },
-  ...GROUPABLE_TAG_CATEGORIES.map(tagCategory => ({ value: tagCategory, label: TAG_CATEGORY_LABELS[tagCategory] }))
+  ...GROUPABLE_TAG_CATEGORIES.map(tagCategory => ({ value: tagCategory, label: TAG_CATEGORY_DEFINITIONS[tagCategory].label }))
 ];
 
 export function composeFavoritesSearchOptionsRow(
@@ -93,20 +92,13 @@ export function composeFavoritesSearchOptionsRow(
     filterChild: [
       h(MaskChip, {
         label: "Status",
-        controlChoices: [
-          { value: toPostStatusMask("active") | toPostStatusMask("deleted"), label: "Available" },
-          { value: toPostStatusMask("purged"), label: "Removed" }
-        ],
+        controlChoices: POST_STATUS_FILTER_CHOICES,
         value: computed(() => favoritesSearchOptions.value.allowedStatuses),
         onValueChange: allowedStatuses => favoritesSearch.updateOptions({ allowedStatuses })
       }),
       h(MaskChip, {
         label: "Rating",
-        controlChoices: [
-          { value: toRatingMask("explicit"), label: "Explicit" },
-          { value: toRatingMask("questionable"), label: "Questionable" },
-          { value: toRatingMask("safe"), label: "Safe" }
-        ],
+        controlChoices: RATING_FILTER_CHOICES,
         value: computed(() => favoritesSearchOptions.value.allowedRatings),
         onValueChange: allowedRatings => favoritesSearch.updateOptions({ allowedRatings })
       })

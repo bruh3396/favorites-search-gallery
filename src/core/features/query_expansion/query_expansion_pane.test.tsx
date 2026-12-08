@@ -138,7 +138,7 @@ describe("QueryExpansionPane", () => {
   test("colors each candidate by its category", () => {
     const { pane } = setup();
 
-    const categories = readRows(pane).map(row => row.querySelector<HTMLElement>(`.${QueryExpansionCandidateRowClass.term}`)!.dataset.category);
+    const categories = readRows(pane).map(row => row.querySelector<HTMLElement>(`.${QueryExpansionCandidateRowClass.term}`)!.dataset.tagCategory);
 
     expect(categories).toEqual(["general", "artist"]);
   });

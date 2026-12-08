@@ -1,5 +1,5 @@
-import { ALL_POST_STATUSES_MASK, toPostStatusMask } from "@/core/domain/post/post_status_mask";
-import { ALL_RATINGS_MASK, toRatingMask } from "@/core/domain/post/rating_mask";
+import { ALL_POST_STATUSES_MASK, PostStatusMask } from "@/core/domain/post/post_status_mask";
+import { ALL_RATINGS_MASK, RatingMask } from "@/core/domain/post/rating_mask";
 import { COLOR_SCHEMES, ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { clamp, roundDownToMultiple, roundUpToMultiple } from "@/core/utils/number/number_utilities";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
@@ -15,6 +15,8 @@ import { FavoritesTool } from "@/core/app/favorites/favorites_tool";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { GROUPABLE_TAG_CATEGORIES } from "@/core/app/favorites/workspace/groupable_tag_categories";
 import { LIGHTBOX_MODES } from "@/core/features/lightbox/lightbox_mode";
+import { POST_STATUS_FILTER_CHOICES } from "@/core/app/favorites/search_options/post_status_filter_choices";
+import { RATING_FILTER_CHOICES } from "@/core/app/favorites/search_options/rating_filter_choices";
 import { SharedPreferences } from "@/core/app/storage/shared_preferences";
 import { Signal } from "@/core/utils/reactive/signal";
 import { SteppedRange } from "@/core/utils/number/stepped_range";
@@ -44,8 +46,8 @@ export interface FavoritesCommandHandlersDependencies {
   openLightbox: (favoritesSearch: FavoritesSearch, favorite: Favorite) => boolean;
 }
 
-const RATING_CYCLE: readonly number[] = [ALL_RATINGS_MASK, toRatingMask("explicit"), toRatingMask("questionable"), toRatingMask("safe")];
-const STATUS_CYCLE: readonly number[] = [ALL_POST_STATUSES_MASK, toPostStatusMask("active") | toPostStatusMask("deleted"), toPostStatusMask("purged")];
+const RATING_CYCLE: readonly RatingMask[] = [ALL_RATINGS_MASK, ...RATING_FILTER_CHOICES.map(({ value }) => value)];
+const STATUS_CYCLE: readonly PostStatusMask[] = [ALL_POST_STATUSES_MASK, ...POST_STATUS_FILTER_CHOICES.map(({ value }) => value)];
 const VIEW_CYCLE: readonly (TagCategory | undefined)[] = [undefined, ...GROUPABLE_TAG_CATEGORIES];
 
 export function createFavoritesCommandHandlers(

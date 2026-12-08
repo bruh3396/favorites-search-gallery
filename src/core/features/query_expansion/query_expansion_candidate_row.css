@@ -16,23 +16,8 @@
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  color: var(--fsg-color-tag, currentColor);
   white-space: nowrap;
-}
-
-.fsg-QueryExpansionCandidateRow-term[data-category="artist"] {
-  color: var(--fsg-color-tag-artist);
-}
-
-.fsg-QueryExpansionCandidateRow-term[data-category="character"] {
-  color: var(--fsg-color-tag-character);
-}
-
-.fsg-QueryExpansionCandidateRow-term[data-category="copyright"] {
-  color: var(--fsg-color-tag-copyright);
-}
-
-.fsg-QueryExpansionCandidateRow-term[data-category="metadata"] {
-  color: var(--fsg-color-tag-metadata);
 }
 
 .fsg-QueryExpansionCandidateRow-added {

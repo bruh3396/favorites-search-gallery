@@ -8,6 +8,7 @@ import { MultiSelect } from "@/core/ui/components/multi_select/multi_select";
 import { Segmented } from "@/core/ui/components/segmented/segmented";
 import { SettingGroup } from "@/core/ui/components/setting_group/setting_group";
 import { SettingRow } from "@/core/ui/components/setting_row/setting_row";
+import { TAG_CATEGORY_DEFINITIONS } from "@/core/domain/tag/tag_category";
 import { getPluralSuffix } from "@/core/utils/string/string_utilities";
 import { h } from "@/core/ui/h/h";
 
@@ -29,14 +30,8 @@ export interface BulkDownloadReadyViewProps {
 const ZIP_CAPACITY_CHOICES: readonly ControlChoice<BulkDownloadZipCapacity>[] = BULK_DOWNLOAD_ZIP_CAPACITIES
   .map(zipCapacity => ({ value: zipCapacity, label: String(zipCapacity) }));
 
-const FILENAME_CATEGORY_LABELS: Readonly<Record<BulkDownloadFilenameCategory, string>> = {
-  artist: "Artist",
-  character: "Character",
-  copyright: "Copyright"
-};
-
 const FILENAME_CATEGORY_CHOICES: readonly ControlChoice<BulkDownloadFilenameCategory>[] = BULK_DOWNLOAD_FILENAME_CATEGORIES
-  .map(filenameCategory => ({ value: filenameCategory, label: FILENAME_CATEGORY_LABELS[filenameCategory] }));
+  .map(filenameCategory => ({ value: filenameCategory, label: TAG_CATEGORY_DEFINITIONS[filenameCategory].label }));
 
 export function BulkDownloadReadyView({
   resultCount, zipCapacityFiles, onZipCapacityFilesChange, filenameCategories, onFilenameCategoriesChange, filenamePreview, onStart

@@ -13,7 +13,7 @@ function renderView(tagCategoryPartition: TagCategoryPartition): HTMLElement {
 
 function readGroups(element: HTMLElement): [string, string[]][] {
   return [...element.querySelectorAll<HTMLElement>(`.${TagCategoryPartitionViewClass.group}`)].map(group => [
-    group.dataset.category ?? "",
+    group.dataset.tagCategory ?? "",
     [...group.querySelectorAll("button")].map(tag => tag.textContent ?? "")
   ]);
 }
