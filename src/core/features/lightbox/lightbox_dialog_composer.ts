@@ -35,7 +35,7 @@ import { MediaItem } from "@/core/domain/media/media_item";
 import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { Size } from "@/core/utils/geometry/size";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";

@@ -18,14 +18,48 @@ export class SparsePosting implements Posting {
     return workingBitSet;
   }
 
-  public gather<T>(source: readonly T[]): T[] {
+  public countWithin(bitSet: BitSet): number {
     const positionArray = this.positionArray;
-    const result = new Array<T>(positionArray.length);
+    let count = 0;
 
     for (let i = 0; i < positionArray.length; i += 1) {
-      result[i] = source[positionArray[i]];
+      if (bitSet.has(positionArray[i])) {
+        count += 1;
+      }
     }
-    return result;
+    return count;
+  }
+
+  public firstWithin(bitSet: BitSet, excludedBitSet?: BitSet): number | undefined {
+    const positionArray = this.positionArray;
+    let firstPosition: number | undefined;
+
+    for (let i = 0; i < positionArray.length; i += 1) {
+      const position = positionArray[i];
+
+      if (bitSet.has(position) && excludedBitSet?.has(position) !== true && (firstPosition === undefined || position < firstPosition)) {
+        firstPosition = position;
+      }
+    }
+    return firstPosition;
+  }
+
+  public markSeen(bitSet: BitSet, seenOnceBitSet: BitSet, seenTwiceBitSet: BitSet): void {
+    const positionArray = this.positionArray;
+
+    for (let i = 0; i < positionArray.length; i += 1) {
+      const position = positionArray[i];
+
+      if (!bitSet.has(position)) {
+        continue;
+      }
+
+      if (seenOnceBitSet.has(position)) {
+        seenTwiceBitSet.set(position);
+      } else {
+        seenOnceBitSet.set(position);
+      }
+    }
   }
 
   public andInto(workingBitSet: BitSet): boolean {

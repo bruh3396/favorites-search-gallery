@@ -1,13 +1,12 @@
-import { Media, NO_MEDIA } from "@/core/domain/media/media";
 import { Mock, describe, expect, test, vi } from "vitest";
 import { PostGrid, PostGridProps } from "@/core/ui/post_grid/post_grid";
 import { Readable, Signal } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
 import { Emitter } from "@/core/utils/reactive/emitter";
+import { Media } from "@/core/domain/media/media";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
-import { ObjectFit } from "@/core/utils/geometry/object_fit";
 import { Size } from "@/core/utils/geometry/size";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 
@@ -21,7 +20,7 @@ interface Setup {
   tileMedia: Map<string, Readable<Media>>;
   createdPostIds: string[];
   mediaByPostId: Map<string, Media>;
-  prefetch: Mock<PostGridProps<MediaItem>["prefetch"]>;
+  prefetch: Mock<NonNullable<PostGridProps<MediaItem>["prefetch"]>>;
 }
 
 const POST_ASPECT_RATIOS: Readonly<Record<string, number>> = { 1: 0.5, 2: 2, 3: 1, 4: 1 };
@@ -43,7 +42,7 @@ function setup(
   { width = 210, mediaByPostId = new Map<string, Media>(), postCount = 4, columnCount = 2 }: SetupOptions = {}
 ): Setup {
   const changed = new Emitter<MediaItem>();
-  const prefetch = vi.fn<PostGridProps<MediaItem>["prefetch"]>();
+  const prefetch = vi.fn<NonNullable<PostGridProps<MediaItem>["prefetch"]>>();
   const virtualGridHandle = new VirtualGridHandle();
   const scrollContainer = document.createElement("div");
   const sizeObserver = new MemorySizeObserver();
@@ -56,7 +55,6 @@ function setup(
       changed={changed}
       settings={{ layout: new Signal(postGridLayout), columnCount: new Signal(columnCount) }}
       readAspectRatio={mediaItem => POST_ASPECT_RATIOS[mediaItem.id]}
-      objectFit={new Signal<ObjectFit>("cover")}
       prefetch={prefetch}
       scrollContainer={scrollContainer}
       sizeObserver={sizeObserver}
@@ -123,24 +121,11 @@ describe("PostGrid", () => {
     expect([createdPostIds.filter(postId => postId === "2"), virtualGridHandle.locate("2") === tile]).toEqual([["2"], true]);
   });
 
-  test("prefetches the posts ahead of the view at their tiles' width and fit, nearest first", () => {
+  test("asks to prefetch the posts ahead of the view at their tiles' width, nearest first", () => {
     const { prefetch, tileSizes } = setup("square", { postCount: 40 });
+    const prefetchCell = prefetch.mock.lastCall![0][0]!;
 
-    expect(prefetch.mock.lastCall?.[0][0]).toEqual({
-      media: createPost("33").media, tileWidth: tileSizes.get("1")!.value.width, objectFit: "cover"
-    });
-  });
-
-  test("prefetches nothing for a post without media", () => {
-    const { prefetch } = setup("square", { mediaByPostId: new Map([["33", NO_MEDIA]]), postCount: 40 });
-
-    expect(prefetch.mock.lastCall?.[0][0].media).toEqual(createPost("34").media);
-  });
-
-  test("prefetches up to four columns and not past them", () => {
-    const prefetchCounts = [4, 5].map(columnCount => setup("square", { postCount: 400, columnCount }).prefetch.mock.lastCall?.[0].length);
-
-    expect([prefetchCounts[0]! > 0, prefetchCounts[1]]).toEqual([true, 0]);
+    expect([prefetchCell.value, prefetchCell.width]).toEqual([createPost("33"), tileSizes.get("1")!.value.width]);
   });
 
   test("locates a shown post's tile", () => {

@@ -1,6 +1,6 @@
 import { Debouncer } from "@/core/utils/async/debouncer";
 import { Point } from "@/core/utils/geometry/point";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 
 export interface HoverIntentConfiguration {
   readonly restDelay: number;

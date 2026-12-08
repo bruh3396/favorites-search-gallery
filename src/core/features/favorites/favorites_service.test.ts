@@ -1,5 +1,6 @@
 import { FavoritesService, createFavoritesService } from "@/core/features/favorites/favorites_service";
 import { describe, expect, test } from "vitest";
+import { Emitter } from "@/core/utils/reactive/emitter";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
 import { MemoryLocalFavorites } from "@/adapters/memory/ports/local_favorites/memory_local_favorites";
@@ -10,8 +11,10 @@ import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_r
 import { MemoryRemotePages } from "@/adapters/memory/ports/remote_pages/memory_remote_pages";
 import { MemoryRemotePosts } from "@/adapters/memory/ports/remote_posts/memory_remote_posts";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
+import { Milestone } from "@/core/utils/reactive/milestone";
 import { Post } from "@/core/domain/post/post";
 import { PostLibrary } from "@/core/features/favorites/load/post_library";
+import { TagCategory } from "@/core/domain/tag/tag_category";
 import { buildFavoritesSearchOptions } from "@/core/features/favorites/testing/favorites_search_options_builder";
 import { createPost } from "@/testing/post";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
@@ -29,10 +32,16 @@ interface Created {
   localFavorites: MemoryLocalFavorites;
 }
 
-function create(posts: Post[], { userOwnsFavorites = true }: { userOwnsFavorites?: boolean } = {}): Created {
+function create(
+  posts: Post[],
+  { userOwnsFavorites = true, categoryByTag = new Map() }: { userOwnsFavorites?: boolean; categoryByTag?: ReadonlyMap<string, TagCategory> } = {}
+): Created {
   const memoryClient = new MemoryClient(posts);
   const localFavorites = new MemoryLocalFavorites();
   const scheduler = new MemoryScheduler();
+  const tagCategoriesLoaded = new Milestone();
+
+  tagCategoriesLoaded.reach();
   const favoritesService = createFavoritesService({ userOwnsFavorites, userLoggedIn: true, blacklistedTags: [] }, {
     localFavorites,
     remoteFavorites: new MemoryRemoteFavorites({ pageSize: 50 }, memoryClient),
@@ -43,10 +52,13 @@ function create(posts: Post[], { userOwnsFavorites = true }: { userOwnsFavorites
       saveTagCategories: (): Promise<void> => Promise.resolve(),
       remotePosts: new MemoryRemotePosts(memoryClient),
       remoteMedia: new MemoryRemoteMedia(),
-      remoteTagCategoryLookup: (): undefined => undefined,
+      tagCategoryLookup: (): undefined => undefined,
       scheduler
     }),
-    randomSource: new MemoryRandomSource([0.25, 0.5])
+    randomSource: new MemoryRandomSource([0.25, 0.5]),
+    tagCategoryLookup: tag => categoryByTag.get(tag),
+    tagCategoriesLoaded,
+    tagCategoriesSaved: new Emitter<readonly string[]>()
   });
   return { favoritesService, memoryClient, localFavorites };
 }
@@ -105,6 +117,18 @@ describe("createFavoritesService", () => {
     const { favoritesService } = await setup(createTaggedPosts("apple", "banana", "apple"));
 
     expect(favoritesService.countFavoritesWithTag("apple")).toBe(2);
+  });
+
+  test("groups favorites under the loaded tags of a category", async() => {
+    const { favoritesService } = create(createTaggedPosts("apple", "apple banana", "cherry"), {
+      categoryByTag: new Map([["apple", "artist"], ["banana", "artist"], ["cherry", "character"]])
+    });
+    const favoritesSearch = createStartedSearch(favoritesService);
+
+    await favoritesService.load();
+    await flushMicrotasks();
+    expect(favoritesService.groupFavoritesByTag("artist", favoritesSearch.matchedFavorites.value).map(({ term, count }) => [term, count]))
+      .toEqual([["apple", 2], ["banana", 1]]);
   });
 
   test("finds the loaded tags by prefix", async() => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { createFrozenCobaltTagDictionary } from "@/testing/frozen_cobalt_tag_dictionary";
+import { createFrozenCobaltTagDictionary } from "@/adapters/frozen_cobalt/testing/frozen_cobalt_tag_dictionary";
 import { parseFrozenCobaltTagDictionary } from "@/adapters/frozen_cobalt/wire/frozen_cobalt_tag_dictionary_parser";
 
 const TAG_CATEGORY_BY_NAME = new Map([

@@ -144,7 +144,7 @@ function listTabMenuItems(
     { label: "Duplicate", onChoose: () => onDuplicate(tabStripItem.id) },
     ...listAddedMenuItems(tabStripItem.id),
     { label: "Close", disabled: !tabStripItem.closable, startsGroup: true, onChoose: () => onClose([tabStripItem.id]) },
-    { label: "Close Other Tabs", disabled: otherTabIds.length === 0, startsGroup: true, onChoose: () => onClose(otherTabIds) },
+    { label: "Close Other Tabs", disabled: otherTabIds.length === 0, onChoose: () => onClose(otherTabIds) },
     { label: "Close Tabs to the Right", disabled: rightTabIds.length === 0, onChoose: () => onClose(rightTabIds) },
     { label: "Close All Tabs", disabled: allTabIds.length === 0, onChoose: () => onClose(allTabIds) }
   ];

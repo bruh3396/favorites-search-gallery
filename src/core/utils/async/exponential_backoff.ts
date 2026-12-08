@@ -1,4 +1,4 @@
-import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
+import { RandomSource } from "@/core/utils/random/random_source";
 
 export interface ExponentialBackoffConfiguration {
   readonly baseDelay: number;

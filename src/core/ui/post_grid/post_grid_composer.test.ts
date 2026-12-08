@@ -4,42 +4,33 @@ import { Emitter } from "@/core/utils/reactive/emitter";
 import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { Media } from "@/core/domain/media/media";
 import { MediaItem } from "@/core/domain/media/media_item";
-import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { Post } from "@/core/domain/post/post";
 import { Signal } from "@/core/utils/reactive/signal";
-import { ThumbnailQuality } from "@/core/features/thumbnails/thumbnail_quality";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 import { createPost } from "@/testing/post";
 import { readPostAspectRatio } from "@/core/domain/post/post_aspect_ratio_reader";
 import { render } from "@/core/ui/h/h";
 
-type ThumbnailLoader = PostGridDependencies<Post>["thumbnailLoader"];
+type BindThumbnail = PostGridDependencies<Post>["bindThumbnail"];
+type Prefetch = PostGridDependencies<Post>["prefetch"];
 
 interface WatchedTile {
   readonly element: Element;
-  readonly scrollContainer: Element | null;
-  readonly reportVisible: (visible: boolean) => void;
+  readonly reportActive: (active: boolean) => void;
 }
 
 interface Setup {
   element: HTMLElement;
   dispose: () => void;
   layout: Signal<GridLayoutKind>;
-  thumbnailQuality: Signal<ThumbnailQuality>;
-  scrollContainer: HTMLElement;
-  load: Mock<ThumbnailLoader["load"]>;
-  prefetch: Mock<ThumbnailLoader["prefetch"]>;
+  bindThumbnail: Mock<BindThumbnail>;
+  unbindThumbnail: Mock<() => void>;
+  prefetch: Mock<Prefetch>;
   watchedTiles: WatchedTile[];
   onPlainClick: Mock<(post: Post) => boolean>;
-}
-
-interface SetupOptions {
-  posts?: Post[];
-  paused?: boolean;
-  thumbnailQuality?: ThumbnailQuality;
 }
 
 const POSTS = [createPost({ id: "1", width: 300, height: 200 }), createPost({ id: "2", width: 100, height: 100 })];
@@ -49,13 +40,13 @@ function readCorrectedMedia(post: Post): Media {
   return { kind: "image", locator: `corrected/${post.id}` };
 }
 
-function setup(initialLayout: GridLayoutKind, { posts = POSTS, paused = false, thumbnailQuality: initialQuality = "medium" }: SetupOptions = {}): Setup {
+function setup(initialLayout: GridLayoutKind, posts: Post[] = POSTS): Setup {
   const layout = new Signal<GridLayoutKind>(initialLayout);
-  const thumbnailQuality = new Signal<ThumbnailQuality>(initialQuality);
   const sizeObserver = new MemorySizeObserver();
   const scrollContainer = document.createElement("div");
-  const load = vi.fn<ThumbnailLoader["load"]>(() => new Promise<undefined>(() => undefined));
-  const prefetch = vi.fn<ThumbnailLoader["prefetch"]>();
+  const unbindThumbnail = vi.fn<() => void>();
+  const bindThumbnail = vi.fn<BindThumbnail>(() => unbindThumbnail);
+  const prefetch = vi.fn<Prefetch>();
   const watchedTiles: WatchedTile[] = [];
   const onPlainClick = vi.fn<(post: Post) => boolean>(() => true);
   const { result: element, dispose } = render(document, () => composePostGrid<Post>({
@@ -67,20 +58,17 @@ function setup(initialLayout: GridLayoutKind, { posts = POSTS, paused = false, t
     scrollContainer,
     sizeObserver,
     scheduler: new MemoryScheduler(),
-    visibilityObserver: {
-      observe: (observedElement, observedScrollContainer, reportVisible) => {
-        const watchedTile = { element: observedElement, scrollContainer: observedScrollContainer, reportVisible };
+    observeActive: (observedElement, reportActive) => {
+      const watchedTile = { element: observedElement, reportActive };
 
-        watchedTiles.push(watchedTile);
-        return (): void => {
-          watchedTiles.splice(watchedTiles.indexOf(watchedTile), 1);
-        };
-      }
+      watchedTiles.push(watchedTile);
+      return (): void => {
+        watchedTiles.splice(watchedTiles.indexOf(watchedTile), 1);
+      };
     },
-    remoteMedia: new MemoryRemoteMedia(),
-    thumbnailLoader: { load, prefetch },
-    thumbnailQuality,
-    paused: new Signal(paused),
+    resolvePlaceholderUrl: media => media.locator,
+    bindThumbnail,
+    prefetch,
     gridSettings: { layout, columnCount: new Signal(2) },
     readTileFields: post => ({
       actions: [],
@@ -95,7 +83,7 @@ function setup(initialLayout: GridLayoutKind, { posts = POSTS, paused = false, t
   element.getBoundingClientRect = (): DOMRect => ({ top: 0 }) as DOMRect;
   sizeObserver.resize(element, { width: SHOWN_SIZE.width, height: 0 });
   sizeObserver.resize(scrollContainer, SHOWN_SIZE);
-  return { element, dispose, layout, thumbnailQuality, scrollContainer, load, prefetch, watchedTiles, onPlainClick };
+  return { element, dispose, layout, bindThumbnail, unbindThumbnail, prefetch, watchedTiles, onPlainClick };
 }
 
 function queryTiles(element: HTMLElement): HTMLElement[] {
@@ -104,10 +92,6 @@ function queryTiles(element: HTMLElement): HTMLElement[] {
 
 function readPlaceholderUrls(element: HTMLElement): string[] {
   return queryTiles(element).map(tile => tile.querySelector<HTMLImageElement>(`.${TileClass.placeholder}`)!.getAttribute("src")!);
-}
-
-function readLoadedLocators({ load }: Pick<Setup, "load">): string[] {
-  return load.mock.calls.map(([thumbnailRequest]) => thumbnailRequest.media.locator);
 }
 
 function createManyPosts(count: number): Post[] {
@@ -145,52 +129,39 @@ describe("composePostGrid", () => {
     }).toEqual({ href: "#post-2", newTiles: [true, false], clicked: ["2"] });
   });
 
-  test("loads each seen virtual tile's thumbnail at its width, with the quality and fit chosen", () => {
-    const { load, watchedTiles } = setup("square");
+  test("binds each tile's thumbnail to its media as read, its width and the layout's fit", () => {
+    const { bindThumbnail } = setup("square");
 
-    for (const watchedTile of watchedTiles) {
-      watchedTile.reportVisible(true);
-    }
-    const thumbnailRequests = load.mock.calls.map(([thumbnailRequest]) => thumbnailRequest).filter(({ tileWidth }) => tileWidth > 0);
-
-    expect(thumbnailRequests).toEqual(POSTS.map(post => ({
-      media: readCorrectedMedia(post), tileWidth: expect.any(Number), objectFit: "cover", quality: "medium"
+    expect(bindThumbnail.mock.calls.map(([{ request }]) => request.value)).toEqual(POSTS.map(post => ({
+      media: readCorrectedMedia(post), tileWidth: expect.any(Number), objectFit: "cover"
     })));
   });
 
-  test.each<GridLayoutKind>(["square", "flow"])("loads a tile's thumbnail only once it is seen within the scroll container in the %s layout", layout => {
-    const { load, watchedTiles, scrollContainer } = setup(layout);
-    const loadedBefore = readLoadedLocators({ load });
+  test.each<GridLayoutKind>(["square", "flow"])("makes a tile's thumbnail active only once the tile is seen in the %s layout", layout => {
+    const { bindThumbnail, watchedTiles } = setup(layout);
+    const readActive = (): boolean[] => bindThumbnail.mock.calls.map(([{ active }]) => active.value);
+    const activeBefore = readActive();
 
-    watchedTiles[1].reportVisible(true);
-    expect({
-      watchedWithin: watchedTiles.map(watchedTile => watchedTile.scrollContainer),
-      loadedBefore,
-      loadedAfter: readLoadedLocators({ load })
-    }).toEqual({ watchedWithin: [scrollContainer, scrollContainer], loadedBefore: [], loadedAfter: ["corrected/2"] });
+    watchedTiles[1].reportActive(true);
+    expect({ activeBefore, activeAfter: readActive() }).toEqual({ activeBefore: [false, false], activeAfter: [false, true] });
   });
 
-  test.each<GridLayoutKind>(["square", "flow"])("stops watching tiles once disposed in the %s layout", layout => {
-    const { dispose, watchedTiles } = setup(layout);
+  test.each<GridLayoutKind>(["square", "flow"])("stops watching and unbinds its tiles once disposed in the %s layout", layout => {
+    const { dispose, watchedTiles, unbindThumbnail } = setup(layout);
     const watchedBefore = watchedTiles.length;
 
     dispose();
-    expect([watchedBefore, watchedTiles.length]).toEqual([2, 0]);
+    expect([watchedBefore, watchedTiles.length, unbindThumbnail.mock.calls.length]).toEqual([2, 0, 2]);
   });
 
-  test("loads nothing while paused", () => {
-    const { load, watchedTiles } = setup("square", { paused: true });
+  test("hands the posts ahead to prefetch with the fit its tiles draw with", () => {
+    const posts = createManyPosts(400);
+    const { prefetch } = setup("square", posts);
+    const [prefetchCells, objectFit] = prefetch.mock.lastCall!;
 
-    for (const watchedTile of watchedTiles) {
-      watchedTile.reportVisible(true);
-    }
-    expect(readLoadedLocators({ load })).toEqual([]);
-  });
-
-  test("prefetches the posts ahead at the current quality", () => {
-    const { prefetch } = setup("square", { posts: createManyPosts(400) });
-    const thumbnailRequests = prefetch.mock.lastCall![0];
-
-    expect([thumbnailRequests.length > 0, thumbnailRequests.every(({ quality }) => quality === "medium")]).toEqual([true, true]);
+    expect({
+      aheadOnly: prefetchCells.length > 0 && prefetchCells.every(({ value: post }) => posts.indexOf(post) >= 2),
+      objectFit: objectFit.value
+    }).toEqual({ aheadOnly: true, objectFit: "cover" });
   });
 });

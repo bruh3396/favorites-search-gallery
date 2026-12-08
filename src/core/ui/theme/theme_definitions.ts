@@ -1,8 +1,8 @@
 /* eslint-disable @stylistic/max-len */
 /* eslint-disable key-spacing */
 import { THEMES, Theme } from "@/core/ui/theme/theme";
-import { ThemeColors } from "@/core/ui/theme/theme_colors";
-import { ThemeDefinition } from "@/core/ui/theme/theme_definition";
+import { ThemeColors } from "@/core/boundary/theme/theme_colors";
+import { ThemeDefinition } from "@/core/boundary/theme/theme_definition";
 
 //                  surface    sunken     text       muted      accent     onAccent
 type Row = readonly [string, string, string, string, string, string];

@@ -1,6 +1,6 @@
 import { MosaicItem, groupMosaicItems } from "@/core/features/bulk_download/mosaic_item";
 import { Readable, effect } from "@/core/utils/reactive/signal";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { computeMosaicLayout } from "@/core/features/bulk_download/mosaic_layout";
 import { h } from "@/core/ui/h/h";

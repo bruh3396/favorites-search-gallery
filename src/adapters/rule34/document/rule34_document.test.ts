@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { Rule34Document } from "@/adapters/rule34/document/rule34_document";
-import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
-import { ThemeColors } from "@/core/ui/theme/theme_colors";
+import { ThemeColors } from "@/core/boundary/theme/theme_colors";
+import { createThemeColors } from "@/testing/theme_colors";
+import { createThemeDefinition } from "@/testing/theme_definition";
 
 const globals = window as unknown as Record<string, unknown>;
 const replaceState = vi.fn<History["replaceState"]>();
@@ -310,9 +311,11 @@ describe("Rule34Document", () => {
       const header = addHeader();
       const rule34Document = createRule34Document();
 
-      rule34Document.setTheme(THEME_DEFINITIONS.cherry);
+      const themeDefinition = createThemeDefinition();
+
+      rule34Document.setTheme(themeDefinition);
       rule34Document.setColorScheme("dark");
-      expect(readHeaderColors(header)).toEqual(readExpectedColors(THEME_DEFINITIONS.cherry.darkColors));
+      expect(readHeaderColors(header)).toEqual(readExpectedColors(themeDefinition.darkColors));
     });
   });
 
@@ -323,38 +326,43 @@ describe("Rule34Document", () => {
 
     test("colors the site's header with the theme for the site's color scheme", () => {
       const header = addHeader();
+      const themeDefinition = createThemeDefinition();
 
       document.cookie = "theme=dark; path=/";
-      createRule34Document().setTheme(THEME_DEFINITIONS.frost);
-      expect(readHeaderColors(header)).toEqual(readExpectedColors(THEME_DEFINITIONS.frost.darkColors));
+      createRule34Document().setTheme(themeDefinition);
+      expect(readHeaderColors(header)).toEqual(readExpectedColors(themeDefinition.darkColors));
     });
 
     test("colors the rest of the site through the site's color variables", () => {
       const sidebar = document.createElement("div");
-      const { text, accent } = THEME_DEFINITIONS.frost.lightColors;
+      const themeDefinition = createThemeDefinition();
+      const { text, accent } = themeDefinition.lightColors;
 
       document.body.append(sidebar);
-      createRule34Document().setTheme(THEME_DEFINITIONS.frost);
+      createRule34Document().setTheme(themeDefinition);
       expect([readSiteColor(sidebar, "--c-text"), readSiteColor(sidebar, "--c-link")]).toEqual([text, accent]);
     });
 
     test("replaces the previous theme instead of stacking another", () => {
       const header = addHeader();
       const rule34Document = createRule34Document();
+      const replacingThemeDefinition = createThemeDefinition({ lightColors: createThemeColors({ surface: "#ffeeee", accent: "#cc0000" }) });
 
-      rule34Document.setTheme(THEME_DEFINITIONS.frost);
-      rule34Document.setTheme(THEME_DEFINITIONS.cherry);
-      expect(readHeaderColors(header)).toEqual(readExpectedColors(THEME_DEFINITIONS.cherry.lightColors));
+      rule34Document.setTheme(createThemeDefinition());
+      rule34Document.setTheme(replacingThemeDefinition);
+      expect(readHeaderColors(header)).toEqual(readExpectedColors(replacingThemeDefinition.lightColors));
       expect(document.head.querySelectorAll("style")).toHaveLength(1);
     });
+  });
 
-    test("leaves the site's own look alone for the rule34 theme", () => {
+  describe("clearTheme", () => {
+    test("gives the site back its own look", () => {
       const sidebar = document.createElement("div");
       const rule34Document = createRule34Document();
 
       document.body.append(sidebar);
-      rule34Document.setTheme(THEME_DEFINITIONS.frost);
-      rule34Document.setTheme(THEME_DEFINITIONS.rule34);
+      rule34Document.setTheme(createThemeDefinition());
+      rule34Document.clearTheme();
       expect(readSiteColor(sidebar, "--c-text")).toBe("");
     });
   });

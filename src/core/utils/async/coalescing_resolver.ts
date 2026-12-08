@@ -1,5 +1,5 @@
 import { CoalescingExecutor, CoalescingExecutorConfiguration } from "@/core/utils/async/coalescing_executor";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 
 export type CoalescingResolverConfiguration = CoalescingExecutorConfiguration;
 

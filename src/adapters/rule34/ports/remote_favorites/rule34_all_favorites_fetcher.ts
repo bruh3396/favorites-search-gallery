@@ -1,5 +1,5 @@
 import { Post } from "@/core/domain/post/post";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { SortedArray } from "@/core/utils/collection/sorted_array";
 
 const PENDING_POLL_INTERVAL = 200;

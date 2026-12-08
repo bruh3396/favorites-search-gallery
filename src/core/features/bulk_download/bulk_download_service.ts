@@ -7,10 +7,10 @@ import { BulkDownloadZipCapacity } from "@/core/features/bulk_download/bulk_down
 import { BulkDownloadZipNamer } from "@/core/features/bulk_download/bulk_download_zip_namer";
 import { BulkDownloadZipWriter } from "@/core/features/bulk_download/bulk_download_zip_writer";
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
-import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
+import { RandomSource } from "@/core/utils/random/random_source";
 import { Readable } from "@/core/utils/reactive/signal";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { TaggedMediaItem } from "@/core/features/bulk_download/tagged_media_item";
 import { TaskQueue } from "@/core/utils/async/task_queue";

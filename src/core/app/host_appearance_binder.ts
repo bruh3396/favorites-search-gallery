@@ -8,7 +8,7 @@ import { applyTheme } from "@/core/ui/theme/theme_applier";
 
 export interface HostAppearanceBinderDependencies {
   sharedPreferences: Pick<SharedPreferences, "theme" | "glassEnabled" | "colorScheme">;
-  hostPage: Pick<HostPage, "setTheme">;
+  hostPage: Pick<HostPage, "setTheme" | "clearTheme">;
   previewedTheme?: Readable<Theme | null>;
 }
 
@@ -17,10 +17,16 @@ export function bindHostAppearance(appRoot: HTMLElement, { sharedPreferences, ho
     appRoot.style.colorScheme = sharedPreferences.colorScheme.value;
   });
   effect(() => {
-    const themeDefinition = THEME_DEFINITIONS[previewedTheme?.value ?? sharedPreferences.theme.value];
+    const theme = previewedTheme?.value ?? sharedPreferences.theme.value;
+    const themeDefinition = THEME_DEFINITIONS[theme];
 
     applyTheme(appRoot, themeDefinition);
-    hostPage.setTheme(themeDefinition);
+
+    if (theme === "rule34") {
+      hostPage.clearTheme();
+    } else {
+      hostPage.setTheme(themeDefinition);
+    }
   });
   effect(() => {
     applyGlass(appRoot, { glassEnabled: sharedPreferences.glassEnabled.value });

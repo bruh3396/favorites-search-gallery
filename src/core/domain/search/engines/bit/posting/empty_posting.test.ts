@@ -45,4 +45,21 @@ describe("EMPTY_POSTING", () => {
     EMPTY_POSTING.orComplementInto(accumulatorBitSet);
     expect(accumulatorBitSet.cardinality()).toBe(BIT_SET_SIZE);
   });
+
+  test("counts nothing within a bit set", () => {
+    expect(EMPTY_POSTING.countWithin(createBitSet(BIT_SET_SIZE, [3, 40]))).toBe(0);
+  });
+
+  test("finds no position within a bit set", () => {
+    expect(EMPTY_POSTING.firstWithin(createBitSet(BIT_SET_SIZE, [3, 40]))).toBeUndefined();
+  });
+
+  test("marks nothing as seen", () => {
+    const seenOnceBitSet = createBitSet(BIT_SET_SIZE, [3]);
+    const seenTwiceBitSet = createBitSet(BIT_SET_SIZE, []);
+
+    EMPTY_POSTING.markSeen(createBitSet(BIT_SET_SIZE, [3, 40]), seenOnceBitSet, seenTwiceBitSet);
+    expect(gatherBitSetPositions(seenOnceBitSet)).toEqual([3]);
+    expect(seenTwiceBitSet.isEmpty()).toBe(true);
+  });
 });

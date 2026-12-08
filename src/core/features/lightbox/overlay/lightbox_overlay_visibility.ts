@@ -1,5 +1,5 @@
 import { Readable, Signal } from "@/core/utils/reactive/signal";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { doNothing } from "@/core/utils/function/function_utilities";
 import { onCleanup } from "@/core/utils/reactive/scope";
 

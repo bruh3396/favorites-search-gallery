@@ -57,6 +57,10 @@ export class BitIndex<Doc> {
     return this.docTable.allDocs();
   }
 
+  public findPosition(doc: Doc): number | undefined {
+    return this.docTable.findPosition(doc);
+  }
+
   public build(docs: readonly Doc[], minCapacity: number = docs.length): void {
     this.docTable.reset(docs.length, minCapacity);
     this.algebra.reset();

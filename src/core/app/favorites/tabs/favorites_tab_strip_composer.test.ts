@@ -49,7 +49,7 @@ describe("composeFavoritesTabStrip", () => {
 
     favoritesWorkspace.searchInNewTab("solo");
     tabStrip.querySelectorAll("[role=tab]")[1]!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, composed: true }));
-    [...tabStrip.querySelectorAll<HTMLElement>("[role=menuitem]")].find(menuItem => menuItem.textContent === "Duplicate")!.click();
+    [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find(menuItem => menuItem.textContent === "Duplicate")!.click();
     expect(favoritesWorkspace.tabManager.tabs.peek().map(tab => tab.value.search.query.peek())).toEqual(["", "solo", "solo"]);
   });
 
@@ -58,7 +58,7 @@ describe("composeFavoritesTabStrip", () => {
 
     favoritesWorkspace.searchInNewTab("solo");
     tabStrip.querySelectorAll("[role=tab]")[1]!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, composed: true }));
-    [...tabStrip.querySelectorAll<HTMLElement>("[role=menuitem]")].find(menuItem => menuItem.textContent === "Open in Split View")!.click();
+    [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find(menuItem => menuItem.textContent === "Open in Split View")!.click();
     expect([
       favoritesWorkspace.tabManager.tabs.peek().map(tab => tab.value.search.query.peek()),
       favoritesWorkspace.sideFavoritesTab.peek()?.search.query.peek()

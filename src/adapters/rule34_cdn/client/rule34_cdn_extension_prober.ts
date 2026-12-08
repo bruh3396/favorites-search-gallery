@@ -3,7 +3,7 @@ import { RULE34_CDN_URLS } from "@/adapters/rule34_cdn/client/rule34_cdn_urls";
 import { RateLimiter } from "@/core/utils/async/rate_limiter";
 import { Rule34CdnFetch } from "@/adapters/rule34_cdn/client/rule34_cdn_fetch";
 import { Rule34CdnFileExtension } from "@/adapters/rule34_cdn/client/rule34_cdn_file_extension";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 
 export interface Rule34CdnExtensionProberDependencies {
   fetch: Rule34CdnFetch;

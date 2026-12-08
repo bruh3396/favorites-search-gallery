@@ -17,7 +17,7 @@ import { FAVORITES_TOOL_DEFINITIONS } from "@/core/app/favorites/favorites_tool"
 import { Fact } from "@/core/utils/reactive/fact";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { MatchedView } from "@/core/ui/components/matched_view/matched_view";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { ViewPane } from "@/core/ui/components/view_pane/view_pane";
 import { buildPostIdQuery } from "@/core/domain/search/parsers/post_id_query_builder";

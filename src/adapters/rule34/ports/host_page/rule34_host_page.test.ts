@@ -2,8 +2,8 @@ import { describe, expect, test, vi } from "vitest";
 import { AppMode } from "@/core/boundary/environment/app_mode";
 import { ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { Rule34HostPage } from "@/adapters/rule34/ports/host_page/rule34_host_page";
-import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
-import { ThemeDefinition } from "@/core/ui/theme/theme_definition";
+import { ThemeDefinition } from "@/core/boundary/theme/theme_definition";
+import { createThemeDefinition } from "@/testing/theme_definition";
 
 interface Rule34Document {
   clearNativePage: ReturnType<typeof vi.fn<() => void>>;
@@ -11,6 +11,7 @@ interface Rule34Document {
   setHeaderVisible: ReturnType<typeof vi.fn<(visible: boolean) => void>>;
   setColorScheme: ReturnType<typeof vi.fn<(colorScheme: ColorScheme) => void>>;
   setTheme: ReturnType<typeof vi.fn<(themeDefinition: ThemeDefinition) => void>>;
+  clearTheme: ReturnType<typeof vi.fn<() => void>>;
   setChromeColor: ReturnType<typeof vi.fn<(color: string) => void>>;
   reflectPostListPage: ReturnType<typeof vi.fn<(pageIndex: number) => void>>;
   setPaginatorVisible: ReturnType<typeof vi.fn<(visible: boolean) => void>>;
@@ -26,6 +27,7 @@ function createRule34Document(postListContent: HTMLElement | null = POST_LIST_CO
     setHeaderVisible: vi.fn<(visible: boolean) => void>(),
     setColorScheme: vi.fn<(colorScheme: ColorScheme) => void>(),
     setTheme: vi.fn<(themeDefinition: ThemeDefinition) => void>(),
+    clearTheme: vi.fn<() => void>(),
     setChromeColor: vi.fn<(color: string) => void>(),
     reflectPostListPage: vi.fn<(pageIndex: number) => void>(),
     setPaginatorVisible: vi.fn<(visible: boolean) => void>()
@@ -89,9 +91,17 @@ describe("Rule34HostPage", () => {
 
   test("themes the site", () => {
     const rule34Document = createRule34Document();
+    const themeDefinition = createThemeDefinition();
 
-    new Rule34HostPage({ appMode: "favorites" }, { rule34Document, claimBodyContent }).setTheme(THEME_DEFINITIONS.cherry);
-    expect(rule34Document.setTheme.mock.calls).toEqual([[THEME_DEFINITIONS.cherry]]);
+    new Rule34HostPage({ appMode: "favorites" }, { rule34Document, claimBodyContent }).setTheme(themeDefinition);
+    expect(rule34Document.setTheme.mock.calls).toEqual([[themeDefinition]]);
+  });
+
+  test("clears the site's theme", () => {
+    const rule34Document = createRule34Document();
+
+    new Rule34HostPage({ appMode: "favorites" }, { rule34Document, claimBodyContent }).clearTheme();
+    expect(rule34Document.clearTheme).toHaveBeenCalledOnce();
   });
 
   test("colors the browser's bars and the page behind the app", () => {

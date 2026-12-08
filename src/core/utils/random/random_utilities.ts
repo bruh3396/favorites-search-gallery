@@ -1,4 +1,4 @@
-import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
+import { RandomSource } from "@/core/utils/random/random_source";
 
 const UINT32_RANGE = 2 ** 32;
 

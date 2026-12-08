@@ -1,5 +1,5 @@
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { Size } from "@/core/utils/geometry/size";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { createDebouncedTask } from "@/core/utils/async/debounced_task";

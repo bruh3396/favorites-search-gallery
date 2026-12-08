@@ -4,7 +4,7 @@ import { LabCard } from "@/targets/lab/components/card/lab_card";
 import { LabRow } from "@/targets/lab/components/row/lab_row";
 import { LabShellClass } from "@/targets/lab/shell/lab_shell";
 import { LocalFavorites } from "@/core/boundary/ports/local_favorites/local_favorites";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { Stepper } from "@/core/ui/components/stepper/stepper";
 import { h } from "@/core/ui/h/h";
 

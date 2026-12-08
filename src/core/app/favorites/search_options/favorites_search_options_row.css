@@ -8,4 +8,11 @@
     border-block-end: 1px solid var(--fsg-color-outline-variant);
     background: var(--fsg-color-surface-container);
   }
+
+  .fsg-FavoritesSearchOptionsRow-divider {
+    align-self: stretch;
+    inline-size: 1px;
+    margin-block: 3px;
+    background: var(--fsg-color-outline-variant);
+  }
 }

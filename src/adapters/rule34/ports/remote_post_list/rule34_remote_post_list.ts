@@ -5,7 +5,7 @@ import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_po
 import { Rule34Client } from "@/adapters/rule34/client/rule34_client";
 import { Rule34Document } from "@/adapters/rule34/document/rule34_document";
 import { Rule34Error } from "@/adapters/rule34/client/rule34_error";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 
 export interface Rule34RemotePostListDependencies {
   rule34Client: Pick<Rule34Client, "readPostListPage" | "fetchPostListPage">;

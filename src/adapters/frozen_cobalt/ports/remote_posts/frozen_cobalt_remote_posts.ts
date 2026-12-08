@@ -4,10 +4,10 @@ import { FrozenCobaltClient } from "@/adapters/frozen_cobalt/client/frozen_cobal
 import { FrozenCobaltMediaMinter } from "@/adapters/frozen_cobalt/client/frozen_cobalt_media_minter";
 import { Post } from "@/core/domain/post/post";
 import { PostUnavailableError } from "@/core/boundary/ports/remote_posts/post_unavailable_error";
-import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
+import { RandomSource } from "@/core/utils/random/random_source";
 import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { Retrier } from "@/core/utils/async/retrier";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { UnreachableError } from "@/core/utils/error/unreachable_error";
 import { createExponentialBackoff } from "@/core/utils/async/exponential_backoff";
 import { decodeFrozenCobaltPost } from "@/adapters/frozen_cobalt/client/frozen_cobalt_decoder";

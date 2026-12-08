@@ -1,7 +1,7 @@
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { POST_GRID_LAYOUT_COMPUTERS } from "@/core/ui/post_grid/post_grid_layout_computers";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGrid } from "@/core/ui/virtual_grid/virtual_grid";
@@ -15,7 +15,6 @@ export const SkeletonGridClass = {
 } as const;
 
 const MAX_TILE_COUNT = 500;
-const OVERSCAN = 600;
 const DURATION_STEP_COUNT = 3;
 const DELAY_STEP_COUNT = 4;
 
@@ -42,16 +41,13 @@ export function SkeletonGrid({ aspectRatios, layout, columnCount, scrollContaine
     computeLayout: computed(() => POST_GRID_LAYOUT_COMPUTERS[layout.value]),
     columnCount,
     readGap: readPostGridGap,
-    overscan: OVERSCAN,
-    prefetchDistance: 0,
     mountBudget: MAX_TILE_COUNT,
     pinnedKeys: new Signal<ReadonlySet<string>>(new Set()),
     scrollContainer,
     sizeObserver,
     scheduler,
     handle: new VirtualGridHandle(),
-    createCell: createSkeletonTile,
-    prefetch: () => undefined
+    createCell: createSkeletonTile
   });
 
   effect(() => {

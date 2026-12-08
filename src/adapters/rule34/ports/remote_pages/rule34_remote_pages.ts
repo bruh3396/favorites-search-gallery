@@ -1,9 +1,9 @@
 import { isMissingPageRule34Error, isRetryableRule34Error } from "@/adapters/rule34/client/rule34_error";
-import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
+import { RandomSource } from "@/core/utils/random/random_source";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { Retrier } from "@/core/utils/async/retrier";
 import { Rule34Client } from "@/adapters/rule34/client/rule34_client";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { createExponentialBackoff } from "@/core/utils/async/exponential_backoff";
 
 export interface Rule34RemotePagesDependencies {

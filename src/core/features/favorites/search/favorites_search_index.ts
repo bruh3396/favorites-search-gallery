@@ -8,6 +8,7 @@ import { FavoritesSearchRequest } from "@/core/features/favorites/search/favorit
 import { Milestone } from "@/core/utils/reactive/milestone";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { StringInterner } from "@/core/utils/string/string_interner";
+import { TermGroup } from "@/core/domain/search/engines/term_group";
 import { TermUpdate } from "@/core/domain/search/engines/term_update";
 import { shuffleDeterministically } from "@/core/utils/collection/array_utilities";
 
@@ -67,8 +68,12 @@ export class FavoritesSearchIndex {
     return this.bitSearchEngine.countDocsWithTerm(tag);
   }
 
-  public getFavoritesWithTag(tag: string): readonly Favorite[] {
-    return this.bitSearchEngine.getDocsWithTerm(tag);
+  public getAllTags(): readonly string[] {
+    return this.bitSearchEngine.getAllTerms();
+  }
+
+  public groupFavoritesByTag(tags: Iterable<string>, favorites: readonly Favorite[]): readonly TermGroup<Favorite>[] {
+    return this.bitSearchEngine.groupDocsByTerm(tags, favorites);
   }
 
   public getTagsStartingWith(prefix: string): readonly string[] {

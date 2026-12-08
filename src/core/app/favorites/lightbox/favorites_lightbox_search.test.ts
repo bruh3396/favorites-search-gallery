@@ -27,7 +27,7 @@ function setup(queries: readonly string[] = ["apple"], activeIndex = 0): Setup {
 
   favoritesSearchIndex.rebuild(new FavoritesCollection(new StringInterner()).append(posts));
   localKeyedValues.set("workspace", {
-    tabGroups: [{ favoritesSearchOptions: queries.map(query => ({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query })), activeIndex }]
+    tabGroupSnapshots: [{ snapshots: queries.map(query => ({ favoritesSearchOptions: { ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query } })), activeIndex }]
   });
   const favoritesWorkspace = buildFavoritesWorkspace({
     favoritesSearchIndex, storedValueStorage: localKeyedValues, randomSource: new MemoryRandomSource([0.25, 0.5])

@@ -12,6 +12,7 @@ import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
 import { HostPage } from "@/core/boundary/ports/host_page/host_page";
 import LIGHTBOX_CSS from "@/core/features/lightbox/styles.css?inline";
 import { LocalFavorites } from "@/core/boundary/ports/local_favorites/local_favorites";
+import { Media } from "@/core/domain/media/media";
 import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { MountableApp } from "@/core/app/mountable_app";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
@@ -24,7 +25,7 @@ import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_post_list";
 import { SILENT_THUMBNAIL_EVENTS } from "@/core/boundary/ports/thumbnail_events/silent_thumbnail_events";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
@@ -44,6 +45,8 @@ import { createLightbox } from "@/core/features/lightbox/lightbox";
 import { createPostListService } from "@/core/features/post_list/post_list_service";
 import { createSharedPreferences } from "@/core/app/storage/shared_preferences";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
+import { createTileThumbnailBinding } from "@/core/features/thumbnails/tile_thumbnail_binding";
+import { prefetchThumbnails } from "@/core/features/thumbnails/thumbnail_prefetcher";
 import { readPostAspectRatio } from "@/core/domain/post/post_aspect_ratio_reader";
 
 export interface PostListAppConfiguration {
@@ -110,17 +113,23 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
     const currentPost = lightbox.currentItem.value;
     return new Set(currentPost === undefined ? [] : [currentPost.id]);
   });
+  const { thumbnailQuality, columnCount } = gridPreferences;
+  const scrollContainer = null;
+  const { observeActive, resolvePlaceholderUrl, bindThumbnail } = createTileThumbnailBinding({
+    visibilityObserver, scrollContainer, remoteMedia, thumbnailLoader, thumbnailQuality, paused
+  });
+  const readMedia = (post: Post): Media => mediaResolver.readMedia(post.id) ?? post.media;
   const renderApp = (): HTMLElement[] => h(PostListApp, {
     grid: composePostGrid<Post>({
       posts,
       changed: mediaResolver.corrected,
       pinnedPostIds,
-      readMedia: post => mediaResolver.readMedia(post.id) ?? post.media,
+      readMedia,
       readAspectRatio: readPostAspectRatio,
       virtualGridHandle,
-      scrollContainer: null,
-      sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused,
-      thumbnailQuality: gridPreferences.thumbnailQuality,
+      scrollContainer,
+      sizeObserver, scheduler, observeActive, resolvePlaceholderUrl, bindThumbnail,
+      prefetch: (prefetchCells, objectFit) => prefetchThumbnails(prefetchCells, { readMedia, objectFit, columnCount, thumbnailQuality, thumbnailLoader }),
       gridSettings: gridPreferences,
       readTileFields: post => ({
         actions: [

@@ -2,7 +2,7 @@ import { Icon, createIcon } from "@/core/ui/components/icon/icon";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { ControlProps } from "@/core/ui/components/control/control_props";
 import { ControlWidth } from "@/core/ui/components/control/control_width";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { StepGesture } from "@/core/ui/components/stepper/step_gesture";
 import { doNothing } from "@/core/utils/function/function_utilities";
 import { h } from "@/core/ui/h/h";

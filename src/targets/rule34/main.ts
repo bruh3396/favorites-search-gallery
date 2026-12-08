@@ -30,7 +30,7 @@ import { IndexedDbLocalTagCategories } from "@/adapters/browser/ports/local_tag_
 import { LocalKeyedValues } from "@/core/boundary/ports/local_keyed_values/local_keyed_values";
 import { Media } from "@/core/domain/media/media";
 import { MediaMinter } from "@/core/domain/media/media_minter";
-import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
+import { RandomSource } from "@/core/utils/random/random_source";
 import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { Rule34CdnClient } from "@/adapters/rule34_cdn/client/rule34_cdn_client";
 import { Rule34CdnRemoteMedia } from "@/adapters/rule34_cdn/ports/remote_media/rule34_cdn_remote_media";
@@ -42,7 +42,7 @@ import { Rule34RemoteFavorites } from "@/adapters/rule34/ports/remote_favorites/
 import { Rule34RemotePages } from "@/adapters/rule34/ports/remote_pages/rule34_remote_pages";
 import { Rule34RemotePostList } from "@/adapters/rule34/ports/remote_post_list/rule34_remote_post_list";
 import { Rule34RemotePosts } from "@/adapters/rule34/ports/remote_posts/rule34_remote_posts";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { UnavailableRemotePosts } from "@/core/boundary/ports/remote_posts/unavailable_remote_posts";
 import { V1Storage } from "@/adapters/browser/v1_storage/v1_storage";
 import { V1StorageMigration } from "@/adapters/browser/v1_storage/v1_storage_migration";

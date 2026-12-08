@@ -85,6 +85,18 @@ describe("createLightboxMouseListeners", () => {
     expect([following.defaultPrevented, later.defaultPrevented]).toEqual([true, false]);
   });
 
+  test("keeps the contextmenu that follows a right mousedown from reaching the element under the pointer", () => {
+    const { lightboxMouseListeners } = setup();
+    const tile = document.body.appendChild(document.createElement("div"));
+    const onContextmenu = vi.fn();
+
+    tile.addEventListener("contextmenu", onContextmenu);
+    lightboxMouseListeners.onMousedown(new MouseEvent("mousedown", { button: 2, view: window }));
+    tile.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    tile.remove();
+    expect(onContextmenu).not.toHaveBeenCalled();
+  });
+
   test("stops blocking the contextmenu after another mousedown", () => {
     const { lightboxMouseListeners } = setup();
     const event = createContextmenuEvent();

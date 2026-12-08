@@ -1,6 +1,6 @@
 import { Readable, Signal } from "@/core/utils/reactive/signal";
 import { LocalSnippets } from "@/core/boundary/ports/local_snippets/local_snippets";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { Snippet } from "@/core/domain/snippet/snippet";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 

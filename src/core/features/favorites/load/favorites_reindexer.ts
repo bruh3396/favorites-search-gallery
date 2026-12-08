@@ -3,7 +3,7 @@ import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { Post } from "@/core/domain/post/post";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { TermUpdate } from "@/core/domain/search/engines/term_update";
 
 const TERM_UPDATE_COALESCING = { flushSize: 50, flushTimeout: 1_500 };

@@ -10,13 +10,15 @@ interface FavoritesSearchPanelBodyInput {
   readonly isSearchable: boolean;
   readonly loadPhase: FavoritesLoadState["phase"];
   readonly isFiltered: boolean;
+  readonly isGrouped: boolean;
+  readonly isGroupable: boolean;
 }
 
 export function describeFavoritesSearchPanelBody({
-  resultCount, isSearchable, loadPhase, isFiltered
+  resultCount, isSearchable, loadPhase, isFiltered, isGrouped, isGroupable
 }: FavoritesSearchPanelBodyInput): FavoritesSearchPanelBody {
   if (resultCount > 0) {
-    return { kind: "results" };
+    return isGrouped && !isGroupable ? { kind: "skeleton" } : { kind: "results" };
   }
 
   if (isSearchable) {

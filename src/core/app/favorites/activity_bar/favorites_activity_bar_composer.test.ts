@@ -52,7 +52,8 @@ function setup(): Setup {
   const { favoritesTabStripVisible } = createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["favoritesTabStripVisible"]);
   const tabs = new Signal<readonly Tab<unknown>[]>(createTabs(1));
   const keyBindings: Setup["keyBindings"] = new Signal({
-    toggleTabs: ["t"], toggleSideTab: [], toggleZen: ["z"], openNewTab: ["n"], toggleSettings: [","], toggleSnippets: [], toggleBulkDownload: [], toggleKeyboardShortcuts: ["?"]
+    toggleTabs: ["t"], toggleSideTab: [], toggleZen: ["z"], openNewTab: ["n"], toggleSettings: [","],
+    toggleSnippets: [], toggleBulkDownload: [], toggleKeyboardShortcuts: ["?"]
   });
   const enterZen = vi.fn<() => void>();
   const closeAllTabs = vi.fn<() => void>();

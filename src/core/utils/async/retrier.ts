@@ -1,4 +1,4 @@
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 
 export interface RetrierConfiguration {
   readonly maxAttempts: number;

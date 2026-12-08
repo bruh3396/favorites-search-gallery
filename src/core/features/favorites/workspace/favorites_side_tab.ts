@@ -1,23 +1,26 @@
 import { Readable, Signal } from "@/core/utils/reactive/signal";
 import { FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { FavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
+import { FavoritesTabView } from "@/core/features/favorites/workspace/favorites_tab_view";
 import { FavoritesWorkspaceSnapshot } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
 
 type SideTabSnapshot = FavoritesWorkspaceSnapshot["sideTabSnapshot"];
 
 export interface FavoritesSideTabDependencies {
-  createTab: (favoritesSearchOptions: FavoritesSearchOptions) => FavoritesTab;
+  createTab: (favoritesSearchOptions: FavoritesSearchOptions, favoritesTabView: FavoritesTabView) => FavoritesTab;
 }
 
 export class FavoritesSideTab {
   private closedFavoritesSearchOptions: FavoritesSearchOptions;
+  private closedFavoritesTabView: FavoritesTabView;
   readonly #favoritesTab = new Signal<FavoritesTab | null>(null);
 
   constructor(sideTabSnapshot: SideTabSnapshot, private readonly dependencies: FavoritesSideTabDependencies) {
     this.closedFavoritesSearchOptions = sideTabSnapshot.favoritesSearchOptions;
+    this.closedFavoritesTabView = sideTabSnapshot.favoritesTabView;
 
     if (sideTabSnapshot.isOpen) {
-      this.open(sideTabSnapshot.favoritesSearchOptions);
+      this.open(sideTabSnapshot.favoritesSearchOptions, sideTabSnapshot.favoritesTabView);
     }
   }
 
@@ -25,8 +28,8 @@ export class FavoritesSideTab {
     return this.#favoritesTab;
   }
 
-  public open(favoritesSearchOptions: FavoritesSearchOptions): void {
-    const favoritesTab = this.dependencies.createTab(favoritesSearchOptions);
+  public open(favoritesSearchOptions: FavoritesSearchOptions, favoritesTabView: FavoritesTabView): void {
+    const favoritesTab = this.dependencies.createTab(favoritesSearchOptions, favoritesTabView);
 
     this.#favoritesTab.peek()?.search.dispose();
     favoritesTab.search.start();
@@ -34,7 +37,7 @@ export class FavoritesSideTab {
   }
 
   public reopen(): void {
-    this.open(this.closedFavoritesSearchOptions);
+    this.open(this.closedFavoritesSearchOptions, this.closedFavoritesTabView);
   }
 
   public close(): void {
@@ -42,6 +45,7 @@ export class FavoritesSideTab {
 
     if (favoritesTab !== null) {
       this.closedFavoritesSearchOptions = favoritesTab.search.options.peek();
+      this.closedFavoritesTabView = favoritesTab.view.peek();
       favoritesTab.search.dispose();
       this.#favoritesTab.value = null;
     }
@@ -49,9 +53,14 @@ export class FavoritesSideTab {
 
   public createSnapshot(): SideTabSnapshot {
     const favoritesTab = this.#favoritesTab.value;
-    return {
-      favoritesSearchOptions: favoritesTab === null ? this.closedFavoritesSearchOptions : favoritesTab.search.options.value,
-      isOpen: favoritesTab !== null
+    return favoritesTab === null ? {
+      favoritesSearchOptions: this.closedFavoritesSearchOptions,
+      favoritesTabView: this.closedFavoritesTabView,
+      isOpen: false
+    } : {
+      favoritesSearchOptions: favoritesTab.search.options.value,
+      favoritesTabView: favoritesTab.view.value,
+      isOpen: true
     };
   }
 }

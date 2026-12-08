@@ -66,7 +66,7 @@ async function setup({
     saveTagCategories: (): Promise<void> => Promise.resolve(),
     remotePosts: new MemoryRemotePosts(memoryClient),
     remoteMedia: { probeDurationSeconds: (): Promise<number> => Promise.resolve(0), probePreviewAspectRatio: (): Promise<number> => Promise.resolve(1) },
-    remoteTagCategoryLookup: (): undefined => undefined,
+    tagCategoryLookup: (): undefined => undefined,
     scheduler: new MemoryScheduler()
   });
 

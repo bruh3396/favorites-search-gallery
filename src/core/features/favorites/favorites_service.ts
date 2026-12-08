@@ -11,15 +11,19 @@ import { FavoritesLoader } from "@/core/features/favorites/load/favorites_loader
 import { FavoritesReindexer } from "@/core/features/favorites/load/favorites_reindexer";
 import { FavoritesReloader } from "@/core/features/favorites/load/favorites_reloader";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
+import { FavoritesTagCategoryIndex } from "@/core/features/favorites/search/favorites_tag_category_index";
 import { LocalFavorites } from "@/core/boundary/ports/local_favorites/local_favorites";
 import { Milestone } from "@/core/utils/reactive/milestone";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { PostLibrary } from "@/core/features/favorites/load/post_library";
-import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
+import { RandomSource } from "@/core/utils/random/random_source";
 import { RemoteFavorites } from "@/core/boundary/ports/remote_favorites/remote_favorites";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { StringInterner } from "@/core/utils/string/string_interner";
+import { TagCategory } from "@/core/domain/tag/tag_category";
+import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
+import { TermGroup } from "@/core/domain/search/engines/term_group";
 import { describeFavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state_describer";
 
 export interface FavoritesServiceConfiguration {
@@ -35,6 +39,9 @@ export interface FavoritesServiceDependencies {
   scheduler: Scheduler;
   postLibrary: PostLibrary;
   randomSource: RandomSource;
+  tagCategoryLookup: TagCategoryLookup;
+  tagCategoriesLoaded: Fact;
+  tagCategoriesSaved: Occurrence<readonly string[]>;
 }
 
 export interface FavoritesService {
@@ -45,9 +52,11 @@ export interface FavoritesService {
   readonly loaded: Fact;
   readonly restored: Fact;
   readonly searchable: Fact;
+  readonly tagCategoryGroupable: Fact;
   createSearch: (favoritesSearchConfiguration: FavoritesSearchConfiguration) => FavoritesSearch;
   isFavorited: (postId: string) => boolean;
   countFavoritesWithTag: (tag: string) => number;
+  groupFavoritesByTag: (tagCategory: TagCategory, favorites: readonly Favorite[]) => readonly TermGroup<Favorite>[];
   getTagsStartingWith: (prefix: string) => readonly string[];
   load: () => Promise<void>;
 }
@@ -57,6 +66,10 @@ export function createFavoritesService(configuration: FavoritesServiceConfigurat
   const stringInterner = new StringInterner();
   const favoritesCollection = new FavoritesCollection(stringInterner);
   const favoritesSearchIndex = new FavoritesSearchIndex(stringInterner);
+  const { tagCategoryLookup, tagCategoriesLoaded, tagCategoriesSaved } = dependencies;
+  const favoritesTagCategoryIndex = new FavoritesTagCategoryIndex({
+    tagCategoryLookup, tagCategoriesLoaded, tagCategoriesSaved, stringInterner, favoritesSearchIndex
+  });
   const favoritesBlacklist = new FavoritesBlacklist({ blacklistedTags: configuration.blacklistedTags, force: !configuration.userOwnsFavorites });
   const { localFavorites, remoteFavorites, remotePages, scheduler, postLibrary } = dependencies;
   const favoritesActions = new FavoritesActions({ favoritedByDefault: configuration.userOwnsFavorites, userLoggedIn: configuration.userLoggedIn }, {
@@ -82,6 +95,7 @@ export function createFavoritesService(configuration: FavoritesServiceConfigurat
     loaded,
     restored: favoritesLoader.restored,
     searchable: favoritesSearchIndex.populated,
+    tagCategoryGroupable: favoritesTagCategoryIndex.populated,
     createSearch: favoritesSearchConfiguration => new FavoritesSearch(favoritesSearchConfiguration, {
       index: favoritesSearchIndex,
       favoritesBlacklist,
@@ -89,8 +103,11 @@ export function createFavoritesService(configuration: FavoritesServiceConfigurat
     }),
     isFavorited: postId => favoritesActions.isFavorited(postId),
     countFavoritesWithTag: tag => favoritesSearchIndex.countFavoritesWithTag(tag),
+    groupFavoritesByTag: (tagCategory, favorites) => favoritesSearchIndex
+    .groupFavoritesByTag(favoritesTagCategoryIndex.getTagsInCategory(tagCategory), favorites),
     getTagsStartingWith: prefix => favoritesSearchIndex.getTagsStartingWith(prefix),
     load: async(): Promise<void> => {
+      favoritesTagCategoryIndex.load().catch(console.error);
       await favoritesLoader.load();
       loaded.reach();
     }

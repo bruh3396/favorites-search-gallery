@@ -21,8 +21,16 @@ export class DensePosting implements Posting {
     return this.bitSet.positions();
   }
 
-  public gather<T>(source: readonly T[]): T[] {
-    return this.bitSet.gather(source);
+  public countWithin(bitSet: BitSet): number {
+    return this.bitSet.countWithin(bitSet);
+  }
+
+  public firstWithin(bitSet: BitSet, excludedBitSet?: BitSet): number | undefined {
+    return this.bitSet.firstWithin(bitSet, excludedBitSet);
+  }
+
+  public markSeen(bitSet: BitSet, seenOnceBitSet: BitSet, seenTwiceBitSet: BitSet): void {
+    this.bitSet.markSeen(bitSet, seenOnceBitSet, seenTwiceBitSet);
   }
 
   public andInto(workingBitSet: BitSet): boolean {

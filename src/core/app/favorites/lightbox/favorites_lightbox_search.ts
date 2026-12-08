@@ -4,6 +4,7 @@ import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
 import { UndoStack } from "@/core/utils/collection/undo_stack";
+import { narrowFavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options_narrower";
 
 interface Anchor {
   readonly tabId: string;
@@ -190,8 +191,5 @@ function addToFilters(filters: ReadonlyMap<string, ExactSearchTerm>, exactSearch
 }
 
 function buildAnchoredSearchOptions(favoritesSearchOptions: FavoritesSearchOptions, filters: ReadonlyMap<string, ExactSearchTerm>): FavoritesSearchOptions {
-  const query = favoritesSearchOptions.query.trim();
-  const keptQuery = favoritesSearchOptions.isInverted && query !== "" ? `-( ${query} )` : query;
-  const filterLiterals = [...filters.values()].map(exactSearchTerm => exactSearchTerm.literal);
-  return { ...favoritesSearchOptions, query: [keptQuery, ...filterLiterals].filter(part => part !== "").join(" "), isInverted: false };
+  return narrowFavoritesSearchOptions(favoritesSearchOptions, [...filters.values()].map(exactSearchTerm => exactSearchTerm.literal));
 }

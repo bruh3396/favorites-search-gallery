@@ -53,9 +53,9 @@ import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer"
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
 import TAG_SUGGESTER_CSS from "@/core/features/autocomplete/tag_suggester.css?inline";
+import TERM_GROUP_CELL_CSS from "@/core/app/favorites/search_panel/term_group_cell.css?inline";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
-import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { Theme } from "@/core/ui/theme/theme";
 import { Toast } from "@/core/ui/components/toast/toast";
 import { ToastNotice } from "@/core/ui/components/toast/toast_notice";
@@ -90,7 +90,9 @@ export interface FavoritesAppConfiguration extends FavoritesServiceConfiguration
   readonly scriptVersion: string;
 }
 
-export interface FavoritesAppDependencies extends Omit<FavoritesServiceDependencies, "postLibrary"> {
+export interface FavoritesAppDependencies extends Omit<
+  FavoritesServiceDependencies, "postLibrary" | "tagCategoryLookup" | "tagCategoriesLoaded" | "tagCategoriesSaved"
+> {
   localPosts: LocalPosts;
   localSnippets: LocalSnippets;
   localTagCategories: LocalTagCategories;
@@ -125,29 +127,28 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const { favorites: favoritesState, favoritesSearchHistory, favoritesTabStripVisible, favoritesSearchOptionsVisible, seededSamples } = appState;
   const ownerState = favoritesState.get(favoritesOwnerId);
   const searchHistory = new SearchHistory(DEFAULT_SEARCH_HISTORY_CONFIGURATION, { submittedQueries: favoritesSearchHistory });
-  const fetchedTagCategoryLookup = new Signal<TagCategoryLookup>(() => undefined);
-  const remoteTagCategoryLookup: TagCategoryLookup = tagName => fetchedTagCategoryLookup.value(tagName);
-  const tagCategoryLibrary = new TagCategoryLibrary({ localTagCategories, remoteTagCategoryLookup });
-  const tagCategoryLookup: TagCategoryLookup = tagName => tagCategoryLibrary.get(tagName);
+  const tagCategoryLibrary = new TagCategoryLibrary({ localTagCategories, remoteTagDictionary });
   const postLibrary = new PostLibrary({
-    localPosts, remotePosts, remoteMedia, remoteTagCategoryLookup, scheduler,
+    localPosts, remotePosts, remoteMedia, tagCategoryLookup: tagCategoryLibrary.get, scheduler,
     saveTagCategories: (tagCategories): Promise<void> => tagCategoryLibrary.save(tagCategories)
   });
   const favoritesService = createFavoritesService({
     userOwnsFavorites: configuration.userOwnsFavorites, userLoggedIn: configuration.userLoggedIn, blacklistedTags: configuration.blacklistedTags
   }, {
-    localFavorites, remoteFavorites, remotePages, scheduler, postLibrary, randomSource
+    localFavorites, remoteFavorites, remotePages, scheduler, postLibrary, randomSource,
+    tagCategoryLookup: tagCategoryLibrary.get, tagCategoriesLoaded: tagCategoryLibrary.loaded, tagCategoriesSaved: tagCategoryLibrary.saved
   });
   const favoritesWorkspace = new FavoritesWorkspace({
     favoritesWorkspaceSnapshot: ownerState.workspace, randomSource,
-    createTab: (favoritesSearchOptions): FavoritesTab => createFavoritesTab(
+    createTab: (favoritesSearchOptions, favoritesTabView): FavoritesTab => createFavoritesTab(
       { pageSize: remoteFavorites.pageSize },
-      favoritesService.createSearch({ options: favoritesSearchOptions })
+      favoritesService.createSearch({ options: favoritesSearchOptions }),
+      favoritesTabView
     )
   });
   const bulkDownloadPreferences = favoritesPreferences.bulkDownload;
   const bulkDownloadService = createBulkDownloadService({
-    remoteMedia, scheduler, randomSource, fileSaver, tagCategoryLookup,
+    remoteMedia, scheduler, randomSource, fileSaver, tagCategoryLookup: tagCategoryLibrary.get,
     zipCapacityFiles: bulkDownloadPreferences.zipCapacityFiles, bulkDownloadFilenameCategories: bulkDownloadPreferences.filenameCategories
   });
   const bulkDownloader = new BulkDownloader({ createBulkDownload: bulkDownloadService.createBulkDownload });
@@ -165,12 +166,12 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const postActions = new PostActions({ remoteMedia, remotePages, navigator, fileSaver, clipboard, announce });
   const mediaResolver = new MediaResolver(media => remoteMedia.resolveMedia(media));
   const lightboxKeyBindings = computed(() => applyKeyBindingOverrides(DEFAULT_LIGHTBOX_KEY_BINDINGS, sharedPreferences.lightboxKeyBindingOverrides.value));
+  const copyText = (text: string, message: string): void => {
+    clipboard.write(text).then(() => announce(message), console.error);
+  };
   const favoritesLightbox = composeFavoritesLightbox({
     scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions: postActions, lightboxKeyBindings, favoritesPreferences, favoritesWorkspace,
-    favoritesService, tagCategoryLibrary, navigator, remotePages, announce,
-    copyText: (text, message): void => {
-      clipboard.write(text).then(() => announce(message), console.error);
-    }
+    favoritesService, tagCategoryLibrary, navigator, remotePages, announce, copyText
   });
   const pinnedPostIds = computed((): ReadonlySet<string> => {
     const currentFavorite = favoritesLightbox.currentItem.value;
@@ -205,7 +206,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
     snippets: () => composeFavoritesSnippets({ snippetLibrary, favoritesService, tagCategoryLibrary, navigator, favoritesWorkspace, confirmer }),
     bulkDownload: () => composeFavoritesBulkDownload({
       bulkDownloader, scheduler, favoritesLoaded: favoritesService.loaded, favoritesWorkspace,
-      bulkDownloadPreferences, tagCategoryLookup, viewport
+      bulkDownloadPreferences, tagCategoryLookup: tagCategoryLibrary.get, viewport
     })
   };
   const progressByTool: Partial<Record<FavoritesTool, Readable<number | null>>> = {
@@ -219,7 +220,8 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
       const appRoot = new AppRoot({
         colorScheme: sharedPreferences.colorScheme.peek(), themeDefinition: THEME_DEFINITIONS[sharedPreferences.theme.peek()], appFont: DEFAULT_APP_FONT,
         styles: [
-          UI_CSS, APP_CSS, SEARCH_PANEL_CSS, FAVORITES_SEARCH_OPTIONS_ROW_CSS, SIDE_PANE_CSS, SIDE_PANE_HEADER_CSS, SNIPPETS_CSS, BULK_DOWNLOAD_CSS,
+          UI_CSS, APP_CSS, SEARCH_PANEL_CSS, TERM_GROUP_CELL_CSS, FAVORITES_SEARCH_OPTIONS_ROW_CSS,
+          SIDE_PANE_CSS, SIDE_PANE_HEADER_CSS, SNIPPETS_CSS, BULK_DOWNLOAD_CSS,
           LIGHTBOX_CSS, FAVORITE_LIGHTBOX_FILTERS_CSS, LIGHTBOX_TAGS_CSS, LIGHTBOX_TAG_CSS, TAG_SUGGESTER_CSS, QUERY_EXPANSION_CSS
         ]
       }, container.ownerDocument);
@@ -229,8 +231,13 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
       const renderPanel = (favoritesTab: FavoritesTab): HTMLElement => composeFavoritesSearchPanel(favoritesTab, favoritesSearchPanelConfiguration, {
         favoritesService, favoritesPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteAspectRatioRecorder,
         visibilityObserver, sizeObserver, thumbnailLoader, paused, remoteMedia, remotePages, navigator, postActions, snippetLibrary, tagCategoryLibrary,
-        mediaResolver, scheduler, pinnedPostIds,
+        mediaResolver, scheduler, pinnedPostIds, copyText,
         openLightbox: favorite => favoritesLightbox.open(favoritesTab.search, favorite),
+        openSideTab: (favoritesSearchOptions, favoritesTabView) => favoritesWorkspace.openSideTab(favoritesSearchOptions, favoritesTabView),
+        openActiveTab: (favoritesSearchOptions, favoritesTabView) => {
+          favoritesWorkspace.openActiveTab(favoritesSearchOptions, favoritesTabView);
+        },
+        searchInMatchingTab: query => favoritesWorkspace.searchInMatchingTab(query),
         prefetchLightbox: favorite => favoritesLightbox.prefetch(favoritesTab.search, favorite),
         cancelLightboxPrefetch: () => favoritesLightbox.cancelPrefetch()
       });
@@ -272,11 +279,9 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         hostPage.setHeaderVisible(favoritesPreferences.nativeHeaderVisible.value);
         windowFill.refit();
       });
-      remoteTagDictionary.fetch().then(receivedTagCategoryLookup => {
-        fetchedTagCategoryLookup.value = receivedTagCategoryLookup;
-      }, console.error);
+      tagCategoryLibrary.fetchRemote().catch(console.error);
       favoritesService.restored.wait().then(() => {
-        tagCategoryLibrary.load().catch(console.error);
+        tagCategoryLibrary.loadStored().catch(console.error);
         snippetLibrary.load().catch(console.error);
       }, console.error);
       favoritesService.load().catch(console.error);

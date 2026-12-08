@@ -35,15 +35,17 @@ interface SetupOptions {
   readAspectRatio?: VirtualGridProps<string>["readAspectRatio"];
   measured?: boolean;
   hoverIntentDependencies?: VirtualGridProps<string>["hoverIntentDependencies"];
+  listMenuItems?: VirtualGridProps<string>["listMenuItems"];
+  readMenuHeading?: VirtualGridProps<string>["readMenuHeading"];
 }
 
 const LONGER_THAN_HOVER_DELAYS = 1_000;
 
-type PrefetchCells =Parameters<VirtualGridProps<string>["prefetch"]>[0];
+type PrefetchCells = Parameters<NonNullable<VirtualGridProps<string>["prefetch"]>>[0];
 
 function setup({
   pinnedKeys = new Set(), readGap = (): number => 10, scrollsWindow = false, overscan = 0, prefetchDistance = 0, mountBudget = 100,
-  readAspectRatio = (): number => 1, measured = true, hoverIntentDependencies
+  readAspectRatio = (): number => 1, measured = true, hoverIntentDependencies, listMenuItems, readMenuHeading
 }: SetupOptions = {}): Setup {
   const values = new Signal<readonly string[]>(Array.from({ length: 20 }, (_, index) => String(index)));
   const columnCount = new Signal(2);
@@ -75,6 +77,8 @@ function setup({
       scheduler={scheduler}
       handle={virtualGridHandle}
       hoverIntentDependencies={hoverIntentDependencies}
+      listMenuItems={listMenuItems}
+      readMenuHeading={readMenuHeading}
       createCell={(value, cellSize) => {
         cellSizes.set(value, cellSize);
         return <div dataset={{ key: value }} />;
@@ -142,6 +146,24 @@ function setupHovered(): Setup & { onRest: Mock<(value: string) => void>; onScro
 
 function enterCell(element: HTMLElement, key: string): void {
   element.querySelector(`[data-key='${key}']`)!.parentElement!.dispatchEvent(new Event("pointerenter"));
+}
+
+function rightClick(eventTarget: EventTarget, { shiftKey = false }: { shiftKey?: boolean } = {}): MouseEvent {
+  const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, composed: true, shiftKey });
+
+  eventTarget.dispatchEvent(event);
+  return event;
+}
+
+function setupMenu(): Setup {
+  return setup({
+    listMenuItems: value => [{ label: `Open ${value}`, onChoose: doNothing }, { label: `Copy ${value}`, onChoose: doNothing }],
+    readMenuHeading: value => `Cell ${value}`
+  });
+}
+
+function readMenu(element: HTMLElement): string[] {
+  return [...element.querySelectorAll("[role=menu] > li")].map(item => item.textContent ?? "");
 }
 
 function movePointer(scrollTarget: EventTarget, x: number, y: number): void {
@@ -260,6 +282,60 @@ describe("VirtualGrid", () => {
     expect([createdBeforeHeight, createdKeys]).toEqual([[], ["0", "1", "2", "3", "19"]]);
   });
 
+  test("overscans 600 px and mounts 12 new cells a frame unless told otherwise, with no prefetch to ask", () => {
+    const sizeObserver = new MemorySizeObserver();
+    const scheduler = new MemoryScheduler();
+    const scrollContainer = document.createElement("div");
+    const { result: element } = render(document, () => (
+      <VirtualGrid<string>
+        values={new Signal(Array.from({ length: 20 }, (_, index) => String(index)))}
+        readKey={value => value}
+        readAspectRatio={() => 1}
+        computeLayout={new Signal(computeSquareLayout)}
+        columnCount={new Signal(2)}
+        readGap={() => 10}
+        pinnedKeys={new Signal<ReadonlySet<string>>(new Set())}
+        scrollContainer={scrollContainer}
+        sizeObserver={sizeObserver}
+        scheduler={scheduler}
+        handle={new VirtualGridHandle()}
+        createCell={value => <div dataset={{ key: value }} />}
+      />
+    ));
+    const mountedKeysByFrame: string[][] = [];
+
+    sizeObserver.resize(element, { width: 210, height: 0 });
+    sizeObserver.resize(scrollContainer, { width: 210, height: 200 });
+    mountedKeysByFrame.push(readMountedKeys(element));
+    scheduler.runFrame();
+    mountedKeysByFrame.push(readMountedKeys(element));
+    expect(mountedKeysByFrame).toEqual([
+      Array.from({ length: 12 }, (_, index) => String(index)),
+      Array.from({ length: 16 }, (_, index) => String(index))
+    ]);
+  });
+
+  test("opens a menu headed and listed for the cell right-clicked", () => {
+    const { element } = setupMenu();
+    const event = rightClick(element.querySelector("[data-key='2']")!);
+
+    expect([event.defaultPrevented, readMenu(element)]).toEqual([true, ["Cell 2", "Open 2", "Copy 2"]]);
+  });
+
+  test("leaves a shift right-click to the browser's menu", () => {
+    const { element } = setupMenu();
+    const event = rightClick(element.querySelector("[data-key='2']")!, { shiftKey: true });
+
+    expect([event.defaultPrevented, readMenu(element)]).toEqual([false, []]);
+  });
+
+  test("leaves a right-click between cells to the browser's menu", () => {
+    const { element } = setupMenu();
+    const event = rightClick(element);
+
+    expect([event.defaultPrevented, readMenu(element)]).toEqual([false, []]);
+  });
+
   test("keeps a pinned cell mounted out of view", () => {
     expect(readMountedKeys(setup({ pinnedKeys: new Set(["19"]) }).element)).toContain("19");
   });
@@ -306,6 +382,17 @@ describe("VirtualGrid", () => {
     columnCount.value = 3;
     scheduler.runFrame();
     expect([virtualGridHandle.topIndex.value, -element.getBoundingClientRect().top]).toEqual([6, expect.closeTo(181.5, 1)]);
+  });
+
+  test("keeps a zero-height top cell on top on relayout", () => {
+    const { columnCount, scheduler, virtualGridHandle, scrollTo } = setup({ readGap: () => 210 });
+
+    scrollTo(430);
+    const topIndex = virtualGridHandle.topIndex.value;
+
+    columnCount.value = 1;
+    scheduler.runFrame();
+    expect(virtualGridHandle.topIndex.value).toBe(topIndex);
   });
 
   test("keeps the scroll position when the values change", () => {

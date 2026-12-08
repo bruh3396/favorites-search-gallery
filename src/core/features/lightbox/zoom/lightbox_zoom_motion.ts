@@ -1,6 +1,6 @@
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { LightboxZoom } from "@/core/features/lightbox/zoom/lightbox_zoom";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { createDebouncedTask } from "@/core/utils/async/debounced_task";
 import { onCleanup } from "@/core/utils/reactive/scope";
 

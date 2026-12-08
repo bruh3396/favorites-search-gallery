@@ -1,6 +1,6 @@
 import { Post } from "@/core/domain/post/post";
 import { RULE34_PAGE_SIZE } from "@/adapters/rule34/client/rule34_page_size";
-import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
+import { RandomSource } from "@/core/utils/random/random_source";
 import { RemoteFavoriteAddResult } from "@/core/boundary/ports/remote_favorites/remote_favorite_add_result";
 import { RemoteFavorites } from "@/core/boundary/ports/remote_favorites/remote_favorites";
 import { Retrier } from "@/core/utils/async/retrier";
@@ -11,7 +11,7 @@ import { Rule34FavoriteActions } from "@/adapters/rule34/ports/remote_favorites/
 import { Rule34Fetch } from "@/adapters/rule34/client/rule34_fetch";
 import { Rule34MissingFavoritesFinder } from "@/adapters/rule34/ports/remote_favorites/rule34_missing_favorites_finder";
 import { Rule34NewFavoritesFinder } from "@/adapters/rule34/ports/remote_favorites/rule34_new_favorites_finder";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { createExponentialBackoff } from "@/core/utils/async/exponential_backoff";
 import { isRetryableRule34Error } from "@/adapters/rule34/client/rule34_error";
 

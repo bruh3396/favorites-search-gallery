@@ -1,4 +1,5 @@
 import { h, render } from "@/core/ui/h/h";
+import { AppRootClass } from "@/core/ui/app_root/app_root";
 import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
 import { ListboxClass } from "@/core/ui/components/listbox/listbox";
 import { PopoverClass } from "@/core/ui/components/popover/popover";
@@ -165,7 +166,7 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
       target.setAttribute("aria-expanded", "true");
       target.ownerDocument.addEventListener("pointerdown", handleOutsidePointerdown, { capture: true });
     } else {
-      target.append(scrim, popup);
+      findMenuLayer(target).append(scrim, popup);
       openingPointer = event;
     }
     placePopup();
@@ -263,6 +264,16 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
   }
   onCleanup(close);
   return target;
+}
+
+function findMenuLayer(target: HTMLElement): ParentNode {
+  const layer = target.closest<HTMLElement>(`dialog[open], .${AppRootClass.root}`);
+
+  if (layer !== null) {
+    return layer;
+  }
+  const rootNode = target.getRootNode();
+  return rootNode === target.ownerDocument ? target.ownerDocument.body : rootNode as ParentNode;
 }
 
 function readViewport(popup: HTMLElement): { zoom: number; width: number; height: number } {

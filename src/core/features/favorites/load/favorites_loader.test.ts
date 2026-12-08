@@ -49,7 +49,7 @@ async function setup({ localFavoritePosts = [], remoteFavoritePosts }: LoadSourc
     saveTagCategories: (): Promise<void> => Promise.resolve(),
     remotePosts: new MemoryRemotePosts(memoryClient),
     remoteMedia: new MemoryRemoteMedia(),
-    remoteTagCategoryLookup: (): undefined => undefined,
+    tagCategoryLookup: (): undefined => undefined,
     scheduler
   });
   const favoritesLoader = new FavoritesLoader({

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { MemoryHostPage } from "@/adapters/memory/ports/host_page/memory_host_page";
-import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
+import { createThemeDefinition } from "@/testing/theme_definition";
 
 describe("MemoryHostPage", () => {
   test("reports no header unless told it has one", () => {
@@ -34,9 +34,19 @@ describe("MemoryHostPage", () => {
   test("remembers its theme", () => {
     const hostPage = new MemoryHostPage();
 
+    const themeDefinition = createThemeDefinition();
+
     expect(hostPage.themeDefinition).toBeNull();
-    hostPage.setTheme(THEME_DEFINITIONS.cherry);
-    expect(hostPage.themeDefinition).toBe(THEME_DEFINITIONS.cherry);
+    hostPage.setTheme(themeDefinition);
+    expect(hostPage.themeDefinition).toBe(themeDefinition);
+  });
+
+  test("forgets its theme once cleared", () => {
+    const hostPage = new MemoryHostPage();
+
+    hostPage.setTheme(createThemeDefinition());
+    hostPage.clearTheme();
+    expect(hostPage.themeDefinition).toBeNull();
   });
 
   test("remembers its chrome color", () => {

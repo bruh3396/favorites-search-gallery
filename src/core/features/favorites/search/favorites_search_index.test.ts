@@ -76,11 +76,20 @@ describe("FavoritesSearchIndex", () => {
     });
   });
 
-  describe("getFavoritesWithTag", () => {
-    test("finds the favorites carrying a tag", () => {
-      const { favoritesSearchIndex } = setup(createTaggedPosts("apple", "apple banana", "cherry"));
+  describe("getAllTags", () => {
+    test("lists every indexed tag once", () => {
+      const { favoritesSearchIndex } = setup(createTaggedPosts("apple", "apple banana"));
 
-      expect(["apple", "banana", "ghost"].map(tag => favoritesSearchIndex.getFavoritesWithTag(tag).length)).toEqual([2, 1, 0]);
+      expect(favoritesSearchIndex.getAllTags().toSorted()).toEqual(["apple", "banana"]);
+    });
+  });
+
+  describe("groupFavoritesByTag", () => {
+    test("groups the given favorites under each given tag", () => {
+      const { favorites, favoritesSearchIndex } = setup(createTaggedPosts("apple", "apple banana", "cherry"));
+
+      expect(favoritesSearchIndex.groupFavoritesByTag(["apple", "banana"], favorites).map(({ term, count }) => [term, count]))
+        .toEqual([["apple", 2], ["banana", 1]]);
     });
   });
 

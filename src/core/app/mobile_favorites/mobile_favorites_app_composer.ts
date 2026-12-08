@@ -35,7 +35,6 @@ import TAG_SUGGESTER_CSS from "@/core/features/autocomplete/tag_suggester.css?in
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TabPanel } from "@/core/ui/components/tabs/tab_panel";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
-import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import UI_CSS from "@/core/ui/styles.css?inline";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
@@ -53,7 +52,9 @@ export interface MobileFavoritesAppConfiguration extends FavoritesServiceConfigu
   readonly colorScheme: ColorScheme;
 }
 
-export interface MobileFavoritesAppDependencies extends Omit<FavoritesServiceDependencies, "postLibrary" | "remotePages"> {
+export interface MobileFavoritesAppDependencies extends Omit<
+  FavoritesServiceDependencies, "postLibrary" | "remotePages" | "tagCategoryLookup" | "tagCategoriesLoaded" | "tagCategoriesSaved"
+> {
   localPosts: LocalPosts;
   localTagCategories: LocalTagCategories;
   remoteTagDictionary: RemoteTagDictionary;
@@ -80,24 +81,24 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
   const { favorites: favoritesState, favoritesSearchHistory } = appState;
   const ownerState = favoritesState.get(favoritesOwnerId);
   const searchHistory = new SearchHistory(DEFAULT_SEARCH_HISTORY_CONFIGURATION, { submittedQueries: favoritesSearchHistory });
-  const fetchedTagCategoryLookup = new Signal<TagCategoryLookup>(() => undefined);
-  const remoteTagCategoryLookup: TagCategoryLookup = tagName => fetchedTagCategoryLookup.value(tagName);
-  const tagCategoryLibrary = new TagCategoryLibrary({ localTagCategories, remoteTagCategoryLookup });
+  const tagCategoryLibrary = new TagCategoryLibrary({ localTagCategories, remoteTagDictionary });
   const backStack = new BackStack({ history });
   const postLibrary = new PostLibrary({
-    localPosts, remotePosts, remoteMedia, remoteTagCategoryLookup, scheduler,
+    localPosts, remotePosts, remoteMedia, tagCategoryLookup: tagCategoryLibrary.get, scheduler,
     saveTagCategories: (tagCategories): Promise<void> => tagCategoryLibrary.save(tagCategories)
   });
   const favoritesService = createFavoritesService({
     userOwnsFavorites: configuration.userOwnsFavorites, userLoggedIn: configuration.userLoggedIn, blacklistedTags: configuration.blacklistedTags
   }, {
-    localFavorites, remoteFavorites, remotePages, scheduler, postLibrary, randomSource
+    localFavorites, remoteFavorites, remotePages, scheduler, postLibrary, randomSource,
+    tagCategoryLookup: tagCategoryLibrary.get, tagCategoriesLoaded: tagCategoryLibrary.loaded, tagCategoriesSaved: tagCategoryLibrary.saved
   });
   const favoritesWorkspace = new FavoritesWorkspace({
     favoritesWorkspaceSnapshot: ownerState.workspace, randomSource,
-    createTab: (favoritesSearchOptions): FavoritesTab => createFavoritesTab(
+    createTab: (favoritesSearchOptions, favoritesTabView): FavoritesTab => createFavoritesTab(
       { pageSize: remoteFavorites.pageSize },
-      favoritesService.createSearch({ options: favoritesSearchOptions })
+      favoritesService.createSearch({ options: favoritesSearchOptions }),
+      favoritesTabView
     )
   });
   const favoriteAspectRatioRecorder = new FavoriteAspectRatioRecorder(DEFAULT_FAVORITE_ASPECT_RATIO_RECORDER_CONFIGURATION, {
@@ -140,10 +141,8 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
       bindKeyboardHeight(appRoot.element, { viewport });
       bindTouchPanGuard(appRoot.element);
       backStack.load();
-      remoteTagDictionary.fetch().then(receivedTagCategoryLookup => {
-        fetchedTagCategoryLookup.value = receivedTagCategoryLookup;
-      }, console.error);
-      favoritesService.restored.wait().then(() => tagCategoryLibrary.load().catch(console.error), console.error);
+      tagCategoryLibrary.fetchRemote().catch(console.error);
+      favoritesService.restored.wait().then(() => tagCategoryLibrary.loadStored().catch(console.error), console.error);
       favoritesService.load().catch(console.error);
     }
   };

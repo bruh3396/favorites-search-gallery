@@ -6,12 +6,12 @@
 }
 
 .fsg-Tile[data-media-kind="video"] .fsg-Tile-overlay {
-  outline: 2px solid blue;
+  outline: var(--fsg-Tile-media-kind-outline-width, 2px) solid blue;
   outline-offset: -2px;
 }
 
 .fsg-Tile[data-media-kind="gif"] .fsg-Tile-overlay {
-  outline: 2px solid hotpink;
+  outline: var(--fsg-Tile-media-kind-outline-width, 2px) solid hotpink;
   outline-offset: -2px;
 }
 
@@ -33,6 +33,7 @@
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
+  object-position: var(--fsg-Tile-object-position, center);
 }
 
 .fsg-Tile-image {
@@ -41,6 +42,7 @@
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
+  object-position: var(--fsg-Tile-object-position, center);
 }
 
 .fsg-Tile-overlay {

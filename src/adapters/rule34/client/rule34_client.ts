@@ -7,7 +7,7 @@ import { Retrier } from "@/core/utils/async/retrier";
 import { Rule34Document } from "@/adapters/rule34/document/rule34_document";
 import { Rule34Fetch } from "@/adapters/rule34/client/rule34_fetch";
 import { Rule34PostListPage } from "@/adapters/rule34/client/rule34_post_list_page";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { isRetryableRule34Error } from "@/adapters/rule34/client/rule34_error";
 import { parseRule34FavoritesPage } from "@/adapters/rule34/client/rule34_favorites_page_parser";
 import { parseRule34PostListPage } from "@/adapters/rule34/client/rule34_post_list_page_parser";

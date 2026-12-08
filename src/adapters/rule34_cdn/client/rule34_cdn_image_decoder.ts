@@ -3,7 +3,7 @@ import { DecodedImage } from "@/core/boundary/ports/remote_media/decoded_image";
 import { RULE34_CDN_URLS } from "@/adapters/rule34_cdn/client/rule34_cdn_urls";
 import { RequestError } from "@/core/utils/error/request_error";
 import { Rule34CdnFetch } from "@/adapters/rule34_cdn/client/rule34_cdn_fetch";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { fetchRule34CdnBlob } from "@/adapters/rule34_cdn/client/rule34_cdn_blob_fetcher";
 
 const TOO_MANY_REQUESTS = 429;

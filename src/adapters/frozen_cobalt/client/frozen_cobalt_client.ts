@@ -5,7 +5,7 @@ import { FrozenCobaltEndpoints } from "@/adapters/frozen_cobalt/wire/frozen_coba
 import { FrozenCobaltError } from "@/adapters/frozen_cobalt/client/frozen_cobalt_error";
 import { FrozenCobaltIdentity } from "@/adapters/frozen_cobalt/client/frozen_cobalt_identity";
 import { RateLimiter } from "@/core/utils/async/rate_limiter";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { isRecord } from "@/core/utils/guard/unknown_utilities";
 
 export interface FrozenCobaltClientConfiguration {

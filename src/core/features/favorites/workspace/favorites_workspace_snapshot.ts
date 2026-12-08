@@ -1,32 +1,40 @@
 import { Codec, createListCodec, createRecordCodec } from "@/core/utils/codec/codec";
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
+import { DEFAULT_FAVORITES_TAB_VIEW, FavoritesTabView } from "@/core/features/favorites/workspace/favorites_tab_view";
 import { isBoolean, isRecord } from "@/core/utils/guard/unknown_utilities";
 import { FAVORITES_SORT_KEYS } from "@/core/features/favorites/search/favorites_sort_key";
 import { FieldGuards } from "@/core/utils/guard/field_guards";
+import { GROUPABLE_TAG_CATEGORIES } from "@/core/features/favorites/workspace/groupable_tag_categories";
+import { TERM_GROUP_SORT_KEYS } from "@/core/features/favorites/workspace/term_group_sort_key";
 import { createOneOfGuard } from "@/core/utils/guard/one_of_guard";
 import { createSameKindGuard } from "@/core/utils/guard/same_kind_guard";
 import { isPostStatusMask } from "@/core/domain/post/post_status_mask";
 import { isRatingMask } from "@/core/domain/post/rating_mask";
 
-interface TabGroup {
-  readonly favoritesSearchOptions: readonly FavoritesSearchOptions[];
+interface TabSnapshot {
+  readonly favoritesSearchOptions: FavoritesSearchOptions;
+  readonly favoritesTabView: FavoritesTabView;
+}
+
+interface TabGroupSnapshot {
+  readonly snapshots: readonly TabSnapshot[];
   readonly activeIndex: number;
 }
 
-interface SideTabSnapshot {
-  readonly favoritesSearchOptions: FavoritesSearchOptions;
+interface SideTabSnapshot extends TabSnapshot {
   readonly isOpen: boolean;
 }
 
 export interface FavoritesWorkspaceSnapshot {
-  readonly tabGroups: readonly TabGroup[];
+  readonly tabGroupSnapshots: readonly TabGroupSnapshot[];
   readonly sideTabSnapshot: SideTabSnapshot;
 }
 
-const DEFAULT_SIDE_TAB_SNAPSHOT: SideTabSnapshot = { favoritesSearchOptions: DEFAULT_FAVORITES_SEARCH_OPTIONS, isOpen: false };
+const DEFAULT_TAB_SNAPSHOT: TabSnapshot = { favoritesSearchOptions: DEFAULT_FAVORITES_SEARCH_OPTIONS, favoritesTabView: DEFAULT_FAVORITES_TAB_VIEW };
+const DEFAULT_SIDE_TAB_SNAPSHOT: SideTabSnapshot = { ...DEFAULT_TAB_SNAPSHOT, isOpen: false };
 
 export const DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT: FavoritesWorkspaceSnapshot = {
-  tabGroups: [{ favoritesSearchOptions: [DEFAULT_FAVORITES_SEARCH_OPTIONS], activeIndex: 0 }],
+  tabGroupSnapshots: [{ snapshots: [DEFAULT_TAB_SNAPSHOT], activeIndex: 0 }],
   sideTabSnapshot: DEFAULT_SIDE_TAB_SNAPSHOT
 };
 const FAVORITES_SEARCH_OPTIONS_GUARDS: FieldGuards<FavoritesSearchOptions> = {
@@ -40,30 +48,56 @@ const FAVORITES_SEARCH_OPTIONS_GUARDS: FieldGuards<FavoritesSearchOptions> = {
   isShuffled: isBoolean,
   shuffleSeed: isSeed
 };
-const FAVORITES_SEARCH_OPTIONS_CODEC = createRecordCodec(DEFAULT_FAVORITES_SEARCH_OPTIONS, FAVORITES_SEARCH_OPTIONS_GUARDS);
-const TABS_CODEC = createListCodec(FAVORITES_SEARCH_OPTIONS_CODEC);
-const SIDE_TAB_SNAPSHOT_CODEC: Codec<SideTabSnapshot> = {
-  decode: (stored): SideTabSnapshot | undefined => (isRecord(stored) ? {
-    favoritesSearchOptions: FAVORITES_SEARCH_OPTIONS_CODEC.decode(stored.favoritesSearchOptions) ?? DEFAULT_SIDE_TAB_SNAPSHOT.favoritesSearchOptions,
-    isOpen: isBoolean(stored.isOpen) ? stored.isOpen : DEFAULT_SIDE_TAB_SNAPSHOT.isOpen
-  } : undefined),
-  encode: (sideTabSnapshot): unknown => ({
-    favoritesSearchOptions: FAVORITES_SEARCH_OPTIONS_CODEC.encode(sideTabSnapshot.favoritesSearchOptions),
-    isOpen: sideTabSnapshot.isOpen
-  })
+const FAVORITES_TAB_VIEW_GUARDS: FieldGuards<FavoritesTabView> = {
+  groupedTagCategory: createOneOfGuard([undefined, ...GROUPABLE_TAG_CATEGORIES]),
+  groupSortKey: createOneOfGuard(TERM_GROUP_SORT_KEYS),
+  isGroupSortAscending: isBoolean
 };
-const TAB_GROUPS_CODEC = createListCodec<TabGroup>({
-  decode: (stored): TabGroup | undefined => {
+const FAVORITES_SEARCH_OPTIONS_CODEC = createRecordCodec(DEFAULT_FAVORITES_SEARCH_OPTIONS, FAVORITES_SEARCH_OPTIONS_GUARDS);
+const FAVORITES_TAB_VIEW_CODEC = createRecordCodec(DEFAULT_FAVORITES_TAB_VIEW, FAVORITES_TAB_VIEW_GUARDS);
+const TAB_SNAPSHOT_CODEC: Codec<TabSnapshot> = {
+  decode: (stored): TabSnapshot | undefined => {
     if (!isRecord(stored)) {
       return undefined;
     }
-    const favoritesSearchOptions = TABS_CODEC.decode(stored.favoritesSearchOptions);
-    return favoritesSearchOptions !== undefined && favoritesSearchOptions.length > 0 ? {
+    const favoritesSearchOptions = FAVORITES_SEARCH_OPTIONS_CODEC.decode(stored.favoritesSearchOptions);
+    return favoritesSearchOptions === undefined ? undefined : {
       favoritesSearchOptions,
-      activeIndex: decodeActiveIndex(stored.activeIndex, favoritesSearchOptions.length)
+      favoritesTabView: FAVORITES_TAB_VIEW_CODEC.decode(stored.favoritesTabView) ?? DEFAULT_FAVORITES_TAB_VIEW
+    };
+  },
+  encode: (tabSnapshot): unknown => ({
+    favoritesSearchOptions: FAVORITES_SEARCH_OPTIONS_CODEC.encode(tabSnapshot.favoritesSearchOptions),
+    favoritesTabView: FAVORITES_TAB_VIEW_CODEC.encode(tabSnapshot.favoritesTabView)
+  })
+};
+const TAB_SNAPSHOTS_CODEC = createListCodec(TAB_SNAPSHOT_CODEC);
+const SIDE_TAB_SNAPSHOT_CODEC: Codec<SideTabSnapshot> = {
+  decode: (stored): SideTabSnapshot | undefined => (isRecord(stored) ? {
+    favoritesSearchOptions: FAVORITES_SEARCH_OPTIONS_CODEC.decode(stored.favoritesSearchOptions) ?? DEFAULT_SIDE_TAB_SNAPSHOT.favoritesSearchOptions,
+    favoritesTabView: FAVORITES_TAB_VIEW_CODEC.decode(stored.favoritesTabView) ?? DEFAULT_SIDE_TAB_SNAPSHOT.favoritesTabView,
+    isOpen: isBoolean(stored.isOpen) ? stored.isOpen : DEFAULT_SIDE_TAB_SNAPSHOT.isOpen
+  } : undefined),
+  encode: (sideTabSnapshot): unknown => ({
+    ...TAB_SNAPSHOT_CODEC.encode(sideTabSnapshot) as object,
+    isOpen: sideTabSnapshot.isOpen
+  })
+};
+const TAB_GROUP_SNAPSHOTS_CODEC = createListCodec<TabGroupSnapshot>({
+  decode: (stored): TabGroupSnapshot | undefined => {
+    if (!isRecord(stored)) {
+      return undefined;
+    }
+    const tabSnapshots = TAB_SNAPSHOTS_CODEC.decode(stored.snapshots);
+    return tabSnapshots !== undefined && tabSnapshots.length > 0 ? {
+      snapshots: tabSnapshots,
+      activeIndex: decodeActiveIndex(stored.activeIndex, tabSnapshots.length)
     } : undefined;
   },
-  encode: (tabGroup): unknown => ({ favoritesSearchOptions: TABS_CODEC.encode(tabGroup.favoritesSearchOptions), activeIndex: tabGroup.activeIndex })
+  encode: (tabGroupSnapshot): unknown => ({
+    snapshots: TAB_SNAPSHOTS_CODEC.encode(tabGroupSnapshot.snapshots),
+    activeIndex: tabGroupSnapshot.activeIndex
+  })
 });
 
 export const FAVORITES_WORKSPACE_SNAPSHOT_CODEC: Codec<FavoritesWorkspaceSnapshot> = {
@@ -71,15 +105,15 @@ export const FAVORITES_WORKSPACE_SNAPSHOT_CODEC: Codec<FavoritesWorkspaceSnapsho
     if (!isRecord(stored)) {
       return undefined;
     }
-    const tabGroups = TAB_GROUPS_CODEC.decode(stored.tabGroups);
+    const tabGroupSnapshots = TAB_GROUP_SNAPSHOTS_CODEC.decode(stored.tabGroupSnapshots);
 
-    if (tabGroups === undefined || tabGroups.length === 0) {
+    if (tabGroupSnapshots === undefined || tabGroupSnapshots.length === 0) {
       return undefined;
     }
-    return { tabGroups, sideTabSnapshot: SIDE_TAB_SNAPSHOT_CODEC.decode(stored.sideTabSnapshot) ?? DEFAULT_SIDE_TAB_SNAPSHOT };
+    return { tabGroupSnapshots, sideTabSnapshot: SIDE_TAB_SNAPSHOT_CODEC.decode(stored.sideTabSnapshot) ?? DEFAULT_SIDE_TAB_SNAPSHOT };
   },
   encode: (favoritesWorkspaceSnapshot): unknown => ({
-    tabGroups: TAB_GROUPS_CODEC.encode(favoritesWorkspaceSnapshot.tabGroups),
+    tabGroupSnapshots: TAB_GROUP_SNAPSHOTS_CODEC.encode(favoritesWorkspaceSnapshot.tabGroupSnapshots),
     sideTabSnapshot: SIDE_TAB_SNAPSHOT_CODEC.encode(favoritesWorkspaceSnapshot.sideTabSnapshot)
   })
 };

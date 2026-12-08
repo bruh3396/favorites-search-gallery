@@ -8,7 +8,7 @@ import { FavoritesBlacklist } from "@/core/features/favorites/search/favorites_b
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { FavoritesSearchRequest } from "@/core/features/favorites/search/favorites_search_request";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
-import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
+import { RandomSource } from "@/core/utils/random/random_source";
 import { compileFavoritesSearchRequest } from "@/core/features/favorites/search/favorites_search_request_compiler";
 import { randomUint32 } from "@/core/utils/random/random_utilities";
 

@@ -116,6 +116,7 @@ describe("createLightbox", () => {
     lightbox.closed.on(closed);
     lightbox.open(mediaSequence, IMAGE);
     view.dispatchEvent(new MouseEvent("mousedown", { button: 2, bubbles: true, view: window }));
+    window.dispatchEvent(new MouseEvent("contextmenu", { cancelable: true }));
     expect(lightbox.isOpen.value).toBe(false);
     expect(closed).toHaveBeenCalledWith(IMAGE);
   });

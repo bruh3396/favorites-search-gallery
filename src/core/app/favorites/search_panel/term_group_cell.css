@@ -1,0 +1,43 @@
+@layer components {
+  .fsg-TermGroupCell {
+    --fsg-Tile-object-position: top;
+    --fsg-Tile-media-kind-outline-width: 0;
+
+    position: relative;
+  }
+
+  .fsg-TermGroupCell > .fsg-Tile {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .fsg-TermGroupCell-caption {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    gap: 0.5em;
+    align-items: end;
+    padding: 2.2em 0.65em 0.5em;
+    border-end-start-radius: var(--fsg-shape-corner-small);
+    border-end-end-radius: var(--fsg-shape-corner-small);
+    background: linear-gradient(to top, rgb(0 0 0 / 85%), rgb(0 0 0 / 0%));
+    font-size: clamp(12px, 5cqi, 18px);
+    text-shadow: 0 1px 2px #000;
+    pointer-events: none;
+  }
+
+  .fsg-TermGroupCell-term {
+    flex: 1;
+    overflow: hidden;
+    font-weight: 600;
+    color: var(--fsg-TermGroupCell-term-color, #fff);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .fsg-TermGroupCell-count {
+    flex: none;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+}

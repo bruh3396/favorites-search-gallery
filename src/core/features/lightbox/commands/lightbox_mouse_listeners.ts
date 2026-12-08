@@ -41,6 +41,7 @@ export function createLightboxMouseListeners(lightboxMouseCommandHandlers: Light
 function swallowNextContextmenu(view: Window): void {
   const swallow = (event: Event): void => {
     event.preventDefault();
+    event.stopPropagation();
     disarm();
   };
   const disarm = (): void => {

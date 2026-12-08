@@ -1,10 +1,12 @@
 import { ALL_POST_STATUSES_MASK, toPostStatusMask } from "@/core/domain/post/post_status_mask";
 import { ALL_RATINGS_MASK, toRatingMask } from "@/core/domain/post/rating_mask";
 import { FavoritesSearchOptionsRowDependencies, composeFavoritesSearchOptionsRow } from "@/core/app/favorites/search_options/favorites_search_options_row_composer";
+import { Signal, computed } from "@/core/utils/reactive/signal";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { OptionMenuClass } from "@/core/ui/components/option_menu/option_menu";
-import { Signal } from "@/core/utils/reactive/signal";
+import { TagCategory } from "@/core/domain/tag/tag_category";
+import { TermGroupSortKey } from "@/core/features/favorites/workspace/term_group_sort_key";
 import { buildFavoritesSearchOptions } from "@/core/features/favorites/testing/favorites_search_options_builder";
 import { render } from "@/core/ui/h/h";
 
@@ -15,6 +17,10 @@ interface Setup {
   favoritesSearch: FakeFavoritesSearch;
   favoritesSearchOptions: Signal<FavoritesSearchOptions>;
   changedSearchOptionCount: Signal<number>;
+  groupedTagCategory: Signal<TagCategory | undefined>;
+  groupSortKey: Signal<TermGroupSortKey>;
+  isGroupSortAscending: Signal<boolean>;
+  isGroupReordered: Signal<boolean>;
 }
 
 function setup(userOwnsFavorites = true): Setup {
@@ -29,14 +35,26 @@ function setup(userOwnsFavorites = true): Setup {
     updateOptions: vi.fn(),
     resetOptions: vi.fn()
   };
-  const { result: row, dispose } = render(document, () => composeFavoritesSearchOptionsRow({ userOwnsFavorites }, { favoritesSearch }));
+  const groupedTagCategory = new Signal<TagCategory | undefined>(undefined);
+  const groupSortKey = new Signal<TermGroupSortKey>("count");
+  const isGroupSortAscending = new Signal(false);
+  const isGroupReordered = new Signal(false);
+  const { result: row, dispose } = render(document, () => composeFavoritesSearchOptionsRow({ userOwnsFavorites }, {
+    favoritesSearch,
+    favoritesTab: {
+      groupedTagCategory, groupSortKey, isGroupSortAscending, isGroupReordered,
+      isGrouped: computed(() => groupedTagCategory.value !== undefined)
+    }
+  }));
 
   document.body.append(row);
   onTestFinished(() => {
     dispose();
     row.remove();
   });
-  return { row, favoritesSearch, favoritesSearchOptions, changedSearchOptionCount };
+  return { row, favoritesSearch, favoritesSearchOptions, changedSearchOptionCount, groupedTagCategory, groupSortKey, isGroupSortAscending,
+    isGroupReordered
+  };
 }
 
 function queryChip(row: HTMLElement, label: string): HTMLElement | undefined {
@@ -152,6 +170,54 @@ describe("composeFavoritesSearchOptionsRow", () => {
 
     favoritesSearchOptions.value = buildFavoritesSearchOptions({ allowedRatings });
     expect(queryChip(row, "Rating")!.textContent).toBe(expected);
+  });
+
+  test("groups by the category chosen from the View chip", () => {
+    const { row, groupedTagCategory } = setup();
+
+    chooseOption(row, "View", "Character");
+    expect(groupedTagCategory.value).toBe("character");
+    chooseOption(row, "View", "Posts");
+    expect(groupedTagCategory.value).toBeUndefined();
+  });
+
+  test.each([
+    { tagCategory: undefined, expected: "ViewPosts" },
+    { tagCategory: "artist", expected: "ViewArtist" },
+    { tagCategory: "metadata", expected: "ViewMetadata" }
+  ] as const)("shows $expected on the View chip", ({ tagCategory, expected }) => {
+    const { row, groupedTagCategory } = setup();
+
+    groupedTagCategory.value = tagCategory;
+    expect(queryChip(row, "View")!.textContent).toBe(expected);
+  });
+
+  test("swaps the post Sort chip for the group Sort chip while grouped", () => {
+    const { row, groupedTagCategory } = setup();
+    const before = queryChip(row, "Sort")!.textContent;
+
+    groupedTagCategory.value = "character";
+    expect([before, queryChip(row, "Sort")!.textContent]).toEqual(["SortFavorited ↓", "SortCount ↓"]);
+  });
+
+  test("sorts groups by the key and direction chosen from the group Sort chip", () => {
+    const { row, groupedTagCategory, groupSortKey, isGroupSortAscending } = setup();
+
+    groupedTagCategory.value = "artist";
+    chooseOption(row, "Sort", "Name");
+    chooseOption(row, "Sort", "Ascending");
+    expect([groupSortKey.value, isGroupSortAscending.value]).toEqual(["name", true]);
+  });
+
+  test("highlights the group Sort chip while the tab's groups are reordered", () => {
+    const { row, groupedTagCategory, isGroupReordered } = setup();
+
+    groupedTagCategory.value = "artist";
+    const highlighted = [queryChip(row, "Sort")!.dataset.highlighted];
+
+    isGroupReordered.value = true;
+    highlighted.push(queryChip(row, "Sort")!.dataset.highlighted);
+    expect(highlighted).toEqual(["false", "true"]);
   });
 
   test("resets from Clear Search Options", () => {

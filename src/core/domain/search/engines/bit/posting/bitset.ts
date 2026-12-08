@@ -28,13 +28,50 @@ export class BitSet {
     let cardinality = 0;
 
     for (const word of this.words) {
-      let value = word - ((word >>> 1) & 0x55_55_55_55);
-
-      value = (value & 0x33_33_33_33) + ((value >>> 2) & 0x33_33_33_33);
-      value = (value + (value >>> 4)) & 0x0F_0F_0F_0F;
-      cardinality += (value * 0x01_01_01_01) >>> 24;
+      cardinality += countBits(word);
     }
     return cardinality;
+  }
+
+  public countWithin(bitSet: BitSet): number {
+    this.assertSameSize(bitSet);
+    let count = 0;
+
+    for (let i = 0; i < this.words.length; i += 1) {
+      count += countBits(this.words[i] & bitSet.words[i]);
+    }
+    return count;
+  }
+
+  public firstWithin(bitSet: BitSet, excludedBitSet?: BitSet): number | undefined {
+    this.assertSameSize(bitSet);
+
+    if (excludedBitSet !== undefined) {
+      this.assertSameSize(excludedBitSet);
+    }
+
+    for (let i = 0; i < this.words.length; i += 1) {
+      const word = this.words[i] & bitSet.words[i] & ~(excludedBitSet?.words[i] ?? 0);
+
+      if (word !== 0) {
+        const lowestSetBit = (word & -word) >>> 0;
+        return (i << 5) + DE_BRUIJN_BIT_POSITION[(lowestSetBit * 0x07_7C_B5_31) >>> 27];
+      }
+    }
+    return undefined;
+  }
+
+  public markSeen(bitSet: BitSet, seenOnceBitSet: BitSet, seenTwiceBitSet: BitSet): void {
+    this.assertSameSize(bitSet);
+    this.assertSameSize(seenOnceBitSet);
+    this.assertSameSize(seenTwiceBitSet);
+
+    for (let i = 0; i < this.words.length; i += 1) {
+      const word = this.words[i] & bitSet.words[i];
+
+      seenTwiceBitSet.words[i] |= seenOnceBitSet.words[i] & word;
+      seenOnceBitSet.words[i] |= word;
+    }
   }
 
   public orInPlace(bitSet: BitSet): void {
@@ -178,4 +215,12 @@ export class BitSet {
       throw new Error(`BitSet size mismatch: ${this.size} vs ${bitSet.size}`);
     }
   }
+}
+
+function countBits(word: number): number {
+  let value = word - ((word >>> 1) & 0x55_55_55_55);
+
+  value = (value & 0x33_33_33_33) + ((value >>> 2) & 0x33_33_33_33);
+  value = (value + (value >>> 4)) & 0x0F_0F_0F_0F;
+  return (value * 0x01_01_01_01) >>> 24;
 }

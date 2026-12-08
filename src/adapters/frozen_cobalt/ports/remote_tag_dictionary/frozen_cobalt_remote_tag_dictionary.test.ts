@@ -3,7 +3,7 @@ import { FrozenCobaltRemoteTagDictionary } from "@/adapters/frozen_cobalt/ports/
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { advanceAndSettle } from "@/testing/microtask_utilities";
-import { createFrozenCobaltTagDictionary } from "@/testing/frozen_cobalt_tag_dictionary";
+import { createFrozenCobaltTagDictionary } from "@/adapters/frozen_cobalt/testing/frozen_cobalt_tag_dictionary";
 
 type Fetch = Mock<(url: string, init: RequestInit) => Promise<Response>>;
 

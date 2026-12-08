@@ -7,7 +7,7 @@ import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { Post } from "@/core/domain/post/post";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { daysToMilliseconds } from "@/core/utils/number/number_utilities";
@@ -43,7 +43,7 @@ export interface PostLibraryDependencies {
   saveTagCategories: (tagCategories: ReadonlyMap<string, TagCategory>) => Promise<void>;
   remotePosts: Pick<RemotePosts, "fetch">;
   remoteMedia: Pick<RemoteMedia, "probeDurationSeconds" | "probePreviewAspectRatio">;
-  remoteTagCategoryLookup: TagCategoryLookup;
+  tagCategoryLookup: TagCategoryLookup;
   scheduler: Scheduler;
 }
 
@@ -71,8 +71,8 @@ export class PostLibrary {
   }
 
   public async adopt(posts: readonly Readonly<Post>[]): Promise<Post[]> {
-    const { localPosts, remoteTagCategoryLookup } = this.dependencies;
-    const tagRepairedPosts = posts.map(post => ({ ...post, tags: repairScrapedTags(post.tags, remoteTagCategoryLookup) }));
+    const { localPosts, tagCategoryLookup } = this.dependencies;
+    const tagRepairedPosts = posts.map(post => ({ ...post, tags: repairScrapedTags(post.tags, tagCategoryLookup) }));
     const localPostsById = await this.getLocalPostsById(tagRepairedPosts.map(post => post.id));
     const adoptedPosts = await Promise.all(tagRepairedPosts.map(post => localPostsById.get(post.id) ?? this.fillPreviewAspectRatio(post)));
 

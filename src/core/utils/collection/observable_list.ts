@@ -1,4 +1,4 @@
-import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
+import { RandomSource } from "@/core/utils/random/random_source";
 import { doNothing } from "@/core/utils/function/function_utilities";
 import { shuffleInPlace as shuffleArray } from "@/core/utils/random/random_utilities";
 

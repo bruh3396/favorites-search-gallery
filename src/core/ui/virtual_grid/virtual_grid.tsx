@@ -1,5 +1,7 @@
 import { HoverIntent, HoverIntentDependencies } from "@/core/ui/virtual_grid/hover_intent";
 import { Readable, Signal, computed, effect, untracked } from "@/core/utils/reactive/signal";
+import { ContextMenu } from "@/core/ui/components/context_menu/context_menu";
+import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
 import { GridFrame } from "@/core/ui/virtual_grid/grid_frame";
 import { GridLayout } from "@/core/ui/virtual_grid/grid_layout";
 import { GridLayoutComputer } from "@/core/ui/virtual_grid/grid_layout_computer";
@@ -7,7 +9,7 @@ import { KeyedList } from "@/core/ui/h/keyed_list";
 import { PlaceholderLayer } from "@/core/ui/virtual_grid/placeholder_layer";
 import { Point } from "@/core/utils/geometry/point";
 import { Rect } from "@/core/utils/geometry/rect";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { Size } from "@/core/utils/geometry/size";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
@@ -18,6 +20,9 @@ import { onCleanup } from "@/core/utils/reactive/scope";
 const POINTER_REST_DELAY = 150;
 const SCROLL_SETTLE_DELAY = 500;
 const SUBPIXEL_SLACK = 1;
+const OVERSCAN = 600;
+const PREFETCH_DISTANCE = 4_000;
+const MOUNT_BUDGET = 12;
 
 export const VirtualGridClass = {
   root: "fsg-VirtualGrid",
@@ -31,9 +36,9 @@ export interface VirtualGridProps<T> {
   computeLayout: Readable<GridLayoutComputer>;
   columnCount: Readable<number>;
   readGap: (gridFrame: Pick<GridFrame, "width" | "columnCount">) => number;
-  overscan: number;
-  prefetchDistance: number;
-  mountBudget: number;
+  overscan?: number;
+  prefetchDistance?: number;
+  mountBudget?: number;
   pinnedKeys: Readable<ReadonlySet<string>>;
   scrollContainer: Element | null;
   sizeObserver: SizeObserver;
@@ -41,14 +46,18 @@ export interface VirtualGridProps<T> {
   handle: Pick<VirtualGridHandle, "attach">;
   hoverIntentDependencies?: Pick<HoverIntentDependencies<T>, "onRest" | "onScroll">;
   createCell: (value: T, cellSize: Readable<Size>) => HTMLElement;
-  prefetch: (prefetchCells: readonly { value: T; width: number; top: number }[]) => void;
+  prefetch?: (prefetchCells: readonly { value: T; width: number; top: number }[]) => void;
+  listMenuItems?: (value: T) => readonly ContextMenuItem[];
+  readMenuHeading?: (value: T) => string;
 }
 
 export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
   const {
-    values, readKey, readAspectRatio, computeLayout, columnCount, readGap, overscan, prefetchDistance, mountBudget, pinnedKeys, scrollContainer, sizeObserver,
-    scheduler, hoverIntentDependencies, createCell, prefetch
+    values, readKey, readAspectRatio, computeLayout, columnCount, readGap, pinnedKeys, scrollContainer, sizeObserver,
+    scheduler, hoverIntentDependencies, createCell, prefetch, listMenuItems, readMenuHeading,
+    overscan = OVERSCAN, prefetchDistance = PREFETCH_DISTANCE, mountBudget = MOUNT_BUDGET
   } = props;
+  const valuesByCell = new WeakMap<EventTarget, T>();
   const root = <div className={VirtualGridClass.root} /> as HTMLElement;
   const findValueAt = ({ x, y }: Point): T | undefined => {
     const rootBox = root.getBoundingClientRect();
@@ -86,7 +95,7 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
 
       cellSizes.set(key, cellSize);
       onCleanup(() => cellSizes.delete(key));
-      return (
+      const cell: HTMLElement = (
         <div
           className={VirtualGridClass.cell}
           onPointerenter={hoverIntent === undefined ? undefined : (): void => hoverIntent.enter(value)}
@@ -95,6 +104,9 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
           {createCell(value, cellSize)}
         </div>
       );
+
+      valuesByCell.set(cell, value);
+      return cell;
     }
   });
   const ownerWindow = root.ownerDocument.defaultView!;
@@ -175,7 +187,9 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
     const currentGridLayout = gridLayout.value;
     const currentValues = values.value;
     const currentIndexByKey = indexByKey.value;
-    const anchoredViewportTop = shownGridLayout !== undefined && currentGridLayout !== shownGridLayout && currentValues === shownValues && pendingScroll === undefined ? findAnchoredViewportTop(shownGridLayout, currentGridLayout, viewportTop.value) : undefined;
+    const isRelayout = currentValues === shownValues && pendingScroll === undefined && currentGridLayout !== shownGridLayout;
+    const anchoredGridLayout = isRelayout ? shownGridLayout : undefined;
+    const anchoredViewportTop = anchoredGridLayout === undefined ? undefined : findAnchoredViewportTop(anchoredGridLayout, currentGridLayout, viewportTop.value);
     const currentViewportTop = anchoredViewportTop ?? viewportTop.value;
     const top = currentViewportTop - overscan;
     const shownIndices = listShownIndices(currentGridLayout, top, top + viewportHeight.value + (2 * overscan));
@@ -245,11 +259,14 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
       isScrollingDown = currentViewportTop > previousViewportTop;
       previousViewportTop = currentViewportTop;
     }
-    const prefetchIndices = listPrefetchIndices(currentGridLayout, {
-      viewportTop: currentViewportTop, viewportBottom, overscan, prefetchDistance, isScrollingDown
-    });
 
-    prefetch(prefetchIndices.map(index => ({ value: currentValues[index], width: currentGridLayout.widths[index], top: currentGridLayout.tops[index] })));
+    if (prefetch !== undefined) {
+      const prefetchIndices = listPrefetchIndices(currentGridLayout, {
+        viewportTop: currentViewportTop, viewportBottom, overscan, prefetchDistance, isScrollingDown
+      });
+
+      prefetch(prefetchIndices.map(index => ({ value: currentValues[index], width: currentGridLayout.widths[index], top: currentGridLayout.tops[index] })));
+    }
     mountedElements = nextElements;
     mountedKeys = new Set(nextKeys);
     shownValues = currentValues;
@@ -280,7 +297,32 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
       return cell?.firstElementChild instanceof HTMLElement ? cell.firstElementChild : undefined;
     }
   }));
-  return root;
+
+  if (listMenuItems === undefined) {
+    return root;
+  }
+  const findMenuValue = (event: MouseEvent): T | undefined => {
+    if (event.shiftKey) {
+      return undefined;
+    }
+
+    for (const eventTarget of event.composedPath()) {
+      const value = valuesByCell.get(eventTarget);
+
+      if (value !== undefined) {
+        return value;
+      }
+    }
+    return undefined;
+  };
+  return h(ContextMenu, {
+    target: root,
+    readHeading: readMenuHeading === undefined ? undefined : (event): string => readMenuHeading(findMenuValue(event)!),
+    listItems: event => {
+      const value = findMenuValue(event);
+      return value === undefined ? [] : listMenuItems(value);
+    }
+  });
 }
 
 function listShownIndices(gridLayout: GridLayout, top: number, bottom: number): number[] {

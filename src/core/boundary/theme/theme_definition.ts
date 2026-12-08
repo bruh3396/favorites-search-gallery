@@ -1,4 +1,4 @@
-import { ThemeColors } from "@/core/ui/theme/theme_colors";
+import { ThemeColors } from "@/core/boundary/theme/theme_colors";
 
 export interface ThemeDefinition {
   readonly lightColors: ThemeColors;

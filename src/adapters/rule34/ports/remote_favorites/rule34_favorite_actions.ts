@@ -1,10 +1,10 @@
 import { RULE34_URLS } from "@/adapters/rule34/client/rule34_urls";
-import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
+import { RandomSource } from "@/core/utils/random/random_source";
 import { RateLimiter } from "@/core/utils/async/rate_limiter";
 import { RemoteFavoriteAddResult } from "@/core/boundary/ports/remote_favorites/remote_favorite_add_result";
 import { Retrier } from "@/core/utils/async/retrier";
 import { Rule34Fetch } from "@/adapters/rule34/client/rule34_fetch";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { createExponentialBackoff } from "@/core/utils/async/exponential_backoff";
 import { isRetryableRule34Error } from "@/adapters/rule34/client/rule34_error";
 import { sendRule34Request } from "@/adapters/rule34/client/rule34_request_sender";

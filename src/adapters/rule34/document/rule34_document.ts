@@ -1,16 +1,15 @@
 import { ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { RULE34_PAGE_SIZE } from "@/adapters/rule34/client/rule34_page_size";
 import { Rule34PageName } from "@/adapters/rule34/document/rule34_page_name";
-import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
-import { ThemeColors } from "@/core/ui/theme/theme_colors";
-import { ThemeDefinition } from "@/core/ui/theme/theme_definition";
+import { ThemeColors } from "@/core/boundary/theme/theme_colors";
+import { ThemeDefinition } from "@/core/boundary/theme/theme_definition";
 
 const TAG_BLACKLIST_ENCODINGS = 3;
 const COOKIE_LIFETIME_SECONDS = 365 * 24 * 60 * 60;
 const HEADER_SELECTOR = "#header";
 const HEADER_BACKGROUND_SELECTOR = "#header, #site-title, #navbar";
 const HEADER_TEXT_SELECTOR = "#header *";
-const CURRENT_NAV_TAB_SELECTOR = "#navbar li.current-page";
+const CURRENT_NAV_TAB_SELECTOR = "#navbar li.current-page, #subnavbar";
 const HIGHLIGHT_ACCENT_SHARE = "30%";
 const NATIVE_STYLESHEET_SELECTOR = "link[rel=\"stylesheet\"][title=\"default\"]";
 const NATIVE_STYLESHEET_NAME = /(desktop|mobile)(?:-dark)?\.css/;
@@ -105,6 +104,11 @@ export class Rule34Document {
     this.drawPageTheme();
   }
 
+  public clearTheme(): void {
+    this.themeDefinition = null;
+    this.drawPageTheme();
+  }
+
   public setChromeColor(color: string): void {
     const existingThemeColorMeta = document.head.querySelector<HTMLMetaElement>("meta[name=theme-color]");
     const themeColorMeta = existingThemeColorMeta ?? document.createElement("meta");
@@ -186,6 +190,8 @@ export class Rule34Document {
 
   private drawPageTheme(): void {
     if (this.themeDefinition === null) {
+      this.pageThemeStyle?.remove();
+      this.pageThemeStyle = null;
       return;
     }
     const { lightColors: lightThemeColors, darkColors: darkThemeColors } = this.themeDefinition;
@@ -196,7 +202,7 @@ export class Rule34Document {
     }
     const themeColors = this.readColorScheme() === "dark" ? darkThemeColors : lightThemeColors;
 
-    this.pageThemeStyle.textContent = this.themeDefinition === THEME_DEFINITIONS.rule34 ? "" : describePageTheme(themeColors);
+    this.pageThemeStyle.textContent = describePageTheme(themeColors);
   }
 }
 

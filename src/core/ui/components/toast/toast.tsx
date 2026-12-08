@@ -1,5 +1,5 @@
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { ToastNotice } from "@/core/ui/components/toast/toast_notice";
 import { h } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";

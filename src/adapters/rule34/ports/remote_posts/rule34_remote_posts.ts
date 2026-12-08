@@ -2,11 +2,11 @@ import { isMissingPageRule34Error, isRetryableRule34Error } from "@/adapters/rul
 import { CategorizedPost } from "@/core/domain/post/categorized_post";
 import { Post } from "@/core/domain/post/post";
 import { PostPurgedError } from "@/core/boundary/ports/remote_posts/post_purged_error";
-import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
+import { RandomSource } from "@/core/utils/random/random_source";
 import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { Retrier } from "@/core/utils/async/retrier";
 import { Rule34Client } from "@/adapters/rule34/client/rule34_client";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { createExponentialBackoff } from "@/core/utils/async/exponential_backoff";
 
 export interface Rule34RemotePostsDependencies {

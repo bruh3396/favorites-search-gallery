@@ -11,9 +11,15 @@ class EmptyPosting implements Posting {
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  public gather<T>(_source: readonly T[]): T[] {
-    return [];
+  public countWithin(_bitSet: BitSet): number {
+    return 0;
   }
+
+  public firstWithin(): undefined {
+    return undefined;
+  }
+
+  public markSeen(): void { }
 
   public andInto(workingBitSet: BitSet): boolean {
     workingBitSet.andPositionsInPlace(EMPTY_POSITIONS);

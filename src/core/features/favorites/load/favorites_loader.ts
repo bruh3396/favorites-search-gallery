@@ -6,7 +6,7 @@ import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_loa
 import { FavoritesReloader } from "@/core/features/favorites/load/favorites_reloader";
 import { LocalFavorites } from "@/core/boundary/ports/local_favorites/local_favorites";
 import { Milestone } from "@/core/utils/reactive/milestone";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 
 const SLOW_READ_DELAY = 1_000;
 const RESTORING_PHASES: ReadonlySet<FavoritesLoadState["phase"]> = new Set(["starting", "preparing", "restoring"]);

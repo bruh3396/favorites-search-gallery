@@ -2,7 +2,7 @@ import { BulkDownloadFailureReason } from "@/core/features/bulk_download/bulk_do
 import { Media } from "@/core/domain/media/media";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RequestError } from "@/core/utils/error/request_error";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 
 export interface BulkDownloadOriginalFetcherConfiguration {
   readonly maxAttempts: number;

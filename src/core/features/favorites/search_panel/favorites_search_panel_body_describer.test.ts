@@ -5,7 +5,7 @@ type FavoritesSearchPanelBodyInput = Parameters<typeof describeFavoritesSearchPa
 
 function describeWith(partialFavoritesSearchPanelBodyInput: Partial<FavoritesSearchPanelBodyInput>): ReturnType<typeof describeFavoritesSearchPanelBody> {
   return describeFavoritesSearchPanelBody({
-    resultCount: 0, isSearchable: false, loadPhase: "fetching", isFiltered: false, ...partialFavoritesSearchPanelBodyInput
+    resultCount: 0, isSearchable: false, loadPhase: "fetching", isFiltered: false, isGrouped: false, isGroupable: false, ...partialFavoritesSearchPanelBodyInput
   });
 }
 
@@ -16,6 +16,13 @@ describe("describeFavoritesSearchPanelBody", () => {
 
   test("shows the results whenever there are some", () => {
     expect(describeWith({ resultCount: 1 })).toEqual({ kind: "results" });
+  });
+
+  test("shows the skeleton for grouped results until they can be grouped", () => {
+    expect([
+      describeWith({ resultCount: 1, isSearchable: true, isGrouped: true }),
+      describeWith({ resultCount: 1, isSearchable: true, isGrouped: true, isGroupable: true })
+    ]).toEqual([{ kind: "skeleton" }, { kind: "results" }]);
   });
 
   test.each([

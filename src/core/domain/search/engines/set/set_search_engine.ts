@@ -7,6 +7,8 @@ import { PositionIndex } from "@/core/domain/search/engines/set/indexes/position
 import { RelativeMetricIndex } from "@/core/domain/search/engines/set/indexes/relative_metric_index";
 import { SearchExpression } from "@/core/domain/search/expressions/search_expression";
 import { SetEvaluator } from "@/core/domain/search/engines/set/logic/set_evaluator";
+import { SetTermGrouper } from "@/core/domain/search/engines/set/logic/set_term_grouper";
+import { TermGroup } from "@/core/domain/search/engines/term_group";
 import { TermUpdate } from "@/core/domain/search/engines/term_update";
 import { WildcardDocResolver } from "@/core/domain/search/engines/set/resolution/wildcard_doc_resolver";
 
@@ -17,6 +19,7 @@ export class SetSearchEngine<Doc> implements SearchEngine<Doc> {
   private readonly positionIndex: PositionIndex<Doc>;
   private readonly wildcardDocResolver: WildcardDocResolver<Doc>;
   private readonly evaluator: SetEvaluator<Doc>;
+  private readonly termGrouper: SetTermGrouper<Doc>;
 
   constructor({ getTerms, getMetric, stringInterner }: SearchEngineDependencies<Doc>, docs: readonly Doc[] = []) {
     this.invertedIndex = new InvertedIndex<Doc>(getTerms);
@@ -34,6 +37,7 @@ export class SetSearchEngine<Doc> implements SearchEngine<Doc> {
         wildcardDocResolver: this.wildcardDocResolver
       })
     );
+    this.termGrouper = new SetTermGrouper(this.invertedIndex, this.positionIndex);
     this.rebuild(docs);
   }
 
@@ -45,8 +49,12 @@ export class SetSearchEngine<Doc> implements SearchEngine<Doc> {
     return this.invertedIndex.docsForTerm(term)?.size ?? 0;
   }
 
-  public getDocsWithTerm(term: string): readonly Doc[] {
-    return [...this.invertedIndex.docsForTerm(term) ?? []];
+  public groupDocsByTerm(terms: Iterable<string>, docs: readonly Doc[]): readonly TermGroup<Doc>[] {
+    return this.termGrouper.groupDocsByTerm(terms, docs);
+  }
+
+  public getAllTerms(): string[] {
+    return this.invertedIndex.indexedTerms();
   }
 
   public getTermsStartingWith(prefix: string): string[] {

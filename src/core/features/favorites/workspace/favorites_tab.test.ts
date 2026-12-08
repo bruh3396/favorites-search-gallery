@@ -29,6 +29,50 @@ describe("createFavoritesTab", () => {
     expect(setup().title.value).toBe("New");
   });
 
+  test("starts showing plain posts", () => {
+    const favoritesTab = setup();
+
+    expect([favoritesTab.groupedTagCategory.value, favoritesTab.isGrouped.value]).toEqual([undefined, false]);
+  });
+
+  test("reports grouping while a category is chosen", () => {
+    const favoritesTab = setup();
+
+    favoritesTab.groupedTagCategory.value = "artist";
+    expect(favoritesTab.isGrouped.value).toBe(true);
+  });
+
+  test("starts sorting groups by count, most first", () => {
+    const favoritesTab = setup();
+
+    expect([favoritesTab.groupSortKey.value, favoritesTab.isGroupSortAscending.value]).toEqual(["count", false]);
+  });
+
+  test("reports group reordering while the group sort differs from the default", () => {
+    const favoritesTab = setup();
+    const isGroupReordered = [favoritesTab.isGroupReordered.value];
+
+    favoritesTab.groupSortKey.value = "name";
+    isGroupReordered.push(favoritesTab.isGroupReordered.value);
+    favoritesTab.groupSortKey.value = "count";
+    favoritesTab.isGroupSortAscending.value = true;
+    isGroupReordered.push(favoritesTab.isGroupReordered.value);
+    favoritesTab.isGroupSortAscending.value = false;
+    isGroupReordered.push(favoritesTab.isGroupReordered.value);
+    expect(isGroupReordered).toEqual([false, true, true, false]);
+  });
+
+  test("starts in the view it was given", () => {
+    const favoritesSearchIndex = new FavoritesSearchIndex(new StringInterner());
+    const { groupedTagCategory, groupSortKey, isGroupSortAscending } = createFavoritesTab(
+      { pageSize: 2 },
+      buildFavoritesSearch(favoritesSearchIndex),
+      { groupedTagCategory: "artist", groupSortKey: "name", isGroupSortAscending: true }
+    );
+
+    expect([groupedTagCategory.value, groupSortKey.value, isGroupSortAscending.value]).toEqual(["artist", "name", true]);
+  });
+
   test("pages the tab's results", () => {
     expect(setup(["1", "2", "3"]).virtualGridPager.pageCount.value).toBe(2);
   });

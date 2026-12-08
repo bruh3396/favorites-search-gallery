@@ -66,7 +66,7 @@ function setup(): Setup {
   const createGrid = vi.fn<(scrollContainer: Element) => Node>(() => grid);
   const fieldTrailingChild = document.createElement("button");
   const subheaderChild = document.createElement("div");
-  const favoritesService = { loadState, searchable };
+  const favoritesService = { loadState, searchable, tagCategoryGroupable: new Milestone() };
   const favoritesSearch = {
     query: computed(() => favoritesSearchOptions.value.query),
     isFiltered: computed(() => isFilteringFavoritesSearchOptions(favoritesSearchOptions.value)),
@@ -83,6 +83,7 @@ function setup(): Setup {
     favoritesService,
     favoritesSearch,
     virtualGridPager,
+    isGrouped: new Signal(false),
     submittedQueries: new Signal<readonly string[]>(["cat"]),
     submit,
     focusSearch: new Emitter<void>(),

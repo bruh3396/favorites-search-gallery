@@ -1,5 +1,5 @@
 import { LightboxMediaElement } from "@/core/features/lightbox/media/lightbox_media_element";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { Size } from "@/core/utils/geometry/size";
 
 interface Box extends Size {

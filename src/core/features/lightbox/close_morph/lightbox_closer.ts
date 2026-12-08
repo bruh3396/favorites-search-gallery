@@ -2,7 +2,7 @@ import { Readable, Signal } from "@/core/utils/reactive/signal";
 import { LightboxMediaElement } from "@/core/features/lightbox/media/lightbox_media_element";
 import { LightboxNavigation } from "@/core/features/lightbox/navigation/lightbox_navigation";
 import { MediaItem } from "@/core/domain/media/media_item";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { morphLightboxMedia } from "@/core/features/lightbox/close_morph/lightbox_media_morpher";
 

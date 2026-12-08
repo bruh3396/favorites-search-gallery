@@ -40,13 +40,13 @@ function setup(
   const probePreviewAspectRatio = vi.fn<RemoteMedia["probePreviewAspectRatio"]>(() => Promise.resolve(PREVIEW_ASPECT_RATIO));
   const onRefresh = vi.fn();
   const tagNameSet = new Set(tagNames);
-  const remoteTagCategoryLookup = (tagName: string): TagCategory | undefined => (tagNameSet.has(tagName) ? "general" : undefined);
+  const tagCategoryLookup = (tagName: string): TagCategory | undefined => (tagNameSet.has(tagName) ? "general" : undefined);
   const postLibrary = new PostLibrary({
     localPosts,
     saveTagCategories: (tagCategories): Promise<void> => localTagCategories.setMany(tagCategories),
     remotePosts: new MemoryRemotePosts(new MemoryClient(remotePosts)),
     remoteMedia: { probeDurationSeconds: probeDuration, probePreviewAspectRatio },
-    remoteTagCategoryLookup,
+    tagCategoryLookup,
     scheduler
   });
 

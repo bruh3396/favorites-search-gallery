@@ -1,6 +1,6 @@
 import { Icon } from "@/core/ui/components/icon/icon";
 import { Readable } from "@/core/utils/reactive/signal";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { SettingPreference } from "@/core/ui/settings/setting_preference";
 import { SteppedRange } from "@/core/utils/number/stepped_range";
 

@@ -67,20 +67,56 @@ const FAKE_TIMERS = {
 };
 const TEST_TIME_GLOBALS = ["setTimeout", "setInterval"].map(name => ({ name, message: TEST_TIME_MESSAGE }));
 const RELATIVE_IMPORT = { regex: "^\\.{1,2}/", message: "Use the @/ alias for internal imports." };
-const FEATURES = readdirSync(new URL("src/core/features/", import.meta.url), { withFileTypes: true })
-  .filter(entry => entry.isDirectory())
-  .map(entry => entry.name);
-const FEATURE_BOUNDARIES = FEATURES.map(feature => ({
-  files: [`src/core/features/${feature}/**/*.{ts,tsx}`],
-  rules: {
-    "no-restricted-imports": ["error", {
-      patterns: [RELATIVE_IMPORT, {
-        regex: `^@/core/features/(?!${feature}/)`,
-        message: "Features don't import other features."
-      }]
+const LAYER_IMPORTS = {
+  "core/utils": [],
+  "core/domain": ["core/utils"],
+  "core/boundary": ["core/utils", "core/domain"],
+  "core/ui": ["core/utils", "core/domain", "core/boundary"],
+  "core/features/*": ["core/utils", "core/domain", "core/boundary", "core/ui"],
+  "core/app": ["core"],
+  "adapters": ["core/utils", "core/domain", "core/boundary"],
+  "testing": ["core", "adapters/memory"],
+  "targets": ["core", "adapters", "testing"]
+};
+const TEST_IMPORTS = ["adapters/memory", "testing"];
+const TEST_FILES = ["**/*.test.{ts,tsx}", "**/testing/**/*.{ts,tsx}"];
+const LAYERS = Object.entries(LAYER_IMPORTS).flatMap(([layer, imports]) => layer.endsWith("/*")
+  ? readdirSync(new URL(`src/${layer.slice(0, -1)}`, import.meta.url), { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(entry => [`${layer.slice(0, -1)}${entry.name}`, imports])
+  : [[layer, imports]]);
+
+function restrictImports(layer, imports) {
+  const allowed = [layer, ...imports];
+
+  return ["error", {
+    patterns: [RELATIVE_IMPORT, {
+      regex: `^@/(?!(?:${allowed.join("|")})/)`,
+      message: `src/${layer} imports only from ${allowed.join(", ")} (LAYER_IMPORTS in eslint.config.mjs).`
     }]
-  }
-}));
+  }];
+}
+
+const LAYER_BOUNDARIES = [
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [RELATIVE_IMPORT, { regex: "^@/", message: "This folder is not in LAYER_IMPORTS in eslint.config.mjs." }]
+      }]
+    }
+  },
+  ...LAYERS.flatMap(([layer, imports]) => [
+    {
+      files: [`src/${layer}/**/*.{ts,tsx}`],
+      rules: { "no-restricted-imports": restrictImports(layer, imports) }
+    },
+    {
+      files: TEST_FILES.map(testFiles => `src/${layer}/${testFiles}`),
+      rules: { "no-restricted-imports": restrictImports(layer, [...imports, ...TEST_IMPORTS]) }
+    }
+  ])
+];
 const local = {
   rules: {
     "no-vitest-environment": {
@@ -740,7 +776,7 @@ export default defineConfig([
       "no-restricted-syntax": ["error", ...BOOLEAN_FLAG_PARAMETERS, CALLED_ONCE, FAKE_TIMERS]
     }
   },
-  ...FEATURE_BOUNDARIES,
+  ...LAYER_BOUNDARIES,
   {
     files: ["src/adapters/browser/ports/scheduler/browser_scheduler.test.ts"],
     rules: {

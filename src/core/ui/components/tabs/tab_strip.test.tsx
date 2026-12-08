@@ -51,7 +51,7 @@ function findCloseButton(element: HTMLElement, label: string): HTMLButtonElement
 
 function openTabMenu(element: HTMLElement, label: string): Record<string, HTMLElement> {
   findTab(element, label).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, composed: true }));
-  return Object.fromEntries([...element.querySelectorAll<HTMLElement>("[role=menuitem]")].map(menuItem => [menuItem.textContent, menuItem]));
+  return Object.fromEntries([...document.querySelectorAll<HTMLElement>("[role=menuitem]")].map(menuItem => [menuItem.textContent, menuItem]));
 }
 
 function findTabList(element: HTMLElement): HTMLElement {
@@ -117,7 +117,10 @@ describe("TabStrip", () => {
   test("marks itself unfocused only while not focused", () => {
     const focused = new Signal(true);
     const { result: element } = render(document, () => (
-      <TabStrip tabs={new Signal([createTab("Home")])} activeTabId={new Signal("Home")} focused={focused} onActivate={vi.fn()} onDuplicate={vi.fn()} onClose={vi.fn()} onMove={vi.fn()} onAdd={vi.fn()} />
+      <TabStrip
+        tabs={new Signal([createTab("Home")])} activeTabId={new Signal("Home")} focused={focused}
+        onActivate={vi.fn()} onDuplicate={vi.fn()} onClose={vi.fn()} onMove={vi.fn()} onAdd={vi.fn()}
+      />
     ));
     const unfocusedStates = [element.hasAttribute("data-unfocused")];
 
@@ -176,7 +179,7 @@ describe("TabStrip", () => {
     const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
 
     element.querySelector("button[aria-label='New Tab']")!.dispatchEvent(event);
-    expect([event.defaultPrevented, element.querySelector("[role=menu]")]).toEqual([false, null]);
+    expect([event.defaultPrevented, document.querySelector("[role=menu]")]).toEqual([false, null]);
   });
 
   test("offers no way to close a tab that can't be closed", () => {

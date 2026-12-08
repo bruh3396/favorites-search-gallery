@@ -1,4 +1,5 @@
 import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
+import { FavoritesTab, createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { CountBadgeClass } from "@/core/ui/components/count_badge/count_badge";
@@ -27,12 +28,12 @@ import { Signal } from "@/core/utils/reactive/signal";
 import { Size } from "@/core/utils/geometry/size";
 import { Snippet } from "@/core/domain/snippet/snippet";
 import { StringInterner } from "@/core/utils/string/string_interner";
+import { TermGroupCellClass } from "@/core/app/favorites/search_panel/term_group_cell";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { buildFavoritesSearch } from "@/core/features/favorites/testing/favorites_search_builder";
 import { composeFavoritesSearchPanel } from "@/core/app/favorites/search_panel/favorites_search_panel_composer";
-import { createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { createPost } from "@/testing/post";
 import { createSnippet } from "@/testing/snippet";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
@@ -41,11 +42,15 @@ import { render } from "@/core/ui/h/h";
 
 const SHOWN_SIZE: Size = { width: 1_000, height: 1_000 };
 const LONGER_THAN_HOVER_DELAYS = 1_000;
+const GROUPED_TAGS = ["painter"];
 
 interface Setup {
   element: HTMLElement;
   dispose: () => void;
   favoritesSearch: FavoritesSearch;
+  favoritesTab: FavoritesTab;
+  sizeObserver: MemorySizeObserver;
+  tagCategoryGroupable: Milestone;
   watched: Set<Element>;
   scrollContainers: (Element | null)[];
   openLightbox: Mock<(favorite: Favorite) => boolean>;
@@ -104,16 +109,19 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], la
     add: vi.fn<(postId: string) => Promise<"added">>(() => Promise.resolve("added")),
     remove: vi.fn<(postId: string) => Promise<boolean>>(() => Promise.resolve(true))
   };
+  const tagCategoryGroupable = new Milestone();
   const favoritesTab = createFavoritesTab({ pageSize: 2 }, favoritesSearch);
   const { result: element, dispose } = render(document, () => composeFavoritesSearchPanel(favoritesTab, { userOwnsFavorites }, {
     favoritesService: {
       loadState: new Signal<FavoritesLoadState>({ phase: "starting" }),
       searchable: new Milestone(),
+      tagCategoryGroupable,
       hydrated: new Emitter<Favorite>(),
       getTagsStartingWith: prefix => favoritesSearchIndex.getTagsStartingWith(prefix),
       countFavoritesWithTag: tag => favoritesSearchIndex.countFavoritesWithTag(tag),
       isFavorited: () => true,
-      actions: favoritesActions
+      actions: favoritesActions,
+      groupFavoritesByTag: (_tagCategory, favorites) => favoritesSearchIndex.groupFavoritesByTag(GROUPED_TAGS, favorites)
     },
     favoritesPreferences,
     favoritesSearchOptionsVisible,
@@ -130,9 +138,13 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], la
     remotePages: new MemoryRemotePages(new MemoryClient([])),
     navigator,
     openLightbox,
+    openSideTab: vi.fn(),
+    openActiveTab: vi.fn(),
+    searchInMatchingTab: vi.fn(),
+    copyText: vi.fn(),
     prefetchLightbox,
     cancelLightboxPrefetch,
-    postActions: { openOriginal: vi.fn() },
+    postActions: { openOriginal: vi.fn(), openPostPage: vi.fn(), download: vi.fn(), copyId: vi.fn() },
     snippetLibrary: { snippets: new Signal(snippets), recordUse: vi.fn(() => Promise.resolve()) },
     tagCategoryLibrary: { get: () => undefined },
     mediaResolver: { corrected: new Emitter<MediaItem>(), readMedia: () => undefined }
@@ -142,8 +154,8 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], la
     sizeObserver.resize(sized, SHOWN_SIZE);
   }
   return {
-    element, dispose, favoritesSearch, watched, scrollContainers, openLightbox, prefetchLightbox, cancelLightboxPrefetch, scheduler, navigator, searchHistory,
-    keyBindings, favoritesActions
+    element, dispose, favoritesSearch, favoritesTab, sizeObserver, tagCategoryGroupable, watched, scrollContainers, openLightbox, prefetchLightbox,
+    cancelLightboxPrefetch, scheduler, navigator, searchHistory, keyBindings, favoritesActions
   };
 }
 
@@ -359,6 +371,19 @@ describe("composeFavoritesSearchPanel", () => {
     const hasBlacklist = (element: HTMLElement): boolean => [...element.querySelectorAll("button")].some(button => button.textContent === "Blacklist");
 
     expect([hasBlacklist(setup().element), hasBlacklist(setup([], { userOwnsFavorites: false }).element)]).toEqual([true, false]);
+  });
+
+  test("shows the matched favorites grouped by tag while the tab is grouped", () => {
+    const { element, favoritesTab, sizeObserver, tagCategoryGroupable } = setup([createPost({ id: "1", tags: "painter" })]);
+
+    tagCategoryGroupable.reach();
+
+    favoritesTab.groupedTagCategory.value = "artist";
+
+    for (const grid of element.querySelectorAll(`.${VirtualGridClass.root}`)) {
+      sizeObserver.resize(grid, SHOWN_SIZE);
+    }
+    expect([...element.querySelectorAll(`.${TermGroupCellClass.term}`)].map(term => term.textContent)).toEqual(["painter"]);
   });
 
   test("watches its tiles within the panel's scrolling body", () => {

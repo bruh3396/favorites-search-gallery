@@ -1,7 +1,7 @@
 import { Readable, effect } from "@/core/utils/reactive/signal";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { SQUARE_ASPECT_RATIO } from "@/core/utils/geometry/square_aspect_ratio";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { createDebouncedTask } from "@/core/utils/async/debounced_task";
 

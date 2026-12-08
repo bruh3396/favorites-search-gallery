@@ -1,8 +1,7 @@
 import { FAVORITES_SORT_KEYS, FavoritesSortKey } from "@/core/features/favorites/search/favorites_sort_key";
 import { FavoritesSearchOptions, isReorderingFavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { Readable, computed } from "@/core/utils/reactive/signal";
-import { ChipMenu } from "@/core/ui/components/chip_menu/chip_menu";
-import { OptionMenuItem } from "@/core/ui/components/option_menu/option_menu_item";
+import { SortChip } from "@/core/ui/components/sort_chip/sort_chip";
 import { h } from "@/core/ui/h/h";
 
 export interface FavoritesSortChipProps {
@@ -23,35 +22,14 @@ const SORT_LABELS: Readonly<Record<FavoritesSortKey, string>> = {
 };
 
 export function FavoritesSortChip({ favoritesSearchOptions, onSortKeyChange, onSortAscendingChange }: FavoritesSortChipProps): HTMLElement {
-  const optionMenuItems: readonly OptionMenuItem[] = [
-    ...FAVORITES_SORT_KEYS.map((sortKey): OptionMenuItem => ({
-      label: SORT_LABELS[sortKey],
-      selected: computed(() => !favoritesSearchOptions.value.isShuffled && favoritesSearchOptions.value.sortKey === sortKey),
-      onChoose: (): void => onSortKeyChange(sortKey)
-    })),
-    {
-      label: "Ascending",
-      selected: computed(() => favoritesSearchOptions.value.isSortAscending),
-      disabled: computed(() => favoritesSearchOptions.value.sortKey === "random"),
-      startsGroup: true,
-      keepsOpen: true,
-      onChoose: (): void => onSortAscendingChange(!favoritesSearchOptions.peek().isSortAscending)
-    }
-  ];
-  return (
-    <ChipMenu
-      label="Sort"
-      value={computed(() => describeSort(favoritesSearchOptions.value))}
-      highlighted={computed(() => isReorderingFavoritesSearchOptions(favoritesSearchOptions.value))}
-      optionMenuItems={optionMenuItems}
-    />
-  );
-}
-
-function describeSort({ sortKey, isSortAscending, isShuffled }: Pick<FavoritesSearchOptions, "sortKey" | "isSortAscending" | "isShuffled">): string {
-  if (isShuffled) {
-    return "Shuffled";
-  }
-  const label = SORT_LABELS[sortKey];
-  return sortKey === "random" ? label : `${label} ${isSortAscending ? "↑" : "↓"}`;
+  return h(SortChip<FavoritesSortKey>, {
+    controlChoices: FAVORITES_SORT_KEYS.map(sortKey => ({ value: sortKey, label: SORT_LABELS[sortKey] })),
+    sortKey: computed(() => (favoritesSearchOptions.value.isShuffled ? undefined : favoritesSearchOptions.value.sortKey)),
+    isSortAscending: computed(() => favoritesSearchOptions.value.isSortAscending),
+    highlighted: computed(() => isReorderingFavoritesSearchOptions(favoritesSearchOptions.value)),
+    directionlessSortKeys: ["random"],
+    unsortedLabel: "Shuffled",
+    onSortKeyChange,
+    onSortAscendingChange
+  });
 }

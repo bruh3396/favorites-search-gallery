@@ -25,9 +25,10 @@ export const FavoritesSearchPanelClass = {
 } as const;
 
 export interface FavoritesSearchPanelProps {
-  favoritesService: Pick<FavoritesService, "loadState" | "searchable">;
+  favoritesService: Pick<FavoritesService, "loadState" | "searchable" | "tagCategoryGroupable">;
   favoritesSearch: Pick<FavoritesSearch, "query" | "isFiltered" | "matchedFavorites" | "searched" | "clearSearch">;
   virtualGridPager: Pick<VirtualGridPager, "pageNumber" | "pageCount" | "goTo">;
+  isGrouped: Readable<boolean>;
   submittedQueries: Readable<readonly string[]>;
   submit: (query: string) => void;
   focusSearch: Emitter<void>;
@@ -43,14 +44,17 @@ export interface FavoritesSearchPanelProps {
 }
 
 export function FavoritesSearchPanel({
-  favoritesService, favoritesSearch, virtualGridPager, submittedQueries, submit, focusSearch, fieldTrailingChild, subheaderChild, fieldPopupChild,
+  favoritesService, favoritesSearch, virtualGridPager, isGrouped, submittedQueries, submit, focusSearch, fieldTrailingChild, subheaderChild,
+  fieldPopupChild,
   textAssist, activeDescendantElement, getSearchBoxTextSpans, createSkeleton, createGrid, searchElsewhere
 }: FavoritesSearchPanelProps): HTMLElement {
   const panelBody = computed(() => describeFavoritesSearchPanelBody({
     resultCount: favoritesSearch.matchedFavorites.value.length,
     isSearchable: favoritesService.searchable.reached,
     loadPhase: favoritesService.loadState.value.phase,
-    isFiltered: favoritesSearch.isFiltered.value
+    isFiltered: favoritesSearch.isFiltered.value,
+    isGrouped: isGrouped.value,
+    isGroupable: favoritesService.tagCategoryGroupable.reached
   }));
   const body: HTMLElement = (
     <div className={FavoritesSearchPanelClass.body} tabIndex={-1}>

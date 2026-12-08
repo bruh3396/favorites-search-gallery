@@ -1,5 +1,5 @@
 import { Debouncer, DebouncerConfiguration } from "@/core/utils/async/debouncer";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 
 export type DebouncedTask<Args extends unknown[]> = {
   (...args: Args): void;

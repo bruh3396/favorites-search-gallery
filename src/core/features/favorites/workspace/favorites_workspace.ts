@@ -1,11 +1,12 @@
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
+import { DEFAULT_FAVORITES_TAB_VIEW, FavoritesTabView } from "@/core/features/favorites/workspace/favorites_tab_view";
 import { Readable, Signal, batch, computed, effect } from "@/core/utils/reactive/signal";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesSideTab } from "@/core/features/favorites/workspace/favorites_side_tab";
 import { FavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { FavoritesWorkspaceSnapshot } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
-import { RandomSource } from "@/core/boundary/ports/random_source/random_source";
+import { RandomSource } from "@/core/utils/random/random_source";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { Tab } from "@/core/ui/components/tabs/tab";
 import { TabManager } from "@/core/ui/components/tabs/tab_manager";
@@ -13,7 +14,7 @@ import { randomUint32 } from "@/core/utils/random/random_utilities";
 
 export interface FavoritesWorkspaceDependencies {
   favoritesWorkspaceSnapshot: StoredValue<FavoritesWorkspaceSnapshot>;
-  createTab: (favoritesSearchOptions: FavoritesSearchOptions) => FavoritesTab;
+  createTab: (favoritesSearchOptions: FavoritesSearchOptions, favoritesTabView: FavoritesTabView) => FavoritesTab;
   randomSource: RandomSource;
 }
 
@@ -36,10 +37,11 @@ export class FavoritesWorkspace {
   constructor(private readonly dependencies: FavoritesWorkspaceDependencies) {
     this.tabManager = new TabManager<FavoritesTab>({ dispose: (favoritesTab): void => favoritesTab.search.dispose() });
     this.tabCount = 0;
-    const { tabGroups: [tabGroup], sideTabSnapshot } = dependencies.favoritesWorkspaceSnapshot.peek();
-    const restoredTabs = tabGroup.favoritesSearchOptions.map(favoritesSearchOptions => this.openTab(favoritesSearchOptions));
+    const { tabGroupSnapshots: [tabGroupSnapshot], sideTabSnapshot } = dependencies.favoritesWorkspaceSnapshot.peek();
+    const restoredTabs = tabGroupSnapshot.snapshots
+      .map(({ favoritesSearchOptions, favoritesTabView }) => this.openTab(favoritesSearchOptions, favoritesTabView));
 
-    this.tabManager.activate(restoredTabs[tabGroup.activeIndex].id);
+    this.tabManager.activate(restoredTabs[tabGroupSnapshot.activeIndex].id);
     this.sideTab = new FavoritesSideTab(sideTabSnapshot, { createTab: dependencies.createTab });
     this.sideFavoritesTab = this.sideTab.favoritesTab;
     this.activeFavoritesTab = computed(() => this.findFocusedSideFavoritesTab() ?? this.findActiveTab().value);
@@ -64,13 +66,13 @@ export class FavoritesWorkspace {
     this.sideTab.close();
   }
 
-  public openSideTab(favoritesSearchOptions: FavoritesSearchOptions): void {
-    this.sideTab.open(favoritesSearchOptions);
+  public openSideTab(favoritesSearchOptions: FavoritesSearchOptions, favoritesTabView: FavoritesTabView = DEFAULT_FAVORITES_TAB_VIEW): void {
+    this.sideTab.open(favoritesSearchOptions, favoritesTabView);
     this.focusSideTab();
   }
 
   public openInSideTab(tabId: string): void {
-    this.openSideTab(this.readSearchOptions(tabId));
+    this.openSideTab(this.readSearchOptions(tabId), this.findFavoritesTab(tabId)!.view.peek());
   }
 
   public focusSideTab(): void {
@@ -85,8 +87,8 @@ export class FavoritesWorkspace {
     this.activateTab(this.openTab(this.createSearchOptions(DEFAULT_FAVORITES_SEARCH_OPTIONS.query)).id);
   }
 
-  public openActiveTab(favoritesSearchOptions: FavoritesSearchOptions): string {
-    const { id: tabId } = this.openTab(favoritesSearchOptions);
+  public openActiveTab(favoritesSearchOptions: FavoritesSearchOptions, favoritesTabView: FavoritesTabView = DEFAULT_FAVORITES_TAB_VIEW): string {
+    const { id: tabId } = this.openTab(favoritesSearchOptions, favoritesTabView);
 
     this.activateTab(tabId);
     return tabId;
@@ -160,7 +162,7 @@ export class FavoritesWorkspace {
   public duplicateTab(tabId: string): void {
     const tabs = this.tabManager.tabs.peek();
     const index = tabs.findIndex(tab => tab.id === tabId);
-    const tab = this.openTab(tabs[index].value.search.options.peek());
+    const tab = this.openTab(tabs[index].value.search.options.peek(), tabs[index].value.view.peek());
 
     this.tabManager.move(tab.id, index + 1);
     this.activateTab(tab.id);
@@ -206,9 +208,9 @@ export class FavoritesWorkspace {
   private createSnapshot(): FavoritesWorkspaceSnapshot {
     const tabs = this.tabManager.tabs.value;
     return {
-      tabGroups: [
+      tabGroupSnapshots: [
         {
-          favoritesSearchOptions: tabs.map(tab => tab.value.search.options.value),
+          snapshots: tabs.map(tab => ({ favoritesSearchOptions: tab.value.search.options.value, favoritesTabView: tab.value.view.value })),
           activeIndex: tabs.indexOf(this.findActiveTab())
         }
       ],
@@ -216,9 +218,9 @@ export class FavoritesWorkspace {
     };
   }
 
-  private openTab(favoritesSearchOptions: FavoritesSearchOptions): Tab<FavoritesTab> {
+  private openTab(favoritesSearchOptions: FavoritesSearchOptions, favoritesTabView: FavoritesTabView = DEFAULT_FAVORITES_TAB_VIEW): Tab<FavoritesTab> {
     this.tabCount += 1;
-    return this.tabManager.open(`tab-${this.tabCount}`, this.dependencies.createTab(favoritesSearchOptions));
+    return this.tabManager.open(`tab-${this.tabCount}`, this.dependencies.createTab(favoritesSearchOptions, favoritesTabView));
   }
 
   private findFavoritesTab(tabId: string): FavoritesTab | undefined {

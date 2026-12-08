@@ -29,7 +29,9 @@ export function MobileFavoritesSearchPanel({
     resultCount: favoritesSearch.matchedFavorites.value.length,
     isSearchable: favoritesService.searchable.reached,
     loadPhase: favoritesService.loadState.value.phase,
-    isFiltered: favoritesSearch.isFiltered.value
+    isFiltered: favoritesSearch.isFiltered.value,
+    isGrouped: false,
+    isGroupable: false
   }));
   const root: HTMLElement = <div className={MobileFavoritesSearchPanelClass.root} />;
 

@@ -2,6 +2,7 @@ import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core
 import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/features/favorites/workspace/favorites_workspace_snapshot";
 import { FavoritesTab, createFavoritesTab } from "@/core/features/favorites/workspace/favorites_tab";
 import { Mock, describe, expect, test, vi } from "vitest";
+import { DEFAULT_FAVORITES_TAB_VIEW } from "@/core/features/favorites/workspace/favorites_tab_view";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { FavoritesWorkspace } from "@/core/features/favorites/workspace/favorites_workspace";
@@ -29,11 +30,11 @@ function createWorkspace(localKeyedValues: MemoryLocalKeyedValues, posts: Post[]
       { key: "workspace", defaultValue: DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT },
       { storedValueStorage: localKeyedValues, codec: FAVORITES_WORKSPACE_SNAPSHOT_CODEC }
     ),
-    createTab: (favoritesSearchOptions): FavoritesTab => {
+    createTab: (favoritesSearchOptions, favoritesTabView): FavoritesTab => {
       const favoritesSearch = buildFavoritesSearch(favoritesSearchIndex, favoritesSearchOptions);
 
       vi.spyOn(favoritesSearch, "start");
-      return createFavoritesTab({ pageSize: 2 }, favoritesSearch);
+      return createFavoritesTab({ pageSize: 2 }, favoritesSearch, favoritesTabView);
     },
     randomSource: new MemoryRandomSource([0.25, 0.5])
   });
@@ -49,7 +50,8 @@ function setup(stored?: unknown): Setup {
 }
 
 function createStoredWorkspace(queries: readonly string[], activeIndex = 0): unknown {
-  return { tabGroups: [{ favoritesSearchOptions: queries.map(query => ({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query })), activeIndex }] };
+  const snapshots = queries.map(query => ({ favoritesSearchOptions: { ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query } }));
+  return { tabGroupSnapshots: [{ snapshots, activeIndex }] };
 }
 
 function createWorkspaceWithFavorites(count: number): FavoritesWorkspace {
@@ -128,6 +130,20 @@ describe("FavoritesWorkspace", () => {
 
     expect(readQueries(reopenedFavoritesWorkspace)).toEqual(["cherry", ""]);
     expect(readActiveIndex(reopenedFavoritesWorkspace)).toBe(1);
+  });
+
+  test("saves each tab's view as it changes", () => {
+    const { favoritesWorkspace, localKeyedValues } = setup(createStoredWorkspace(["apple", "banana"]));
+    const bananaFavoritesTab = favoritesWorkspace.tabManager.tabs.value[1].value;
+
+    bananaFavoritesTab.groupedTagCategory.value = "artist";
+    bananaFavoritesTab.groupSortKey.value = "name";
+    const reopenedFavoritesWorkspace = createWorkspace(localKeyedValues);
+
+    expect(reopenedFavoritesWorkspace.tabManager.tabs.value.map(tab => tab.value.view.value)).toEqual([
+      DEFAULT_FAVORITES_TAB_VIEW,
+      { ...DEFAULT_FAVORITES_TAB_VIEW, groupedTagCategory: "artist", groupSortKey: "name" }
+    ]);
   });
 
   describe("openBlankTab", () => {
@@ -276,6 +292,17 @@ describe("FavoritesWorkspace", () => {
       favoritesWorkspace.closeTabs([bananaTabId]);
       expect([isOpenBeforeClose, favoritesWorkspace.hasTab(bananaTabId)]).toEqual([true, false]);
     });
+
+    test("tells whether the side tab is open", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+
+      favoritesWorkspace.toggleSideTab();
+      const sideTabId = favoritesWorkspace.activeTabId.peek();
+      const isOpenBeforeClose = favoritesWorkspace.hasTab(sideTabId);
+
+      favoritesWorkspace.closeSideTab();
+      expect([isOpenBeforeClose, favoritesWorkspace.hasTab(sideTabId)]).toEqual([true, false]);
+    });
   });
 
   describe("activateTab", () => {
@@ -361,6 +388,15 @@ describe("FavoritesWorkspace", () => {
       favoritesWorkspace.duplicateTab(appleTab.id);
       expect([readFavoritesSearchOptions(favoritesWorkspace)[1], readQueries(favoritesWorkspace), readActiveIndex(favoritesWorkspace)])
         .toEqual([appleTab.value.search.options.value, ["cherry", "cherry", "banana"], 1]);
+    });
+
+    test("copies the tab's view", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+      const appleTab = favoritesWorkspace.tabManager.tabs.value[0];
+
+      appleTab.value.groupedTagCategory.value = "character";
+      favoritesWorkspace.duplicateTab(appleTab.id);
+      expect(favoritesWorkspace.tabManager.tabs.value[1].value.view.value).toEqual(appleTab.value.view.value);
     });
   });
 
@@ -453,6 +489,14 @@ describe("FavoritesWorkspace", () => {
       favoritesWorkspace.openSideTab({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "banana" });
       expect([readQueries(favoritesWorkspace), favoritesWorkspace.activeFavoritesSearch.peek().query.peek()]).toEqual([["apple"], "banana"]);
     });
+
+    test("opens the side tab in the given view", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+      const favoritesTabView = { ...DEFAULT_FAVORITES_TAB_VIEW, groupedTagCategory: "copyright" as const };
+
+      favoritesWorkspace.openSideTab(DEFAULT_FAVORITES_SEARCH_OPTIONS, favoritesTabView);
+      expect(favoritesWorkspace.sideFavoritesTab.peek()?.view.value).toEqual(favoritesTabView);
+    });
   });
 
   describe("openInSideTab", () => {
@@ -463,6 +507,23 @@ describe("FavoritesWorkspace", () => {
       expect([readQueries(favoritesWorkspace), favoritesWorkspace.sideFavoritesTab.peek()?.search.query.peek()])
         .toEqual([["apple", "banana"], "banana"]);
     });
+
+    test("copies the tab's view into the side tab", () => {
+      const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
+      const appleFavoritesTab = favoritesWorkspace.tabManager.tabs.peek()[0].value;
+
+      appleFavoritesTab.groupedTagCategory.value = "metadata";
+      favoritesWorkspace.openInSideTab(favoritesWorkspace.tabManager.tabs.peek()[0].id);
+      expect(favoritesWorkspace.sideFavoritesTab.peek()?.view.value).toEqual(appleFavoritesTab.view.value);
+    });
+  });
+
+  test("saves the side tab's view and restores it", () => {
+    const { favoritesWorkspace, localKeyedValues } = setup(createStoredWorkspace(["apple"]));
+    const favoritesTabView = { ...DEFAULT_FAVORITES_TAB_VIEW, groupedTagCategory: "artist" as const };
+
+    favoritesWorkspace.openSideTab(DEFAULT_FAVORITES_SEARCH_OPTIONS, favoritesTabView);
+    expect(createWorkspace(localKeyedValues).sideFavoritesTab.peek()?.view.value).toEqual(favoritesTabView);
   });
 
   test("saves the side tab and restores it unfocused", () => {

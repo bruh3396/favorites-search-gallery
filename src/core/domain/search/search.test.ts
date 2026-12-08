@@ -58,20 +58,88 @@ for (const { name, createEngine } of engines) {
       });
     });
 
-    describe("getDocsWithTerm", () => {
-      test("finds the docs carrying a term", () => {
-        const searchEngine = createEngine([createDoc("a", "apple"), createDoc("b", "banana"), createDoc("c", "apple", "banana")]);
+    describe("groupDocsByTerm", () => {
+      const group = (searchEngine: SearchEngine<Doc>, terms: string[], docs: readonly Doc[]): [string, number, string][] => searchEngine
+        .groupDocsByTerm(terms, docs)
+        .map(({ term, count, representativeDoc }) => [term, count, representativeDoc.name]);
 
-        expect(["apple", "banana", "ghost"].map(term => searchEngine.getDocsWithTerm(term).map(getName).toSorted())).toEqual([["a", "c"], ["b", "c"], []]);
+      test("prefers a doc carrying no other grouped term", () => {
+        const docs = [createDoc("together", "apple", "banana"), createDoc("apple alone", "apple"), createDoc("banana alone", "banana")];
+
+        expect(group(createEngine(docs), ["apple", "banana"], docs)).toEqual([["apple", 2, "apple alone"], ["banana", 2, "banana alone"]]);
+      });
+
+      test("avoids repeating a representative while another doc is left", () => {
+        const docs = [createDoc("first", "apple", "banana"), createDoc("second", "apple", "banana")];
+
+        expect(group(createEngine(docs), ["apple", "banana"], docs)).toEqual([["apple", 2, "first"], ["banana", 2, "second"]]);
+      });
+
+      test("repeats a representative when no other doc is left", () => {
+        const docs = [createDoc("together", "apple", "banana")];
+
+        expect(group(createEngine(docs), ["apple", "banana"], docs)).toEqual([["apple", 1, "together"], ["banana", 1, "together"]]);
+      });
+
+      test("lets the term with the fewest docs pick first, returning terms in the given order", () => {
+        const docs = [createDoc("trio", "apple", "banana", "cherry"), createDoc("pair", "apple", "cherry")];
+
+        expect(group(createEngine(docs), ["apple", "banana", "cherry"], docs)).toEqual([["apple", 2, "pair"], ["banana", 1, "trio"], ["cherry", 2, "trio"]]);
+      });
+
+      test("picks representatives in index order, whatever the order of the given docs", () => {
+        const docs = [createDoc("older", "apple"), createDoc("newer", "apple")];
+
+        expect(group(createEngine(docs), ["apple"], docs.toReversed())).toEqual([["apple", 2, "older"]]);
+      });
+
+      test("counts only the given docs and skips terms left with none", () => {
+        const givenDoc = createDoc("given", "apple");
+        const searchEngine = createEngine([givenDoc, createDoc("elsewhere", "apple", "banana")]);
+
+        expect(group(searchEngine, ["apple", "banana"], [givenDoc])).toEqual([["apple", 1, "given"]]);
+      });
+
+      test("ignores terms that are not grouped when telling whether a doc carries another", () => {
+        const docs = [createDoc("with an ungrouped term", "apple", "leaf"), createDoc("plain", "apple")];
+
+        expect(group(createEngine(docs), ["apple"], docs)).toEqual([["apple", 2, "with an ungrouped term"]]);
+      });
+
+      test("breaks a tie in doc count by term name", () => {
+        const docs = [createDoc("first", "apple", "cherry"), createDoc("second", "apple", "cherry")];
+
+        expect(group(createEngine(docs), ["cherry", "apple"], docs)).toEqual([["cherry", 2, "second"], ["apple", 2, "first"]]);
+      });
+
+      test("returns nothing for no docs", () => {
+        expect(group(createEngine([createDoc("elsewhere", "apple")]), ["apple"], [])).toEqual([]);
+      });
+
+      test("follows added docs", () => {
+        const doc = createDoc("a", "apple");
+        const searchEngine = createEngine([doc]);
+        const addedDoc = createDoc("b", "banana");
+
+        searchEngine.add([addedDoc]);
+        expect(group(searchEngine, ["apple", "banana"], [doc, addedDoc])).toEqual([["apple", 1, "a"], ["banana", 1, "b"]]);
+      });
+    });
+
+    describe("getAllTerms", () => {
+      test("lists every indexed term once", () => {
+        const searchEngine = createEngine([createDoc("a", "apple"), createDoc("b", "apple", "banana")]);
+
+        expect(searchEngine.getAllTerms().toSorted()).toEqual(["apple", "banana"]);
       });
 
       test("follows added and corrected docs", () => {
         const doc = createDoc("a", "apple");
         const searchEngine = createEngine([doc]);
 
-        searchEngine.add([createDoc("b", "apple")]);
+        searchEngine.add([createDoc("b", "cherry")]);
         searchEngine.update([{ doc, oldTerms: new Set(["apple"]), newTerms: new Set(["banana"]) }]);
-        expect([searchEngine.getDocsWithTerm("apple").map(getName), searchEngine.getDocsWithTerm("banana").map(getName)]).toEqual([["b"], ["a"]]);
+        expect(searchEngine.getAllTerms().toSorted()).toEqual(["banana", "cherry"]);
       });
     });
 

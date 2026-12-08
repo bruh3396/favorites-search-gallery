@@ -3,7 +3,6 @@ import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal
 import { ObjectFit } from "@/core/utils/geometry/object_fit";
 import { PlainPress } from "@/core/ui/post_grid/tile/plain_press";
 import { Size } from "@/core/utils/geometry/size";
-import { bindThumbnail } from "@/core/features/thumbnails/thumbnail_binder";
 import { h } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";
 import { readAspectRatio } from "@/core/utils/geometry/aspect_ratio_reader";
@@ -28,7 +27,13 @@ export interface TileProps {
   isNew?: boolean;
   resolvePlaceholderUrl: (media: Media) => string;
   observeActive: (element: Element, onActiveChange: (active: boolean) => void) => () => void;
-  bindThumbnail: (thumbnailBinding: Pick<Parameters<typeof bindThumbnail>[0], "canvas" | "request" | "active" | "onDraw" | "onClear">) => () => void;
+  bindThumbnail: (thumbnailBinding: {
+    readonly canvas: HTMLCanvasElement;
+    readonly request: Readable<{ readonly media: Media; readonly tileWidth: number; readonly objectFit: ObjectFit }>;
+    readonly active: Readable<boolean>;
+    onDraw: () => void;
+    onClear: () => void;
+  }) => () => void;
   href?: string;
   onPlainClick: () => boolean;
   onCtrlClick?: () => void;

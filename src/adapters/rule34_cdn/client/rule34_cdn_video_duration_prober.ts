@@ -1,5 +1,5 @@
 import { RateLimiter } from "@/core/utils/async/rate_limiter";
-import { Scheduler } from "@/core/boundary/ports/scheduler/scheduler";
+import { Scheduler } from "@/core/utils/time/scheduler";
 
 export interface Rule34CdnVideoDurationProberDependencies {
   scheduler: Scheduler;
