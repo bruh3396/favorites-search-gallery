@@ -9,7 +9,11 @@ export function createVirtualGridControls(partialVirtualGridControls: Partial<Vi
     topIndex: new Signal(0),
     lastTopIndex: new Signal(0),
     isScrolledToEnd: new Signal(false),
+    scrollFraction: new Signal(0),
+    isScrollable: new Signal(false),
     scrollToIndex: doNothing,
+    scrollToFraction: doNothing,
+    findIndexAtFraction: () => 0,
     locate: () => undefined,
     ...partialVirtualGridControls
   };

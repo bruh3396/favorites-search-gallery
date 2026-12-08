@@ -3,6 +3,7 @@ import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_comman
 export const DEFAULT_FAVORITES_KEY_BINDINGS = {
   focusSearch: ["/"],
   toggleSearchOptions: ["o"],
+  cycleView: ["v"],
   cycleSort: [],
   toggleSortAscending: [],
   shuffle: [],

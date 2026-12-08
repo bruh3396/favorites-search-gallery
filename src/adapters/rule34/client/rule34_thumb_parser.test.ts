@@ -47,6 +47,11 @@ describe("parseRule34Thumb", () => {
     expect(parseTitle("boy apple wing")?.tags).toBe("1boy apple wings");
   });
 
+  test("drops the post list's score and rating, repairing the last real tag", () => {
+    expect(parseTitle("boy apple wing score:14 rating:explicit")?.tags).toBe("1boy apple wings");
+    expect(parseTitle("apple score:-3 rating:questionable")?.tags).toBe("apple");
+  });
+
   test("leaves middle tags alone, since the site never cuts them", () => {
     expect(parseTitle("apple boy wing banana")?.tags).toBe("apple boy wing banana");
   });

@@ -70,7 +70,12 @@ export const APP_STORAGE_SCHEMA = {
     },
     postList: {
       grid: POST_GRID,
-      lightbox: LIGHTBOX
+      lightbox: {
+        ...LIGHTBOX,
+        details: {
+          isOpen: createStoredValueDefinition(true)
+        }
+      }
     }
   },
   state: {

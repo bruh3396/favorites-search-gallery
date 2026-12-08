@@ -170,6 +170,23 @@ describe("createFavoritesCommandHandlers", () => {
     expect([isShuffled, isInverted]).toEqual([true, true]);
   });
 
+  test("cycles the active tab's view from posts through each groupable category, wrapping around", () => {
+    const { handlers, favoritesWorkspace } = setup();
+    const views = Array.from({ length: 5 }, () => {
+      handlers.cycleView();
+      return favoritesWorkspace.activeFavoritesTab.peek().groupedTagCategory.peek();
+    });
+
+    expect(views).toEqual(["character", "artist", "copyright", "metadata", undefined]);
+  });
+
+  test("cycles the view backward with a backward step", () => {
+    const { handlers, favoritesWorkspace } = setup({ cycleStep: -1 });
+
+    handlers.cycleView();
+    expect(favoritesWorkspace.activeFavoritesTab.peek().groupedTagCategory.peek()).toBe("metadata");
+  });
+
   test("cycles the sort, wrapping around, and flips its direction", () => {
     const { handlers, activeSearch } = setup();
     const sortKeys = Array.from({ length: 8 }, () => {

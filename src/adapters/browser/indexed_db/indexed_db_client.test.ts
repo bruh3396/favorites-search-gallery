@@ -125,11 +125,21 @@ describe("IndexedDbClient", () => {
     expect(indexedDbUpgrade.finish).toHaveBeenCalledOnce();
   });
 
-  test("leaves an existing database untouched, but still finishes the upgrade", async() => {
+  test("leaves an existing database untouched without preparing, but still finishes the upgrade", async() => {
     await createIndexedDbClient().runTransaction("favorites", "readwrite", store => store.put(["new"], "owner"));
     const indexedDbUpgrade = createUpgrade();
 
     expect(await readFavorites(createIndexedDbClient(indexedDbUpgrade))).toEqual(["new"]);
+    expect(indexedDbUpgrade.prepare).not.toHaveBeenCalled();
     expect(indexedDbUpgrade.finish).toHaveBeenCalledOnce();
+  });
+
+  test("opens an existing database without waiting for the upgrade to finish", async() => {
+    await createIndexedDbClient().runTransaction("favorites", "readwrite", store => store.put(["new"], "owner"));
+    const indexedDbUpgrade = createUpgrade();
+
+    vi.mocked(indexedDbUpgrade.finish).mockReturnValue(new Promise(() => undefined));
+
+    expect(await readFavorites(createIndexedDbClient(indexedDbUpgrade))).toEqual(["new"]);
   });
 });

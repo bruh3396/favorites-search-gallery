@@ -36,4 +36,8 @@ describe("RULE34_URLS", () => {
     expect(RULE34_URLS.postVote("7")).toBe("https://rule34.xxx/index.php?page=post&s=vote&type=up&id=7");
     expect(RULE34_URLS.removeFavorite("7")).toBe("https://rule34.xxx/index.php?page=favorites&s=delete&id=7");
   });
+
+  test("addresses the tag autocomplete, encoding its query", () => {
+    expect(RULE34_URLS.autocomplete("a&b")).toBe("https://ac.rule34.xxx/public/autocomplete.php?q=a%26b");
+  });
 });

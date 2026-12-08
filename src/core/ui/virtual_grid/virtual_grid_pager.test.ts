@@ -74,6 +74,20 @@ describe("VirtualGridPager", () => {
     });
   });
 
+  describe("readPageNumber", () => {
+    test("reports the page holding an item", () => {
+      const { virtualGridPager } = setup();
+
+      expect([0, 3, 4, 9].map(index => virtualGridPager.readPageNumber(index))).toEqual([1, 1, 2, 3]);
+    });
+
+    test("stays within the pages", () => {
+      const { virtualGridPager } = setup();
+
+      expect([-1, 40].map(index => virtualGridPager.readPageNumber(index))).toEqual([1, 3]);
+    });
+  });
+
   describe("goTo", () => {
     test("scrolls the grid to the page's first item", () => {
       const { virtualGridPager, fakeVirtualGridHandle } = setup();

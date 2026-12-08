@@ -1,0 +1,22 @@
+.fsg-Token {
+  max-inline-size: 100%;
+  padding: 2px 9px;
+  border: 1px solid rgb(255 255 255 / 0.07);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.07);
+  color: var(--fsg-Token-color, #f3f3f4);
+  font: inherit;
+  line-height: 1.35;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.fsg-Token[data-selected="true"] {
+  border-color: var(--fsg-Token-color, #f3f3f4);
+}
+
+.fsg-Token:hover,
+.fsg-Token[aria-expanded="true"] {
+  background: rgb(255 255 255 / 0.12);
+}

@@ -12,6 +12,7 @@ import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
 import { HostPage } from "@/core/boundary/ports/host_page/host_page";
 import LIGHTBOX_CSS from "@/core/features/lightbox/styles.css?inline";
 import { LocalFavorites } from "@/core/boundary/ports/local_favorites/local_favorites";
+import { LocalTagCategories } from "@/core/boundary/ports/local_tag_categories/local_tag_categories";
 import { Media } from "@/core/domain/media/media";
 import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { MountableApp } from "@/core/app/mountable_app";
@@ -24,11 +25,14 @@ import { RemoteFavorites } from "@/core/boundary/ports/remote_favorites/remote_f
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_post_list";
+import { RemoteTagCategories } from "@/core/boundary/ports/remote_tag_categories/remote_tag_categories";
+import { RemoteTagDictionary } from "@/core/boundary/ports/remote_tag_dictionary/remote_tag_dictionary";
 import { SILENT_THUMBNAIL_EVENTS } from "@/core/boundary/ports/thumbnail_events/silent_thumbnail_events";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
+import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { TileHeart } from "@/core/ui/post_grid/tile/tile_heart";
 import { Toast } from "@/core/ui/components/toast/toast";
 import { ToastNotice } from "@/core/ui/components/toast/toast_notice";
@@ -36,12 +40,11 @@ import UI_CSS from "@/core/ui/styles.css?inline";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
-import { announceFavoriteAdd } from "@/core/features/favorites/actions/favorite_add_announcer";
 import { applyKeyBindingOverrides } from "@/core/ui/key_bindings/key_binding_overrides";
 import { bindHostAppearance } from "@/core/app/host_appearance_binder";
 import { composePostGrid } from "@/core/ui/post_grid/post_grid_composer";
+import { composePostListLightbox } from "@/core/app/post_list/lightbox/post_list_lightbox_composer";
 import { createAppStorage } from "@/core/app/storage/app_storage";
-import { createLightbox } from "@/core/features/lightbox/lightbox";
 import { createPostListService } from "@/core/features/post_list/post_list_service";
 import { createSharedPreferences } from "@/core/app/storage/shared_preferences";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
@@ -69,12 +72,15 @@ export interface PostListAppDependencies {
   fileSaver: FileSaver;
   clipboard: Clipboard;
   hostPage: HostPage;
+  localTagCategories: LocalTagCategories;
+  remoteTagDictionary: RemoteTagDictionary;
+  remoteTagCategories: RemoteTagCategories;
 }
 
 export function composePostListApp(configuration: PostListAppConfiguration, dependencies: PostListAppDependencies): MountableApp {
   const {
     visibilityObserver, sizeObserver, viewport, scheduler, remoteMedia, remotePages, remotePostList, storedValueStorage, navigator, fileSaver, hostPage,
-    remoteFavorites, localFavorites, clipboard
+    remoteFavorites, localFavorites, clipboard, localTagCategories, remoteTagDictionary, remoteTagCategories
   } = dependencies;
   const appStorage = createAppStorage(storedValueStorage);
   const sharedPreferences = createSharedPreferences(appStorage.preferences, configuration.colorScheme, hostPage);
@@ -94,15 +100,15 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
     remoteFavorites, localFavorites,
     acceptsChanges: (): boolean => true
   });
-  const lightbox = createLightbox<Post>({
-    scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, actions: postActions,
-    preferences: postListPreferences.lightbox,
+  const tagCategoryLibrary = new TagCategoryLibrary({ localTagCategories, remoteTagDictionary, remoteTagCategories });
+  const copyText = (text: string, message: string): void => {
+    clipboard.write(text).then(() => announce(message), console.error);
+  };
+  const lightbox = composePostListLightbox({
+    scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions: postActions,
     lightboxKeyBindings: computed(() => applyKeyBindingOverrides(DEFAULT_LIGHTBOX_KEY_BINDINGS, sharedPreferences.lightboxKeyBindingOverrides.value)),
     locateItem: post => virtualGridHandle.locate(post.id),
-    favorite: {
-      isFavorited: post => favoritesActions.isFavorited(post.id),
-      add: post => announceFavoriteAdd(post.id, { favoritesActions, announce })
-    }
+    postListPreferences, favoritesActions, tagCategoryLibrary, navigator, remotePages, copyText, announce
   });
 
   const paused = lightbox.isPresent;
@@ -169,6 +175,8 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
       bindHostAppearance(appRoot.element, { sharedPreferences, hostPage });
       effect(() => hostPage.reflectSearchPage(postListService.shownIndex.value));
       postListService.load();
+      tagCategoryLibrary.fetchRemote().catch(console.error);
+      tagCategoryLibrary.loadStored().catch(console.error);
     }
   };
 }

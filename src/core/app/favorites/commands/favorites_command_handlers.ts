@@ -13,6 +13,7 @@ import { FavoritesSearch } from "@/core/features/favorites/search/favorites_sear
 import { FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { FavoritesTool } from "@/core/app/favorites/favorites_tool";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
+import { GROUPABLE_TAG_CATEGORIES } from "@/core/app/favorites/workspace/groupable_tag_categories";
 import { LIGHTBOX_MODES } from "@/core/features/lightbox/lightbox_mode";
 import { SharedPreferences } from "@/core/app/storage/shared_preferences";
 import { Signal } from "@/core/utils/reactive/signal";
@@ -21,6 +22,7 @@ import { StoredValue } from "@/core/utils/storage/stored_value";
 import { THEMES } from "@/core/ui/theme/theme";
 import { THUMBNAIL_QUALITIES } from "@/core/features/thumbnails/thumbnail_quality";
 import { TILE_HEART_VISIBILITIES } from "@/core/ui/post_grid/tile/tile_heart_visibility";
+import { TagCategory } from "@/core/domain/tag/tag_category";
 
 type CycleStep = 1 | -1;
 
@@ -44,6 +46,7 @@ export interface FavoritesCommandHandlersDependencies {
 
 const RATING_CYCLE: readonly number[] = [ALL_RATINGS_MASK, toRatingMask("explicit"), toRatingMask("questionable"), toRatingMask("safe")];
 const STATUS_CYCLE: readonly number[] = [ALL_POST_STATUSES_MASK, toPostStatusMask("active") | toPostStatusMask("deleted"), toPostStatusMask("purged")];
+const VIEW_CYCLE: readonly (TagCategory | undefined)[] = [undefined, ...GROUPABLE_TAG_CATEGORIES];
 
 export function createFavoritesCommandHandlers(
   configuration: FavoritesCommandHandlersConfiguration,
@@ -67,6 +70,11 @@ export function createFavoritesCommandHandlers(
   return {
     focusSearch: () => favoritesWorkspace.focusSearch(),
     toggleSearchOptions: () => toggle(favoritesSearchOptionsVisible),
+    cycleView: (): void => {
+      const { groupedTagCategory } = favoritesWorkspace.activeFavoritesTab.peek();
+
+      groupedTagCategory.value = findCycled(VIEW_CYCLE, groupedTagCategory.peek());
+    },
     cycleSort: () => activeFavoritesSearch().updateOptions({ sortKey: findCycled(FAVORITES_SORT_KEYS, favoritesSearchOptions().sortKey) }),
     toggleSortAscending: () => activeFavoritesSearch().updateOptions({ isSortAscending: !favoritesSearchOptions().isSortAscending }),
     shuffle: () => activeFavoritesSearch().shuffle(),

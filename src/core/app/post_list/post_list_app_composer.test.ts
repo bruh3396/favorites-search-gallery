@@ -5,10 +5,13 @@ import { MemoryClipboard } from "@/adapters/memory/ports/clipboard/memory_clipbo
 import { MemoryFileSaver } from "@/adapters/memory/ports/file_saver/memory_file_saver";
 import { MemoryHostPage } from "@/adapters/memory/ports/host_page/memory_host_page";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
+import { MemoryLocalTagCategories } from "@/adapters/memory/ports/local_tag_categories/memory_local_tag_categories";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
 import { MemoryRemotePages } from "@/adapters/memory/ports/remote_pages/memory_remote_pages";
 import { MemoryRemotePostList } from "@/adapters/memory/ports/remote_post_list/memory_remote_post_list";
+import { MemoryRemoteTagCategories } from "@/adapters/memory/ports/remote_tag_categories/memory_remote_tag_categories";
+import { MemoryRemoteTagDictionary } from "@/adapters/memory/ports/remote_tag_dictionary/memory_remote_tag_dictionary";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
@@ -16,6 +19,7 @@ import { Post } from "@/core/domain/post/post";
 import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_post_list";
 import { SkeletonGridClass } from "@/core/ui/post_grid/skeleton_grid";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
+import { TokenClass } from "@/core/ui/components/token/token";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
 import { composePostListApp } from "@/core/app/post_list/post_list_app_composer";
 import { createPost } from "@/testing/post";
@@ -24,6 +28,7 @@ import { flushMicrotasks } from "@/testing/microtask_utilities";
 interface MountOverrides {
   remotePostList?: RemotePostList;
   hostPage?: MemoryHostPage;
+  remoteTagDictionary?: MemoryRemoteTagDictionary;
 }
 
 function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = [], mountOverrides: MountOverrides = {}): ShadowRoot {
@@ -49,7 +54,10 @@ function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = 
     navigator: new MemoryNavigator(),
     fileSaver: new MemoryFileSaver(),
     clipboard: new MemoryClipboard(),
-    hostPage: mountOverrides.hostPage ?? new MemoryHostPage()
+    hostPage: mountOverrides.hostPage ?? new MemoryHostPage(),
+    localTagCategories: new MemoryLocalTagCategories(),
+    remoteTagDictionary: mountOverrides.remoteTagDictionary ?? new MemoryRemoteTagDictionary(),
+    remoteTagCategories: new MemoryRemoteTagCategories()
   }).mount(container);
   const root = container.firstElementChild!.shadowRoot!;
 
@@ -105,6 +113,16 @@ describe("composePostListApp", () => {
 
     root.querySelector(`.${TileClass.link}`)!.dispatchEvent(click);
     expect([click.defaultPrevented, root.querySelector("dialog")!.open]).toEqual([false, false]);
+  });
+
+  test("shows the opened post's tags, repaired against the tag dictionary", async() => {
+    const root = mount(new MemoryLocalKeyedValues(), [createPost({ id: "1", tags: "olo smile", media: { kind: "image", locator: "images/1" } })], {
+      remoteTagDictionary: new MemoryRemoteTagDictionary(new Map([["solo", "general"], ["smile", "general"]]))
+    });
+
+    root.querySelector<HTMLAnchorElement>(`.${TileClass.link}`)!.click();
+    await flushMicrotasks();
+    expect([...root.querySelectorAll(`.${TokenClass.root}`)].map(token => token.textContent)).toEqual(["smile", "solo"]);
   });
 
   test("reflects the shown page on the host page as the lightbox steps into the next one", async() => {

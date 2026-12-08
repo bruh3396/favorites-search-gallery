@@ -48,9 +48,10 @@ const LAST_TAG_FIXES: ReadonlyMap<string, string> = new Map([
 ]);
 const UNOPENED_QUALIFIER = /^[a-z0-9][^()]*\)$/i;
 const UNCLOSED_QUALIFIER = /_\([^()]+$/;
+const POST_LIST_STATISTIC = /^(?:score:-?\d+|rating:\w+)$/;
 
 function normalizeTags(title: string): string {
-  const tags = removeExtraWhitespace(title).split(" ");
+  const tags = removeExtraWhitespace(title).split(" ").filter(tag => !POST_LIST_STATISTIC.test(tag));
   const lastIndex = tags.length - 1;
   return tags.map((tag, index) => {
     if (index === 0) {

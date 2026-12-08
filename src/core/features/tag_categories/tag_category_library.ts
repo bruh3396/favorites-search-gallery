@@ -3,6 +3,7 @@ import { Fact } from "@/core/utils/reactive/fact";
 import { LocalTagCategories } from "@/core/boundary/ports/local_tag_categories/local_tag_categories";
 import { Milestone } from "@/core/utils/reactive/milestone";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
+import { RemoteTagCategories } from "@/core/boundary/ports/remote_tag_categories/remote_tag_categories";
 import { RemoteTagDictionary } from "@/core/boundary/ports/remote_tag_dictionary/remote_tag_dictionary";
 import { Signal } from "@/core/utils/reactive/signal";
 import { TagCategory } from "@/core/domain/tag/tag_category";
@@ -11,6 +12,7 @@ import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 export interface TagCategoryLibraryDependencies {
   localTagCategories: LocalTagCategories;
   remoteTagDictionary: RemoteTagDictionary;
+  remoteTagCategories?: RemoteTagCategories;
 }
 
 export class TagCategoryLibrary {
@@ -18,6 +20,7 @@ export class TagCategoryLibrary {
   private readonly fetchedTagCategoryLookup = new Signal<TagCategoryLookup>(() => undefined);
   private readonly remoteSettled = new Milestone();
   private readonly storedSettled = new Milestone();
+  private readonly requestedTagNames = new Set<string>();
   readonly #loaded = new Milestone();
   readonly #saved = new Emitter<readonly string[]>();
 
@@ -45,7 +48,7 @@ export class TagCategoryLibrary {
     try {
       for (const [tagName, tagCategory] of await this.dependencies.localTagCategories.getAll()) {
         if (!this.storedTagCategories.has(tagName)) {
-          this.remember(tagName, tagCategory);
+          this.storedTagCategories.set(tagName, tagCategory);
         }
       }
     } finally {
@@ -61,10 +64,21 @@ export class TagCategoryLibrary {
     }));
   }
 
-  public async save(tagCategories: ReadonlyMap<string, TagCategory>): Promise<void> {
-    const previousTagCategories = new Map([...tagCategories.keys()].map(tagName => [tagName, this.get(tagName)]));
+  public async fetchMissing(tagNames: readonly string[]): Promise<void> {
+    const { remoteTagCategories } = this.dependencies;
+    const missingTagNames = tagNames.filter(tagName => this.get(tagName) === undefined && !this.requestedTagNames.has(tagName));
 
-    tagCategories.forEach((tagCategory, tagName) => this.remember(tagName, tagCategory));
+    if (remoteTagCategories === undefined || missingTagNames.length === 0) {
+      return;
+    }
+    missingTagNames.forEach(tagName => this.requestedTagNames.add(tagName));
+    await this.save(await remoteTagCategories.fetch(missingTagNames));
+  }
+
+  public async save(tagCategories: ReadonlyMap<string, TagCategory>): Promise<void> {
+    const previousTagCategories = new Map([...tagCategories.keys()].map(tagName => [tagName, this.get(tagName) ?? "general"]));
+
+    tagCategories.forEach((tagCategory, tagName) => this.storedTagCategories.set(tagName, tagCategory));
     const changedTagNames = [...previousTagCategories]
       .filter(([tagName, previousTagCategory]) => this.get(tagName) !== previousTagCategory)
       .map(([tagName]) => tagName);
@@ -72,7 +86,12 @@ export class TagCategoryLibrary {
     if (changedTagNames.length > 0) {
       this.#saved.emit(changedTagNames);
     }
-    await this.dependencies.localTagCategories.setMany(tagCategories);
+    await this.remoteSettled.wait();
+    const unlistedTagCategories = new Map([...tagCategories].filter(([tagName]) => this.fetchedTagCategoryLookup.value(tagName) === undefined));
+
+    if (unlistedTagCategories.size > 0) {
+      await this.dependencies.localTagCategories.setMany(unlistedTagCategories);
+    }
   }
 
   private settle(sourceSettled: Milestone): void {
@@ -82,14 +101,6 @@ export class TagCategoryLibrary {
 
     if (this.remoteSettled.peek() && this.storedSettled.peek() && !this.#loaded.peek()) {
       this.#loaded.reach();
-    }
-  }
-
-  private remember(tagName: string, tagCategory: TagCategory): void {
-    if (tagCategory === "general") {
-      this.storedTagCategories.delete(tagName);
-    } else {
-      this.storedTagCategories.set(tagName, tagCategory);
     }
   }
 }

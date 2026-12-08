@@ -24,8 +24,12 @@ export class VirtualGridPager {
       if (virtualGridHandle.isScrolledToEnd.value) {
         return this.pageCount.value;
       }
-      return clamp(Math.floor(virtualGridHandle.lastTopIndex.value / pageSize) + 1, 1, this.pageCount.value);
+      return this.readPageNumber(virtualGridHandle.lastTopIndex.value);
     });
+  }
+
+  public readPageNumber(index: number): number {
+    return clamp(Math.floor(index / this.configuration.pageSize) + 1, 1, this.pageCount.value);
   }
 
   public goTo(pageNumber: number): void {

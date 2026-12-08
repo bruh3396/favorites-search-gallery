@@ -1,4 +1,4 @@
-import { GridFrame } from "@/core/ui/virtual_grid/grid_frame";
+import { GridFrame } from "@/core/ui/virtual_grid/layout/grid_frame";
 
 const MIN_GAP = 2;
 const MAX_GAP = 6;

@@ -160,6 +160,10 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], la
   };
 }
 
+function createPosts(postCount: number): Post[] {
+  return Array.from({ length: postCount }, (_, index) => createPost({ id: String(index + 1) }));
+}
+
 function queryTileLinks(element: HTMLElement): HTMLAnchorElement[] {
   return [...element.querySelectorAll<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)];
 }
@@ -189,6 +193,45 @@ describe("composeFavoritesSearchPanel", () => {
     const { element } = setup([createPost({ id: "1" }), createPost({ id: "2" }), createPost({ id: "3" })]);
 
     expect(readShownPostUrls(element)).toEqual(["#post-1", "#post-2", "#post-3"]);
+  });
+
+  test("hides the scrubber while the grid fits without scrolling, even across several pages", () => {
+    const { element: fittingElement } = setup([createPost({ id: "1" }), createPost({ id: "2" }), createPost({ id: "3" })]);
+    const { element: scrollingElement } = setup(createPosts(200));
+    const isScrubberHidden = (element: HTMLElement): boolean => element.querySelector<HTMLElement>("[role=scrollbar]")!.closest("[hidden]") !== null;
+
+    expect([isScrubberHidden(fittingElement), isScrubberHidden(scrollingElement)]).toEqual([true, false]);
+  });
+
+  test("labels the scrubber with the page under it, reaching the last page at the bottom", () => {
+    const { element } = setup(createPosts(200));
+    const scrubber = element.querySelector<HTMLElement>("[role=scrollbar]")!;
+    const listShownLabels = (): (string | null)[] => [...scrubber.querySelectorAll<HTMLElement>("*")]
+      .filter(descendant => !descendant.hidden && descendant.textContent !== "")
+      .map(descendant => descendant.textContent);
+
+    scrubber.dispatchEvent(new PointerEvent("pointermove", { clientY: 1_000 }));
+    expect(listShownLabels()).toEqual(["Page 100"]);
+  });
+
+  test("scrolls the grid to where the scrubber is dragged", () => {
+    const { element, dispose, scheduler } = setup(createPosts(200));
+    const scrubber = element.querySelector<HTMLElement>("[role=scrollbar]")!;
+    let scrollTop = 0;
+
+    onTestFinished(dispose);
+
+    Object.defineProperty(element.querySelector(`.${FavoritesSearchPanelClass.body}`)!, "scrollTop", {
+      configurable: true,
+      get: () => scrollTop,
+      set: (top: number) => {
+        scrollTop = top;
+      }
+    });
+    scrubber.setPointerCapture = vi.fn();
+    scrubber.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, button: 0, clientY: 1_000, bubbles: true, cancelable: true }));
+    scheduler.runFrame();
+    expect(scrollTop).toBeGreaterThan(0);
   });
 
   test("opens the clicked favorite in the lightbox", () => {

@@ -1,12 +1,11 @@
-import { FavoriteLightboxTags, FavoriteLightboxTagsClass } from "@/core/app/favorites/lightbox/favorite_lightbox_tags";
 import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
 import { Favorite } from "@/core/features/favorites/favorite";
-import LIGHTBOX_TAGS_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_tags.css?inline";
+import { FavoriteLightboxTags } from "@/core/app/favorites/lightbox/favorite_lightbox_tags";
 import { Signal } from "@/core/utils/reactive/signal";
 import { TagCategory } from "@/core/domain/tag/tag_category";
-import { expectClassesStyled } from "@/testing/css_utilities";
+import { TagCategoryPartitionViewClass } from "@/core/ui/tag_category_partition_view/tag_category_partition_view";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 type ShownFavorite = Pick<Favorite, "tags">;
@@ -27,14 +26,12 @@ interface Setup {
   favorite: Signal<ShownFavorite | undefined>;
   getMany: Mock<(names: readonly string[]) => Promise<Map<string, TagCategory>>>;
   readGroups: () => string[][];
-  readCategories: () => string[];
   addFilter: Mock<(exactSearchTerm: ExactSearchTerm, favorite: Pick<Favorite, "tags">) => void>;
   search: Mock<(query: string, favorite: Pick<Favorite, "tags">) => void>;
   searchInGrid: Mock<(query: string) => void>;
   copyTag: Mock<(tag: string) => void>;
   openSearchPage: Mock<(query: string) => void>;
   openWikiPage: Mock<(tag: string) => void>;
-  readFilteredTags: () => string[];
   clickTag: (tag: string) => void;
   readMenu: () => string[];
   chooseItem: (label: string) => void;
@@ -81,28 +78,22 @@ function setup(
     dispose();
     element.remove();
   });
-  const groupElements = (): HTMLElement[] => [...element.querySelectorAll<HTMLElement>(`.${FavoriteLightboxTagsClass.group}`)];
+  const groupElements = (): HTMLElement[] => [...element.querySelectorAll<HTMLElement>(`.${TagCategoryPartitionViewClass.group}`)];
   const readGroups = (): string[][] => groupElements().map(group => [...group.querySelectorAll("button")].map(tag => tag.textContent ?? ""));
-  const readCategories = (): string[] => groupElements().map(group => group.dataset.category ?? "");
   const clickTag = (tag: string): void => {
     [...element.querySelectorAll("button")].find(button => button.textContent === tag)!.click();
   };
-  const readFilteredTags = (): string[] => [...element.querySelectorAll<HTMLElement>("button[data-filtered=true]")].map(tag => tag.textContent ?? "");
   const readMenu = (): string[] => [...element.querySelectorAll("[role=menu] [role^=menuitem]")].map(item => item.textContent ?? "");
   const chooseItem = (label: string): void => {
     [...element.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent?.startsWith(label) === true)!.click();
   };
   return {
-    favorite, getMany, addFilter, search, searchInGrid, copyTag, openSearchPage, openWikiPage, readGroups, readCategories, readFilteredTags, clickTag, readMenu,
+    favorite, getMany, addFilter, search, searchInGrid, copyTag, openSearchPage, openWikiPage, readGroups, clickTag, readMenu,
     chooseItem
   };
 }
 
 describe("FavoriteLightboxTags", () => {
-  test("styles every class it sets", () => {
-    expectClassesStyled(FavoriteLightboxTagsClass, LIGHTBOX_TAGS_CSS);
-  });
-
   test("shows nothing without a favorite", async() => {
     const { readGroups } = setup(undefined);
 
@@ -115,20 +106,6 @@ describe("FavoriteLightboxTags", () => {
 
     await flushMicrotasks();
     expect(readGroups()).toEqual([["alice"], ["tracer"], ["solo"]]);
-  });
-
-  test("orders groups artist, character, copyright, meta, general", async() => {
-    const categories = new Map<string, TagCategory>([
-      ["highres", "metadata"],
-      ["solo", "general"],
-      ["overwatch", "copyright"],
-      ["tracer", "character"],
-      ["alice", "artist"]
-    ]);
-    const { readCategories } = setup(createFavorite([...categories.keys()]), categories);
-
-    await flushMicrotasks();
-    expect(readCategories()).toEqual(["artist", "character", "copyright", "metadata", "general"]);
   });
 
   test("puts the rarest tags of a group first", async() => {
@@ -153,20 +130,6 @@ describe("FavoriteLightboxTags", () => {
 
     await flushMicrotasks();
     expect(readGroups()).toEqual([tags]);
-  });
-
-  test("puts uncategorized and unknown tags under general", async() => {
-    const { readGroups, readCategories } = setup(createFavorite(["mystery", "unsaved"]), new Map([["mystery", "unknown"]]));
-
-    await flushMicrotasks();
-    expect([readCategories(), readGroups()]).toEqual([["general"], [["mystery", "unsaved"]]]);
-  });
-
-  test("shows no groups for a favorite without tags", async() => {
-    const { readGroups } = setup(createFavorite());
-
-    await flushMicrotasks();
-    expect(readGroups()).toEqual([]);
   });
 
   test("counts a tag's favorites on the rows that search them", async() => {
@@ -216,15 +179,6 @@ describe("FavoriteLightboxTags", () => {
     await flushMicrotasks();
     clickTag("smile");
     expect(readMenu().slice(1, 3)).toEqual(expectedFilterItems);
-  });
-
-  test("outlines the tags filtering the search, following them", async() => {
-    const filters = new Signal<ReadonlyMap<string, ExactSearchTerm>>(new Map());
-    const { readFilteredTags } = setup(createFavorite(["solo", "smile"]), new Map(), { filters });
-
-    await flushMicrotasks();
-    filters.value = new Map([["smile", new ExactSearchTerm({ value: "smile", isNegated: true })]]);
-    expect(readFilteredTags()).toEqual(["smile"]);
   });
 
   test("adds a filter for a tag of the favorite it shows", async() => {
@@ -325,14 +279,14 @@ describe("FavoriteLightboxTags", () => {
     expect(readGroups()).toEqual([["fresh"]]);
   });
 
-  test("shows every tag under general when the lookup fails", async() => {
-    const { favorite, getMany, readGroups, readCategories } = setup(undefined);
+  test("shows every tag in one group when the lookup fails", async() => {
+    const { favorite, getMany, readGroups } = setup(undefined);
 
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     getMany.mockRejectedValueOnce(new Error("blocked"));
     favorite.value = createFavorite(["solo"]);
     await flushMicrotasks();
 
-    expect([readCategories(), readGroups()]).toEqual([["general"], [["solo"]]]);
+    expect(readGroups()).toEqual([["solo"]]);
   });
 });

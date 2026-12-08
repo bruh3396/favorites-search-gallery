@@ -2,7 +2,7 @@ import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal
 import { VirtualGrid, VirtualGridProps } from "@/core/ui/virtual_grid/virtual_grid";
 import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
 import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
-import { HoverIntentDependencies } from "@/core/ui/virtual_grid/hover_intent";
+import { HoverIntentDependencies } from "@/core/ui/virtual_grid/cells/hover_intent";
 import { Media } from "@/core/domain/media/media";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { Occurrence } from "@/core/utils/reactive/occurrence";

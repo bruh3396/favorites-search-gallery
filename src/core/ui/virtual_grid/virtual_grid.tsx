@@ -1,25 +1,25 @@
-import { HoverIntent, HoverIntentDependencies } from "@/core/ui/virtual_grid/hover_intent";
-import { Readable, Signal, computed, effect, untracked } from "@/core/utils/reactive/signal";
+import { CellMounter, CellMounterDependencies } from "@/core/ui/virtual_grid/cells/cell_mounter";
+import { HoverIntent, HoverIntentDependencies } from "@/core/ui/virtual_grid/cells/hover_intent";
+import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { ContextMenu } from "@/core/ui/components/context_menu/context_menu";
 import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
-import { GridFrame } from "@/core/ui/virtual_grid/grid_frame";
-import { GridLayout } from "@/core/ui/virtual_grid/grid_layout";
-import { GridLayoutComputer } from "@/core/ui/virtual_grid/grid_layout_computer";
+import { GridFrame } from "@/core/ui/virtual_grid/layout/grid_frame";
+import { GridLayout } from "@/core/ui/virtual_grid/layout/grid_layout";
+import { GridLayoutComputer } from "@/core/ui/virtual_grid/layout/grid_layout_computer";
+import { GridViewport } from "@/core/ui/virtual_grid/viewport/grid_viewport";
 import { KeyedList } from "@/core/ui/h/keyed_list";
-import { PlaceholderLayer } from "@/core/ui/virtual_grid/placeholder_layer";
+import { PlaceholderLayer } from "@/core/ui/virtual_grid/cells/placeholder_layer";
 import { Point } from "@/core/utils/geometry/point";
-import { Rect } from "@/core/utils/geometry/rect";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { Size } from "@/core/utils/geometry/size";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
-import { findVisibleRange } from "@/core/ui/virtual_grid/visible_range_finder";
+import { findVisibleRange } from "@/core/ui/virtual_grid/viewport/visible_range_finder";
 import { h } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";
 
 const POINTER_REST_DELAY = 150;
 const SCROLL_SETTLE_DELAY = 500;
-const SUBPIXEL_SLACK = 1;
 const OVERSCAN = 600;
 const PREFETCH_DISTANCE = 4_000;
 const MOUNT_BUDGET = 12;
@@ -46,7 +46,7 @@ export interface VirtualGridProps<T> {
   handle: Pick<VirtualGridHandle, "attach">;
   hoverIntentDependencies?: Pick<HoverIntentDependencies<T>, "onRest" | "onScroll">;
   createCell: (value: T, cellSize: Readable<Size>) => HTMLElement;
-  prefetch?: (prefetchCells: readonly { value: T; width: number; top: number }[]) => void;
+  prefetch?: CellMounterDependencies<T>["prefetch"];
   listMenuItems?: (value: T) => readonly ContextMenuItem[];
   readMenuHeading?: (value: T) => string;
 }
@@ -72,8 +72,6 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
 
   root.append(placeholderLayer.element);
   const width = new Signal(0);
-  const viewportTop = new Signal(0);
-  const viewportHeight = new Signal(0);
   const aspectRatios = computed(() => values.value.map(readAspectRatio));
   const gridLayout = computed(() => {
     const currentWidth = width.value;
@@ -82,11 +80,8 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
     return computeLayout.value(aspectRatios.value, { width: currentWidth, columnCount: currentColumnCount, gap });
   });
   const indexByKey = computed(() => new Map(values.value.map((value, index) => [readKey(value), index])));
-  const topIndex = computed(() => findTopIndex(gridLayout.value, viewportTop.value));
-  const lastTopIndex = computed(() => findLastTopIndex(gridLayout.value, viewportTop.value));
-  const isScrolledToEnd = computed(() => viewportTop.value > 0 && viewportTop.value + viewportHeight.value >= gridLayout.value.height - SUBPIXEL_SLACK);
+  const gridViewport = new GridViewport({ root, scrollContainer, width, gridLayout, sizeObserver, scheduler });
   const cellSizes = new Map<string, Signal<Size>>();
-  const placedLayouts = new WeakMap<HTMLElement, GridLayout>();
   const cells = new KeyedList<T>({
     getKey: readKey,
     create: (value): HTMLElement => {
@@ -109,188 +104,29 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
       return cell;
     }
   });
-  const ownerWindow = root.ownerDocument.defaultView!;
-  let mountedElements = new Set<HTMLElement>();
-  let mountedKeys = new Set<string>();
-  let shownGridLayout: GridLayout | undefined;
-  let shownValues: readonly T[] | undefined;
-  let previousViewportTop = 0;
-  let isScrollingDown = true;
-  let cancelFrame: (() => void) | undefined;
-  let cancelDeferredFrame: (() => void) | undefined;
-  let pendingScroll: (() => void) | undefined;
+  const cellMounter = new CellMounter<T>({ overscan, prefetchDistance, mountBudget }, {
+    root, width, values, readKey, gridLayout, indexByKey, pinnedKeys, cells, cellSizes, placeholderLayer, gridViewport, scheduler, prefetch
+  });
 
-  onCleanup(() => cancelDeferredFrame?.());
-
-  const readViewportTop = (): void => {
-    viewportTop.value = (scrollContainer?.getBoundingClientRect().top ?? 0) - root.getBoundingClientRect().top;
-  };
-  const requestRead = (): void => {
-    cancelFrame ??= scheduler.requestFrame(() => {
-      cancelFrame = undefined;
-      readViewportTop();
-    });
-  };
-
+  onCleanup(() => cellMounter.dispose());
   onCleanup(sizeObserver.observe(root, observedSize => {
     width.value = observedSize.width;
   }));
-
-  if (scrollContainer === null) {
-    const readWindowHeight = (): void => {
-      viewportHeight.value = ownerWindow.innerHeight;
-      readViewportTop();
-    };
-
-    readWindowHeight();
-    ownerWindow.addEventListener("resize", readWindowHeight);
-    onCleanup(() => ownerWindow.removeEventListener("resize", readWindowHeight));
-  } else {
-    onCleanup(sizeObserver.observe(scrollContainer, observedSize => {
-      viewportHeight.value = observedSize.height;
-      readViewportTop();
-    }));
-  }
-  const scrollTarget = scrollContainer ?? ownerWindow;
-
-  scrollTarget.addEventListener("scroll", requestRead, { passive: true });
-  onCleanup(() => {
-    scrollTarget.removeEventListener("scroll", requestRead);
-    cancelFrame?.();
-  });
+  onCleanup(gridViewport.observe());
 
   if (hoverIntent !== undefined) {
-    onCleanup(hoverIntent.observe(scrollTarget));
+    onCleanup(hoverIntent.observe(scrollContainer ?? root.ownerDocument.defaultView!));
   }
-
-  const scrollGridTo = (top: number): void => {
-    const scroller = scrollContainer ?? ownerWindow.document.scrollingElement ?? ownerWindow.document.documentElement;
-    const gridTop = root.getBoundingClientRect().top - (scrollContainer?.getBoundingClientRect().top ?? 0) + scroller.scrollTop;
-
-    scroller.scrollTop = Math.max(0, gridTop + top);
-  };
-  const scrollToIndex = (index: number, scrollBlock: ScrollLogicalPosition): void => {
-    const currentGridLayout = gridLayout.peek();
-
-    if (index < 0 || index >= currentGridLayout.tops.length) {
-      return;
-    }
-    const centering = scrollBlock === "center" ? (viewportHeight.peek() - currentGridLayout.heights[index]) / 2 : 0;
-
-    scrollGridTo(currentGridLayout.tops[index] - centering);
-  };
-
-  const mountCells = (): void => {
-    if (width.value <= 0 || viewportHeight.value <= 0) {
-      return;
-    }
-    const currentGridLayout = gridLayout.value;
-    const currentValues = values.value;
-    const currentIndexByKey = indexByKey.value;
-    const isRelayout = currentValues === shownValues && pendingScroll === undefined && currentGridLayout !== shownGridLayout;
-    const anchoredGridLayout = isRelayout ? shownGridLayout : undefined;
-    const anchoredViewportTop = anchoredGridLayout && findAnchoredViewportTop(anchoredGridLayout, currentGridLayout, viewportTop.value);
-    const currentViewportTop = anchoredViewportTop ?? viewportTop.value;
-    const top = currentViewportTop - overscan;
-    const shownIndices = listShownIndices(currentGridLayout, top, top + viewportHeight.value + (2 * overscan));
-    const shownKeys = new Set(shownIndices.map(index => readKey(currentValues[index])));
-
-    for (const pinnedKey of pinnedKeys.value) {
-      if (currentIndexByKey.has(pinnedKey)) {
-        shownKeys.add(pinnedKey);
-      }
-    }
-    const currentPinnedKeys = pinnedKeys.peek();
-    const newKeys = [...shownKeys].filter(key => !mountedKeys.has(key) && !currentPinnedKeys.has(key));
-    const viewportBottom = currentViewportTop + viewportHeight.value;
-    const measureDistance = (key: string): number => {
-      const index = currentIndexByKey.get(key)!;
-      const cellTop = currentGridLayout.tops[index];
-      return Math.max(0, currentViewportTop - cellTop - currentGridLayout.heights[index], cellTop - viewportBottom);
-    };
-    const deferredKeys = new Set(newKeys.sort((a, b) => measureDistance(a) - measureDistance(b)).slice(mountBudget));
-
-    if (deferredKeys.size > 0) {
-      cancelDeferredFrame ??= scheduler.requestFrame(() => {
-        cancelDeferredFrame = undefined;
-        mountCells();
-      });
-    }
-    const nextKeys = [...shownKeys]
-      .filter(key => !deferredKeys.has(key))
-      .sort((a, b) => currentIndexByKey.get(a)! - currentIndexByKey.get(b)!);
-    const elements = untracked(() => cells.reconcile(nextKeys.map(key => currentValues[currentIndexByKey.get(key)!])));
-    const nextElements = new Set(elements);
-
-    for (const element of mountedElements) {
-      if (!nextElements.has(element)) {
-        element.remove();
-      }
-    }
-    let cursor = placeholderLayer.element.nextElementSibling;
-
-    elements.forEach((element, position) => {
-      if (element === cursor) {
-        cursor = cursor.nextElementSibling;
-      } else {
-        root.insertBefore(element, cursor);
-      }
-
-      if (placedLayouts.get(element) !== currentGridLayout) {
-        placeCell(element, readRect(currentGridLayout, currentIndexByKey.get(nextKeys[position])!), cellSizes.get(nextKeys[position]));
-        placedLayouts.set(element, currentGridLayout);
-      }
-    });
-    root.style.height = `${currentGridLayout.height}px`;
-
-    if (anchoredViewportTop !== undefined) {
-      scrollGridTo(anchoredViewportTop);
-      requestRead();
-    }
-
-    if (pendingScroll !== undefined) {
-      pendingScroll();
-      pendingScroll = undefined;
-      requestRead();
-    }
-    placeholderLayer.draw(currentGridLayout, currentViewportTop, viewportHeight.value);
-
-    if (currentViewportTop !== previousViewportTop) {
-      isScrollingDown = currentViewportTop > previousViewportTop;
-      previousViewportTop = currentViewportTop;
-    }
-
-    if (prefetch !== undefined) {
-      const prefetchIndices = listPrefetchIndices(currentGridLayout, {
-        viewportTop: currentViewportTop, viewportBottom, overscan, prefetchDistance, isScrollingDown
-      });
-
-      prefetch(prefetchIndices.map(index => ({ value: currentValues[index], width: currentGridLayout.widths[index], top: currentGridLayout.tops[index] })));
-    }
-    mountedElements = nextElements;
-    mountedKeys = new Set(nextKeys);
-    shownValues = currentValues;
-
-    if (currentGridLayout !== shownGridLayout) {
-      shownGridLayout = currentGridLayout;
-      requestRead();
-    }
-  };
-
-  effect(mountCells);
+  effect(() => cellMounter.mount());
   onCleanup(props.handle.attach({
-    topIndex,
-    lastTopIndex,
-    isScrolledToEnd,
-    scrollToIndex: (index, scrollBlock): void => {
-      pendingScroll = (): void => scrollToIndex(index, scrollBlock);
-
-      if (width.peek() > 0 && viewportHeight.peek() > 0) {
-        pendingScroll = undefined;
-        scrollToIndex(index, scrollBlock);
-        readViewportTop();
-      }
-    },
+    topIndex: gridViewport.topIndex,
+    lastTopIndex: gridViewport.lastTopIndex,
+    isScrolledToEnd: gridViewport.isScrolledToEnd,
+    scrollFraction: gridViewport.scrollFraction,
+    isScrollable: gridViewport.isScrollable,
+    scrollToIndex: (index, scrollBlock): void => gridViewport.scrollToIndex(index, scrollBlock),
+    scrollToFraction: (scrollFraction): void => gridViewport.scrollToFraction(scrollFraction),
+    findIndexAtFraction: scrollFraction => gridViewport.findIndexAtFraction(scrollFraction),
     locate: (key): HTMLElement | undefined => {
       const index = indexByKey.peek().get(key);
       const cell = index === undefined ? undefined : cells.get(values.peek()[index]);
@@ -325,72 +161,6 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
   });
 }
 
-function listShownIndices(gridLayout: GridLayout, top: number, bottom: number): number[] {
-  const { start, end } = findVisibleRange(gridLayout, top, bottom);
-  const shownIndices: number[] = [];
-
-  for (let index = start; index < end; index += 1) {
-    if (gridLayout.tops[index] + gridLayout.heights[index] > top) {
-      shownIndices.push(index);
-    }
-  }
-  return shownIndices;
-}
-
-interface PrefetchBand {
-  readonly viewportTop: number;
-  readonly viewportBottom: number;
-  readonly overscan: number;
-  readonly prefetchDistance: number;
-  readonly isScrollingDown: boolean;
-}
-
-function listPrefetchIndices(gridLayout: GridLayout, { viewportTop, viewportBottom, overscan, prefetchDistance, isScrollingDown }: PrefetchBand): number[] {
-  const { tops, heights } = gridLayout;
-
-  if (isScrollingDown) {
-    const top = viewportBottom + overscan;
-    const { start, end } = findVisibleRange(gridLayout, top, top + prefetchDistance);
-    return range(start, end).filter(index => tops[index] >= top);
-  }
-  const bottom = viewportTop - overscan;
-  const { start, end } = findVisibleRange(gridLayout, bottom - prefetchDistance, bottom);
-  const readBottom = (index: number): number => tops[index] + heights[index];
-  return range(start, end)
-    .filter(index => readBottom(index) <= bottom && readBottom(index) > bottom - prefetchDistance)
-    .sort((a, b) => readBottom(b) - readBottom(a));
-}
-
-function range(start: number, end: number): number[] {
-  return Array.from({ length: Math.max(0, end - start) }, (_, offset) => start + offset);
-}
-
-function findTopIndex(gridLayout: GridLayout, top: number): number {
-  const { start, end } = findVisibleRange(gridLayout, top, top + 1);
-
-  for (let index = start; index < end; index += 1) {
-    if (gridLayout.tops[index] + gridLayout.heights[index] > top) {
-      return index;
-    }
-  }
-  return Math.min(end, Math.max(0, gridLayout.tops.length - 1));
-}
-
-function findAnchoredViewportTop(shownGridLayout: GridLayout, gridLayout: GridLayout, viewportTop: number): number | undefined {
-  if (viewportTop <= 0 || shownGridLayout.tops.length === 0) {
-    return undefined;
-  }
-  const index = findTopIndex(shownGridLayout, viewportTop);
-  const shownHeight = shownGridLayout.heights[index];
-  const offsetFraction = shownHeight > 0 ? (viewportTop - shownGridLayout.tops[index]) / shownHeight : 0;
-  return Math.max(0, gridLayout.tops[index] + (offsetFraction * gridLayout.heights[index]));
-}
-
-function findLastTopIndex(gridLayout: GridLayout, top: number): number {
-  const { end } = findVisibleRange(gridLayout, top + SUBPIXEL_SLACK, top + SUBPIXEL_SLACK);
-  return Math.max(0, end - 1);
-}
-
 function findIndexAt(gridLayout: GridLayout, { x, y }: Point): number | undefined {
   const { lefts, tops, widths, heights } = gridLayout;
   const { start, end } = findVisibleRange(gridLayout, y, y + 1);
@@ -401,18 +171,4 @@ function findIndexAt(gridLayout: GridLayout, { x, y }: Point): number | undefine
     }
   }
   return undefined;
-}
-
-function readRect(gridLayout: GridLayout, index: number): Rect {
-  return { x: gridLayout.lefts[index], y: gridLayout.tops[index], width: gridLayout.widths[index], height: gridLayout.heights[index] };
-}
-
-function placeCell(element: HTMLElement, { x, y, width, height }: Rect, cellSize: Signal<Size> | undefined): void {
-  element.style.transform = `translate(${x}px, ${y}px)`;
-  element.style.width = `${width}px`;
-  element.style.height = `${height}px`;
-
-  if (cellSize !== undefined && (cellSize.peek().width !== width || cellSize.peek().height !== height)) {
-    cellSize.value = { width, height };
-  }
 }

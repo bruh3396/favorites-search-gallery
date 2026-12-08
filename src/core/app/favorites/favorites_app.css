@@ -59,6 +59,7 @@
 
   .fsg-FavoritesApp[data-zen] .fsg-FavoritesSearchPanel-body {
     padding: 4px;
+    padding-inline-end: 18px;
   }
 
   .fsg-FavoritesApp[data-zen] .fsg-VirtualGrid[data-layout="flow"] {

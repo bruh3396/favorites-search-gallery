@@ -2,33 +2,21 @@ import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal
 import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
 import { Favorite } from "@/core/features/favorites/favorite";
-import { FavoriteLightboxTag } from "@/core/app/favorites/lightbox/favorite_lightbox_tag";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { Icon } from "@/core/ui/components/icon/icon";
 import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
+import { TagCategoryPartition } from "@/core/domain/tag/tag_category_partition";
+import { TagCategoryPartitionView } from "@/core/ui/tag_category_partition_view/tag_category_partition_view";
+import { Token } from "@/core/ui/components/token/token";
 import { h } from "@/core/ui/h/h";
-
-export const FavoriteLightboxTagsClass = {
-  root: "fsg-FavoriteLightboxTags",
-  groups: "fsg-FavoriteLightboxTags-groups",
-  group: "fsg-FavoriteLightboxTags-group"
-} as const;
-
-const GROUP_ORDER = ["artist", "character", "copyright", "metadata", "general"] as const;
-
-type TagGroupCategory = typeof GROUP_ORDER[number];
-
-interface TagGroup {
-  readonly category: TagGroupCategory;
-  readonly tags: readonly string[];
-}
+import { partitionTagsByCategory } from "@/core/domain/tag/tag_category_partitioner";
 
 interface ShownTags<T> {
   readonly favorite: T;
-  readonly tagGroups: readonly TagGroup[];
+  readonly tagCategoryPartition: TagCategoryPartition;
 }
 
 export interface FavoriteLightboxTagsProps<T extends Pick<Favorite, "tags">> {
@@ -57,7 +45,7 @@ export function FavoriteLightboxTags<T extends Pick<Favorite, "tags">>({
     const currentFavorite = favorite.value;
     const showGroups = (categories: ReadonlyMap<string, TagCategory>): void => {
       if (favorite.peek() === currentFavorite && currentFavorite !== undefined) {
-        shownTags.value = { favorite: currentFavorite, tagGroups: groupTagsByCategory(currentFavorite.tags, categories, countFavoritesWithTag) };
+        shownTags.value = { favorite: currentFavorite, tagCategoryPartition: partitionFavoriteTags(currentFavorite.tags, categories, countFavoritesWithTag) };
       }
     };
 
@@ -70,76 +58,56 @@ export function FavoriteLightboxTags<T extends Pick<Favorite, "tags">>({
       });
     }
   });
-  const renderGroups = (currentShownTags: ShownTags<T>): HTMLElement => (
-    <div className={FavoriteLightboxTagsClass.groups}>
-      {currentShownTags.tagGroups.map(tagGroup => (
-      <ul className={FavoriteLightboxTagsClass.group} data-category={tagGroup.category}>
-        {tagGroup.tags.map(tag => (
-          <li>
-            {h(FavoriteLightboxTag, {
-              tag,
-              isFiltered: computed(() => filters.value.has(tag)),
-              openSearchPage: () => openSearchPage(tag),
-              listItems: (): readonly ContextMenuItem[] => {
-                const favoriteCount = countFavoritesWithTag(tag);
-                const appliedExactSearchTerm = filters.peek().get(tag);
-                const matchedFavoriteCount = countMatchedFavorites();
-                const createFilterItem = (label: string, icon: Icon, exactSearchTerm: ExactSearchTerm): ContextMenuItem => {
-                  const filteredFavoriteCount = countFilteredFavorites(exactSearchTerm);
-                  const isApplied = appliedExactSearchTerm?.isNegated === exactSearchTerm.isNegated;
-                  const isFlip = appliedExactSearchTerm !== undefined && !isApplied;
-                  return {
-                    label: isFlip ? `Flip to ${label}` : label,
-                    icon: isFlip ? "arrowDownUp" : icon,
-                    count: filteredFavoriteCount,
-                    status: isApplied ? "Applied" : undefined,
-                    disabled: isApplied || filteredFavoriteCount === matchedFavoriteCount || filteredFavoriteCount === 0,
-                    onChoose: () => addFilter(exactSearchTerm, currentShownTags.favorite)
-                  };
-                };
-                const isSearched = isPlainSearch(tag);
-                return [
-                  {
-                    label: "Search", icon: "search", count: favoriteCount, status: isSearched ? "Current" : undefined, disabled: isSearched,
-                    onChoose: () => search(tag, currentShownTags.favorite)
-                  },
-                  createFilterItem("Include", "add", new ExactSearchTerm({ value: tag, isNegated: false })),
-                  createFilterItem("Exclude", "subtract", new ExactSearchTerm({ value: tag, isNegated: true })),
-                  { label: "Search in Grid", icon: "layoutGrid", count: favoriteCount, startsGroup: true, onChoose: () => searchInGrid(tag) },
-                  { label: "Copy", icon: "copy", onChoose: () => copyTag(tag) },
-                  { label: "Search Rule34", icon: "search", shortcut: "Middle", startsGroup: true, onChoose: () => openSearchPage(tag) },
-                  { label: "Rule34 Wiki", icon: "fileText", onChoose: () => openWikiPage(tag) }
-                ];
-              }
-            })}
-          </li>
-        ))}
-      </ul>
-      ))}
-    </div>
-  );
-  return (
-    <div className={FavoriteLightboxTagsClass.root}>
-      <SwitchedView<ShownTags<T>> value={shownTags} render={renderGroups} />
-    </div>
-  );
+  const renderTags = (currentShownTags: ShownTags<T>): HTMLElement => h(TagCategoryPartitionView, {
+    tagCategoryPartition: currentShownTags.tagCategoryPartition,
+    renderTag: tag => h(Token, {
+      label: tag,
+      selected: computed(() => filters.value.has(tag)),
+      onMiddleClick: () => openSearchPage(tag),
+      listItems: (): readonly ContextMenuItem[] => {
+        const favoriteCount = countFavoritesWithTag(tag);
+        const appliedExactSearchTerm = filters.peek().get(tag);
+        const matchedFavoriteCount = countMatchedFavorites();
+        const createFilterItem = (label: string, icon: Icon, exactSearchTerm: ExactSearchTerm): ContextMenuItem => {
+          const filteredFavoriteCount = countFilteredFavorites(exactSearchTerm);
+          const isApplied = appliedExactSearchTerm?.isNegated === exactSearchTerm.isNegated;
+          const isFlip = appliedExactSearchTerm !== undefined && !isApplied;
+          return {
+            label: isFlip ? `Flip to ${label}` : label,
+            icon: isFlip ? "arrowDownUp" : icon,
+            count: filteredFavoriteCount,
+            status: isApplied ? "Applied" : undefined,
+            disabled: isApplied || filteredFavoriteCount === matchedFavoriteCount || filteredFavoriteCount === 0,
+            onChoose: () => addFilter(exactSearchTerm, currentShownTags.favorite)
+          };
+        };
+        const isSearched = isPlainSearch(tag);
+        return [
+          {
+            label: "Search", icon: "search", count: favoriteCount, status: isSearched ? "Current" : undefined, disabled: isSearched,
+            onChoose: () => search(tag, currentShownTags.favorite)
+          },
+          createFilterItem("Include", "add", new ExactSearchTerm({ value: tag, isNegated: false })),
+          createFilterItem("Exclude", "subtract", new ExactSearchTerm({ value: tag, isNegated: true })),
+          { label: "Search in Grid", icon: "layoutGrid", count: favoriteCount, startsGroup: true, onChoose: () => searchInGrid(tag) },
+          { label: "Copy", icon: "copy", onChoose: () => copyTag(tag) },
+          { label: "Search Rule34", icon: "search", shortcut: "Middle", startsGroup: true, onChoose: () => openSearchPage(tag) },
+          { label: "Rule34 Wiki", icon: "fileText", onChoose: () => openWikiPage(tag) }
+        ];
+      }
+    })
+  });
+  return <SwitchedView<ShownTags<T>> value={shownTags} render={renderTags} />;
 }
 
-function groupTagsByCategory(
+function partitionFavoriteTags(
   tags: Iterable<string>,
   categories: ReadonlyMap<string, TagCategory>,
   countFavoritesWithTag: FavoritesService["countFavoritesWithTag"]
-): TagGroup[] {
+): TagCategoryPartition {
   const tagList = [...tags];
   const favoriteCountByTag = new Map(tagList.map(tag => [tag, countFavoritesWithTag(tag)]));
-  const byRarity = (tag: string, otherTag: string): number => (
-    favoriteCountByTag.get(tag)! - favoriteCountByTag.get(otherTag)! || tag.localeCompare(otherTag)
-  );
-  return GROUP_ORDER
-    .map(category => ({ category, tags: tagList.filter(tag => toGroupCategory(categories.get(tag)) === category).sort(byRarity) }))
-    .filter(group => group.tags.length > 0);
-}
-
-function toGroupCategory(category: TagCategory | undefined): TagGroupCategory {
-  return category === undefined || category === "unknown" ? "general" : category;
+  return partitionTagsByCategory(tagList, tag => categories.get(tag), (a, b) => (
+    favoriteCountByTag.get(a)! - favoriteCountByTag.get(b)! || a.localeCompare(b)
+  ));
 }

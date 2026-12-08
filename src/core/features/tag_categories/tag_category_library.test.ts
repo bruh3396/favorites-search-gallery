@@ -1,17 +1,30 @@
-import { describe, expect, test, vi } from "vitest";
+import { Mock, describe, expect, test, vi } from "vitest";
 import { MemoryLocalTagCategories } from "@/adapters/memory/ports/local_tag_categories/memory_local_tag_categories";
 import { MemoryRemoteTagDictionary } from "@/adapters/memory/ports/remote_tag_dictionary/memory_remote_tag_dictionary";
+import { RemoteTagCategories } from "@/core/boundary/ports/remote_tag_categories/remote_tag_categories";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 
-async function setup(storedTagCategories: ReadonlyMap<string, TagCategory>, tagCategoryByName: ReadonlyMap<string, TagCategory> = new Map()): Promise<{
+async function setup(
+  storedTagCategories: ReadonlyMap<string, TagCategory>,
+  tagCategoryByName: ReadonlyMap<string, TagCategory> = new Map(),
+  remoteTagCategories?: RemoteTagCategories
+): Promise<{
   tagCategoryLibrary: TagCategoryLibrary; localTagCategories: MemoryLocalTagCategories; remoteTagDictionary: MemoryRemoteTagDictionary;
 }> {
   const localTagCategories = new MemoryLocalTagCategories();
   const remoteTagDictionary = new MemoryRemoteTagDictionary(tagCategoryByName);
 
+  const tagCategoryLibrary = new TagCategoryLibrary({ localTagCategories, remoteTagDictionary, remoteTagCategories });
+
   await localTagCategories.setMany(storedTagCategories);
-  return { tagCategoryLibrary: new TagCategoryLibrary({ localTagCategories, remoteTagDictionary }), localTagCategories, remoteTagDictionary };
+  return { tagCategoryLibrary, localTagCategories, remoteTagDictionary };
+}
+
+function createRemoteTagCategories(tagCategory: TagCategory): {
+  fetch: Mock<(tagNames: readonly string[]) => Promise<ReadonlyMap<string, TagCategory>>>;
+} {
+  return { fetch: vi.fn((tagNames: readonly string[]) => Promise.resolve(new Map(tagNames.map(tagName => [tagName, tagCategory])))) };
 }
 
 describe("TagCategoryLibrary", () => {
@@ -71,11 +84,11 @@ describe("TagCategoryLibrary", () => {
       expect(tagCategoryLibrary.get("rare_artist")).toBe("artist");
     });
 
-    test("leaves out a stored general category, since a missing one reads as general", async() => {
+    test("keeps a stored general category, so the tag reads as known", async() => {
       const { tagCategoryLibrary } = await setup(new Map([["rare_tag", "general"]]));
 
       await tagCategoryLibrary.loadStored();
-      expect(tagCategoryLibrary.get("rare_tag")).toBeUndefined();
+      expect(tagCategoryLibrary.get("rare_tag")).toBe("general");
     });
 
     test("keeps working when passed on its own", async() => {
@@ -128,13 +141,79 @@ describe("TagCategoryLibrary", () => {
     });
   });
 
-  describe("save", () => {
-    test("makes a saved category readable at once and stores it", async() => {
-      const { tagCategoryLibrary, localTagCategories } = await setup(new Map());
+  describe("fetchMissing", () => {
+    test("fetches only the tags neither source knows, making their categories readable", async() => {
+      const remoteTagCategories = createRemoteTagCategories("artist");
+      const { tagCategoryLibrary } = await setup(new Map(), new Map([["female", "general"]]), remoteTagCategories);
 
-      await tagCategoryLibrary.save(new Map([["rare_artist", "artist"]]));
+      await tagCategoryLibrary.fetchRemote();
+      await tagCategoryLibrary.fetchMissing(["female", "rare_artist"]);
+      expect([remoteTagCategories.fetch.mock.calls, tagCategoryLibrary.get("rare_artist")]).toEqual([[[["rare_artist"]]], "artist"]);
+    });
+
+    test("requests a tag only once, even when the remote leaves it out", async() => {
+      const remoteTagCategories = { fetch: vi.fn(() => Promise.resolve(new Map<string, TagCategory>())) };
+      const { tagCategoryLibrary } = await setup(new Map(), new Map(), remoteTagCategories);
+
+      await tagCategoryLibrary.fetchRemote();
+      await tagCategoryLibrary.fetchMissing(["rare_tag"]);
+      await tagCategoryLibrary.fetchMissing(["rare_tag", "other_tag"]);
+      expect(remoteTagCategories.fetch.mock.calls).toEqual([[["rare_tag"]], [["other_tag"]]]);
+    });
+
+    test("requests nothing when every tag was requested already", async() => {
+      const remoteTagCategories = createRemoteTagCategories("general");
+      const { tagCategoryLibrary } = await setup(new Map(), new Map(), remoteTagCategories);
+
+      await tagCategoryLibrary.fetchRemote();
+      await tagCategoryLibrary.fetchMissing(["rare_tag"]);
+      await tagCategoryLibrary.fetchMissing(["rare_tag"]);
+      expect(remoteTagCategories.fetch).toHaveBeenCalledOnce();
+    });
+
+    test("requests nothing for a tag stored as general on an earlier load", async() => {
+      const remoteTagCategories = createRemoteTagCategories("general");
+      const { tagCategoryLibrary } = await setup(new Map([["rare_tag", "general"]]), new Map(), remoteTagCategories);
+
+      await tagCategoryLibrary.loadStored();
+      await tagCategoryLibrary.fetchMissing(["rare_tag"]);
+      expect(remoteTagCategories.fetch).not.toHaveBeenCalled();
+    });
+
+    test("does nothing without a remote source", async() => {
+      const { tagCategoryLibrary } = await setup(new Map());
+
+      await tagCategoryLibrary.fetchMissing(["rare_artist"]);
+      expect(tagCategoryLibrary.get("rare_artist")).toBeUndefined();
+    });
+  });
+
+  describe("save", () => {
+    test("makes a saved category readable at once, and stores it once the dictionary arrives", async() => {
+      const { tagCategoryLibrary, localTagCategories } = await setup(new Map());
+      const saving = tagCategoryLibrary.save(new Map([["rare_artist", "artist"]]));
+
       expect(tagCategoryLibrary.get("rare_artist")).toBe("artist");
+      await tagCategoryLibrary.fetchRemote();
+      await saving;
       expect(await localTagCategories.getAll()).toEqual(new Map([["rare_artist", "artist"]]));
+    });
+
+    test("stores only the tags the dictionary lacks", async() => {
+      const { tagCategoryLibrary, localTagCategories } = await setup(new Map(), new Map([["female", "general"]]));
+
+      await tagCategoryLibrary.fetchRemote();
+      await tagCategoryLibrary.save(new Map([["female", "general"], ["rare_tag", "general"]]));
+      expect(await localTagCategories.getAll()).toEqual(new Map([["rare_tag", "general"]]));
+    });
+
+    test("stores nothing when the dictionary has every tag", async() => {
+      const { tagCategoryLibrary, localTagCategories } = await setup(new Map(), new Map([["female", "general"]]));
+      const setMany = vi.spyOn(localTagCategories, "setMany");
+
+      await tagCategoryLibrary.fetchRemote();
+      await tagCategoryLibrary.save(new Map([["female", "general"]]));
+      expect(setMany).not.toHaveBeenCalled();
     });
 
     test("announces the tags whose category changed", async() => {
@@ -152,22 +231,26 @@ describe("TagCategoryLibrary", () => {
       const { tagCategoryLibrary } = await setup(new Map([["old_artist", "artist"]]));
       const announced: (readonly string[])[] = [];
 
+      await tagCategoryLibrary.fetchRemote();
       await tagCategoryLibrary.loadStored();
       tagCategoryLibrary.saved.on(tagNames => announced.push(tagNames));
       await tagCategoryLibrary.save(new Map([["old_artist", "artist"]]));
       expect(announced).toEqual([]);
     });
 
-    test("clears a category retagged to general", async() => {
+    test("reads a category retagged to general as general", async() => {
       const { tagCategoryLibrary } = await setup(new Map([["rare_tag", "artist"]]));
 
+      await tagCategoryLibrary.fetchRemote();
       await tagCategoryLibrary.loadStored();
       await tagCategoryLibrary.save(new Map([["rare_tag", "general"]]));
-      expect(tagCategoryLibrary.get("rare_tag")).toBeUndefined();
+      expect(tagCategoryLibrary.get("rare_tag")).toBe("general");
     });
 
     test("keeps a category saved during load over the older stored one", async() => {
       const { tagCategoryLibrary } = await setup(new Map([["rare_tag", "artist"]]));
+
+      await tagCategoryLibrary.fetchRemote();
       const loading = tagCategoryLibrary.loadStored();
 
       await tagCategoryLibrary.save(new Map([["rare_tag", "character"]]));

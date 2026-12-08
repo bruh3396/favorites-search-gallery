@@ -23,7 +23,7 @@ import { ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { Tile } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
-import { computeMasonryLayout } from "@/core/ui/virtual_grid/masonry_layout_computer";
+import { computeMasonryLayout } from "@/core/ui/virtual_grid/layout/masonry_layout_computer";
 import { createTileThumbnailBinding } from "@/core/features/thumbnails/tile_thumbnail_binding";
 import { h } from "@/core/ui/h/h";
 import { narrowFavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options_narrower";

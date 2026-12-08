@@ -13,7 +13,7 @@ import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { daysToMilliseconds } from "@/core/utils/number/number_utilities";
 import { partition } from "@/core/utils/collection/array_utilities";
 import { readPostAspectRatio } from "@/core/domain/post/post_aspect_ratio_reader";
-import { repairScrapedTags } from "@/core/features/favorites/load/scraped_tag_repairer";
+import { repairScrapedTags } from "@/core/domain/tag/scraped_tag_repairer";
 
 const WRITE_COALESCING = { flushSize: 25, flushTimeout: 2_000 };
 const POST_TIME_TO_LIVE_DAYS = 28;

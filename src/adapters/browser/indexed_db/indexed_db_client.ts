@@ -38,18 +38,37 @@ export class IndexedDbClient<StoreName extends string> {
   }
 
   private async connect(): Promise<IDBDatabase> {
-    const writeUpgrade = await this.indexedDbUpgrade?.prepare();
-    const database = await this.openDatabase(writeUpgrade);
+    const { indexedDbUpgrade } = this;
 
-    await this.indexedDbUpgrade?.finish();
-    return database;
+    if (indexedDbUpgrade === undefined) {
+      return (await this.openDatabase(undefined))!;
+    }
+    const currentDatabase = await this.openDatabase(null);
+
+    if (currentDatabase !== null) {
+      indexedDbUpgrade.finish().catch(console.error);
+      return currentDatabase;
+    }
+    const upgradedDatabase = (await this.openDatabase(await indexedDbUpgrade.prepare()))!;
+
+    await indexedDbUpgrade.finish();
+    return upgradedDatabase;
   }
 
-  private openDatabase(writeUpgrade: ((transaction: IDBTransaction) => void) | undefined): Promise<IDBDatabase> {
+  // `null` defers the upgrade: an open that needs one is cancelled and resolves `null`, so the caller can prepare it first.
+  private openDatabase(writeUpgrade: ((transaction: IDBTransaction) => void) | undefined | null): Promise<IDBDatabase | null> {
     return new Promise((resolve, reject) => {
       const request = indexedDB.open(this.configuration.databaseName, this.configuration.version);
 
       request.onupgradeneeded = (): void => {
+        if (writeUpgrade === null) {
+          request.onerror = (event): void => {
+            event.preventDefault();
+            resolve(null);
+          };
+          request.transaction!.abort();
+          return;
+        }
         createStores(request.result, this.configuration.stores);
         writeUpgrade?.(request.transaction!);
       };

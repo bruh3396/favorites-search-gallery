@@ -3,6 +3,7 @@ import { CommandDefinition } from "@/core/ui/key_bindings/command_definition";
 export const FAVORITES_COMMAND_DEFINITIONS = {
   focusSearch: { label: "Focus Search Bar" },
   toggleSearchOptions: { label: "Toggle Search Options" },
+  cycleView: { label: "Cycle View", reversible: true },
   cycleSort: { label: "Cycle Sort", reversible: true },
   toggleSortAscending: { label: "Toggle Ascending" },
   shuffle: { label: "Shuffle" },

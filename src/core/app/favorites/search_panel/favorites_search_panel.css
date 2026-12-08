@@ -30,10 +30,6 @@
     color: var(--fsg-color-primary);
   }
 
-  .fsg-FavoritesSearchPanel-paginator {
-    flex: none;
-  }
-
   .fsg-FavoritesSearchPanel-count {
     display: flex;
     flex: none;
@@ -50,14 +46,26 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .fsg-FavoritesSearchPanel-stage {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+
   .fsg-FavoritesSearchPanel-body {
     flex: 1 1 0;
     min-block-size: 0;
     padding: 8px;
+    padding-inline-end: 18px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-gutter: stable both-edges;
-    scrollbar-width: auto;
+    scrollbar-width: none;
     outline: none;
+  }
+
+  .fsg-FavoritesSearchPanel-body::-webkit-scrollbar {
+    display: none;
   }
 }

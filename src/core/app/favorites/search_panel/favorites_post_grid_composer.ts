@@ -20,7 +20,7 @@ import { mergeOccurrences } from "@/core/utils/reactive/occurrence_merger";
 import { prefetchThumbnails } from "@/core/features/thumbnails/thumbnail_prefetcher";
 
 const FAVORITE_PIVOT_TAG_PICKER_CONFIGURATION: FavoritePivotTagPickerConfiguration = {
-  tagCategories: ["artist", "character"],
+  tagCategories: ["artist", "character", "copyright"],
   maxTagCountPerCategory: 3
 };
 

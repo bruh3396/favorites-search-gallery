@@ -16,6 +16,7 @@ import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { PostActions } from "@/core/features/post_actions/post_actions";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { Scheduler } from "@/core/utils/time/scheduler";
+import { ScrollScrubber } from "@/core/ui/components/scroll_scrubber/scroll_scrubber";
 import { SearchHistory } from "@/core/utils/collection/search_history";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { SkeletonGrid } from "@/core/ui/post_grid/skeleton_grid";
@@ -24,6 +25,7 @@ import { StoredValue } from "@/core/utils/storage/stored_value";
 import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
+import { VirtualGridPager } from "@/core/ui/virtual_grid/virtual_grid_pager";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { composeFavoritesSearchOptionsRow } from "@/core/app/favorites/search_options/favorites_search_options_row_composer";
 import { composeFavoritesTermGroupGrid } from "@/core/app/favorites/search_panel/favorites_term_group_grid_composer";
@@ -85,10 +87,10 @@ export function composeFavoritesSearchPanel(
     favoritesService, snippetLibrary, tagCategoryLibrary, navigator
   });
   const { changedSearchOptionCount } = favoritesTab.search;
+  const { virtualGridHandle, virtualGridPager } = favoritesTab;
   return h(FavoritesSearchPanel, {
     favoritesService,
     favoritesSearch: favoritesTab.search,
-    virtualGridPager: favoritesTab.virtualGridPager,
     isGrouped: favoritesTab.isGrouped,
     submittedQueries: searchHistory.submittedQueries,
     submit: query => {
@@ -109,6 +111,17 @@ export function composeFavoritesSearchPanel(
       { hidden: computed(() => !favoritesSearchOptionsVisible.value) },
       composeFavoritesSearchOptionsRow({ userOwnsFavorites: configuration.userOwnsFavorites }, {
         favoritesSearch: favoritesTab.search, favoritesTab
+      })
+    ),
+    scrubberChild: h(
+      "div",
+      { hidden: computed(() => !virtualGridHandle.isScrollable.value) },
+      h(ScrollScrubber, {
+        label: "Scroll Position",
+        scrollFraction: virtualGridHandle.scrollFraction,
+        readLabel: scrollFraction => describeScrollPosition(virtualGridHandle.findIndexAtFraction(scrollFraction), virtualGridPager),
+        scrollToFraction: scrollFraction => virtualGridHandle.scrollToFraction(scrollFraction),
+        scheduler
       })
     ),
     fieldPopupChild: popupChild,
@@ -143,10 +156,14 @@ export function composeFavoritesSearchPanel(
 
   function createPostGrid(scrollContainer: Element): HTMLElement {
     return composeFavoritesPostGrid({
-      favoritesSearch: favoritesTab.search, virtualGridHandle: favoritesTab.virtualGridHandle,
+      favoritesSearch: favoritesTab.search, virtualGridHandle,
       favoritesService, favoritesPreferences, pinnedPostIds, mediaResolver, remotePages, tagCategoryLibrary, postActions,
       openLightbox, prefetchLightbox, cancelLightboxPrefetch, searchInMatchingTab,
       scrollContainer, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused
     });
   }
+}
+
+function describeScrollPosition(index: number, virtualGridPager: Pick<VirtualGridPager, "readPageNumber">): string {
+  return `Page ${virtualGridPager.readPageNumber(index).toLocaleString()}`;
 }

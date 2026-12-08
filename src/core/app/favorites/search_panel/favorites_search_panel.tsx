@@ -4,12 +4,10 @@ import { Emitter } from "@/core/utils/reactive/emitter";
 import { EmptyState } from "@/core/ui/components/empty_state/empty_state";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
-import { Paginator } from "@/core/ui/components/paginator/paginator";
 import { SearchBox } from "@/core/ui/components/search_box/search_box";
 import { SearchBoxTextSpan } from "@/core/ui/components/search_box/search_box_text_span";
 import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
 import { ToggledView } from "@/core/ui/components/toggled_view/toggled_view";
-import { VirtualGridPager } from "@/core/ui/virtual_grid/virtual_grid_pager";
 import { describeFavoritesSearchPanelBody } from "@/core/app/favorites/search_panel/favorites_search_panel_body_describer";
 import { onCleanup } from "@/core/utils/reactive/scope";
 import { redirectScrollKeys } from "@/core/app/favorites/search_panel/scroll_key_redirector";
@@ -20,20 +18,20 @@ export const FavoritesSearchPanelClass = {
   search: "fsg-FavoritesSearchPanel-search",
   fieldTrailing: "fsg-FavoritesSearchPanel-fieldTrailing",
   count: "fsg-FavoritesSearchPanel-count",
-  paginator: "fsg-FavoritesSearchPanel-paginator",
+  stage: "fsg-FavoritesSearchPanel-stage",
   body: "fsg-FavoritesSearchPanel-body"
 } as const;
 
 export interface FavoritesSearchPanelProps {
   favoritesService: Pick<FavoritesService, "loadState" | "searchable" | "tagCategoryGroupable">;
   favoritesSearch: Pick<FavoritesSearch, "query" | "isFiltered" | "matchedFavorites" | "searched" | "clearSearch">;
-  virtualGridPager: Pick<VirtualGridPager, "pageNumber" | "pageCount" | "goTo">;
   isGrouped: Readable<boolean>;
   submittedQueries: Readable<readonly string[]>;
   submit: (query: string) => void;
   focusSearch: Emitter<void>;
   fieldTrailingChild: Child;
   subheaderChild: Child;
+  scrubberChild: Child;
   fieldPopupChild?: Child;
   textAssist?: TextAssist;
   activeDescendantElement?: Readable<HTMLElement | null>;
@@ -44,7 +42,7 @@ export interface FavoritesSearchPanelProps {
 }
 
 export function FavoritesSearchPanel({
-  favoritesService, favoritesSearch, virtualGridPager, isGrouped, submittedQueries, submit, focusSearch, fieldTrailingChild, subheaderChild,
+  favoritesService, favoritesSearch, isGrouped, submittedQueries, submit, focusSearch, fieldTrailingChild, subheaderChild, scrubberChild,
   fieldPopupChild,
   textAssist, activeDescendantElement, getSearchBoxTextSpans, createSkeleton, createGrid, searchElsewhere
 }: FavoritesSearchPanelProps): HTMLElement {
@@ -103,16 +101,12 @@ export function FavoritesSearchPanel({
             searchElsewhere={searchElsewhere}
           />
         </div>
-        <div className={FavoritesSearchPanelClass.paginator} hidden={computed(() => virtualGridPager.pageCount.value <= 1)}>
-          <Paginator
-            pageNumber={virtualGridPager.pageNumber}
-            pageCount={virtualGridPager.pageCount}
-            onPageChange={pageNumber => virtualGridPager.goTo(pageNumber)}
-          />
-        </div>
       </header>
       <div data-zen-hidden="">{subheaderChild}</div>
-      {body}
+      <div className={FavoritesSearchPanelClass.stage}>
+        {body}
+        {scrubberChild}
+      </div>
     </section>
   );
 }

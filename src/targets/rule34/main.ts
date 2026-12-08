@@ -42,6 +42,7 @@ import { Rule34RemoteFavorites } from "@/adapters/rule34/ports/remote_favorites/
 import { Rule34RemotePages } from "@/adapters/rule34/ports/remote_pages/rule34_remote_pages";
 import { Rule34RemotePostList } from "@/adapters/rule34/ports/remote_post_list/rule34_remote_post_list";
 import { Rule34RemotePosts } from "@/adapters/rule34/ports/remote_posts/rule34_remote_posts";
+import { Rule34RemoteTagCategories } from "@/adapters/rule34/ports/remote_tag_categories/rule34_remote_tag_categories";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { UnavailableRemotePosts } from "@/core/boundary/ports/remote_posts/unavailable_remote_posts";
 import { V1Storage } from "@/adapters/browser/v1_storage/v1_storage";
@@ -258,13 +259,11 @@ function startPostListApp(environment: Environment, {
     return;
   }
   const remotePostList = new Rule34RemotePostList({ rule34Client, rule34Document, scheduler });
+  const indexedDbClient = new IndexedDbClient(APP_DATABASE_CONFIGURATION, new V1StorageMigration(v1Storage));
 
   composePostListApp({ colorScheme: environment.colorScheme, userLoggedIn: userId !== "" }, {
     remoteFavorites: new Rule34RemoteFavorites({ rule34Client, rule34Document, fetch, scheduler, randomSource }),
-    localFavorites: new IndexedDbLocalFavorites(
-      { ownerId: environment.favoritesOwnerId },
-      new IndexedDbClient(APP_DATABASE_CONFIGURATION, new V1StorageMigration(v1Storage))
-    ),
+    localFavorites: new IndexedDbLocalFavorites({ ownerId: environment.favoritesOwnerId }, indexedDbClient),
     scheduler,
     visibilityObserver: new BrowserVisibilityObserver(DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION),
     sizeObserver: new BrowserSizeObserver(),
@@ -277,7 +276,10 @@ function startPostListApp(environment: Environment, {
     navigator: new BrowserNavigator(),
     fileSaver: new BrowserFileSaver(document),
     clipboard: new BrowserClipboard(navigator.clipboard),
-    hostPage
+    hostPage,
+    localTagCategories: new IndexedDbLocalTagCategories(indexedDbClient),
+    remoteTagCategories: new Rule34RemoteTagCategories({ fetch }),
+    remoteTagDictionary: new FrozenCobaltRemoteTagDictionary(DEFAULT_FROZEN_COBALT_REMOTE_TAG_DICTIONARY_CONFIGURATION, { scheduler, fetch })
   }).mount(hostPage.claimContent());
 }
 

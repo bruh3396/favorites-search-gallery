@@ -4,7 +4,7 @@ export const FAVORITES_COMMAND_SECTIONS = [
   {
     title: "Search",
     favoritesCommands: [
-      "focusSearch", "toggleSearchOptions", "cycleSort", "toggleSortAscending", "shuffle",
+      "focusSearch", "toggleSearchOptions", "cycleView", "cycleSort", "toggleSortAscending", "shuffle",
       "cycleRating", "toggleBlacklist", "toggleInvert", "cycleStatus"
     ]
   },

@@ -8,23 +8,19 @@ import { EmptyStateClass } from "@/core/ui/components/empty_state/empty_state";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
 import { Milestone } from "@/core/utils/reactive/milestone";
-import { PageSlotClass } from "@/core/ui/components/paginator/page_slot";
 import SEARCH_PANEL_CSS from "@/core/app/favorites/search_panel/favorites_search_panel.css?inline";
 import { expectClassesStyled } from "@/testing/css_utilities";
 import { onCleanup } from "@/core/utils/reactive/scope";
-
-const PAGE_SIZE = 2;
 
 interface Setup {
   element: HTMLElement;
   dispose: () => void;
   searchResults: Signal<readonly Favorite[]>;
   searched: Emitter<void>;
-  pageNumber: Signal<number>;
   loadState: Signal<FavoritesLoadState>;
   searchable: Milestone;
   submit: Mock<(query: string) => void>;
-  goTo: Mock<(pageNumber: number) => void>;
+  scrubberChild: HTMLElement;
   clearSearch: Mock<() => void>;
   favoritesSearchOptions: Signal<FavoritesSearchOptions>;
   skeleton: HTMLElement;
@@ -53,11 +49,9 @@ function createFavorite(postId: string): Favorite {
 function setup(): Setup {
   const searchResults = new Signal<readonly Favorite[]>([]);
   const searched = new Emitter<void>();
-  const pageNumber = new Signal(1);
   const loadState = new Signal<FavoritesLoadState>({ phase: "starting" });
   const searchable = new Milestone();
   const submit = vi.fn<(query: string) => void>();
-  const goTo = vi.fn<(pageNumber: number) => void>();
   const clearSearch = vi.fn<() => void>();
   const favoritesSearchOptions = new Signal(DEFAULT_FAVORITES_SEARCH_OPTIONS);
   const skeleton = document.createElement("div");
@@ -66,6 +60,7 @@ function setup(): Setup {
   const createGrid = vi.fn<(scrollContainer: Element) => Node>(() => grid);
   const fieldTrailingChild = document.createElement("button");
   const subheaderChild = document.createElement("div");
+  const scrubberChild = document.createElement("div");
   const favoritesService = { loadState, searchable, tagCategoryGroupable: new Milestone() };
   const favoritesSearch = {
     query: computed(() => favoritesSearchOptions.value.query),
@@ -74,21 +69,16 @@ function setup(): Setup {
     searched,
     clearSearch
   };
-  const virtualGridPager = {
-    pageNumber,
-    pageCount: computed(() => Math.max(1, Math.ceil(searchResults.value.length / PAGE_SIZE))),
-    goTo
-  };
   const { result: element, dispose } = render(document, () => h(FavoritesSearchPanel, {
     favoritesService,
     favoritesSearch,
-    virtualGridPager,
     isGrouped: new Signal(false),
     submittedQueries: new Signal<readonly string[]>(["cat"]),
     submit,
     focusSearch: new Emitter<void>(),
     fieldTrailingChild,
     subheaderChild,
+    scrubberChild,
     createSkeleton: () => {
       onCleanup(disposeSkeleton);
       return skeleton;
@@ -98,8 +88,8 @@ function setup(): Setup {
   }));
   const emptyState = element.querySelector<HTMLElement>(`.${EmptyStateClass.root}`)!;
   return {
-    element, dispose, searchResults, searched, pageNumber, loadState, searchable, submit, goTo, clearSearch, favoritesSearchOptions, skeleton, disposeSkeleton,
-    emptyState, grid, createGrid, fieldTrailingChild, subheaderChild
+    element, dispose, searchResults, searched, loadState, searchable, submit, clearSearch, favoritesSearchOptions, skeleton, disposeSkeleton,
+    emptyState, grid, createGrid, fieldTrailingChild, subheaderChild, scrubberChild
   };
 }
 
@@ -240,23 +230,11 @@ describe("FavoritesSearchPanel", () => {
     expect(createGrid).toHaveBeenCalledExactlyOnceWith(element.querySelector(`.${FavoritesSearchPanelClass.body}`));
   });
 
-  test("asks the pager for the page clicked in the paginator", () => {
-    const { element, searchResults, goTo } = setup();
+  test("shows its scrubber outside the scrolling body, so it stays put while the body scrolls", () => {
+    const { element, scrubberChild } = setup();
+    const body = element.querySelector(`.${FavoritesSearchPanelClass.body}`)!;
 
-    searchResults.value = ["1", "2", "3"].map(createFavorite);
-    element.querySelector<HTMLButtonElement>(`.${PageSlotClass.page}[data-page-number="2"]`)!.click();
-    expect(goTo).toHaveBeenCalledExactlyOnceWith(2);
-  });
-
-  test("hides the paginator while there is only one page", () => {
-    const { element, searchResults } = setup();
-    const findPageButton = (): HTMLElement => element.querySelector<HTMLElement>(`.${PageSlotClass.page}[data-page-number="1"]`)!;
-
-    searchResults.value = [createFavorite("1")];
-    const onOnePage = isHidden(findPageButton());
-
-    searchResults.value = ["1", "2", "3"].map(createFavorite);
-    expect([onOnePage, isHidden(findPageButton())]).toEqual([true, false]);
+    expect([element.contains(scrubberChild), body.contains(scrubberChild)]).toEqual([true, false]);
   });
 
   test("scrolls the grid to the top after each search", () => {
