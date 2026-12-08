@@ -1,5 +1,6 @@
+import { computed, effect } from "@/core/utils/reactive/signal";
 import { createPost, createPosts } from "@/testing/post";
-import { describe, expect, test } from "vitest";
+import { describe, expect, onTestFinished, test } from "vitest";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
@@ -229,6 +230,19 @@ describe("FavoritesSearchIndex", () => {
 
       expect(narrowedPostIds).toEqual(everythingPostIds.filter(id => narrowedPostIds.includes(id)));
     });
+
+    test("leaves an effect over it alone when favorites are added", () => {
+      const { favoritesCollection, favoritesSearchIndex } = setup(createTaggedPosts("apple"));
+      let runCount = 0;
+      const stopSearching = effect(() => {
+        favoritesSearchIndex.search(buildFavoritesSearchRequest({ query: "apple" }));
+        runCount += 1;
+      });
+
+      onTestFinished(stopSearching);
+      favoritesSearchIndex.add(favoritesCollection.append([createPost({ id: "2", tags: "apple" })]));
+      expect(runCount).toBe(1);
+    });
   });
 
   describe("match", () => {
@@ -296,6 +310,24 @@ describe("FavoritesSearchIndex", () => {
       const { favorites, favoritesSearchIndex } = setup(createTaggedPosts("apple", "banana"));
 
       expect(favoritesSearchIndex.match(buildFavoritesSearchRequest({ searchExpression: undefined }), favorites)).toEqual([]);
+    });
+
+    test("rematches a computed over it when favorites are added", () => {
+      const { favoritesCollection, favoritesSearchIndex } = setup(createTaggedPosts("apple"));
+      const matchedPostIds = computed(() => getPostIds(favoritesSearchIndex.match(buildFavoritesSearchRequest({ query: "apple" }))));
+
+      expect(matchedPostIds.value).toEqual(["1"]);
+      favoritesSearchIndex.add(favoritesCollection.append([createPost({ id: "2", tags: "apple" })]));
+      expect(matchedPostIds.value).toEqual(["1", "2"]);
+    });
+  });
+
+  describe("favoriteCount", () => {
+    test("follows the indexed favorites", () => {
+      const { favoritesCollection, favoritesSearchIndex } = setup(createTaggedPosts("apple"));
+
+      favoritesSearchIndex.add(favoritesCollection.append([createPost({ id: "2", tags: "apple" })]));
+      expect(favoritesSearchIndex.favoriteCount.value).toBe(2);
     });
   });
 });

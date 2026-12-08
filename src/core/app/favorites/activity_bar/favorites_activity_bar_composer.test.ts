@@ -53,7 +53,7 @@ function setup(): Setup {
   const tabs = new Signal<readonly Tab<unknown>[]>(createTabs(1));
   const keyBindings: Setup["keyBindings"] = new Signal({
     toggleTabs: ["t"], toggleSplitViewTab: [], toggleZen: ["z"], openNewTab: ["n"], toggleSettings: [","],
-    toggleSnippets: [], toggleBulkDownload: [], toggleKeyboardShortcuts: ["?"]
+    toggleSnippets: [], toggleQueryExpansion: [], toggleBulkDownload: [], toggleKeyboardShortcuts: ["?"]
   });
   const enterZen = vi.fn<() => void>();
   const closeAllTabs = vi.fn<() => void>();
@@ -71,6 +71,7 @@ function setup(): Setup {
       settings: () => document.createElement("section"),
       keyBindings: () => document.createElement("section"),
       snippets: () => document.createElement("section"),
+      queryExpansion: () => document.createElement("section"),
       bulkDownload: () => document.createElement("section")
     },
     progressByTool: { bulkDownload: bulkDownloadProgress }

@@ -11,7 +11,7 @@ export const SnippetFormClass = {
 } as const;
 
 export interface SnippetFormProps {
-  snippet?: Snippet;
+  snippet?: Pick<Snippet, "name" | "query">;
   isNameTaken: (name: string) => boolean;
   save: (draftSnippet: Pick<Snippet, "name" | "query">) => void;
   cancel: () => void;

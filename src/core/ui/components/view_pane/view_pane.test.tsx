@@ -22,46 +22,22 @@ describe("ViewPane", () => {
     expectClassesStyled(ViewPaneClass, VIEW_PANE_CSS);
   });
 
-  test("shows its title as a heading and its children in the body", () => {
+  test("shows its title as a heading and its children", () => {
     const element = setup();
 
     expect([element.querySelector("h2")?.textContent, element.querySelector("p")?.textContent]).toEqual(["Settings", "Body"]);
   });
 
-  test("keeps its subheader out of the scrolling body", () => {
-    const subheader = document.createElement("nav");
-    const element = render(document, () => (
-      <ViewPane title="Shortcuts" subheaderChild={subheader}>
-        <p>Body</p>
-      </ViewPane>
-    )).result;
-    const body = element.querySelector(`.${ViewPaneClass.body}`)!;
-
-    expect([element.contains(subheader), body.contains(subheader), body.textContent]).toEqual([true, false, "Body"]);
-  });
-
-  test("keeps its search out of the scrolling body", () => {
+  test("keeps its search out of its content", () => {
     const search = document.createElement("input");
     const element = render(document, () => (
       <ViewPane title="Shortcuts" searchChild={search}>
         <p>Body</p>
       </ViewPane>
     )).result;
-    const body = element.querySelector(`.${ViewPaneClass.body}`)!;
+    const content = element.querySelector(`.${ViewPaneClass.content}`)!;
 
-    expect([element.contains(search), body.contains(search), body.textContent]).toEqual([true, false, "Body"]);
-  });
-
-  test("keeps its footer out of the scrolling body", () => {
-    const footer = document.createElement("small");
-    const element = render(document, () => (
-      <ViewPane title="Shortcuts" footerChild={footer}>
-        <p>Body</p>
-      </ViewPane>
-    )).result;
-    const body = element.querySelector(`.${ViewPaneClass.body}`)!;
-
-    expect([element.contains(footer), body.contains(footer), body.textContent]).toEqual([true, false, "Body"]);
+    expect([element.contains(search), content.contains(search), content.textContent]).toEqual([true, false, "Body"]);
   });
 
   test("calls an action when its button is clicked", () => {

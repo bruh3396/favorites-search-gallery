@@ -53,6 +53,7 @@ export interface FavoritesService {
   readonly restored: Fact;
   readonly searchable: Fact;
   readonly tagCategoryGroupable: Fact;
+  readonly favoriteCount: Readable<number>;
   createSearch: (favoritesSearchConfiguration: FavoritesSearchConfiguration) => FavoritesSearch;
   isFavorited: (postId: string) => boolean;
   countFavoritesWithTag: (tag: string) => number;
@@ -96,6 +97,7 @@ export function createFavoritesService(configuration: FavoritesServiceConfigurat
     restored: favoritesLoader.restored,
     searchable: favoritesSearchIndex.populated,
     tagCategoryGroupable: favoritesTagCategoryIndex.populated,
+    favoriteCount: favoritesSearchIndex.favoriteCount,
     createSearch: favoritesSearchConfiguration => new FavoritesSearch(favoritesSearchConfiguration, {
       index: favoritesSearchIndex,
       favoritesBlacklist,

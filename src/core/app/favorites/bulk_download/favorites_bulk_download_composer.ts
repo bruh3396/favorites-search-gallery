@@ -20,6 +20,7 @@ import { MatchedView } from "@/core/ui/components/matched_view/matched_view";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { ViewPane } from "@/core/ui/components/view_pane/view_pane";
+import { ViewPaneContent } from "@/core/ui/components/view_pane/view_pane_content";
 import { buildPostIdQuery } from "@/core/domain/search/syntax/builders/post_id_query_builder";
 import { describeTimeLeft } from "@/core/features/bulk_download/view/time_left_describer";
 import { h } from "@/core/ui/h/h";
@@ -122,7 +123,7 @@ export function composeFavoritesBulkDownload(dependencies: FavoritesBulkDownload
   return h(
     ViewPane,
     { title: FAVORITES_TOOL_DEFINITIONS.bulkDownload.label },
-    h(MatchedView<BulkDownloadPaneState, "phase">, {
+    h(ViewPaneContent, {}, h(MatchedView<BulkDownloadPaneState, "phase">, {
       value: bulkDownloadPaneState,
       tag: "phase",
       renderByTag: {
@@ -132,6 +133,6 @@ export function composeFavoritesBulkDownload(dependencies: FavoritesBulkDownload
         completed: renderDoneView,
         cancelled: renderDoneView
       }
-    })
+    }))
   );
 }

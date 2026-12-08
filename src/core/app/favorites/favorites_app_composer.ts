@@ -1,3 +1,4 @@
+import { AssociatedTermRanker, DEFAULT_ASSOCIATED_TERM_RANKER_CONFIGURATION } from "@/core/features/query_expansion/associated_term_ranker";
 import { DEFAULT_FAVORITE_ASPECT_RATIO_RECORDER_CONFIGURATION, FavoriteAspectRatioRecorder } from "@/core/app/favorites/search_panel/favorite_aspect_ratio_recorder";
 import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
 import { DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
@@ -5,6 +6,7 @@ import { FAVORITES_COMMAND_DEFINITIONS, FavoritesCommand } from "@/core/app/favo
 import { FavoritesCommandHandlersConfiguration, createFavoritesCommandHandlers } from "@/core/app/favorites/commands/favorites_command_handlers";
 import { FavoritesSearchPanelDependencies, composeFavoritesSearchPanel } from "@/core/app/favorites/search_panel/favorites_search_panel_composer";
 import { FavoritesServiceConfiguration, FavoritesServiceDependencies, createFavoritesService } from "@/core/features/favorites/favorites_service";
+import { FavoritesSnippetsDependencies, composeFavoritesSnippets } from "@/core/app/favorites/snippets/favorites_snippets_composer";
 import { FavoritesTab, createFavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
@@ -23,6 +25,7 @@ import { DEFAULT_FAVORITES_KEY_BINDINGS } from "@/core/app/favorites/commands/de
 import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands/default_lightbox_key_bindings";
 import FAVORITES_SEARCH_OPTIONS_ROW_CSS from "@/core/app/favorites/search_options/favorites_search_options_row.css?inline";
 import FAVORITE_LIGHTBOX_FILTERS_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_filters.css?inline";
+import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesApp } from "@/core/app/favorites/favorites_app";
 import { FavoritesTool } from "@/core/app/favorites/favorites_tool";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
@@ -38,6 +41,7 @@ import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { PostActions } from "@/core/features/post_actions/post_actions";
 import { PostLibrary } from "@/core/features/favorites/load/post_library";
 import QUERY_EXPANSION_CSS from "@/core/features/query_expansion/styles.css?inline";
+import { QueryExpansion } from "@/core/features/query_expansion/query_expansion";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
@@ -68,8 +72,8 @@ import { composeFavoritesActivityBar } from "@/core/app/favorites/activity_bar/f
 import { composeFavoritesBulkDownload } from "@/core/app/favorites/bulk_download/favorites_bulk_download_composer";
 import { composeFavoritesKeyBindings } from "@/core/app/favorites/key_bindings/favorites_key_bindings_composer";
 import { composeFavoritesLightbox } from "@/core/app/favorites/lightbox/favorites_lightbox_composer";
+import { composeFavoritesQueryExpansion } from "@/core/app/favorites/query_expansion/favorites_query_expansion_composer";
 import { composeFavoritesSettings } from "@/core/app/favorites/settings/favorites_settings_composer";
-import { composeFavoritesSnippets } from "@/core/app/favorites/snippets/favorites_snippets_composer";
 import { composeFavoritesSplitViewPane } from "@/core/app/favorites/tabs/favorites_split_view_pane_composer";
 import { composeFavoritesTabStrip } from "@/core/app/favorites/tabs/favorites_tab_strip_composer";
 import { createAppStorage } from "@/core/app/storage/app_storage";
@@ -158,6 +162,18 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const snippetLibrary = new SnippetLibrary({ sampleSnippets: SAMPLE_SNIPPETS }, {
     localSnippets, scheduler, sampleSnippetsSeeded: createSeededFlag(seededSamples, "snippets")
   });
+  const queryExpansion = new QueryExpansion<Favorite>({
+    matchDocs: (query): readonly Favorite[] => {
+      const activeFavoritesSearch = favoritesWorkspace.activeFavoritesSearch.value;
+      return activeFavoritesSearch.matchFavorites({ ...activeFavoritesSearch.options.value, query, isInverted: false });
+    },
+    associatedTermRanker: new AssociatedTermRanker<Favorite>(DEFAULT_ASSOCIATED_TERM_RANKER_CONFIGURATION, {
+      getTerms: (favorite): Iterable<string> => favorite.tags,
+      countDocsWithTerm: (tag): number => favoritesService.countFavoritesWithTag(tag)
+    }),
+    tagCategoryLookup: tagCategoryLibrary.get,
+    docCount: favoritesService.favoriteCount
+  });
   const toastNotice = new Signal<ToastNotice | undefined>(undefined);
   const announce = (message: string): void => {
     toastNotice.value = { message };
@@ -191,6 +207,13 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
       previewedTheme.value = theme;
     }
   });
+  let initialDraftSnippet: FavoritesSnippetsDependencies["initialDraftSnippet"];
+  const takeInitialDraftSnippet = (): FavoritesSnippetsDependencies["initialDraftSnippet"] => {
+    const takenInitialDraftSnippet = initialDraftSnippet;
+
+    initialDraftSnippet = undefined;
+    return takenInitialDraftSnippet;
+  };
   const renderViewByTool: Record<FavoritesTool, () => HTMLElement> = {
     settings: () => composeFavoritesSettings({
       favoritesSettingDescriptors, splitViewTabActive: favoritesWorkspace.splitViewTabActive, confirmer,
@@ -203,7 +226,16 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
       keyBindings, keyBindingOverrides: favoritesPreferences.keyBindingOverrides,
       lightboxKeyBindings, lightboxKeyBindingOverrides: sharedPreferences.lightboxKeyBindingOverrides, confirmer
     }),
-    snippets: () => composeFavoritesSnippets({ snippetLibrary, favoritesService, tagCategoryLibrary, navigator, favoritesWorkspace, confirmer }),
+    snippets: () => composeFavoritesSnippets({
+      snippetLibrary, favoritesService, tagCategoryLibrary, navigator, favoritesWorkspace, confirmer, initialDraftSnippet: takeInitialDraftSnippet()
+    }),
+    queryExpansion: () => composeFavoritesQueryExpansion({
+      queryExpansion, favoritesService, snippetLibrary, tagCategoryLibrary, navigator, remoteMedia, favoritesWorkspace, copyText,
+      openDraftSnippet: (query): void => {
+        initialDraftSnippet = { name: "", query };
+        favoritesPreferences.activeTool.set("snippets");
+      }
+    }),
     bulkDownload: () => composeFavoritesBulkDownload({
       bulkDownloader, scheduler, favoritesLoaded: favoritesService.loaded, favoritesWorkspace,
       bulkDownloadPreferences, tagCategoryLookup: tagCategoryLibrary.get, viewport

@@ -219,6 +219,16 @@ describe("FavoritesSearch", () => {
     });
   });
 
+  describe("matchFavorites", () => {
+    test("returns the favorites the given options match, in indexed order", () => {
+      const { favoritesSearch } = setup(createTaggedPosts("apple solo", "banana", "apple"));
+
+      const matchedPostIds = favoritesSearch.matchFavorites(buildFavoritesSearchOptions({ query: "apple", sortKey: "score" })).map(favorite => favorite.id);
+
+      expect(matchedPostIds).toEqual(["1", "3"]);
+    });
+  });
+
   describe("countMatchedFavorites", () => {
     test("counts the favorites the given options match, not its own", () => {
       const { favoritesSearch } = setup(createTaggedPosts("apple solo", "banana solo", "apple", "cherry solo"));

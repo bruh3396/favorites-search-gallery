@@ -45,6 +45,10 @@ export class SetSearchEngine<Doc> implements SearchEngine<Doc> {
     return this.evaluator.evaluate(searchExpression, candidateDocs);
   }
 
+  public countDocs(): number {
+    return this.invertedIndex.allDocs().size;
+  }
+
   public countDocsWithTerm(term: string): number {
     return this.invertedIndex.docsForTerm(term)?.size ?? 0;
   }

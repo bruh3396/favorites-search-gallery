@@ -164,6 +164,10 @@ function createPosts(postCount: number): Post[] {
   return Array.from({ length: postCount }, (_, index) => createPost({ id: String(index + 1) }));
 }
 
+function readCount(element: HTMLElement): string {
+  return element.querySelector(`.${FavoritesSearchPanelClass.count}`)!.textContent!;
+}
+
 function queryTileLinks(element: HTMLElement): HTMLAnchorElement[] {
   return [...element.querySelectorAll<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)];
 }
@@ -428,6 +432,36 @@ describe("composeFavoritesSearchPanel", () => {
       sizeObserver.resize(sized, SHOWN_SIZE);
     }
     expect([...element.querySelectorAll(`.${TermGroupCellClass.term}`)].map(term => term.textContent)).toEqual(["painter"]);
+  });
+
+  test("counts the results, in the singular for one", () => {
+    const readCountWith = (posts: Post[]): string => readCount(setup(posts).element);
+
+    expect([readCountWith([createPost({ id: "1" })]), readCountWith(createPosts(2))]).toEqual(["1 result", "2 results"]);
+  });
+
+  test("counts the groups, then the posts, while the tab is grouped", () => {
+    const posts = [createPost({ id: "1", tags: "painter" }), createPost({ id: "2", tags: "painter" }), createPost({ id: "3", tags: "sculptor" })];
+    const { element, favoritesTab, tagCategoryGroupable } = setup(posts);
+
+    tagCategoryGroupable.reach();
+    favoritesTab.groupedTagCategory.value = "artist";
+    expect(readCount(element)).toBe("1 artist · 3 posts");
+  });
+
+  test("groups only the favorites the search matched", () => {
+    const posts = [createPost({ id: "1", tags: "painter" }), createPost({ id: "2", tags: "painter cat" })];
+    const { element, favoritesTab, favoritesSearch, sizeObserver, tagCategoryGroupable } = setup(posts);
+
+    tagCategoryGroupable.reach();
+    favoritesTab.groupedTagCategory.value = "artist";
+    favoritesSearch.submit("cat");
+
+    for (const sized of element.querySelectorAll(`.${FavoritesSearchPanelClass.body}, .${VirtualGridClass.root}`)) {
+      sizeObserver.resize(sized, SHOWN_SIZE);
+    }
+    expect([readCount(element), [...element.querySelectorAll(`.${TermGroupCellClass.count}`)].map(count => count.textContent)])
+      .toEqual(["1 artist · 1 post", ["1"]]);
   });
 
   test("shows term group shaped placeholders while the tab is grouped before its tag categories are known", () => {

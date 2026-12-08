@@ -51,10 +51,14 @@ function readShownEmptyStateMessages(snippetsPane: HTMLElement): string[] {
     .map(message => message.textContent);
 }
 
-function readShownFormNames(snippetsPane: HTMLElement): string[] {
+function readShownFormValues(snippetsPane: HTMLElement, label: string): string[] {
   return [...snippetsPane.querySelectorAll("label")]
-    .filter(textField => textField.firstChild?.textContent === "Name" && textField.closest("[hidden]") === null)
+    .filter(textField => textField.firstChild?.textContent === label && textField.closest("[hidden]") === null)
     .map(textField => textField.querySelector("input")!.value);
+}
+
+function readShownFormNames(snippetsPane: HTMLElement): string[] {
+  return readShownFormValues(snippetsPane, "Name");
 }
 
 function readShownCheckboxLabels(snippetsPane: HTMLElement): string[] {
@@ -154,6 +158,20 @@ describe("SnippetsPane", () => {
     typeName(snippetsPane, "pets");
     clickButton(snippetsPane, "Save");
     expect([save.mock.calls, readShownFormNames(snippetsPane)]).toEqual([[[{ name: "pets", query: "" }]], []]);
+  });
+
+  test("opens the new snippet form with its initial draft", () => {
+    const snippetsPane = setup(new Signal<readonly Snippet[]>([]), { initialDraftSnippet: { name: "", query: "( apple ~ pie )" } });
+
+    expect([readShownFormValues(snippetsPane, "Query"), readShownEmptyStateMessages(snippetsPane)]).toEqual([["( apple ~ pie )"], []]);
+  });
+
+  test("opens a blank new snippet form once its initial draft is cancelled", () => {
+    const snippetsPane = setup(createSnippets(), { initialDraftSnippet: { name: "", query: "( apple ~ pie )" } });
+
+    clickButton(snippetsPane, "Cancel");
+    clickButton(snippetsPane, "New Snippet");
+    expect(readShownFormValues(snippetsPane, "Query")).toEqual([""]);
   });
 
   test("opens a snippet's form in place of its row", () => {

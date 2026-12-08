@@ -35,6 +35,10 @@ export class BitSearchEngine<Doc> implements SearchEngine<Doc> {
     return matchedDocs.filter(doc => candidateSet.has(doc));
   }
 
+  public countDocs(): number {
+    return this.index.size;
+  }
+
   public countDocsWithTerm(term: string): number {
     return this.index.findPosting(term)?.cardinality ?? 0;
   }

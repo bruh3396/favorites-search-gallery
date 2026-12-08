@@ -14,17 +14,18 @@ function createDocs(count: number, terms: readonly string[]): (readonly string[]
   return Array.from({ length: count }, () => terms);
 }
 
+function createAssociatedTermRanker(configuration: AssociatedTermRankerConfiguration): AssociatedTermRanker<readonly string[]> {
+  return new AssociatedTermRanker<readonly string[]>(configuration, {
+    getTerms: (doc): Iterable<string> => doc,
+    countDocsWithTerm: (term): number => docs.filter(doc => doc.includes(term)).length
+  });
+}
+
 function rankA(
   partialAssociatedTermRankerConfiguration: Partial<AssociatedTermRankerConfiguration> = {},
   acceptsTerm: (term: string) => boolean = (): boolean => true
 ): readonly string[] {
-  const associatedTermRanker = new AssociatedTermRanker<readonly string[]>(
-    { ...DEFAULT_ASSOCIATED_TERM_RANKER_CONFIGURATION, ...partialAssociatedTermRankerConfiguration },
-    {
-      getTerms: (doc): Iterable<string> => doc,
-      countDocsWithTerm: (term): number => docs.filter(doc => doc.includes(term)).length
-    }
-  );
+  const associatedTermRanker = createAssociatedTermRanker({ ...DEFAULT_ASSOCIATED_TERM_RANKER_CONFIGURATION, ...partialAssociatedTermRankerConfiguration });
   return associatedTermRanker.rank(matchedDocs, docs.length, acceptsTerm);
 }
 
@@ -67,6 +68,22 @@ describe("AssociatedTermRanker", () => {
         getTerms: (doc): Iterable<string> => doc,
         countDocsWithTerm: (): number => 0
       }).rank([], docs.length, () => true)).toEqual([]);
+    });
+  });
+
+  describe("canReachMinCoOccurrence", () => {
+    test("reaches it from the minimum co-occurrence count of matched docs", () => {
+      const associatedTermRanker = createAssociatedTermRanker({ ...DEFAULT_ASSOCIATED_TERM_RANKER_CONFIGURATION, minCoOccurrenceCount: 3 });
+
+      expect([2, 3].map(matchedCount => associatedTermRanker.canReachMinCoOccurrence(matchedCount))).toEqual([false, true]);
+    });
+  });
+
+  describe("canReachMinLift", () => {
+    test("reaches it only while the matched docs are under the doc count divided by the minimum lift", () => {
+      const associatedTermRanker = createAssociatedTermRanker({ ...DEFAULT_ASSOCIATED_TERM_RANKER_CONFIGURATION, minLift: 3 });
+
+      expect([33, 34].map(matchedCount => associatedTermRanker.canReachMinLift(matchedCount, 100))).toEqual([true, false]);
     });
   });
 });

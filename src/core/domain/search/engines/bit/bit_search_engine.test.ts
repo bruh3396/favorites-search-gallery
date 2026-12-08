@@ -154,6 +154,15 @@ describe("BitSearchEngine", () => {
     });
   });
 
+  describe("countDocs", () => {
+    test("counts the indexed docs, including added ones", () => {
+      const bitSearchEngine = createTaggedEngine([createTaggedItem("1", "apple"), createTaggedItem("2", "banana")]);
+
+      bitSearchEngine.add([createTaggedItem("3", "cherry")]);
+      expect(bitSearchEngine.countDocs()).toBe(3);
+    });
+  });
+
   describe("index", () => {
     test("re-indexes the corpus", () => {
       const bitSearchEngine = new BitSearchEngine<Fruit>(

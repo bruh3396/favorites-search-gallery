@@ -56,6 +56,14 @@ export class AssociatedTermRanker<Doc> {
       .map(index => scoredTerms[index].term);
   }
 
+  public canReachMinCoOccurrence(matchedCount: number): boolean {
+    return matchedCount >= this.configuration.minCoOccurrenceCount;
+  }
+
+  public canReachMinLift(matchedCount: number, docCount: number): boolean {
+    return matchedCount * this.configuration.minLift < docCount;
+  }
+
   private score(matchedDocs: readonly Doc[], docCount: number, acceptsTerm: (term: string) => boolean): ScoredTerm[] {
     return this.measure(matchedDocs, docCount)
       .filter(coOccurrence => this.isCandidate(coOccurrence) && acceptsTerm(coOccurrence.term))

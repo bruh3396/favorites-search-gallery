@@ -46,8 +46,14 @@ export function escapeParentheses(text: string): string {
   return text.replace(/([()])/g, "\\$&");
 }
 
-export function getPluralSuffix(count: number): string {
-  return count === 1 ? "" : "s";
+const englishPluralRules = new Intl.PluralRules("en");
+
+export function selectPluralForm(count: number, forms: { readonly one: string; readonly other: string }): string {
+  return englishPluralRules.select(count) === "one" ? forms.one : forms.other;
+}
+
+export function describeCount(count: number, forms: { readonly one: string; readonly other: string }): string {
+  return `${count.toLocaleString()} ${selectPluralForm(count, forms)}`;
 }
 
 export function computeTrigrams(value: string): string[] {

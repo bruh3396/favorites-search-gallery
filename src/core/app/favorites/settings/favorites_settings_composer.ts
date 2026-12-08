@@ -3,6 +3,7 @@ import { SettingsScreen, SettingsScreenProps } from "@/core/ui/settings/settings
 import { Confirmer } from "@/core/boundary/ports/confirmer/confirmer";
 import { FAVORITES_TOOL_DEFINITIONS } from "@/core/app/favorites/favorites_tool";
 import { ViewPane } from "@/core/ui/components/view_pane/view_pane";
+import { ViewPaneContent } from "@/core/ui/components/view_pane/view_pane_content";
 import { createFavoritesSettingDescriptors } from "@/core/app/favorites/settings/favorites_setting_descriptors";
 import { h } from "@/core/ui/h/h";
 
@@ -31,6 +32,6 @@ export function composeFavoritesSettings(dependencies: FavoritesSettingsDependen
   return h(
     ViewPane,
     { title: FAVORITES_TOOL_DEFINITIONS.settings.label, actions: [{ label: "Reset Settings", icon: "rotateCcw", onClick: confirmResetSettings }] },
-    h(SettingsScreen<FavoritesSetting>, { settingsLayout, settingDescriptors: favoritesSettingDescriptors, controlSize: "small" })
+    h(ViewPaneContent, {}, h(SettingsScreen<FavoritesSetting>, { settingsLayout, settingDescriptors: favoritesSettingDescriptors, controlSize: "small" }))
   );
 }

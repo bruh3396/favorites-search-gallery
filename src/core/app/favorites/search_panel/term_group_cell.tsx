@@ -15,7 +15,7 @@ export interface TermGroupCellProps {
 
 export function TermGroupCell({ term, count, tile }: TermGroupCellProps): HTMLElement {
   return (
-    <div className={TermGroupCellClass.root}>
+    <div className={TermGroupCellClass.root} data-single={count === 1 ? "" : null}>
       {tile}
       <div className={TermGroupCellClass.caption}>
         <span className={TermGroupCellClass.term}>{term}</span>

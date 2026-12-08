@@ -13,6 +13,7 @@ import { SelectChip } from "@/core/app/favorites/search_options/select_chip";
 import { SortChip } from "@/core/ui/components/sort_chip/sort_chip";
 import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
 import { TermGroupSortKey } from "@/core/app/favorites/workspace/term_group_sort_key";
+import { ToggledView } from "@/core/ui/components/toggled_view/toggled_view";
 import { computed } from "@/core/utils/reactive/signal";
 import { h } from "@/core/ui/h/h";
 
@@ -35,7 +36,7 @@ const TERM_GROUP_SORT_CHOICES: readonly ControlChoice<TermGroupSortKey>[] = [
 
 const VIEW_CHOICES: readonly ControlChoice<TagCategory | undefined>[] = [
   { value: undefined, label: "Posts" },
-  ...GROUPABLE_TAG_CATEGORIES.map(tagCategory => ({ value: tagCategory, label: TAG_CATEGORY_DEFINITIONS[tagCategory].label }))
+  ...GROUPABLE_TAG_CATEGORIES.map(tagCategory => ({ value: tagCategory, label: TAG_CATEGORY_DEFINITIONS[tagCategory].pluralLabel }))
 ];
 
 export function composeFavoritesSearchOptionsRow(
@@ -80,7 +81,10 @@ export function composeFavoritesSearchOptionsRow(
           onSortAscendingChange: isSortAscending => favoritesSearch.updateOptions({ isSortAscending })
         }))
       }),
-      h(Chip, { label: "Shuffle", highlighted: isShuffled, onClick: () => favoritesSearch.shuffle() }),
+      h(ToggledView, {
+        when: computed(() => !favoritesTab.isGrouped.value),
+        render: () => h(Chip, { label: "Shuffle", highlighted: isShuffled, onClick: () => favoritesSearch.shuffle() })
+      }),
       h(Chip, { label: "Invert", highlighted: isInverted, pressed: isInverted, onClick: () => favoritesSearch.invert() }),
       configuration.userOwnsFavorites && h(Chip, {
         label: "Blacklist",

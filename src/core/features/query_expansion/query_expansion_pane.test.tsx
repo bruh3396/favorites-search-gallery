@@ -8,6 +8,7 @@ import { expectClassesStyled } from "@/testing/css_utilities";
 
 type QueryExpansionDouble = QueryExpansionPaneProps<string>["queryExpansion"] & {
   readonly seedTerms: Signal<readonly string[]>;
+  readonly emptyReason: Signal<QueryExpansionPaneProps<string>["queryExpansion"]["emptyReason"]["value"]>;
   readonly expansionTerms: Signal<ReadonlySet<string>>;
   readonly candidates: Signal<readonly string[]>;
 };
@@ -16,8 +17,9 @@ interface Setup {
   pane: HTMLElement;
   queryExpansionDouble: QueryExpansionDouble;
   previewedDocs: () => readonly string[];
-  addSeedTerm: (term: string) => void;
+  addSeedTerms: (text: string) => void;
   search: (query: string) => void;
+  copy: (query: string) => void;
 }
 
 function createQueryExpansionDouble(candidates: readonly string[], addedCount = 534): QueryExpansionDouble {
@@ -31,6 +33,8 @@ function createQueryExpansionDouble(candidates: readonly string[], addedCount = 
     query,
     matchedCount: new Signal(1_450),
     addedCount: new Signal(addedCount),
+    seedTagCategory: new Signal("artist"),
+    emptyReason: new Signal(candidates.length === 0 ? "noStandouts" : undefined),
     addSeedTerm: vi.fn(),
     removeSeedTerm: vi.fn(),
     toggleExpansionTerm: vi.fn((term: string) => {
@@ -43,6 +47,7 @@ function createQueryExpansionDouble(candidates: readonly string[], addedCount = 
     }),
     toggleAllExpansionTerms: vi.fn(),
     reseed: vi.fn(),
+    reset: vi.fn(),
     describeCandidate: term => ({
       term,
       category: term === "c" ? "artist" : "general",
@@ -59,15 +64,16 @@ function setup(
 ): Setup {
   const queryExpansionDouble = createQueryExpansionDouble(candidates, addedCount);
   let shownPreviewedDocs: Readable<readonly string[]> = new Signal([]);
-  let addSeedTerm: (term: string) => void = vi.fn();
+  let addSeedTerms: (text: string) => void = vi.fn();
   const search = vi.fn<(query: string) => void>();
+  const copy = vi.fn<(query: string) => void>();
   const { result } = render(document, () => (
     <QueryExpansionPane<string>
-      title="Similar Tags"
+      title="Expand Search"
       queryExpansion={queryExpansionDouble}
       pageSize={2}
-      createSeedTermInput={givenAddSeedTerm => {
-        addSeedTerm = givenAddSeedTerm;
+      createSeedTermInput={givenAddSeedTerms => {
+        addSeedTerms = givenAddSeedTerms;
         return <input /> as HTMLElement;
       }}
       createPreview={previewedDocs => {
@@ -75,10 +81,11 @@ function setup(
         return <div /> as HTMLElement;
       }}
       search={search}
+      copy={copy}
       {...partialQueryExpansionPaneProps}
     />
   ));
-  return { pane: result, queryExpansionDouble, previewedDocs: () => shownPreviewedDocs.value, addSeedTerm: term => addSeedTerm(term), search };
+  return { pane: result, queryExpansionDouble, previewedDocs: () => shownPreviewedDocs.value, addSeedTerms: text => addSeedTerms(text), search, copy };
 }
 
 function readRows(pane: HTMLElement): HTMLElement[] {
@@ -103,6 +110,10 @@ function pressKey(pane: HTMLElement, key: string): void {
 
 function isShown(element: Element): boolean {
   return element.closest("[hidden]") === null;
+}
+
+function isMessageShown(pane: HTMLElement, message: string): boolean {
+  return [...pane.querySelectorAll("*")].some(element => element.textContent === message && isShown(element));
 }
 
 describe("QueryExpansionPane", () => {
@@ -222,11 +233,11 @@ describe("QueryExpansionPane", () => {
     expect(queryExpansionDouble.removeSeedTerm).toHaveBeenCalledWith("a");
   });
 
-  test("adds a seed term from the input", () => {
-    const { queryExpansionDouble, addSeedTerm } = setup();
+  test("adds each word typed in the input as a seed term", () => {
+    const { queryExpansionDouble, addSeedTerms } = setup();
 
-    addSeedTerm("e");
-    expect(queryExpansionDouble.addSeedTerm).toHaveBeenCalledWith("e");
+    addSeedTerms(" e  *_f ");
+    expect(vi.mocked(queryExpansionDouble.addSeedTerm).mock.calls).toEqual([["e"], ["*_f"]]);
   });
 
   test("searches the query", () => {
@@ -234,6 +245,24 @@ describe("QueryExpansionPane", () => {
 
     findButton(pane, "Search").click();
     expect(search).toHaveBeenCalledWith("a");
+  });
+
+  test("copies the query", () => {
+    const { pane, copy } = setup();
+
+    findButton(pane, "Copy").click();
+    expect(copy).toHaveBeenCalledWith("a");
+  });
+
+  test("resets from its action, only once a seed term is added", () => {
+    const { pane, queryExpansionDouble } = setup();
+    const reset = findButton(pane, "Reset");
+    const wasDisabled = reset.disabled;
+
+    reset.click();
+    queryExpansionDouble.seedTerms.value = [];
+    expect([wasDisabled, reset.disabled]).toEqual([false, true]);
+    expect(queryExpansionDouble.reset).toHaveBeenCalledOnce();
   });
 
   test("shows the actions it is given", () => {
@@ -247,7 +276,7 @@ describe("QueryExpansionPane", () => {
 
   test("reseeds only once a candidate is checked", () => {
     const { pane, queryExpansionDouble } = setup();
-    const reseed = findButton(pane, "Find More Like These");
+    const reseed = findButton(pane, "Add Checked Tags");
 
     expect(reseed.disabled).toBe(true);
     queryExpansionDouble.expansionTerms.value = new Set(["b"]);
@@ -267,11 +296,34 @@ describe("QueryExpansionPane", () => {
     expect(pane.querySelector(`.${QueryExpansionPaneClass.summary}`)!.textContent).toBe("1,450");
   });
 
-  test("asks for a tag when there are no seed terms", () => {
+  test("shows only a request for a tag when there are no seed terms", () => {
     const { pane, queryExpansionDouble } = setup([]);
 
     queryExpansionDouble.seedTerms.value = [];
-    expect(pane.textContent).toContain("Add a tag to find similar tags");
+    expect([
+      isMessageShown(pane, "Add a tag to find related tags"),
+      [findButton(pane, "Search"), pane.querySelector("[role=\"listbox\"]")!].map(isShown)
+    ]).toEqual([true, [false, false]]);
+  });
+
+  test("explains why the seed terms have no related tags, naming their category", () => {
+    const { pane, queryExpansionDouble } = setup([]);
+    const shownMessages = (["noStandouts", "tooBroad", "tooFew", "noMatches"] as const).map(emptyReason => {
+      queryExpansionDouble.emptyReason.value = emptyReason;
+      return [
+        "No other artist tags stand out",
+        "Too broad to compare, try a narrower tag",
+        "Too few favorites to compare, add another tag",
+        "No favorites match these tags"
+      ].find(message => isMessageShown(pane, message));
+    });
+
+    expect(shownMessages).toEqual([
+      "No other artist tags stand out",
+      "Too broad to compare, try a narrower tag",
+      "Too few favorites to compare, add another tag",
+      "No favorites match these tags"
+    ]);
   });
 
   test("styles every class it sets", () => {

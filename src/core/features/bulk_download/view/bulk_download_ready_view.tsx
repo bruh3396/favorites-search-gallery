@@ -9,7 +9,7 @@ import { Segmented } from "@/core/ui/components/segmented/segmented";
 import { SettingGroup } from "@/core/ui/components/setting_group/setting_group";
 import { SettingRow } from "@/core/ui/components/setting_row/setting_row";
 import { TAG_CATEGORY_DEFINITIONS } from "@/core/domain/tag/tag_category";
-import { getPluralSuffix } from "@/core/utils/string/string_utilities";
+import { describeCount } from "@/core/utils/string/string_utilities";
 import { h } from "@/core/ui/h/h";
 
 export const BulkDownloadReadyViewClass = {
@@ -44,7 +44,7 @@ export function BulkDownloadReadyView({
       />
       <SettingGroup>
         <SettingRow
-          label="Files per Zip"
+          label="Per Zip"
           controlSize="small"
           controlWidth="fill"
           control={(
@@ -84,5 +84,5 @@ function estimateZipCount(resultCount: number, zipCapacityFiles: BulkDownloadZip
 }
 
 function describeZipCount(zipCount: number): string {
-  return `${zipCount} zip${getPluralSuffix(zipCount)}`;
+  return describeCount(zipCount, { one: "zip", other: "zips" });
 }

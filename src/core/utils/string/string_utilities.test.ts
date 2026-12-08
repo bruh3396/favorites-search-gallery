@@ -1,4 +1,4 @@
-import { camelToKebabCase, capitalize, compareStrings, computeTrigrams, containsEverySearchWord, copyString, escapeParentheses, getPluralSuffix, isEmptyString, isOnlyDigits, listPrefixes, listSubstrings, removeExtraWhitespace, removeLeadingModifiers, removeNonNumericCharacters, replaceSpacesWithUnderscores, snakeToCamelCase, splitSearchWords, toLowerUnderscored } from "@/core/utils/string/string_utilities";
+import { camelToKebabCase, capitalize, compareStrings, computeTrigrams, containsEverySearchWord, copyString, describeCount, escapeParentheses, isEmptyString, isOnlyDigits, listPrefixes, listSubstrings, removeExtraWhitespace, removeLeadingModifiers, removeNonNumericCharacters, replaceSpacesWithUnderscores, selectPluralForm, snakeToCamelCase, splitSearchWords, toLowerUnderscored } from "@/core/utils/string/string_utilities";
 import { describe, expect, test } from "vitest";
 
 describe("toLowerUnderscored", () => {
@@ -239,22 +239,28 @@ describe("camelToKebabCase", () => {
   });
 });
 
-describe("getPluralSuffix", () => {
-  test("returns s for zero", () => {
-    expect(getPluralSuffix(0)).toBe("s");
+describe("selectPluralForm", () => {
+  const forms = { one: "post", other: "posts" };
+
+  test("selects the singular for one and minus one", () => {
+    expect([selectPluralForm(1, forms), selectPluralForm(-1, forms)]).toEqual(["post", "post"]);
   });
 
-  test("returns nothing for one", () => {
-    expect(getPluralSuffix(1)).toBe("");
+  test("selects the plural for zero, many and fractions", () => {
+    expect([0, 2, 1.5].map(count => selectPluralForm(count, forms))).toEqual(["posts", "posts", "posts"]);
+  });
+});
+
+describe("describeCount", () => {
+  const forms = { one: "post", other: "posts" };
+
+  test("pairs the count with its form", () => {
+    expect(describeCount(1, forms)).toBe("1 post");
+    expect(describeCount(0, forms)).toBe("0 posts");
   });
 
-  test("returns s for many", () => {
-    expect(getPluralSuffix(2)).toBe("s");
-    expect(getPluralSuffix(50)).toBe("s");
-  });
-
-  test("returns s for a negative count", () => {
-    expect(getPluralSuffix(-1)).toBe("s");
+  test("formats the count for the locale", () => {
+    expect(describeCount(1_200, forms)).toBe(`${(1_200).toLocaleString()} posts`);
   });
 });
 

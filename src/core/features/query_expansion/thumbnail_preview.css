@@ -1,0 +1,19 @@
+.fsg-ThumbnailPreview {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.fsg-ThumbnailPreview-slot {
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--fsg-shape-corner-small);
+}
+
+.fsg-ThumbnailPreview-thumbnail {
+  display: block;
+  background: var(--fsg-color-surface-container-high);
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}

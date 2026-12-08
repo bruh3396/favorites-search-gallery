@@ -1,3 +1,4 @@
+import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { ALL_POST_STATUSES_MASK } from "@/core/domain/post/post_status_mask";
 import { ALL_RATINGS_MASK } from "@/core/domain/post/rating_mask";
 import { BitSearchEngine } from "@/core/domain/search/engines/bit/bit_search_engine";
@@ -13,7 +14,9 @@ import { TermUpdate } from "@/core/domain/search/engines/term_update";
 import { shuffleDeterministically } from "@/core/utils/collection/array_utilities";
 
 export class FavoritesSearchIndex {
+  public readonly favoriteCount: Readable<number>;
   private readonly bitSearchEngine: BitSearchEngine<Favorite>;
+  private readonly revision = new Signal(0);
   readonly #indexed = new Emitter<readonly Favorite[]>();
   readonly #rebuilt = new Emitter<void>();
   readonly #populated = new Milestone();
@@ -23,6 +26,10 @@ export class FavoritesSearchIndex {
       getTerms: (favorite): Iterable<string> => favorite.tags,
       getMetric: (favorite, metric): number => favorite.getMetric(metric),
       stringInterner
+    });
+    this.favoriteCount = computed(() => {
+      void this.revision.value;
+      return this.bitSearchEngine.countDocs();
     });
   }
 
@@ -44,11 +51,13 @@ export class FavoritesSearchIndex {
     if (favorites.length > 0) {
       this.markPopulated();
     }
+    this.revision.value += 1;
     this.#indexed.emit(favorites);
   }
 
   public update(termUpdates: readonly TermUpdate<Favorite>[]): void {
     this.bitSearchEngine.update(termUpdates);
+    this.revision.value += 1;
   }
 
   public rebuild(favorites: readonly Favorite[]): void {
@@ -57,11 +66,12 @@ export class FavoritesSearchIndex {
     if (favorites.length > 0) {
       this.markPopulated();
     }
+    this.revision.value += 1;
     this.#rebuilt.emit();
   }
 
   public search(favoritesSearchRequest: FavoritesSearchRequest): readonly Favorite[] {
-    return this.order(this.match(favoritesSearchRequest), favoritesSearchRequest);
+    return this.order(this.matchUntracked(favoritesSearchRequest), favoritesSearchRequest);
   }
 
   public countFavoritesWithTag(tag: string): number {
@@ -80,7 +90,15 @@ export class FavoritesSearchIndex {
     return this.bitSearchEngine.getTermsStartingWith(prefix);
   }
 
-  public match({ searchExpression, allowedRatings, allowedStatuses }: FavoritesSearchRequest, candidateFavorites?: readonly Favorite[]): readonly Favorite[] {
+  public match(favoritesSearchRequest: FavoritesSearchRequest, candidateFavorites?: readonly Favorite[]): readonly Favorite[] {
+    void this.revision.value;
+    return this.matchUntracked(favoritesSearchRequest, candidateFavorites);
+  }
+
+  private matchUntracked(
+    { searchExpression, allowedRatings, allowedStatuses }: FavoritesSearchRequest,
+    candidateFavorites?: readonly Favorite[]
+  ): readonly Favorite[] {
     if (searchExpression === undefined) {
       return [];
     }

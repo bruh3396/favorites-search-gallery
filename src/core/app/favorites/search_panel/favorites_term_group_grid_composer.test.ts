@@ -72,10 +72,10 @@ function setup(posts: Post[] = POSTS, { query = "", artists = ARTISTS, viewportH
   const thumbnailPrefetch = vi.fn<ThumbnailLoader["prefetch"]>();
   const { result: element, dispose } = render(document, () => composeFavoritesTermGroupGrid({ tagCategory: "artist" }, {
     favoritesSearch,
+    termGroups: new Signal(favoritesSearchIndex.groupFavoritesByTag(artists, favoritesSearch.matchedFavorites.value)),
     groupSortKey,
     isGroupSortAscending,
     favoritesService: {
-      groupFavoritesByTag: (_tagCategory, favorites) => favoritesSearchIndex.groupFavoritesByTag(artists, favorites),
       countFavoritesWithTag: tag => favoritesSearchIndex.countFavoritesWithTag(tag)
     },
     favoritesGridPreferences,
@@ -136,12 +136,8 @@ function chooseMenuItem(label: string): void {
 }
 
 describe("composeFavoritesTermGroupGrid", () => {
-  test("draws a cell for each tag of the category among the matched favorites, most favorites first", () => {
+  test("draws a cell for each term group, most favorites first", () => {
     expect(readCells(setup().element)).toEqual(["painter 2", "sculptor 1"]);
-  });
-
-  test("groups only the favorites the search matched", () => {
-    expect(readCells(setup(POSTS, { query: "sculptor" }).element)).toEqual(["painter 1", "sculptor 1"]);
   });
 
   test("follows the tab's group sort", () => {
@@ -176,7 +172,7 @@ describe("composeFavoritesTermGroupGrid", () => {
   test("lists a tag's actions, headed by the tag", () => {
     expect(openMenu(setup().element, "painter")).toEqual([
       "painter", "Open in Split View2", "Open in New Tab", "Exclude From This Tab", "Search2",
-      "Artist", "Character", "Copyright", "Metadata", "Copy", "Search Rule34Middle", "Rule34 Wiki"
+      "Artists", "Characters", "Copyright", "Metadata", "Copy", "Search Rule34Middle", "Rule34 Wiki"
     ]);
   });
 
@@ -211,7 +207,7 @@ describe("composeFavoritesTermGroupGrid", () => {
     const { element, openActiveTab } = setup(POSTS, { query: "sculptor" });
 
     openMenu(element, "painter");
-    chooseMenuItem("Character");
+    chooseMenuItem("Characters");
     expect(openActiveTab).toHaveBeenCalledExactlyOnceWith(
       { ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "painter" },
       { ...DEFAULT_FAVORITES_TAB_VIEW, groupedTagCategory: "character" }

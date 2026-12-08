@@ -9,8 +9,7 @@ export const ViewPaneClass = {
   title: "fsg-ViewPane-title",
   toolbar: "fsg-ViewPane-toolbar",
   search: "fsg-ViewPane-search",
-  body: "fsg-ViewPane-body",
-  footer: "fsg-ViewPane-footer"
+  content: "fsg-ViewPane-content"
 } as const;
 
 interface ViewPaneAction {
@@ -24,12 +23,10 @@ export interface ViewPaneProps {
   title: string;
   actions?: readonly ViewPaneAction[];
   searchChild?: Child;
-  subheaderChild?: Child;
-  footerChild?: Child;
   children?: Child;
 }
 
-export function ViewPane({ title, actions: viewPaneActions = [], searchChild, subheaderChild, footerChild, children }: ViewPaneProps): HTMLElement {
+export function ViewPane({ title, actions: viewPaneActions = [], searchChild, children }: ViewPaneProps): HTMLElement {
   return (
     <section className={ViewPaneClass.root}>
       <header className={ViewPaneClass.header}>
@@ -47,9 +44,7 @@ export function ViewPane({ title, actions: viewPaneActions = [], searchChild, su
         </div>
       </header>
       {searchChild !== undefined && <div className={ViewPaneClass.search}>{searchChild}</div>}
-      {subheaderChild}
-      <div className={ViewPaneClass.body}>{children}</div>
-      {footerChild !== undefined && <div className={ViewPaneClass.footer}>{footerChild}</div>}
+      <div className={ViewPaneClass.content}>{children}</div>
     </section>
   );
 }

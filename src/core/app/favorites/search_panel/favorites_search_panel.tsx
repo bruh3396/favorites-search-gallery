@@ -26,6 +26,7 @@ export interface FavoritesSearchPanelProps {
   favoritesService: Pick<FavoritesService, "loadState" | "searchable" | "tagCategoryGroupable">;
   favoritesSearch: Pick<FavoritesSearch, "query" | "isFiltered" | "matchedFavorites" | "searched" | "clearSearch">;
   isGrouped: Readable<boolean>;
+  countDescription: Readable<string>;
   submittedQueries: Readable<readonly string[]>;
   submit: (query: string) => void;
   focusSearch: Emitter<void>;
@@ -42,7 +43,7 @@ export interface FavoritesSearchPanelProps {
 }
 
 export function FavoritesSearchPanel({
-  favoritesService, favoritesSearch, isGrouped, submittedQueries, submit, focusSearch, fieldTrailingChild, subheaderChild, scrubberChild,
+  favoritesService, favoritesSearch, isGrouped, countDescription, submittedQueries, submit, focusSearch, fieldTrailingChild, subheaderChild, scrubberChild,
   fieldPopupChild,
   textAssist, activeDescendantElement, getSearchBoxTextSpans, createSkeleton, createGrid, searchElsewhere
 }: FavoritesSearchPanelProps): HTMLElement {
@@ -89,7 +90,7 @@ export function FavoritesSearchPanel({
             trailingChild={[
               <span className={FavoritesSearchPanelClass.fieldTrailing}>{fieldTrailingChild}</span>,
               <span className={FavoritesSearchPanelClass.count}>
-                {computed(() => describeResultCount(favoritesSearch.matchedFavorites.value.length))}
+                {countDescription}
               </span>
             ]}
             fieldPopupChild={fieldPopupChild}
@@ -109,8 +110,4 @@ export function FavoritesSearchPanel({
       </div>
     </section>
   );
-}
-
-function describeResultCount(count: number): string {
-  return count === 1 ? "1 result" : `${count.toLocaleString()} results`;
 }

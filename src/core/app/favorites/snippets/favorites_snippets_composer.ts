@@ -1,10 +1,10 @@
 import { FavoritesAutocompleteDependencies, createFavoritesAutocomplete } from "@/core/app/favorites/autocomplete/favorites_autocomplete";
+import { SnippetsPane, SnippetsPaneProps } from "@/core/features/snippets/snippets_pane";
 import { Confirmer } from "@/core/boundary/ports/confirmer/confirmer";
 import { FAVORITES_TOOL_DEFINITIONS } from "@/core/app/favorites/favorites_tool";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { SnippetForm } from "@/core/features/snippets/snippet_form";
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
-import { SnippetsPane } from "@/core/features/snippets/snippets_pane";
 import { TextField } from "@/core/ui/components/text_field/text_field";
 import { h } from "@/core/ui/h/h";
 
@@ -17,12 +17,14 @@ export interface FavoritesSnippetsDependencies {
   navigator: FavoritesAutocompleteDependencies["navigator"];
   favoritesWorkspace: Pick<FavoritesWorkspace, "searchInNewTab">;
   confirmer: Pick<Confirmer, "confirm">;
+  initialDraftSnippet?: SnippetsPaneProps["initialDraftSnippet"];
 }
 
 export function composeFavoritesSnippets(dependencies: FavoritesSnippetsDependencies): HTMLElement {
-  const { snippetLibrary, favoritesService, tagCategoryLibrary, navigator, favoritesWorkspace, confirmer } = dependencies;
+  const { snippetLibrary, favoritesService, tagCategoryLibrary, navigator, favoritesWorkspace, confirmer, initialDraftSnippet } = dependencies;
   return h(SnippetsPane, {
     title: FAVORITES_TOOL_DEFINITIONS.snippets.label,
+    initialDraftSnippet,
     snippets: snippetLibrary.snippets,
     isNameTaken: (name, previousName) => snippetLibrary.isNameTaken(name, previousName),
     save: (draftSnippet, previousName): void => {

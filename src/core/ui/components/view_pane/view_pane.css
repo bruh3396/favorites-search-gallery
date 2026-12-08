@@ -37,12 +37,10 @@
   padding: 4px 8px;
 }
 
-.fsg-ViewPane-body {
+.fsg-ViewPane-content,
+.fsg-ViewPane-content > :not([hidden]) {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-block-size: 0;
-  overflow: auto;
-}
-
-.fsg-ViewPane-footer {
-  flex: none;
 }

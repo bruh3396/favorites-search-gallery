@@ -28,6 +28,7 @@ export const DEFAULT_FAVORITES_KEY_BINDINGS = {
   exitZen: ["Escape"],
   toggleSettings: [","],
   toggleSnippets: [],
+  toggleQueryExpansion: [],
   toggleBulkDownload: [],
   toggleKeyboardShortcuts: ["?"],
   cycleTheme: ["c"],

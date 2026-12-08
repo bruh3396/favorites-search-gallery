@@ -1,6 +1,7 @@
 import { DEFAULT_PAGED_SELECTION_CONFIGURATION, PagedSelection } from "@/core/features/query_expansion/paged_selection";
 import { QueryExpansionCandidateRow, QueryExpansionCandidateRowClass } from "@/core/features/query_expansion/query_expansion_candidate_row";
-import { Readable, computed, effect } from "@/core/utils/reactive/signal";
+import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
+import { TAG_CATEGORY_DEFINITIONS, TagCategory } from "@/core/domain/tag/tag_category";
 import { Button } from "@/core/ui/components/button/button";
 import { Checkbox } from "@/core/ui/components/checkbox/checkbox";
 import { EmptyState } from "@/core/ui/components/empty_state/empty_state";
@@ -9,7 +10,9 @@ import { InputChip } from "@/core/ui/components/input_chip/input_chip";
 import { KeyedList } from "@/core/ui/h/keyed_list";
 import { ListboxClass } from "@/core/ui/components/listbox/listbox";
 import { QueryExpansion } from "@/core/features/query_expansion/query_expansion";
+import { QueryExpansionEmptyReason } from "@/core/features/query_expansion/query_expansion_empty_reason";
 import { ViewPane } from "@/core/ui/components/view_pane/view_pane";
+import { ViewPaneContent } from "@/core/ui/components/view_pane/view_pane_content";
 import { h } from "@/core/ui/h/h";
 
 export const QueryExpansionPaneClass = {
@@ -27,24 +30,32 @@ export const QueryExpansionPaneClass = {
   actions: "fsg-QueryExpansionPane-actions"
 } as const;
 
+const MESSAGE_BY_EMPTY_REASON: Readonly<Record<QueryExpansionEmptyReason, (seedTagCategory: TagCategory) => string>> = {
+  noMatches: () => "No favorites match these tags",
+  tooFew: () => "Too few favorites to compare, add another tag",
+  tooBroad: () => "Too broad to compare, try a narrower tag",
+  noStandouts: seedTagCategory => `No other ${TAG_CATEGORY_DEFINITIONS[seedTagCategory].label.toLowerCase()} tags stand out`
+};
+
 export interface QueryExpansionPaneProps<Doc> {
   title: string;
   queryExpansion: Pick<
     QueryExpansion<Doc>,
-    "seedTerms" | "expansionTerms" | "candidates" | "query" | "matchedCount" | "addedCount" |
-    "addSeedTerm" | "removeSeedTerm" | "toggleExpansionTerm" | "toggleAllExpansionTerms" | "reseed" | "describeCandidate"
+    "seedTerms" | "expansionTerms" | "candidates" | "query" | "matchedCount" | "addedCount" | "seedTagCategory" | "emptyReason" |
+    "addSeedTerm" | "removeSeedTerm" | "toggleExpansionTerm" | "toggleAllExpansionTerms" | "reseed" | "reset" | "describeCandidate"
   >;
   pageSize?: number;
-  createSeedTermInput: (addSeedTerm: (term: string) => void) => HTMLElement;
+  createSeedTermInput: (addSeedTerms: (text: string) => void) => HTMLElement;
   createPreview: (previewedDocs: Readable<readonly Doc[]>) => HTMLElement;
   search: (query: string) => void;
+  copy: (query: string) => void;
   actionsChild?: HTMLElement;
 }
 
 export function QueryExpansionPane<Doc>({
-  title, queryExpansion, pageSize = DEFAULT_PAGED_SELECTION_CONFIGURATION.pageSize, createSeedTermInput, createPreview, search, actionsChild
+  title, queryExpansion, pageSize = DEFAULT_PAGED_SELECTION_CONFIGURATION.pageSize, createSeedTermInput, createPreview, search, copy, actionsChild
 }: QueryExpansionPaneProps<Doc>): HTMLElement {
-  const { seedTerms, expansionTerms, candidates, query, matchedCount, addedCount } = queryExpansion;
+  const { seedTerms, expansionTerms, candidates, query, matchedCount, addedCount, seedTagCategory, emptyReason } = queryExpansion;
   const pagedSelection = new PagedSelection<string>({ pageSize }, { items: candidates });
   const { shownItems: shownCandidates, selectedItem: selectedCandidate } = pagedSelection;
   const selectedQueryExpansionCandidate = computed(() => {
@@ -52,6 +63,7 @@ export function QueryExpansionPane<Doc>({
     return currentSelectedCandidate === undefined ? undefined : queryExpansion.describeCandidate(currentSelectedCandidate);
   });
   const previewedDocs = computed(() => selectedQueryExpansionCandidate.value?.addedDocs ?? []);
+  const isUnseeded = computed(() => seedTerms.value.length === 0);
 
   function renderSeedField(): HTMLElement {
     const seedTermChips = <div className={QueryExpansionPaneClass.seedTerms} /> as HTMLElement;
@@ -65,8 +77,8 @@ export function QueryExpansionPane<Doc>({
     effect(() => seedTermChips.replaceChildren(...renderedSeedTerms.reconcile(seedTerms.value)));
     return (
       <div className={QueryExpansionPaneClass.seedField}>
+        {createSeedTermInput(text => text.split(/\s+/).filter(term => term !== "").forEach(term => queryExpansion.addSeedTerm(term)))}
         {seedTermChips}
-        {createSeedTermInput(term => queryExpansion.addSeedTerm(term))}
       </div>
     ) as HTMLElement;
   }
@@ -134,7 +146,10 @@ export function QueryExpansionPane<Doc>({
         />
       </div> as HTMLElement,
       <div hidden={computed(() => candidates.value.length > 0)}>
-        <EmptyState message={computed(() => (seedTerms.value.length === 0 ? "Add a tag to find similar tags" : "No similar tags"))} />
+        <EmptyState message={computed(() => {
+          const currentEmptyReason = emptyReason.value;
+          return currentEmptyReason === undefined ? "" : MESSAGE_BY_EMPTY_REASON[currentEmptyReason](seedTagCategory.value);
+        })} />
       </div> as HTMLElement
     ];
   }
@@ -168,29 +183,39 @@ export function QueryExpansionPane<Doc>({
       <div className={QueryExpansionPaneClass.query}>{query}</div> as HTMLElement,
       <div className={QueryExpansionPaneClass.actions}>
         <IconButton
-          icon="rotateCcw"
-          label="Find More Like These"
+          icon="arrowUpLeft"
+          label="Add Checked Tags"
           disabled={computed(() => expansionTerms.value.size === 0)}
           onClick={() => queryExpansion.reseed()}
         />
-        <Button label="Search" emphasis="filled" disabled={isQueryEmpty} onClick={() => search(query.peek())} />
+        <Button label="Copy" disabled={isQueryEmpty} onClick={() => copy(query.peek())} />
         {actionsChild}
+        <Button label="Search" emphasis="filled" disabled={isQueryEmpty} onClick={() => search(query.peek())} />
       </div> as HTMLElement
     ];
   }
   return (
     <ViewPane
       title={title}
+      actions={[{ label: "Reset", icon: "rotateCcw", disabled: isUnseeded, onClick: () => queryExpansion.reset() }]}
       searchChild={renderSeedField()}
-      subheaderChild={renderHeader()}
-      footerChild={
-        <div className={QueryExpansionPaneClass.footer}>
-          {renderPreview()}
-          {renderSummary()}
-        </div>
-      }
     >
-      {renderCandidateList()}
+      <div hidden={isUnseeded}>
+        <ViewPaneContent
+          subheaderChild={renderHeader()}
+          footerChild={
+            <div className={QueryExpansionPaneClass.footer}>
+              {renderPreview()}
+              {renderSummary()}
+            </div>
+          }
+        >
+          {renderCandidateList()}
+        </ViewPaneContent>
+      </div>
+      <div hidden={computed(() => !isUnseeded.value)}>
+        <EmptyState message={new Signal("Add a tag to find related tags")} />
+      </div>
     </ViewPane>
   );
 }

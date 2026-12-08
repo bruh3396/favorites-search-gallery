@@ -98,12 +98,17 @@ export class FavoritesSearch {
   }
 
   public countMatchedFavorites(favoritesSearchOptions: FavoritesSearchOptions): number {
-    const favoritesSearchRequest = compileFavoritesSearchRequest(favoritesSearchOptions, this.dependencies.favoritesBlacklist);
+    return this.matchFavorites(favoritesSearchOptions).length;
+  }
+
+  public matchFavorites(favoritesSearchOptions: FavoritesSearchOptions): readonly Favorite[] {
+    const { index: favoritesSearchIndex, favoritesBlacklist } = this.dependencies;
+    const favoritesSearchRequest = compileFavoritesSearchRequest(favoritesSearchOptions, favoritesBlacklist);
 
     if (!this.hasStarted || favoritesSearchRequest.searchExpression === undefined) {
-      return 0;
+      return [];
     }
-    return this.dependencies.index.match(favoritesSearchRequest).length;
+    return favoritesSearchIndex.match(favoritesSearchRequest);
   }
 
   public updateOptions(partialFavoritesSearchOptions: Partial<FavoritesSearchOptions>): void {

@@ -1,4 +1,5 @@
 .fsg-SearchField {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -37,4 +38,26 @@
 
 .fsg-SearchField-input::placeholder {
   color: var(--fsg-color-on-surface-variant);
+}
+
+.fsg-SearchField-popup {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(100% + 4px);
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  max-inline-size: 440px;
+  max-block-size: 360px;
+  color: var(--fsg-color-on-surface);
+}
+
+.fsg-SearchField-popup > :not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.fsg-SearchField-popup:not(:has(> :not([hidden]))) {
+  display: none;
 }

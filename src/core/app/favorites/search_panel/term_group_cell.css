@@ -2,18 +2,33 @@
   .fsg-TermGroupCell {
     --fsg-Tile-object-position: top;
     --fsg-Tile-media-kind-outline-width: 0;
+    --fsg-TermGroupCell-deck-offset: 3px;
+    --fsg-TermGroupCell-deck-edge: 1px;
+    --fsg-TermGroupCell-deck-edge-color: color-mix(in oklab, var(--fsg-color-on-surface) 35%, transparent);
+    --fsg-TermGroupCell-deck-depth: calc(var(--fsg-TermGroupCell-deck-offset) + var(--fsg-TermGroupCell-deck-edge));
 
     position: relative;
   }
 
   .fsg-TermGroupCell > .fsg-Tile {
-    inline-size: 100%;
-    block-size: 100%;
+    --fsg-TermGroupCell-deck-step: calc(var(--fsg-TermGroupCell-deck-offset) / 2);
+    --fsg-TermGroupCell-deck-rim: calc(var(--fsg-TermGroupCell-deck-edge) / 2);
+    --fsg-TermGroupCell-deck-edge-step: calc(var(--fsg-TermGroupCell-deck-step) + var(--fsg-TermGroupCell-deck-rim));
+
+    position: absolute;
+    inset: var(--fsg-TermGroupCell-deck-depth) var(--fsg-TermGroupCell-deck-depth) 0 0;
+    box-shadow:
+      var(--fsg-TermGroupCell-deck-step) calc(var(--fsg-TermGroupCell-deck-step) * -1) 0 var(--fsg-TermGroupCell-deck-step) var(--fsg-color-surface-dim),
+      var(--fsg-TermGroupCell-deck-edge-step) calc(var(--fsg-TermGroupCell-deck-edge-step) * -1) 0 var(--fsg-TermGroupCell-deck-edge-step) var(--fsg-TermGroupCell-deck-edge-color);
+  }
+
+  .fsg-TermGroupCell[data-single] > .fsg-Tile {
+    box-shadow: none;
   }
 
   .fsg-TermGroupCell-caption {
     position: absolute;
-    inset: auto 0 0;
+    inset: auto var(--fsg-TermGroupCell-deck-depth) 0 0;
     display: flex;
     gap: 0.5em;
     align-items: end;

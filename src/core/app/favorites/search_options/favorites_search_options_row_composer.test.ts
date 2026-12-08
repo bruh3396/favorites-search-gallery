@@ -97,6 +97,16 @@ describe("composeFavoritesSearchOptionsRow", () => {
     expect(chip.dataset.highlighted).toBe("true");
   });
 
+  test("hides Shuffle while grouped", () => {
+    const { row, groupedTagCategory } = setup();
+
+    groupedTagCategory.value = "character";
+    const whileGrouped = queryChip(row, "Shuffle");
+
+    groupedTagCategory.value = undefined;
+    expect([whileGrouped, queryChip(row, "Shuffle")?.textContent]).toEqual([undefined, "Shuffle"]);
+  });
+
   test("inverts from the Invert chip", () => {
     const { row, favoritesSearch } = setup();
 
@@ -175,7 +185,7 @@ describe("composeFavoritesSearchOptionsRow", () => {
   test("groups by the category chosen from the View chip", () => {
     const { row, groupedTagCategory } = setup();
 
-    chooseOption(row, "View", "Character");
+    chooseOption(row, "View", "Characters");
     expect(groupedTagCategory.value).toBe("character");
     chooseOption(row, "View", "Posts");
     expect(groupedTagCategory.value).toBeUndefined();
@@ -183,7 +193,7 @@ describe("composeFavoritesSearchOptionsRow", () => {
 
   test.each([
     { tagCategory: undefined, expected: "ViewPosts" },
-    { tagCategory: "artist", expected: "ViewArtist" },
+    { tagCategory: "artist", expected: "ViewArtists" },
     { tagCategory: "metadata", expected: "ViewMetadata" }
   ] as const)("shows $expected on the View chip", ({ tagCategory, expected }) => {
     const { row, groupedTagCategory } = setup();

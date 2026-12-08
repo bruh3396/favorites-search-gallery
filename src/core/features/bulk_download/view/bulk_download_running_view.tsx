@@ -1,6 +1,6 @@
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { Button } from "@/core/ui/components/button/button";
-import { getPluralSuffix } from "@/core/utils/string/string_utilities";
+import { describeCount } from "@/core/utils/string/string_utilities";
 import { h } from "@/core/ui/h/h";
 
 export const BulkDownloadRunningViewClass = {
@@ -24,7 +24,7 @@ export function BulkDownloadRunningView({ summary, itemsPerCell, mosaic, onCance
         {mosaic}
         <div className={BulkDownloadRunningViewClass.caption}>
           <span>Bands are zips</span>
-          <span>{computed(() => `1 cell = ${itemsPerCell.value} post${getPluralSuffix(itemsPerCell.value)}`)}</span>
+          <span>{computed(() => `1 cell = ${describeCount(itemsPerCell.value, { one: "post", other: "posts" })}`)}</span>
         </div>
       </div>
       <Button label="Cancel" size="large" onClick={onCancel} />

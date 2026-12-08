@@ -355,6 +355,16 @@ describe("createFavoritesCommandHandlers", () => {
     expect([opened, favoritesPreferences.activeTool.peek()]).toEqual(["snippets", null]);
   });
 
+  test("toggles the expand search pane", () => {
+    const { handlers, favoritesPreferences } = setup();
+
+    handlers.toggleQueryExpansion();
+    const opened = favoritesPreferences.activeTool.peek();
+
+    handlers.toggleQueryExpansion();
+    expect([opened, favoritesPreferences.activeTool.peek()]).toEqual(["queryExpansion", null]);
+  });
+
   test("toggles the bulk download pane", () => {
     const { handlers, favoritesPreferences } = setup();
 

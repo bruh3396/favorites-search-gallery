@@ -1,5 +1,6 @@
 import { FavoritesPostGridDependencies, composeFavoritesPostGrid } from "@/core/app/favorites/search_panel/favorites_post_grid_composer";
 import { Readable, computed } from "@/core/utils/reactive/signal";
+import { TAG_CATEGORY_DEFINITIONS, TagCategory } from "@/core/domain/tag/tag_category";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { CountToggleButton } from "@/core/ui/components/count_toggle_button/count_toggle_button";
 import { Favorite } from "@/core/features/favorites/favorite";
@@ -23,7 +24,6 @@ import { SkeletonGrid } from "@/core/ui/post_grid/skeleton_grid";
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
-import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { VirtualGridPager } from "@/core/ui/virtual_grid/virtual_grid_pager";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
@@ -31,6 +31,7 @@ import { composeFavoritesSearchOptionsRow } from "@/core/app/favorites/search_op
 import { composeFavoritesTermGroupGrid } from "@/core/app/favorites/search_panel/favorites_term_group_grid_composer";
 import { composeFavoritesTermGroupSkeleton } from "@/core/app/favorites/search_panel/favorites_term_group_skeleton_composer";
 import { createFavoritesAutocomplete } from "@/core/app/favorites/autocomplete/favorites_autocomplete";
+import { describeCount } from "@/core/utils/string/string_utilities";
 import { formatCommandTitle } from "@/core/ui/key_bindings/command_title_formatter";
 import { h } from "@/core/ui/h/h";
 import { scanSearchBoxTextSpans } from "@/core/app/search_box_text_span_scanner";
@@ -86,12 +87,17 @@ export function composeFavoritesSearchPanel(
   const { textAssist, activeDescendantElement, popupChild } = createFavoritesAutocomplete({
     favoritesService, snippetLibrary, tagCategoryLibrary, navigator
   });
-  const { changedSearchOptionCount } = favoritesTab.search;
-  const { virtualGridHandle, virtualGridPager } = favoritesTab;
+  const { changedSearchOptionCount, matchedFavorites } = favoritesTab.search;
+  const { virtualGridHandle, virtualGridPager, groupedTagCategory } = favoritesTab;
+  const termGroups = computed(() => {
+    const tagCategory = groupedTagCategory.value;
+    return tagCategory === undefined ? [] : favoritesService.groupFavoritesByTag(tagCategory, matchedFavorites.value);
+  });
   return h(FavoritesSearchPanel, {
     favoritesService,
     favoritesSearch: favoritesTab.search,
     isGrouped: favoritesTab.isGrouped,
+    countDescription: computed(() => describeSearchCount(matchedFavorites.value.length, termGroups.value.length, groupedTagCategory.value)),
     submittedQueries: searchHistory.submittedQueries,
     submit: query => {
       favoritesTab.search.submit(query);
@@ -140,7 +146,7 @@ export function composeFavoritesSearchPanel(
       }))
     }),
     createGrid: scrollContainer => h(SwitchedView<TagCategory | undefined>, {
-      value: favoritesTab.groupedTagCategory,
+      value: groupedTagCategory,
       render: tagCategory => (tagCategory === undefined ? createPostGrid(scrollContainer) : createTermGroupGrid(scrollContainer, tagCategory))
     }),
     searchElsewhere: query => navigator.open(remotePages.searchUrl(query))
@@ -148,7 +154,7 @@ export function composeFavoritesSearchPanel(
 
   function createTermGroupGrid(scrollContainer: Element, tagCategory: TagCategory): HTMLElement {
     return composeFavoritesTermGroupGrid({ tagCategory }, {
-      favoritesSearch: favoritesTab.search, groupSortKey: favoritesTab.groupSortKey, isGroupSortAscending: favoritesTab.isGroupSortAscending,
+      favoritesSearch: favoritesTab.search, termGroups, groupSortKey: favoritesTab.groupSortKey, isGroupSortAscending: favoritesTab.isGroupSortAscending,
       favoritesService, favoritesGridPreferences, mediaResolver, remotePages, navigator, openSplitViewTab, openActiveTab, searchInMatchingTab, copyText,
       scrollContainer, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused
     });
@@ -162,6 +168,15 @@ export function composeFavoritesSearchPanel(
       scrollContainer, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused
     });
   }
+}
+
+function describeSearchCount(postCount: number, termGroupCount: number, groupedTagCategory: TagCategory | undefined): string {
+  if (groupedTagCategory === undefined) {
+    return describeCount(postCount, { one: "result", other: "results" });
+  }
+  const { label, pluralLabel } = TAG_CATEGORY_DEFINITIONS[groupedTagCategory];
+  const termGroupForms = { one: label.toLowerCase(), other: pluralLabel.toLowerCase() };
+  return `${describeCount(termGroupCount, termGroupForms)} · ${describeCount(postCount, { one: "post", other: "posts" })}`;
 }
 
 function describeScrollPosition(index: number, virtualGridPager: Pick<VirtualGridPager, "readPageNumber">): string {

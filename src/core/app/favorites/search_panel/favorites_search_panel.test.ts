@@ -30,6 +30,7 @@ interface Setup {
   createGrid: Mock<(scrollContainer: Element) => Node>;
   fieldTrailingChild: HTMLElement;
   subheaderChild: HTMLElement;
+  countDescription: Signal<string>;
 }
 
 function createFavorite(postId: string): Favorite {
@@ -61,6 +62,7 @@ function setup(): Setup {
   const fieldTrailingChild = document.createElement("button");
   const subheaderChild = document.createElement("div");
   const scrubberChild = document.createElement("div");
+  const countDescription = new Signal("0 results");
   const favoritesService = { loadState, searchable, tagCategoryGroupable: new Milestone() };
   const favoritesSearch = {
     query: computed(() => favoritesSearchOptions.value.query),
@@ -73,6 +75,7 @@ function setup(): Setup {
     favoritesService,
     favoritesSearch,
     isGrouped: new Signal(false),
+    countDescription,
     submittedQueries: new Signal<readonly string[]>(["cat"]),
     submit,
     focusSearch: new Emitter<void>(),
@@ -89,7 +92,7 @@ function setup(): Setup {
   const emptyState = element.querySelector<HTMLElement>(`.${EmptyStateClass.root}`)!;
   return {
     element, dispose, searchResults, searched, loadState, searchable, submit, clearSearch, favoritesSearchOptions, skeleton, disposeSkeleton,
-    emptyState, grid, createGrid, fieldTrailingChild, subheaderChild, scrubberChild
+    emptyState, grid, createGrid, fieldTrailingChild, subheaderChild, scrubberChild, countDescription
   };
 }
 
@@ -191,31 +194,18 @@ describe("FavoritesSearchPanel", () => {
     expect(textarea.value).toBe("cat");
   });
 
-  test("counts the results while favorites load", () => {
-    const { element, searchResults } = setup();
+  test("shows the count description it is given, as it changes", () => {
+    const { element, countDescription } = setup();
+    const initialCount = readCount(element);
 
-    searchResults.value = ["1", "2", "3"].map(createFavorite);
-    expect(readCount(element)).toBe("3 results");
+    countDescription.value = "3 characters · 8 posts";
+    expect([initialCount, readCount(element)]).toEqual(["0 results", "3 characters · 8 posts"]);
   });
 
   test("shows the count inside the search field", () => {
     const { element } = setup();
 
     expect(element.querySelector("search form")!.contains(element.querySelector(`.${FavoritesSearchPanelClass.count}`))).toBe(true);
-  });
-
-  test("formats a large number of results", () => {
-    const { element, searchResults } = setup();
-
-    searchResults.value = Array.from({ length: 1_200 }, (_, index) => createFavorite(String(index + 1)));
-    expect(readCount(element)).toBe(`${(1_200).toLocaleString()} results`);
-  });
-
-  test("counts a single result in the singular", () => {
-    const { element, searchResults } = setup();
-
-    searchResults.value = [createFavorite("1")];
-    expect(readCount(element)).toBe("1 result");
   });
 
   test("shows the grid in its scrolling body", () => {

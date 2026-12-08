@@ -70,6 +70,15 @@ describe("SetSearchEngine", () => {
     });
   });
 
+  describe("countDocs", () => {
+    test("counts the indexed docs, including added ones", () => {
+      const setSearchEngine = createEngine();
+
+      setSearchEngine.add([createDoc("mango", ["orange"])]);
+      expect(setSearchEngine.countDocs()).toBe(4);
+    });
+  });
+
   describe("add", () => {
     test("makes a new doc and its terms searchable, including by wildcard", () => {
       const setSearchEngine = createEngine();

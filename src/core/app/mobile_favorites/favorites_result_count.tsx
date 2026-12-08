@@ -1,6 +1,7 @@
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
 import { h } from "@/core/ui/h/h";
+import { selectPluralForm } from "@/core/utils/string/string_utilities";
 
 export const FavoritesResultCountClass = {
   root: "fsg-FavoritesResultCount",
@@ -31,5 +32,5 @@ function describeShownCount(favoritesLoadState: FavoritesLoadState, resultCount:
   if ((favoritesLoadState.phase === "fetching" || favoritesLoadState.phase === "restoring") && favoritesLoadState.expectedCount !== null) {
     return { count: favoritesLoadState.loadedCount, caption: `of ${favoritesLoadState.expectedCount.toLocaleString()}` };
   }
-  return { count: resultCount, caption: resultCount === 1 ? "Result" : "Results" };
+  return { count: resultCount, caption: selectPluralForm(resultCount, { one: "Result", other: "Results" }) };
 }

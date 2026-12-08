@@ -1,6 +1,6 @@
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { Scoped, captureScope, onCleanup } from "@/core/utils/reactive/scope";
-import { containsEverySearchWord, splitSearchWords } from "@/core/utils/string/string_utilities";
+import { containsEverySearchWord, describeCount, splitSearchWords } from "@/core/utils/string/string_utilities";
 import { Chip } from "@/core/ui/components/chip/chip";
 import { EmptyState } from "@/core/ui/components/empty_state/empty_state";
 import { MultipleSelection } from "@/core/features/snippets/multiple_selection";
@@ -11,6 +11,7 @@ import { SnippetFormProps } from "@/core/features/snippets/snippet_form";
 import { SnippetRow } from "@/core/features/snippets/snippet_row";
 import { ToggledView } from "@/core/ui/components/toggled_view/toggled_view";
 import { ViewPane } from "@/core/ui/components/view_pane/view_pane";
+import { ViewPaneContent } from "@/core/ui/components/view_pane/view_pane_content";
 import { h } from "@/core/ui/h/h";
 
 export const SnippetsPaneClass = {
@@ -28,14 +29,16 @@ export interface SnippetsPaneProps {
   confirm: (message: string) => boolean;
   open: (snippet: Snippet) => void;
   createForm: (snippetFormProps: Omit<SnippetFormProps, "createQueryField">) => HTMLElement;
+  initialDraftSnippet?: Pick<Snippet, "name" | "query">;
 }
 
-export function SnippetsPane({ title, snippets, isNameTaken, save, remove, confirm, open, createForm }: SnippetsPaneProps): HTMLElement {
+export function SnippetsPane({ title, snippets, isNameTaken, save, remove, confirm, open, createForm, initialDraftSnippet }: SnippetsPaneProps): HTMLElement {
   const searchText = new Signal("");
   const searchWords = computed(() => splitSearchWords(searchText.value));
   const isSearching = computed(() => searchWords.value.length > 0);
   const editedSnippetName = new Signal<string | null>(null);
-  const isCreatingSnippet = new Signal(false);
+  const pendingDraftSnippet = new Signal(initialDraftSnippet);
+  const isCreatingSnippet = new Signal(initialDraftSnippet !== undefined);
   const isSelecting = new Signal(false);
   const isSnippetMatched = (snippet: Snippet): boolean => containsEverySearchWord(snippet.name, searchWords.value);
   const matchedSnippets = computed(() => snippets.value.filter(isSnippetMatched));
@@ -55,7 +58,7 @@ export function SnippetsPane({ title, snippets, isNameTaken, save, remove, confi
   const removeSelectedSnippets = (): void => {
     const snippetNames = multipleSelection.selectedItems.peek().map(snippet => snippet.name);
 
-    if (snippetNames.length === 0 || !confirm(`Delete ${snippetNames.length} ${snippetNames.length === 1 ? "snippet" : "snippets"}?`)) {
+    if (snippetNames.length === 0 || !confirm(`Delete ${describeCount(snippetNames.length, { one: "snippet", other: "snippets" })}?`)) {
       return;
     }
     stopSelecting();
@@ -94,6 +97,7 @@ export function SnippetsPane({ title, snippets, isNameTaken, save, remove, confi
     );
   };
   const renderNewSnippetForm = (): HTMLElement => createForm({
+    snippet: pendingDraftSnippet.peek(),
     isNameTaken: name => isNameTaken(name),
     save: (draftSnippet): void => {
       closeForm();
@@ -101,6 +105,7 @@ export function SnippetsPane({ title, snippets, isNameTaken, save, remove, confi
     },
     cancel: closeForm
   });
+  const isEmpty = computed(() => snippets.value.length === 0 && !isCreatingSnippet.value);
   const list = <div className={SnippetsPaneClass.list} /> as HTMLElement;
   const createSnippetsScope = captureScope();
   let shownSnippets: Scoped<HTMLElement[]> | undefined;
@@ -123,6 +128,7 @@ export function SnippetsPane({ title, snippets, isNameTaken, save, remove, confi
           icon: "add",
           disabled: isSelecting,
           onClick: (): void => {
+            pendingDraftSnippet.value = undefined;
             editedSnippetName.value = null;
             isCreatingSnippet.value = true;
           }
@@ -143,48 +149,51 @@ export function SnippetsPane({ title, snippets, isNameTaken, save, remove, confi
           }}
         />
       }
-      subheaderChild={
-        <div hidden={computed(() => !isSelecting.value)}>
-          <SelectionBar
-            selectedCount={computed(() => multipleSelection.selectedItems.value.length)}
-            allSelected={multipleSelection.allSelected}
-            partlySelected={multipleSelection.partlySelected}
-            onAllSelectedChange={allSelected => multipleSelection.setAllSelected(allSelected)}
-            cancel={stopSelecting}
-            actionsChild={
-              <Chip
-                label="Delete"
-                highlighted={new Signal(true)}
-                disabled={computed(() => multipleSelection.selectedItems.value.length === 0)}
-                onClick={removeSelectedSnippets}
-              />
-            }
-          />
-        </div>
-      }
     >
-      <div
-        className={SnippetsPaneClass.body}
-        onKeydown={event => {
-          if (!event.defaultPrevented && event.key === "Escape" && isSelecting.peek()) {
-            event.preventDefault();
-            stopSelecting();
+      <div hidden={isEmpty}>
+        <ViewPaneContent
+          subheaderChild={
+            <div hidden={computed(() => !isSelecting.value)}>
+              <SelectionBar
+                selectedCount={computed(() => multipleSelection.selectedItems.value.length)}
+                allSelected={multipleSelection.allSelected}
+                partlySelected={multipleSelection.partlySelected}
+                onAllSelectedChange={allSelected => multipleSelection.setAllSelected(allSelected)}
+                cancel={stopSelecting}
+                actionsChild={
+                  <Chip
+                    label="Delete"
+                    highlighted={new Signal(true)}
+                    disabled={computed(() => multipleSelection.selectedItems.value.length === 0)}
+                    onClick={removeSelectedSnippets}
+                  />
+                }
+              />
+            </div>
           }
-        }}
-      >
-        <ToggledView
-          when={isCreatingSnippet}
-          render={() => <div className={SnippetsPaneClass.newSnippet}>{renderNewSnippetForm()}</div>}
-        />
-        <div hidden={computed(() => snippets.value.length === 0)}>
-          {list}
-        </div>
-        <div hidden={computed(() => snippets.value.length > 0 || isCreatingSnippet.value)}>
-          <EmptyState message={new Signal("No snippets yet")} />
-        </div>
-        <div hidden={computed(() => !isSearching.value || snippets.value.length === 0 || snippets.value.some(isSnippetMatched))}>
-          <EmptyState message={computed(() => `No snippets match "${searchText.value.trim()}"`)} />
-        </div>
+        >
+          <div
+            className={SnippetsPaneClass.body}
+            onKeydown={event => {
+              if (!event.defaultPrevented && event.key === "Escape" && isSelecting.peek()) {
+                event.preventDefault();
+                stopSelecting();
+              }
+            }}
+          >
+            <ToggledView
+              when={isCreatingSnippet}
+              render={() => <div className={SnippetsPaneClass.newSnippet}>{renderNewSnippetForm()}</div>}
+            />
+            {list}
+            <div hidden={computed(() => !isSearching.value || snippets.value.length === 0 || snippets.value.some(isSnippetMatched))}>
+              <EmptyState message={computed(() => `No snippets match "${searchText.value.trim()}"`)} />
+            </div>
+          </div>
+        </ViewPaneContent>
+      </div>
+      <div hidden={computed(() => !isEmpty.value)}>
+        <EmptyState message={new Signal("No snippets yet")} />
       </div>
     </ViewPane>
   );

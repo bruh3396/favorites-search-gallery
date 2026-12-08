@@ -1,11 +1,11 @@
 export const TAG_CATEGORY_DEFINITIONS = {
-  artist: { label: "Artist" },
-  character: { label: "Character" },
-  copyright: { label: "Copyright" },
-  metadata: { label: "Metadata" },
-  general: { label: "General" },
-  unknown: { label: "Unknown" }
-} as const satisfies Readonly<Record<string, { readonly label: string }>>;
+  artist: { label: "Artist", pluralLabel: "Artists" },
+  character: { label: "Character", pluralLabel: "Characters" },
+  copyright: { label: "Copyright", pluralLabel: "Copyright" },
+  metadata: { label: "Metadata", pluralLabel: "Metadata" },
+  general: { label: "General", pluralLabel: "General" },
+  unknown: { label: "Unknown", pluralLabel: "Unknown" }
+} as const satisfies Readonly<Record<string, { readonly label: string; readonly pluralLabel: string }>>;
 
 export type TagCategory = keyof typeof TAG_CATEGORY_DEFINITIONS;
 

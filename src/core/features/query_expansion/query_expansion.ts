@@ -1,6 +1,7 @@
 import { Readable, Signal, batch, computed } from "@/core/utils/reactive/signal";
 import { AssociatedTermRanker } from "@/core/features/query_expansion/associated_term_ranker";
 import { QueryExpansionCandidate } from "@/core/features/query_expansion/query_expansion_candidate";
+import { QueryExpansionEmptyReason } from "@/core/features/query_expansion/query_expansion_empty_reason";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { buildOrGroup } from "@/core/domain/search/syntax/builders/or_group_builder";
@@ -8,7 +9,7 @@ import { isWildcardTerm } from "@/core/domain/search/syntax/parsers/wildcard_ter
 
 export interface QueryExpansionDependencies<Doc> {
   matchDocs: (query: string) => readonly Doc[];
-  associatedTermRanker: Pick<AssociatedTermRanker<Doc>, "rank">;
+  associatedTermRanker: Pick<AssociatedTermRanker<Doc>, "rank" | "canReachMinCoOccurrence" | "canReachMinLift">;
   tagCategoryLookup: TagCategoryLookup;
   docCount: Readable<number>;
 }
@@ -18,8 +19,9 @@ export class QueryExpansion<Doc> {
   public readonly query: Readable<string>;
   public readonly matchedCount: Readable<number>;
   public readonly addedCount: Readable<number>;
+  public readonly seedTagCategory: Readable<TagCategory>;
+  public readonly emptyReason: Readable<QueryExpansionEmptyReason | undefined>;
   private readonly seedDocs: Readable<ReadonlySet<Doc>>;
-  private readonly seedCategory: Readable<TagCategory>;
   private readonly candidateDocs: Readable<ReadonlyMap<string, readonly Doc[]>>;
   private readonly expansionDocCounts: Readable<ReadonlyMap<Doc, number>>;
   private readonly matchedDocs: Readable<ReadonlySet<Doc>>;
@@ -28,14 +30,15 @@ export class QueryExpansion<Doc> {
 
   constructor(private readonly dependencies: QueryExpansionDependencies<Doc>) {
     this.seedDocs = computed(() => new Set(this.match(this.#seedTerms.value)));
-    this.seedCategory = computed(() => this.findSeedCategory(this.#seedTerms.value));
-    this.candidates = computed(() => this.rankCandidates(this.seedDocs.value, this.seedCategory.value));
+    this.seedTagCategory = computed(() => this.findSeedTagCategory(this.#seedTerms.value));
+    this.candidates = computed(() => this.rankCandidates(this.seedDocs.value, this.seedTagCategory.value));
     this.candidateDocs = computed(() => new Map(this.candidates.value.map(term => [term, this.match([term])])));
     this.expansionDocCounts = computed(() => this.countExpansionDocs(this.#expansionTerms.value));
     this.matchedDocs = computed(() => new Set([...this.seedDocs.value, ...this.expansionDocCounts.value.keys()]));
     this.query = computed(() => buildOrGroup([...this.#seedTerms.value, ...this.#expansionTerms.value]));
     this.matchedCount = computed(() => this.matchedDocs.value.size);
     this.addedCount = computed(() => this.matchedDocs.value.size - this.seedDocs.value.size);
+    this.emptyReason = computed(() => this.computeEmptyReason());
   }
 
   public get seedTerms(): Readable<readonly string[]> {
@@ -83,6 +86,13 @@ export class QueryExpansion<Doc> {
     });
   }
 
+  public reset(): void {
+    batch(() => {
+      this.#seedTerms.value = [];
+      this.#expansionTerms.value = new Set();
+    });
+  }
+
   public describeCandidate(term: string): QueryExpansionCandidate<Doc> {
     const isExpansionTerm = this.#expansionTerms.value.has(term);
     const addedDocs = this.findTermDocs(term).filter(doc => this.isAddedBy(doc, { isExpansionTerm }));
@@ -119,17 +129,35 @@ export class QueryExpansion<Doc> {
     return this.dependencies.tagCategoryLookup(tag) ?? "general";
   }
 
-  private findSeedCategory(seedTerms: readonly string[]): TagCategory {
+  private findSeedTagCategory(seedTerms: readonly string[]): TagCategory {
     const tag = seedTerms.find(term => !isWildcardTerm(term));
     return tag === undefined ? "general" : this.findCategory(tag);
   }
 
-  private rankCandidates(seedDocs: ReadonlySet<Doc>, seedCategory: TagCategory): readonly string[] {
+  private computeEmptyReason(): QueryExpansionEmptyReason | undefined {
+    const { associatedTermRanker, docCount } = this.dependencies;
+    const seedDocCount = this.seedDocs.value.size;
+
+    if (this.#seedTerms.value.length === 0 || this.candidates.value.length > 0) {
+      return undefined;
+    }
+
+    if (seedDocCount === 0) {
+      return "noMatches";
+    }
+
+    if (associatedTermRanker.canReachMinCoOccurrence(seedDocCount)) {
+      return associatedTermRanker.canReachMinLift(seedDocCount, docCount.value) ? "noStandouts" : "tooBroad";
+    }
+    return "tooFew";
+  }
+
+  private rankCandidates(seedDocs: ReadonlySet<Doc>, seedTagCategory: TagCategory): readonly string[] {
     const { associatedTermRanker, docCount } = this.dependencies;
 
     if (seedDocs.size === 0) {
       return [];
     }
-    return associatedTermRanker.rank([...seedDocs], docCount.value, tag => this.findCategory(tag) === seedCategory);
+    return associatedTermRanker.rank([...seedDocs], docCount.value, tag => this.findCategory(tag) === seedTagCategory);
   }
 }

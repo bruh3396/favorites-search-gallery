@@ -1,18 +1,21 @@
 .fsg-QueryExpansionPane-seedField {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.fsg-QueryExpansionPane-seedField > :last-child {
-  flex: 1;
-  min-inline-size: 80px;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .fsg-QueryExpansionPane-seedTerms {
-  display: contents;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.fsg-QueryExpansionPane-seedTerms:empty {
+  display: none;
+}
+
+.fsg-QueryExpansionPane-seedTerms > * {
+  max-inline-size: 100%;
 }
 
 .fsg-QueryExpansionPane-header {
@@ -37,10 +40,6 @@
   outline: none;
 }
 
-.fsg-QueryExpansionPane-list > * + * {
-  border-block-start: 1px solid var(--fsg-color-outline-variant);
-}
-
 .fsg-QueryExpansionPane-list:focus-visible [aria-selected="true"] {
   outline: 2px solid var(--fsg-color-primary);
   outline-offset: -2px;
@@ -62,19 +61,12 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  block-size: 240px;
-  overflow: hidden;
 }
 
 .fsg-QueryExpansionPane-previewHead {
   display: flex;
   gap: 8px;
-}
-
-.fsg-QueryExpansionPane-preview > :last-child {
-  flex: 1;
-  min-block-size: 0;
-  overflow: auto;
+  min-block-size: 1lh;
 }
 
 .fsg-QueryExpansionPane-summary {
@@ -89,7 +81,7 @@
 }
 
 .fsg-QueryExpansionPane-query {
-  block-size: calc(2lh + 8px);
+  block-size: calc(4lh + 8px);
   padding: 4px 6px;
   overflow: auto;
   border-radius: var(--fsg-shape-corner-extra-small);

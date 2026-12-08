@@ -12,6 +12,7 @@ export interface SearchEngineDependencies<Doc> {
 
 export interface SearchEngine<Doc> {
   search(searchExpression: SearchExpression, candidateDocs?: readonly Doc[]): readonly Doc[];
+  countDocs(): number;
   countDocsWithTerm(term: string): number;
   getAllTerms(): string[];
   getTermsStartingWith(prefix: string): string[];

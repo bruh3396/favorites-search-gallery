@@ -35,10 +35,11 @@ export interface FavoritesTermGroupGridConfiguration {
 }
 
 export interface FavoritesTermGroupGridDependencies extends Pick<VirtualGridProps<TermGroup<Favorite>>, "scrollContainer" | "sizeObserver" | "scheduler"> {
-  favoritesSearch: Pick<FavoritesSearch, "matchedFavorites" | "query" | "options" | "updateOptions">;
+  favoritesSearch: Pick<FavoritesSearch, "query" | "options" | "updateOptions">;
+  termGroups: Readable<readonly TermGroup<Favorite>[]>;
   groupSortKey: Readable<TermGroupSortKey>;
   isGroupSortAscending: Readable<boolean>;
-  favoritesService: Pick<FavoritesService, "groupFavoritesByTag" | "countFavoritesWithTag">;
+  favoritesService: Pick<FavoritesService, "countFavoritesWithTag">;
   favoritesGridPreferences: Pick<AppPreferences["favorites"]["grid"], "thumbnailQuality" | "columnCount">;
   mediaResolver: Pick<MediaResolver, "readMedia">;
   remotePages: Pick<RemotePages, "searchUrl" | "wikiUrl">;
@@ -59,7 +60,7 @@ export function composeFavoritesTermGroupGrid(
 ): HTMLElement {
   const { tagCategory } = configuration;
   const {
-    favoritesSearch, groupSortKey, isGroupSortAscending, favoritesService, favoritesGridPreferences, mediaResolver, remotePages, navigator,
+    favoritesSearch, termGroups, groupSortKey, isGroupSortAscending, favoritesService, favoritesGridPreferences, mediaResolver, remotePages, navigator,
     openSplitViewTab, openActiveTab, searchInMatchingTab, copyText,
     scrollContainer, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused
   } = dependencies;
@@ -71,10 +72,7 @@ export function composeFavoritesTermGroupGrid(
   const readMedia = (favorite: Favorite): Media => mediaResolver.readMedia(favorite.id) ?? favorite.media;
   const searchUrlWith = (term: string): string => remotePages.searchUrl(`${favoritesSearch.query.peek()} ${term}`.trim());
   const virtualGrid = h(VirtualGrid<TermGroup<Favorite>>, {
-    values: computed(() => sortTermGroups(
-      favoritesService.groupFavoritesByTag(tagCategory, favoritesSearch.matchedFavorites.value),
-      { groupSortKey: groupSortKey.value, isGroupSortAscending: isGroupSortAscending.value }
-    )),
+    values: computed(() => sortTermGroups(termGroups.value, { groupSortKey: groupSortKey.value, isGroupSortAscending: isGroupSortAscending.value })),
     readKey: ({ term, count, representativeDoc: favorite }) => `${term} ${count} ${favorite.id}`,
     readAspectRatio: () => TERM_GROUP_ASPECT_RATIO,
     computeLayout: computed(() => computeMasonryLayout),
@@ -117,7 +115,7 @@ export function composeFavoritesTermGroupGrid(
           onChoose: (): void => searchInMatchingTab(term)
         },
         ...GROUPABLE_TAG_CATEGORIES.map(groupedTagCategory => ({
-          label: TAG_CATEGORY_DEFINITIONS[groupedTagCategory].label, icon: "layoutGrid" as const,
+          label: TAG_CATEGORY_DEFINITIONS[groupedTagCategory].pluralLabel, icon: "layoutGrid" as const,
           onChoose: (): void => openActiveTab({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: term }, { ...DEFAULT_FAVORITES_TAB_VIEW, groupedTagCategory })
         })),
         { label: "Copy", icon: "copy", startsGroup: true, onChoose: (): void => copyText(term, `Copied ${term}`) },

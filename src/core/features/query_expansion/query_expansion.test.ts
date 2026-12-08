@@ -158,6 +158,55 @@ describe("QueryExpansion", () => {
     });
   });
 
+  describe("reset", () => {
+    test("clears the seed and expansion terms", () => {
+      const queryExpansion = createQueryExpansion();
+
+      queryExpansion.addSeedTerm("a");
+      queryExpansion.toggleExpansionTerm("a_variant");
+      queryExpansion.reset();
+      expect([queryExpansion.seedTerms.value, queryExpansion.expansionTerms.value, queryExpansion.query.value]).toEqual([[], new Set(), ""]);
+    });
+  });
+
+  describe("emptyReason", () => {
+    test("gives no reason without seed terms or while there are candidates", () => {
+      const queryExpansion = createQueryExpansion();
+      const unseededEmptyReason = queryExpansion.emptyReason.value;
+
+      queryExpansion.addSeedTerm("a");
+      expect([unseededEmptyReason, queryExpansion.emptyReason.value]).toEqual([undefined, undefined]);
+    });
+
+    test("finds no matches when the seed terms match no docs", () => {
+      const queryExpansion = createQueryExpansion();
+
+      queryExpansion.addSeedTerm("missing");
+      expect(queryExpansion.emptyReason.value).toBe("noMatches");
+    });
+
+    test("finds too few when the seed terms match fewer docs than the minimum co-occurrence count", () => {
+      const queryExpansion = createQueryExpansion(undefined, () => docs.slice(0, 2));
+
+      queryExpansion.addSeedTerm("a");
+      expect(queryExpansion.emptyReason.value).toBe("tooFew");
+    });
+
+    test("finds too broad when the seed terms match too many docs for any term to reach the minimum lift", () => {
+      const queryExpansion = createQueryExpansion();
+
+      queryExpansion.addSeedTerm("unrelated");
+      expect(queryExpansion.emptyReason.value).toBe("tooBroad");
+    });
+
+    test("finds no standouts when no term of the seed tag category ranks", () => {
+      const queryExpansion = createQueryExpansion(tagName => (tagName === "a" ? "artist" : "general"));
+
+      queryExpansion.addSeedTerm("a");
+      expect(queryExpansion.emptyReason.value).toBe("noStandouts");
+    });
+  });
+
   describe("describeCandidate", () => {
     test("lists the docs a candidate would add", () => {
       const queryExpansion = createQueryExpansion();

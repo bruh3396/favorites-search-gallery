@@ -12,6 +12,7 @@ import { KeyBindingListSection } from "@/core/ui/components/key_binding_list/key
 import { SearchField } from "@/core/ui/components/search_field/search_field";
 import { TabList } from "@/core/ui/components/tabs/tab_list";
 import { ViewPane } from "@/core/ui/components/view_pane/view_pane";
+import { ViewPaneContent } from "@/core/ui/components/view_pane/view_pane_content";
 import { formatKeyLabel } from "@/core/ui/key_bindings/key_label_formatter";
 import { h } from "@/core/ui/h/h";
 
@@ -90,27 +91,30 @@ export function FavoritesKeyBindings({ sections: favoritesKeyBindingsSections, r
           }}
         />
       }
-      subheaderChild={
-        <div hidden={isSearching}>
-          <TabList
-            label="Keyboard Shortcut Groups"
-            controlChoices={favoritesKeyBindingsSections.map(({ title }) => ({ value: title, label: title }))}
-            value={selectedSectionTitle}
-            panel={panel}
-            onValueChange={title => {
-              searchText.value = "";
-              selectedSectionTitle.value = title;
-            }}
-          />
-        </div>
-      }
-      footerChild={
-        <div hidden={computed(() => !isReversibleRowShown())}>
-          <KeyBindingListNote message="Hold Shift to cycle backward" />
-        </div>
-      }
     >
-      {panel}
+      <ViewPaneContent
+        subheaderChild={
+          <div hidden={isSearching}>
+            <TabList
+              label="Keyboard Shortcut Groups"
+              controlChoices={favoritesKeyBindingsSections.map(({ title }) => ({ value: title, label: title }))}
+              value={selectedSectionTitle}
+              panel={panel}
+              onValueChange={title => {
+                searchText.value = "";
+                selectedSectionTitle.value = title;
+              }}
+            />
+          </div>
+        }
+        footerChild={
+          <div hidden={computed(() => !isReversibleRowShown())}>
+            <KeyBindingListNote message="Hold Shift to cycle backward" />
+          </div>
+        }
+      >
+        {panel}
+      </ViewPaneContent>
     </ViewPane>
   );
 }
