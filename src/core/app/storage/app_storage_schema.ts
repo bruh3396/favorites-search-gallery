@@ -48,6 +48,10 @@ export const APP_STORAGE_SCHEMA = {
     },
     favorites: {
       grid: POST_GRID,
+      splitViewGrid: {
+        layout: POST_GRID.layout,
+        columnCount: createStoredValueDefinition(2, isColumnCount)
+      },
       lightbox: {
         ...LIGHTBOX,
         details: {

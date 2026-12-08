@@ -4,23 +4,23 @@ import { FavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { FavoritesTabView } from "@/core/app/favorites/workspace/favorites_tab_view";
 import { FavoritesWorkspaceSnapshot } from "@/core/app/favorites/workspace/favorites_workspace_snapshot";
 
-type SideTabSnapshot = FavoritesWorkspaceSnapshot["sideTabSnapshot"];
+type SplitViewTabSnapshot = FavoritesWorkspaceSnapshot["splitViewTabSnapshot"];
 
-export interface FavoritesSideTabDependencies {
+export interface FavoritesSplitViewTabDependencies {
   createTab: (favoritesSearchOptions: FavoritesSearchOptions, favoritesTabView: FavoritesTabView) => FavoritesTab;
 }
 
-export class FavoritesSideTab {
+export class FavoritesSplitViewTab {
   private closedFavoritesSearchOptions: FavoritesSearchOptions;
   private closedFavoritesTabView: FavoritesTabView;
   readonly #favoritesTab = new Signal<FavoritesTab | null>(null);
 
-  constructor(sideTabSnapshot: SideTabSnapshot, private readonly dependencies: FavoritesSideTabDependencies) {
-    this.closedFavoritesSearchOptions = sideTabSnapshot.favoritesSearchOptions;
-    this.closedFavoritesTabView = sideTabSnapshot.favoritesTabView;
+  constructor(splitViewTabSnapshot: SplitViewTabSnapshot, private readonly dependencies: FavoritesSplitViewTabDependencies) {
+    this.closedFavoritesSearchOptions = splitViewTabSnapshot.favoritesSearchOptions;
+    this.closedFavoritesTabView = splitViewTabSnapshot.favoritesTabView;
 
-    if (sideTabSnapshot.isOpen) {
-      this.open(sideTabSnapshot.favoritesSearchOptions, sideTabSnapshot.favoritesTabView);
+    if (splitViewTabSnapshot.isOpen) {
+      this.open(splitViewTabSnapshot.favoritesSearchOptions, splitViewTabSnapshot.favoritesTabView);
     }
   }
 
@@ -51,7 +51,7 @@ export class FavoritesSideTab {
     }
   }
 
-  public createSnapshot(): SideTabSnapshot {
+  public createSnapshot(): SplitViewTabSnapshot {
     const favoritesTab = this.#favoritesTab.value;
     return favoritesTab === null ? {
       favoritesSearchOptions: this.closedFavoritesSearchOptions,

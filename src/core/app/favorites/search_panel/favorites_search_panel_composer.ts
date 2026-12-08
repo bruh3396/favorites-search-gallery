@@ -45,7 +45,7 @@ export interface FavoritesSearchPanelDependencies {
     "loadState" | "searchable" | "tagCategoryGroupable" | "hydrated" | "getTagsStartingWith" | "countFavoritesWithTag" | "isFavorited" | "actions"
     | "groupFavoritesByTag"
   >;
-  favoritesPreferences: Pick<AppPreferences["favorites"], "grid">;
+  favoritesGridPreferences: AppPreferences["favorites"]["grid"];
   favoritesSearchOptionsVisible: StoredValue<boolean>;
   keyBindings: Readable<Pick<KeyBindings<FavoritesCommand>, "toggleSearchOptions">>;
   searchHistory: Pick<SearchHistory, "submittedQueries" | "record">;
@@ -58,7 +58,7 @@ export interface FavoritesSearchPanelDependencies {
   remotePages: Pick<RemotePages, "postUrl" | "searchUrl" | "wikiUrl">;
   navigator: Pick<Navigator, "open">;
   openLightbox: (favorite: Favorite) => boolean;
-  openSideTab: (favoritesSearchOptions: FavoritesSearchOptions, favoritesTabView: FavoritesTabView) => void;
+  openSplitViewTab: (favoritesSearchOptions: FavoritesSearchOptions, favoritesTabView: FavoritesTabView) => void;
   openActiveTab: (favoritesSearchOptions: FavoritesSearchOptions, favoritesTabView: FavoritesTabView) => void;
   searchInMatchingTab: (query: string) => void;
   copyText: (text: string, message: string) => void;
@@ -78,9 +78,9 @@ export function composeFavoritesSearchPanel(
   dependencies: FavoritesSearchPanelDependencies
 ): HTMLElement {
   const {
-    favoritesService, favoritesPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteAspectRatioRecorder,
+    favoritesService, favoritesGridPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteAspectRatioRecorder,
     visibilityObserver, sizeObserver, thumbnailLoader, paused, remoteMedia, remotePages, navigator,
-    openLightbox, openSideTab, openActiveTab, searchInMatchingTab, copyText, prefetchLightbox,
+    openLightbox, openSplitViewTab, openActiveTab, searchInMatchingTab, copyText, prefetchLightbox,
     cancelLightboxPrefetch, postActions, snippetLibrary, tagCategoryLibrary, mediaResolver, scheduler, pinnedPostIds
   } = dependencies;
   const { textAssist, activeDescendantElement, popupChild } = createFavoritesAutocomplete({
@@ -131,11 +131,11 @@ export function composeFavoritesSearchPanel(
     createSkeleton: scrollContainer => h(SwitchedView<boolean>, {
       value: favoritesTab.isGrouped,
       render: isGrouped => (isGrouped ? composeFavoritesTermGroupSkeleton({
-        columnCount: favoritesPreferences.grid.columnCount, scrollContainer, sizeObserver, scheduler
+        columnCount: favoritesGridPreferences.columnCount, scrollContainer, sizeObserver, scheduler
       }) : h(SkeletonGrid, {
         aspectRatios: favoriteAspectRatioRecorder.aspectRatios,
-        layout: favoritesPreferences.grid.layout,
-        columnCount: favoritesPreferences.grid.columnCount,
+        layout: favoritesGridPreferences.layout,
+        columnCount: favoritesGridPreferences.columnCount,
         scrollContainer, sizeObserver, scheduler
       }))
     }),
@@ -149,7 +149,7 @@ export function composeFavoritesSearchPanel(
   function createTermGroupGrid(scrollContainer: Element, tagCategory: TagCategory): HTMLElement {
     return composeFavoritesTermGroupGrid({ tagCategory }, {
       favoritesSearch: favoritesTab.search, groupSortKey: favoritesTab.groupSortKey, isGroupSortAscending: favoritesTab.isGroupSortAscending,
-      favoritesService, favoritesPreferences, mediaResolver, remotePages, navigator, openSideTab, openActiveTab, searchInMatchingTab, copyText,
+      favoritesService, favoritesGridPreferences, mediaResolver, remotePages, navigator, openSplitViewTab, openActiveTab, searchInMatchingTab, copyText,
       scrollContainer, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused
     });
   }
@@ -157,7 +157,7 @@ export function composeFavoritesSearchPanel(
   function createPostGrid(scrollContainer: Element): HTMLElement {
     return composeFavoritesPostGrid({
       favoritesSearch: favoritesTab.search, virtualGridHandle,
-      favoritesService, favoritesPreferences, pinnedPostIds, mediaResolver, remotePages, tagCategoryLibrary, postActions,
+      favoritesService, favoritesGridPreferences, pinnedPostIds, mediaResolver, remotePages, tagCategoryLibrary, postActions,
       openLightbox, prefetchLightbox, cancelLightboxPrefetch, searchInMatchingTab,
       scrollContainer, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused
     });

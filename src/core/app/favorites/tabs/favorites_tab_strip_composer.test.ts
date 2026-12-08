@@ -61,16 +61,16 @@ describe("composeFavoritesTabStrip", () => {
     [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find(menuItem => menuItem.textContent === "Open in Split View")!.click();
     expect([
       favoritesWorkspace.tabManager.tabs.peek().map(tab => tab.value.search.query.peek()),
-      favoritesWorkspace.sideFavoritesTab.peek()?.search.query.peek()
+      favoritesWorkspace.splitViewFavoritesTab.peek()?.search.query.peek()
     ]).toEqual([["", "solo"], "solo"]);
   });
 
   test("takes focus back from the split view when a tab is clicked", () => {
     const { tabStrip, favoritesWorkspace } = setup();
 
-    favoritesWorkspace.toggleSideTab();
+    favoritesWorkspace.toggleSplitViewTab();
     tabStrip.querySelector<HTMLElement>("[role=tab]")!.click();
-    expect(favoritesWorkspace.sideTabActive.peek()).toBe(false);
+    expect(favoritesWorkspace.splitViewTabActive.peek()).toBe(false);
   });
 
   test("closes a tab", () => {

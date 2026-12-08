@@ -12,7 +12,7 @@ interface Setup {
   element: HTMLElement;
   lightboxView: HTMLElement;
   tabsHeader: HTMLElement;
-  sideTab: HTMLElement;
+  splitViewTab: HTMLElement;
   onTabsFocus: Mock<() => void>;
   loadState: Signal<FavoritesLoadState>;
   zenEnabled: Signal<boolean>;
@@ -24,7 +24,7 @@ function setup(): Setup {
   const loadState = new Signal<FavoritesLoadState>({ phase: "fetching", loadedCount: 150, expectedCount: 600 });
   const lightboxView = document.createElement("dialog");
   const tabsHeader = document.createElement("nav");
-  const sideTab = document.createElement("section");
+  const splitViewTab = document.createElement("section");
   const onTabsFocus = vi.fn<() => void>();
   const zenEnabled = new Signal(false);
   const zenExitKeys = new Signal<readonly string[]>(["z", "Escape"]);
@@ -35,14 +35,14 @@ function setup(): Setup {
     lightboxView,
     activityBar: document.createElement("aside"),
     tabsHeaderChild: tabsHeader,
-    sideTabChild: sideTab,
+    splitViewTabChild: splitViewTab,
     zenEnabled,
     zenExitKeys,
     nativeHeaderVisible,
     renderPanel: () => document.createElement("section"),
     onTabsFocus
   }));
-  return { elements, element: elements[0], lightboxView, tabsHeader, sideTab, onTabsFocus, loadState, zenEnabled, zenExitKeys, nativeHeaderVisible };
+  return { elements, element: elements[0], lightboxView, tabsHeader, splitViewTab, onTabsFocus, loadState, zenEnabled, zenExitKeys, nativeHeaderVisible };
 }
 
 function readProgressBar(element: HTMLElement): HTMLElement {
@@ -60,19 +60,19 @@ describe("FavoritesApp", () => {
     expect(elements).toEqual([element, lightboxView]);
   });
 
-  test("shows the side tab it is given", () => {
-    const { element, sideTab } = setup();
+  test("shows the split view tab it is given", () => {
+    const { element, splitViewTab } = setup();
 
-    expect(element.contains(sideTab)).toBe(true);
+    expect(element.contains(splitViewTab)).toBe(true);
   });
 
-  test("asks to focus the tabs when pressed or focused inside them, not inside the side tab", () => {
-    const { element, tabsHeader, sideTab, onTabsFocus } = setup();
+  test("asks to focus the tabs when pressed or focused inside them, not inside the split view tab", () => {
+    const { element, tabsHeader, splitViewTab, onTabsFocus } = setup();
 
     document.body.replaceChildren(element);
     tabsHeader.dispatchEvent(new Event("pointerdown", { bubbles: true }));
     tabsHeader.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
-    sideTab.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    splitViewTab.dispatchEvent(new Event("pointerdown", { bubbles: true }));
     expect(onTabsFocus).toHaveBeenCalledTimes(2);
   });
 

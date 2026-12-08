@@ -215,12 +215,12 @@ describe("FavoritesWorkspace", () => {
       expect(readQueries(favoritesWorkspace)).toEqual(["apple", "cherry"]);
     });
 
-    test("closes the side tab when it is active, keeping the strip's tabs", () => {
+    test("closes the split view tab when it is active, keeping the strip's tabs", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
 
-      favoritesWorkspace.toggleSideTab();
+      favoritesWorkspace.toggleSplitViewTab();
       favoritesWorkspace.closeActiveTab();
-      expect([favoritesWorkspace.sideFavoritesTab.peek(), readQueries(favoritesWorkspace)]).toEqual([null, ["apple"]]);
+      expect([favoritesWorkspace.splitViewFavoritesTab.peek(), readQueries(favoritesWorkspace)]).toEqual([null, ["apple"]]);
     });
   });
 
@@ -293,15 +293,15 @@ describe("FavoritesWorkspace", () => {
       expect([isOpenBeforeClose, favoritesWorkspace.hasTab(bananaTabId)]).toEqual([true, false]);
     });
 
-    test("tells whether the side tab is open", () => {
+    test("tells whether the split view tab is open", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
 
-      favoritesWorkspace.toggleSideTab();
-      const sideTabId = favoritesWorkspace.activeTabId.peek();
-      const isOpenBeforeClose = favoritesWorkspace.hasTab(sideTabId);
+      favoritesWorkspace.toggleSplitViewTab();
+      const splitViewTabId = favoritesWorkspace.activeTabId.peek();
+      const isOpenBeforeClose = favoritesWorkspace.hasTab(splitViewTabId);
 
-      favoritesWorkspace.closeSideTab();
-      expect([isOpenBeforeClose, favoritesWorkspace.hasTab(sideTabId)]).toEqual([true, false]);
+      favoritesWorkspace.closeSplitViewTab();
+      expect([isOpenBeforeClose, favoritesWorkspace.hasTab(splitViewTabId)]).toEqual([true, false]);
     });
   });
 
@@ -314,21 +314,21 @@ describe("FavoritesWorkspace", () => {
       expect(favoritesWorkspace.activeTabId.peek()).toBe(bananaTabId);
     });
 
-    test("makes a strip tab active over a focused side tab", () => {
+    test("makes a strip tab active over a focused split view tab", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
 
-      favoritesWorkspace.toggleSideTab();
+      favoritesWorkspace.toggleSplitViewTab();
       favoritesWorkspace.activateTab(favoritesWorkspace.tabManager.tabs.peek()[0].id);
       expect(favoritesWorkspace.activeFavoritesSearch.peek().query.peek()).toBe("apple");
     });
 
-    test("makes the side tab active again by its id", () => {
+    test("makes the split view tab active again by its id", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
 
-      favoritesWorkspace.toggleSideTab();
+      favoritesWorkspace.toggleSplitViewTab();
       favoritesWorkspace.activateTab(favoritesWorkspace.tabManager.tabs.peek()[0].id);
-      favoritesWorkspace.activateTab("side");
-      expect(favoritesWorkspace.activeFavoritesTab.peek()).toBe(favoritesWorkspace.sideFavoritesTab.peek());
+      favoritesWorkspace.activateTab("splitView");
+      expect(favoritesWorkspace.activeFavoritesTab.peek()).toBe(favoritesWorkspace.splitViewFavoritesTab.peek());
     });
   });
 
@@ -436,104 +436,104 @@ describe("FavoritesWorkspace", () => {
     });
   });
 
-  describe("toggleSideTab", () => {
-    test("opens the side tab as the active tab", () => {
+  describe("toggleSplitViewTab", () => {
+    test("opens the split view tab as the active tab", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
 
-      favoritesWorkspace.toggleSideTab();
+      favoritesWorkspace.toggleSplitViewTab();
       expect([favoritesWorkspace.activeFavoritesTab.peek(), favoritesWorkspace.activeTabId.peek()])
-        .toEqual([favoritesWorkspace.sideFavoritesTab.peek(), "side"]);
+        .toEqual([favoritesWorkspace.splitViewFavoritesTab.peek(), "splitView"]);
     });
 
-    test("closes an open side tab, making the strip's tab active again", () => {
+    test("closes an open split view tab, making the strip's tab active again", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
 
-      favoritesWorkspace.toggleSideTab();
-      favoritesWorkspace.toggleSideTab();
-      expect([favoritesWorkspace.sideFavoritesTab.peek(), favoritesWorkspace.activeFavoritesSearch.peek().query.peek()]).toEqual([null, "apple"]);
+      favoritesWorkspace.toggleSplitViewTab();
+      favoritesWorkspace.toggleSplitViewTab();
+      expect([favoritesWorkspace.splitViewFavoritesTab.peek(), favoritesWorkspace.activeFavoritesSearch.peek().query.peek()]).toEqual([null, "apple"]);
     });
   });
 
-  describe("closeSideTab", () => {
-    test("closes the side tab, keeping the strip's tabs", () => {
+  describe("closeSplitViewTab", () => {
+    test("closes the split view tab, keeping the strip's tabs", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
 
-      favoritesWorkspace.toggleSideTab();
-      favoritesWorkspace.closeSideTab();
-      expect([favoritesWorkspace.sideFavoritesTab.peek(), readQueries(favoritesWorkspace)]).toEqual([null, ["apple"]]);
+      favoritesWorkspace.toggleSplitViewTab();
+      favoritesWorkspace.closeSplitViewTab();
+      expect([favoritesWorkspace.splitViewFavoritesTab.peek(), readQueries(favoritesWorkspace)]).toEqual([null, ["apple"]]);
     });
   });
 
-  describe("sideTabActive", () => {
-    test("holds only while an open side tab is focused", () => {
+  describe("splitViewTabActive", () => {
+    test("holds only while an open split view tab is focused", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
-      const sideTabActiveStates = [favoritesWorkspace.sideTabActive.peek()];
+      const splitViewTabActiveStates = [favoritesWorkspace.splitViewTabActive.peek()];
 
-      favoritesWorkspace.focusSideTab();
-      sideTabActiveStates.push(favoritesWorkspace.sideTabActive.peek());
-      favoritesWorkspace.toggleSideTab();
-      sideTabActiveStates.push(favoritesWorkspace.sideTabActive.peek());
-      favoritesWorkspace.blurSideTab();
-      sideTabActiveStates.push(favoritesWorkspace.sideTabActive.peek());
-      expect(sideTabActiveStates).toEqual([false, false, true, false]);
+      favoritesWorkspace.focusSplitViewTab();
+      splitViewTabActiveStates.push(favoritesWorkspace.splitViewTabActive.peek());
+      favoritesWorkspace.toggleSplitViewTab();
+      splitViewTabActiveStates.push(favoritesWorkspace.splitViewTabActive.peek());
+      favoritesWorkspace.blurSplitViewTab();
+      splitViewTabActiveStates.push(favoritesWorkspace.splitViewTabActive.peek());
+      expect(splitViewTabActiveStates).toEqual([false, false, true, false]);
     });
   });
 
-  describe("openSideTab", () => {
+  describe("openSplitViewTab", () => {
     test.each([false, true])("opens the given search as the active tab, whether or not one was open (%s)", wasOpen => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
 
       if (wasOpen) {
-        favoritesWorkspace.toggleSideTab();
+        favoritesWorkspace.toggleSplitViewTab();
       }
-      favoritesWorkspace.openSideTab({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "banana" });
+      favoritesWorkspace.openSplitViewTab({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "banana" });
       expect([readQueries(favoritesWorkspace), favoritesWorkspace.activeFavoritesSearch.peek().query.peek()]).toEqual([["apple"], "banana"]);
     });
 
-    test("opens the side tab in the given view", () => {
+    test("opens the split view tab in the given view", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
       const favoritesTabView = { ...DEFAULT_FAVORITES_TAB_VIEW, groupedTagCategory: "copyright" as const };
 
-      favoritesWorkspace.openSideTab(DEFAULT_FAVORITES_SEARCH_OPTIONS, favoritesTabView);
-      expect(favoritesWorkspace.sideFavoritesTab.peek()?.view.value).toEqual(favoritesTabView);
+      favoritesWorkspace.openSplitViewTab(DEFAULT_FAVORITES_SEARCH_OPTIONS, favoritesTabView);
+      expect(favoritesWorkspace.splitViewFavoritesTab.peek()?.view.value).toEqual(favoritesTabView);
     });
   });
 
-  describe("openInSideTab", () => {
-    test("opens a copy of a tab's search in the side tab, keeping the tab", () => {
+  describe("openInSplitViewTab", () => {
+    test("opens a copy of a tab's search in the split view tab, keeping the tab", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple", "banana"]));
 
-      favoritesWorkspace.openInSideTab(favoritesWorkspace.tabManager.tabs.peek()[1].id);
-      expect([readQueries(favoritesWorkspace), favoritesWorkspace.sideFavoritesTab.peek()?.search.query.peek()])
+      favoritesWorkspace.openInSplitViewTab(favoritesWorkspace.tabManager.tabs.peek()[1].id);
+      expect([readQueries(favoritesWorkspace), favoritesWorkspace.splitViewFavoritesTab.peek()?.search.query.peek()])
         .toEqual([["apple", "banana"], "banana"]);
     });
 
-    test("copies the tab's view into the side tab", () => {
+    test("copies the tab's view into the split view tab", () => {
       const { favoritesWorkspace } = setup(createStoredWorkspace(["apple"]));
       const appleFavoritesTab = favoritesWorkspace.tabManager.tabs.peek()[0].value;
 
       appleFavoritesTab.groupedTagCategory.value = "metadata";
-      favoritesWorkspace.openInSideTab(favoritesWorkspace.tabManager.tabs.peek()[0].id);
-      expect(favoritesWorkspace.sideFavoritesTab.peek()?.view.value).toEqual(appleFavoritesTab.view.value);
+      favoritesWorkspace.openInSplitViewTab(favoritesWorkspace.tabManager.tabs.peek()[0].id);
+      expect(favoritesWorkspace.splitViewFavoritesTab.peek()?.view.value).toEqual(appleFavoritesTab.view.value);
     });
   });
 
-  test("saves the side tab's view and restores it", () => {
+  test("saves the split view tab's view and restores it", () => {
     const { favoritesWorkspace, localKeyedValues } = setup(createStoredWorkspace(["apple"]));
     const favoritesTabView = { ...DEFAULT_FAVORITES_TAB_VIEW, groupedTagCategory: "artist" as const };
 
-    favoritesWorkspace.openSideTab(DEFAULT_FAVORITES_SEARCH_OPTIONS, favoritesTabView);
-    expect(createWorkspace(localKeyedValues).sideFavoritesTab.peek()?.view.value).toEqual(favoritesTabView);
+    favoritesWorkspace.openSplitViewTab(DEFAULT_FAVORITES_SEARCH_OPTIONS, favoritesTabView);
+    expect(createWorkspace(localKeyedValues).splitViewFavoritesTab.peek()?.view.value).toEqual(favoritesTabView);
   });
 
-  test("saves the side tab and restores it unfocused", () => {
+  test("saves the split view tab and restores it unfocused", () => {
     const { favoritesWorkspace, localKeyedValues } = setup(createStoredWorkspace(["apple"]));
 
-    favoritesWorkspace.openSideTab({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "banana" });
+    favoritesWorkspace.openSplitViewTab({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "banana" });
     const reopenedFavoritesWorkspace = createWorkspace(localKeyedValues);
 
     expect([
-      reopenedFavoritesWorkspace.sideFavoritesTab.peek()?.search.query.peek(),
+      reopenedFavoritesWorkspace.splitViewFavoritesTab.peek()?.search.query.peek(),
       reopenedFavoritesWorkspace.activeFavoritesSearch.peek().query.peek()
     ]).toEqual(["banana", "apple"]);
   });

@@ -72,7 +72,7 @@ interface SetupOptions {
 
 function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], layout }: SetupOptions = {}): Setup {
   const favoritesSearchIndex = new FavoritesSearchIndex(new StringInterner());
-  const favoritesPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
+  const { grid: favoritesGridPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
   const { favoritesSearchOptionsVisible } = createStoredTree(APP_STORAGE_SCHEMA.state, new MemoryLocalKeyedValues(), ["favoritesSearchOptionsVisible"]);
   const watched = new Set<Element>();
   const scrollContainers: (Element | null)[] = [];
@@ -97,7 +97,7 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], la
   });
 
   if (layout !== undefined) {
-    favoritesPreferences.grid.layout.set(layout);
+    favoritesGridPreferences.layout.set(layout);
   }
   favoritesSearchIndex.rebuild(new FavoritesCollection(new StringInterner()).append(posts));
   const favoritesSearch = buildFavoritesSearch(favoritesSearchIndex);
@@ -124,7 +124,7 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], la
       actions: favoritesActions,
       groupFavoritesByTag: (_tagCategory, favorites) => favoritesSearchIndex.groupFavoritesByTag(GROUPED_TAGS, favorites)
     },
-    favoritesPreferences,
+    favoritesGridPreferences,
     favoritesSearchOptionsVisible,
     keyBindings,
     searchHistory,
@@ -139,7 +139,7 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], la
     remotePages: new MemoryRemotePages(new MemoryClient([])),
     navigator,
     openLightbox,
-    openSideTab: vi.fn(),
+    openSplitViewTab: vi.fn(),
     openActiveTab: vi.fn(),
     searchInMatchingTab: vi.fn(),
     copyText: vi.fn(),

@@ -1,7 +1,7 @@
 import { Mock, describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import { SidePaneHeader } from "@/core/app/favorites/tabs/side_pane_header";
 import { Signal } from "@/core/utils/reactive/signal";
+import { SplitViewPaneHeader } from "@/core/app/favorites/tabs/split_view_pane_header";
 
 interface Setup {
   header: HTMLElement;
@@ -12,11 +12,11 @@ interface Setup {
 function setup(): Setup {
   const active = new Signal(false);
   const onClose = vi.fn<() => void>();
-  const { result: header } = render(document, () => h(SidePaneHeader, { title: new Signal("solo"), active, closeLabel: "Close Side", onClose }));
+  const { result: header } = render(document, () => h(SplitViewPaneHeader, { title: new Signal("solo"), active, closeLabel: "Close Split View", onClose }));
   return { header, active, onClose };
 }
 
-describe("SidePaneHeader", () => {
+describe("SplitViewPaneHeader", () => {
   test("shows its title", () => {
     expect(setup().header.textContent).toContain("solo");
   });
@@ -24,7 +24,7 @@ describe("SidePaneHeader", () => {
   test("closes from its close button", () => {
     const { header, onClose } = setup();
 
-    header.querySelector<HTMLElement>("[aria-label='Close Side']")!.click();
+    header.querySelector<HTMLElement>("[aria-label='Close Split View']")!.click();
     expect(onClose).toHaveBeenCalledOnce();
   });
 

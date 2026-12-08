@@ -1,4 +1,5 @@
 import { ControlSize } from "@/core/ui/components/control/control_size";
+import { Readable } from "@/core/utils/reactive/signal";
 import { Setting } from "@/core/ui/settings/setting";
 import { SettingDescriptor } from "@/core/ui/settings/setting_descriptor";
 import { SettingGroup } from "@/core/ui/components/setting_group/setting_group";
@@ -11,13 +12,13 @@ export const SettingsScreenClass = {
 } as const;
 
 export interface SettingsScreenProps<SettingId extends string> {
-  settingsLayout: readonly { readonly title: string; readonly settingIds: readonly SettingId[] }[];
+  settingsLayout: readonly { readonly title: string | Readable<string>; readonly settingIds: readonly SettingId[] }[];
   settingDescriptors: Readonly<Record<SettingId, SettingDescriptor>>;
   controlSize?: ControlSize;
 }
 
 interface SectionProps {
-  title: string;
+  title: string | Readable<string>;
   settingDescriptors: readonly SettingDescriptor[];
   renderSetting: (settingDescriptor: SettingDescriptor) => HTMLElement;
 }

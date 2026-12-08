@@ -47,7 +47,7 @@ interface SetupOptions {
 }
 
 function setup(posts: Post[], { categoryByTag = new Map(), countByTag = new Map() }: SetupOptions = {}): Setup {
-  const favoritesPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
+  const { grid: favoritesGridPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
   const sizeObserver = new MemorySizeObserver();
   const scheduler = new MemoryScheduler();
   const scrollContainer = document.createElement("div");
@@ -66,7 +66,7 @@ function setup(posts: Post[], { categoryByTag = new Map(), countByTag = new Map(
     remove: vi.fn<(postId: string) => Promise<boolean>>(() => Promise.resolve(true))
   };
 
-  favoritesPreferences.grid.layout.set("flow");
+  favoritesGridPreferences.layout.set("flow");
   const { result: element, dispose } = render(document, () => composeFavoritesPostGrid({
     favoritesSearch: { matchedFavorites: new Signal<readonly Favorite[]>(new FavoritesCollection(new StringInterner()).append(posts)) },
     favoritesService: {
@@ -75,7 +75,7 @@ function setup(posts: Post[], { categoryByTag = new Map(), countByTag = new Map(
       actions: favoritesActions,
       countFavoritesWithTag: tag => countByTag.get(tag) ?? 0
     },
-    favoritesPreferences,
+    favoritesGridPreferences,
     pinnedPostIds: new Signal<ReadonlySet<string>>(new Set()),
     mediaResolver: { corrected: new Emitter<MediaItem>(), readMedia: () => undefined },
     remotePages: new MemoryRemotePages(new MemoryClient([])),

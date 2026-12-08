@@ -3,8 +3,10 @@ import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { MemoryConfirmer } from "@/adapters/memory/ports/confirmer/memory_confirmer";
 import { MemoryHostPage } from "@/adapters/memory/ports/host_page/memory_host_page";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
+import { Signal } from "@/core/utils/reactive/signal";
 import { composeFavoritesSettings } from "@/core/app/favorites/settings/favorites_settings_composer";
 import { createFavoritesSettingDescriptors } from "@/core/app/favorites/settings/favorites_setting_descriptors";
+import { createFocusedFavoritesGridPreferences } from "@/core/app/favorites/settings/focused_favorites_grid_preferences";
 import { createSharedPreferences } from "@/core/app/storage/shared_preferences";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { render } from "@/core/ui/h/h";
@@ -12,18 +14,21 @@ import { render } from "@/core/ui/h/h";
 interface Setup {
   pane: HTMLElement;
   resetSettings: () => void;
+  splitViewTabActive: Signal<boolean>;
 }
 
 function setup(confirmer = new MemoryConfirmer()): Setup {
   const localKeyedValues = new MemoryLocalKeyedValues();
   const { favorites: favoritesPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]);
   const sharedPreferences = createSharedPreferences(localKeyedValues, "light", new MemoryHostPage());
+  const splitViewTabActive = new Signal(false);
+  const focusedFavoritesGridPreferences = createFocusedFavoritesGridPreferences({ favoritesWorkspace: { splitViewTabActive }, favoritesPreferences });
   const favoritesSettingDescriptors = createFavoritesSettingDescriptors({
-    favoritesPreferences, sharedPreferences, onThemePreview: () => undefined
+    favoritesPreferences, focusedFavoritesGridPreferences, sharedPreferences, onThemePreview: () => undefined
   });
   const resetSettings = vi.fn();
-  const pane = render(document, () => composeFavoritesSettings({ favoritesSettingDescriptors, confirmer, resetSettings })).result;
-  return { pane, resetSettings };
+  const pane = render(document, () => composeFavoritesSettings({ favoritesSettingDescriptors, splitViewTabActive, confirmer, resetSettings })).result;
+  return { pane, resetSettings, splitViewTabActive };
 }
 
 function clickResetSettings(pane: HTMLElement): void {
@@ -35,6 +40,16 @@ describe("composeFavoritesSettings", () => {
     const { pane } = setup();
 
     expect([pane.querySelector("h2")?.textContent, pane.textContent.includes("Site Header")]).toEqual(["Settings", true]);
+  });
+
+  test("names the grid section after the focused pane", () => {
+    const { pane, splitViewTabActive } = setup();
+    const readGridTitle = (): string | undefined => [...pane.querySelectorAll("h3")].find(heading => heading.textContent.startsWith("Grid"))?.textContent;
+    const gridTitles = [readGridTitle()];
+
+    splitViewTabActive.value = true;
+    gridTitles.push(readGridTitle());
+    expect(gridTitles).toEqual(["Grid", "Grid · Split View"]);
   });
 
   test("resets the settings from its header once confirmed", () => {

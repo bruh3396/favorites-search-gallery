@@ -30,7 +30,7 @@ export interface FavoritesPostGridDependencies extends Pick<
   thumbnailLoader: Pick<ThumbnailLoader, "load" | "prefetch">;
   favoritesSearch: Pick<FavoritesSearch, "matchedFavorites">;
   favoritesService: Pick<FavoritesService, "hydrated" | "isFavorited" | "actions" | "countFavoritesWithTag">;
-  favoritesPreferences: Pick<AppPreferences["favorites"], "grid">;
+  favoritesGridPreferences: AppPreferences["favorites"]["grid"];
   pinnedPostIds: Readable<ReadonlySet<string>>;
   mediaResolver: Pick<MediaResolver, "corrected" | "readMedia">;
   remotePages: Pick<RemotePages, "postUrl">;
@@ -44,11 +44,11 @@ export interface FavoritesPostGridDependencies extends Pick<
 
 export function composeFavoritesPostGrid(dependencies: FavoritesPostGridDependencies): HTMLElement {
   const {
-    favoritesSearch, favoritesService, favoritesPreferences, pinnedPostIds, mediaResolver, remotePages, tagCategoryLibrary, postActions,
+    favoritesSearch, favoritesService, favoritesGridPreferences, pinnedPostIds, mediaResolver, remotePages, tagCategoryLibrary, postActions,
     openLightbox, prefetchLightbox, cancelLightboxPrefetch, searchInMatchingTab,
     virtualGridHandle, scrollContainer, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused
   } = dependencies;
-  const { thumbnailQuality, columnCount } = favoritesPreferences.grid;
+  const { thumbnailQuality, columnCount } = favoritesGridPreferences;
   const { observeActive, resolvePlaceholderUrl, bindThumbnail } = createTileThumbnailBinding({
     visibilityObserver, scrollContainer, remoteMedia, thumbnailLoader, thumbnailQuality, paused
   });
@@ -62,12 +62,12 @@ export function composeFavoritesPostGrid(dependencies: FavoritesPostGridDependen
     virtualGridHandle,
     scrollContainer, sizeObserver, scheduler, observeActive, resolvePlaceholderUrl, bindThumbnail,
     prefetch: (prefetchCells, objectFit) => prefetchThumbnails(prefetchCells, { readMedia, objectFit, columnCount, thumbnailQuality, thumbnailLoader }),
-    gridSettings: favoritesPreferences.grid,
+    gridSettings: favoritesGridPreferences,
     readTileFields: favorite => ({
       actions: [
         h(TileHeart, {
           favorited: computed(() => favoritesService.isFavorited(favorite.id)),
-          tileHeartVisibility: favoritesPreferences.grid.tileHeartVisibility,
+          tileHeartVisibility: favoritesGridPreferences.tileHeartVisibility,
           marksFavorited: false,
           onFavoritedChange: favorited => {
             (favorited ? favoritesService.actions.add(favorite.id) : favoritesService.actions.remove(favorite.id)).catch(console.error);

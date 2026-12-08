@@ -20,7 +20,7 @@ interface Setup {
   enterZen: Mock<() => void>;
   closeAllTabs: Mock<() => void>;
   openBlankTab: Mock<() => void>;
-  sideFavoritesTab: Signal<FavoritesTab | null>;
+  splitViewFavoritesTab: Signal<FavoritesTab | null>;
   bulkDownloadProgress: Signal<number | null>;
 }
 
@@ -52,7 +52,7 @@ function setup(): Setup {
   const { favoritesTabStripVisible } = createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["favoritesTabStripVisible"]);
   const tabs = new Signal<readonly Tab<unknown>[]>(createTabs(1));
   const keyBindings: Setup["keyBindings"] = new Signal({
-    toggleTabs: ["t"], toggleSideTab: [], toggleZen: ["z"], openNewTab: ["n"], toggleSettings: [","],
+    toggleTabs: ["t"], toggleSplitViewTab: [], toggleZen: ["z"], openNewTab: ["n"], toggleSettings: [","],
     toggleSnippets: [], toggleBulkDownload: [], toggleKeyboardShortcuts: ["?"]
   });
   const enterZen = vi.fn<() => void>();
@@ -60,13 +60,13 @@ function setup(): Setup {
   const openBlankTab = vi.fn<() => void>();
   const navigator = new MemoryNavigator();
   const bulkDownloadProgress = new Signal<number | null>(null);
-  const sideFavoritesTab = new Signal<FavoritesTab | null>(null);
-  const toggleSideTab = (): void => {
-    sideFavoritesTab.value = sideFavoritesTab.peek() === null ? ({} as FavoritesTab) : null;
+  const splitViewFavoritesTab = new Signal<FavoritesTab | null>(null);
+  const toggleSplitViewTab = (): void => {
+    splitViewFavoritesTab.value = splitViewFavoritesTab.peek() === null ? ({} as FavoritesTab) : null;
   };
   const { result: element } = render(document, () => composeFavoritesActivityBar({ scriptVersion: "2.0.0" }, {
     favoritesPreferences, favoritesTabStripVisible, keyBindings, navigator, enterZen,
-    favoritesWorkspace: { tabManager: { tabs }, closeAllTabs, openBlankTab, sideFavoritesTab, toggleSideTab },
+    favoritesWorkspace: { tabManager: { tabs }, closeAllTabs, openBlankTab, splitViewFavoritesTab, toggleSplitViewTab },
     renderViewByTool: {
       settings: () => document.createElement("section"),
       keyBindings: () => document.createElement("section"),
@@ -75,7 +75,7 @@ function setup(): Setup {
     },
     progressByTool: { bulkDownload: bulkDownloadProgress }
   }));
-  return { element, favoritesTabStripVisible, tabs, keyBindings, navigator, enterZen, closeAllTabs, openBlankTab, sideFavoritesTab, bulkDownloadProgress };
+  return { element, favoritesTabStripVisible, tabs, keyBindings, navigator, enterZen, closeAllTabs, openBlankTab, splitViewFavoritesTab, bulkDownloadProgress };
 }
 
 function findButton(element: HTMLElement, label: string): HTMLButtonElement {

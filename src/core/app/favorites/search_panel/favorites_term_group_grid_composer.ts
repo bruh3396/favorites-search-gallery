@@ -39,7 +39,7 @@ export interface FavoritesTermGroupGridDependencies extends Pick<VirtualGridProp
   groupSortKey: Readable<TermGroupSortKey>;
   isGroupSortAscending: Readable<boolean>;
   favoritesService: Pick<FavoritesService, "groupFavoritesByTag" | "countFavoritesWithTag">;
-  favoritesPreferences: Pick<AppPreferences["favorites"], "grid">;
+  favoritesGridPreferences: Pick<AppPreferences["favorites"]["grid"], "thumbnailQuality" | "columnCount">;
   mediaResolver: Pick<MediaResolver, "readMedia">;
   remotePages: Pick<RemotePages, "searchUrl" | "wikiUrl">;
   navigator: Pick<Navigator, "open">;
@@ -47,7 +47,7 @@ export interface FavoritesTermGroupGridDependencies extends Pick<VirtualGridProp
   remoteMedia: Pick<RemoteMedia, "resolvePreviewUrl">;
   thumbnailLoader: Pick<ThumbnailLoader, "load" | "prefetch">;
   paused: Readable<boolean>;
-  openSideTab: (favoritesSearchOptions: FavoritesSearchOptions, favoritesTabView: FavoritesTabView) => void;
+  openSplitViewTab: (favoritesSearchOptions: FavoritesSearchOptions, favoritesTabView: FavoritesTabView) => void;
   openActiveTab: (favoritesSearchOptions: FavoritesSearchOptions, favoritesTabView: FavoritesTabView) => void;
   searchInMatchingTab: (query: string) => void;
   copyText: (text: string, message: string) => void;
@@ -59,11 +59,11 @@ export function composeFavoritesTermGroupGrid(
 ): HTMLElement {
   const { tagCategory } = configuration;
   const {
-    favoritesSearch, groupSortKey, isGroupSortAscending, favoritesService, favoritesPreferences, mediaResolver, remotePages, navigator,
-    openSideTab, openActiveTab, searchInMatchingTab, copyText,
+    favoritesSearch, groupSortKey, isGroupSortAscending, favoritesService, favoritesGridPreferences, mediaResolver, remotePages, navigator,
+    openSplitViewTab, openActiveTab, searchInMatchingTab, copyText,
     scrollContainer, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused
   } = dependencies;
-  const { thumbnailQuality, columnCount } = favoritesPreferences.grid;
+  const { thumbnailQuality, columnCount } = favoritesGridPreferences;
   const objectFit = new Signal<ObjectFit>("contain");
   const { observeActive, resolvePlaceholderUrl, bindThumbnail } = createTileThumbnailBinding({
     visibilityObserver, scrollContainer, remoteMedia, thumbnailLoader, thumbnailQuality, paused
@@ -90,7 +90,7 @@ export function composeFavoritesTermGroupGrid(
         media: new Signal(readMedia(favorite)), aspectRatio: undefined, tileSize, objectFit, actions: [],
         href: searchUrlWith(term),
         onPlainClick: (): boolean => {
-          openSideTab(narrowFavoritesSearchOptions(favoritesSearch.options.peek(), [term]), DEFAULT_FAVORITES_TAB_VIEW);
+          openSplitViewTab(narrowFavoritesSearchOptions(favoritesSearch.options.peek(), [term]), DEFAULT_FAVORITES_TAB_VIEW);
           return true;
         },
         observeActive, resolvePlaceholderUrl, bindThumbnail
@@ -105,7 +105,7 @@ export function composeFavoritesTermGroupGrid(
       return [
         {
           label: "Open in Split View", icon: "panelRight", count,
-          onChoose: (): void => openSideTab(narrowedFavoritesSearchOptions, DEFAULT_FAVORITES_TAB_VIEW)
+          onChoose: (): void => openSplitViewTab(narrowedFavoritesSearchOptions, DEFAULT_FAVORITES_TAB_VIEW)
         },
         { label: "Open in New Tab", icon: "add", onChoose: (): void => openActiveTab(narrowedFavoritesSearchOptions, DEFAULT_FAVORITES_TAB_VIEW) },
         {

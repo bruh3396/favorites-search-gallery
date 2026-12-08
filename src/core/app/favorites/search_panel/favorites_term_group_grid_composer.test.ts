@@ -39,7 +39,7 @@ interface Setup {
   groupSortKey: Signal<TermGroupSortKey>;
   isGroupSortAscending: Signal<boolean>;
   navigator: MemoryNavigator;
-  openSideTab: Mock<OpenTab>;
+  openSplitViewTab: Mock<OpenTab>;
   openActiveTab: Mock<OpenTab>;
   searchInMatchingTab: Mock<(query: string) => void>;
   copyText: Mock<(text: string, message: string) => void>;
@@ -59,13 +59,13 @@ function setup(posts: Post[] = POSTS, { query = "", artists = ARTISTS, viewportH
   const favoritesSearch = buildFavoritesSearch(favoritesSearchIndex, { query });
 
   favoritesSearch.start();
-  const favoritesPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
+  const { grid: favoritesGridPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
   const sizeObserver = new MemorySizeObserver();
   const scrollContainer = document.createElement("div");
   const groupSortKey = new Signal<TermGroupSortKey>("count");
   const isGroupSortAscending = new Signal(false);
   const navigator = new MemoryNavigator();
-  const openSideTab = vi.fn<OpenTab>();
+  const openSplitViewTab = vi.fn<OpenTab>();
   const openActiveTab = vi.fn<OpenTab>();
   const searchInMatchingTab = vi.fn<(query: string) => void>();
   const copyText = vi.fn<(text: string, message: string) => void>();
@@ -78,7 +78,7 @@ function setup(posts: Post[] = POSTS, { query = "", artists = ARTISTS, viewportH
       groupFavoritesByTag: (_tagCategory, favorites) => favoritesSearchIndex.groupFavoritesByTag(artists, favorites),
       countFavoritesWithTag: tag => favoritesSearchIndex.countFavoritesWithTag(tag)
     },
-    favoritesPreferences,
+    favoritesGridPreferences,
     mediaResolver: { readMedia: () => undefined },
     remotePages: new MemoryRemotePages(new MemoryClient([])),
     navigator,
@@ -86,7 +86,7 @@ function setup(posts: Post[] = POSTS, { query = "", artists = ARTISTS, viewportH
     remoteMedia: new MemoryRemoteMedia(),
     thumbnailLoader: { load: () => new Promise<undefined>(() => undefined), prefetch: thumbnailPrefetch },
     paused: new Signal(false),
-    openSideTab,
+    openSplitViewTab,
     openActiveTab,
     searchInMatchingTab,
     copyText,
@@ -104,7 +104,7 @@ function setup(posts: Post[] = POSTS, { query = "", artists = ARTISTS, viewportH
   sizeObserver.resize(element, { width: SHOWN_SIZE.width, height: 0 });
   sizeObserver.resize(scrollContainer, { width: SHOWN_SIZE.width, height: viewportHeight });
   return {
-    element, favoritesSearch, groupSortKey, isGroupSortAscending, navigator, openSideTab, openActiveTab, searchInMatchingTab, copyText, thumbnailPrefetch
+    element, favoritesSearch, groupSortKey, isGroupSortAscending, navigator, openSplitViewTab, openActiveTab, searchInMatchingTab, copyText, thumbnailPrefetch
   };
 }
 
@@ -167,10 +167,10 @@ describe("composeFavoritesTermGroupGrid", () => {
   });
 
   test("opens the tab's search narrowed to a clicked tag in the split view", () => {
-    const { element, openSideTab } = setup(POSTS, { query: "sculptor" });
+    const { element, openSplitViewTab } = setup(POSTS, { query: "sculptor" });
 
     queryCell(element, "painter").querySelector<HTMLAnchorElement>(`.${TileClass.link}`)!.click();
-    expect(readOpenedTabs(openSideTab)).toEqual([["sculptor painter", DEFAULT_FAVORITES_TAB_VIEW]]);
+    expect(readOpenedTabs(openSplitViewTab)).toEqual([["sculptor painter", DEFAULT_FAVORITES_TAB_VIEW]]);
   });
 
   test("lists a tag's actions, headed by the tag", () => {
@@ -180,8 +180,8 @@ describe("composeFavoritesTermGroupGrid", () => {
     ]);
   });
 
-  test.each<[string, "openSideTab" | "openActiveTab"]>([
-    ["Open in Split View", "openSideTab"],
+  test.each<[string, "openSplitViewTab" | "openActiveTab"]>([
+    ["Open in Split View", "openSplitViewTab"],
     ["Open in New Tab", "openActiveTab"]
   ])("opens the tab's search narrowed to the tag from %s", (label, openTab) => {
     const { element, [openTab]: openTabMock } = setup(POSTS, { query: "sculptor" });

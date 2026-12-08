@@ -17,6 +17,7 @@ import { StoredValue } from "@/core/utils/storage/stored_value";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { VirtualGridPager } from "@/core/ui/virtual_grid/virtual_grid_pager";
 import { buildFavoritesWorkspace } from "@/core/app/favorites/testing/favorites_workspace_builder";
+import { createFocusedFavoritesGridPreferences } from "@/core/app/favorites/settings/focused_favorites_grid_preferences";
 import { createPost } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { createVirtualGridControls } from "@/core/ui/virtual_grid/testing/virtual_grid_controls";
@@ -52,7 +53,8 @@ function setup({ postCount = 0, userOwnsFavorites = true, cycleStep = 1 as Favor
   const zenEnabled = new Signal(false);
   const openLightbox = vi.fn<(favoritesSearch: FavoritesSearch, favorite: Favorite) => boolean>(() => true);
   const handlers = createFavoritesCommandHandlers({ userOwnsFavorites, cycleStep }, {
-    favoritesWorkspace, favoritesPreferences, sharedPreferences, favoritesTabStripVisible, favoritesSearchOptionsVisible, zenEnabled, openLightbox
+    favoritesWorkspace, favoritesPreferences, sharedPreferences, favoritesTabStripVisible, favoritesSearchOptionsVisible, zenEnabled, openLightbox,
+    focusedFavoritesGridPreferences: createFocusedFavoritesGridPreferences({ favoritesWorkspace, favoritesPreferences })
   });
   const activeSearch = (): FavoritesSearch => favoritesWorkspace.activeFavoritesSearch.peek();
   const activeTabIndex = (): number => favoritesWorkspace.tabManager.tabs.peek().findIndex(tab => tab.id === favoritesWorkspace.activeTabId.peek());
@@ -262,14 +264,14 @@ describe("createFavoritesCommandHandlers", () => {
     expect(pageNumbers).toEqual([1, 2, 3, 3]);
   });
 
-  test("toggles the side tab", () => {
+  test("toggles the split view tab", () => {
     const { handlers, favoritesWorkspace } = setup();
     const openStates: boolean[] = [];
 
-    handlers.toggleSideTab();
-    openStates.push(favoritesWorkspace.sideFavoritesTab.peek() !== null);
-    handlers.toggleSideTab();
-    openStates.push(favoritesWorkspace.sideFavoritesTab.peek() !== null);
+    handlers.toggleSplitViewTab();
+    openStates.push(favoritesWorkspace.splitViewFavoritesTab.peek() !== null);
+    handlers.toggleSplitViewTab();
+    openStates.push(favoritesWorkspace.splitViewFavoritesTab.peek() !== null);
     expect(openStates).toEqual([true, false]);
   });
 
@@ -308,6 +310,18 @@ describe("createFavoritesCommandHandlers", () => {
     });
 
     expect(layouts).toEqual(["row", "square", "flow", "column"]);
+  });
+
+  test("sizes and lays out only the split view's grid while it is focused", () => {
+    const { handlers, favoritesWorkspace, favoritesPreferences } = setup();
+
+    favoritesWorkspace.toggleSplitViewTab();
+    handlers.decreaseTileSize();
+    handlers.cycleLayout();
+    const { grid, splitViewGrid } = favoritesPreferences;
+
+    expect([splitViewGrid.columnCount.peek(), splitViewGrid.layout.peek(), grid.columnCount.peek(), grid.layout.peek()])
+      .toEqual([3, "row", 4, "column"]);
   });
 
   test("toggles the settings pane", () => {

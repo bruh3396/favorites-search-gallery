@@ -26,7 +26,7 @@ export interface FavoritesAppProps {
   lightboxView: HTMLElement;
   activityBar: HTMLElement;
   tabsHeaderChild: Child;
-  sideTabChild: Child;
+  splitViewTabChild: Child;
   zenEnabled: Readable<boolean>;
   zenExitKeys: Readable<readonly string[]>;
   nativeHeaderVisible: Readable<boolean>;
@@ -35,7 +35,7 @@ export interface FavoritesAppProps {
 }
 
 export function FavoritesApp({
-  favoritesService, favoritesWorkspace, lightboxView, activityBar, tabsHeaderChild, sideTabChild,
+  favoritesService, favoritesWorkspace, lightboxView, activityBar, tabsHeaderChild, splitViewTabChild,
   zenEnabled, zenExitKeys, nativeHeaderVisible, renderPanel, onTabsFocus
 }: FavoritesAppProps): HTMLElement[] {
   activityBar.setAttribute("data-zen-hidden", "");
@@ -55,7 +55,7 @@ export function FavoritesApp({
             <div data-zen-hidden="">{tabsHeaderChild}</div>
             <TabPanel<FavoritesTab> tabManager={favoritesWorkspace.tabManager} renderPanel={({ value: favoritesTab }) => renderPanel(favoritesTab)} />
           </div>
-          {sideTabChild}
+          {splitViewTabChild}
         </div>
       </main>
       <div

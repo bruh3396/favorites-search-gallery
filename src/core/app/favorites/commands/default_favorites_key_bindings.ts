@@ -18,7 +18,7 @@ export const DEFAULT_FAVORITES_KEY_BINDINGS = {
   goToNextTab: [],
   goToPreviousTab: [],
   toggleTabs: ["t"],
-  toggleSideTab: [],
+  toggleSplitViewTab: [],
   increaseTileSize: ["="],
   decreaseTileSize: ["-"],
   cycleLayout: ["l"],

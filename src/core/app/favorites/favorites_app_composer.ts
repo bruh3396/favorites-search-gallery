@@ -3,6 +3,7 @@ import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/util
 import { DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { FAVORITES_COMMAND_DEFINITIONS, FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
 import { FavoritesCommandHandlersConfiguration, createFavoritesCommandHandlers } from "@/core/app/favorites/commands/favorites_command_handlers";
+import { FavoritesSearchPanelDependencies, composeFavoritesSearchPanel } from "@/core/app/favorites/search_panel/favorites_search_panel_composer";
 import { FavoritesServiceConfiguration, FavoritesServiceDependencies, createFavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesTab, createFavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
@@ -43,10 +44,10 @@ import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { RemoteTagDictionary } from "@/core/boundary/ports/remote_tag_dictionary/remote_tag_dictionary";
 import { SAMPLE_SNIPPETS } from "@/core/app/samples/sample_snippets";
 import SEARCH_PANEL_CSS from "@/core/app/favorites/search_panel/favorites_search_panel.css?inline";
-import SIDE_PANE_CSS from "@/core/app/favorites/tabs/side_pane.css?inline";
-import SIDE_PANE_HEADER_CSS from "@/core/app/favorites/tabs/side_pane_header.css?inline";
 import { SILENT_THUMBNAIL_EVENTS } from "@/core/boundary/ports/thumbnail_events/silent_thumbnail_events";
 import SNIPPETS_CSS from "@/core/features/snippets/styles.css?inline";
+import SPLIT_VIEW_PANE_CSS from "@/core/app/favorites/tabs/split_view_pane.css?inline";
+import SPLIT_VIEW_PANE_HEADER_CSS from "@/core/app/favorites/tabs/split_view_pane_header.css?inline";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
@@ -67,14 +68,14 @@ import { composeFavoritesActivityBar } from "@/core/app/favorites/activity_bar/f
 import { composeFavoritesBulkDownload } from "@/core/app/favorites/bulk_download/favorites_bulk_download_composer";
 import { composeFavoritesKeyBindings } from "@/core/app/favorites/key_bindings/favorites_key_bindings_composer";
 import { composeFavoritesLightbox } from "@/core/app/favorites/lightbox/favorites_lightbox_composer";
-import { composeFavoritesSearchPanel } from "@/core/app/favorites/search_panel/favorites_search_panel_composer";
 import { composeFavoritesSettings } from "@/core/app/favorites/settings/favorites_settings_composer";
-import { composeFavoritesSidePane } from "@/core/app/favorites/tabs/favorites_side_pane_composer";
 import { composeFavoritesSnippets } from "@/core/app/favorites/snippets/favorites_snippets_composer";
+import { composeFavoritesSplitViewPane } from "@/core/app/favorites/tabs/favorites_split_view_pane_composer";
 import { composeFavoritesTabStrip } from "@/core/app/favorites/tabs/favorites_tab_strip_composer";
 import { createAppStorage } from "@/core/app/storage/app_storage";
 import { createBulkDownloadService } from "@/core/features/bulk_download/bulk_download_service";
 import { createFavoritesSettingDescriptors } from "@/core/app/favorites/settings/favorites_setting_descriptors";
+import { createFocusedFavoritesGridPreferences } from "@/core/app/favorites/settings/focused_favorites_grid_preferences";
 import { createSeededFlag } from "@/core/app/samples/seeded_flag";
 import { createSharedPreferences } from "@/core/app/storage/shared_preferences";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
@@ -183,15 +184,16 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const zenEnabled = new Signal(false);
   const keyBindings = computed(() => applyKeyBindingOverrides(DEFAULT_FAVORITES_KEY_BINDINGS, favoritesPreferences.keyBindingOverrides.value));
   const previewedTheme = new Signal<Theme | null>(null);
+  const focusedFavoritesGridPreferences = createFocusedFavoritesGridPreferences({ favoritesWorkspace, favoritesPreferences });
   const favoritesSettingDescriptors = createFavoritesSettingDescriptors({
-    favoritesPreferences, sharedPreferences,
+    favoritesPreferences, focusedFavoritesGridPreferences, sharedPreferences,
     onThemePreview: (theme): void => {
       previewedTheme.value = theme;
     }
   });
   const renderViewByTool: Record<FavoritesTool, () => HTMLElement> = {
     settings: () => composeFavoritesSettings({
-      favoritesSettingDescriptors, confirmer,
+      favoritesSettingDescriptors, splitViewTabActive: favoritesWorkspace.splitViewTabActive, confirmer,
       resetSettings: () => resetStoredTree({ sharedPreferences, favoritesPreferences, postListPreferences }, [
         sharedPreferences.colorScheme, sharedPreferences.lightboxKeyBindingOverrides,
         favoritesPreferences.activeTool, favoritesPreferences.keyBindingOverrides
@@ -219,19 +221,29 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         colorScheme: sharedPreferences.colorScheme.peek(), themeDefinition: THEME_DEFINITIONS[sharedPreferences.theme.peek()], appFont: DEFAULT_APP_FONT,
         styles: [
           UI_CSS, APP_CSS, SEARCH_PANEL_CSS, TERM_GROUP_CELL_CSS, FAVORITES_SEARCH_OPTIONS_ROW_CSS,
-          SIDE_PANE_CSS, SIDE_PANE_HEADER_CSS, SNIPPETS_CSS, BULK_DOWNLOAD_CSS,
+          SPLIT_VIEW_PANE_CSS, SPLIT_VIEW_PANE_HEADER_CSS, SNIPPETS_CSS, BULK_DOWNLOAD_CSS,
           LIGHTBOX_CSS, FAVORITE_LIGHTBOX_FILTERS_CSS, TAG_SUGGESTER_CSS, QUERY_EXPANSION_CSS
         ]
       }, container.ownerDocument);
 
       appRoot.mount(container);
       const favoritesSearchPanelConfiguration = { userOwnsFavorites: configuration.userOwnsFavorites };
-      const renderPanel = (favoritesTab: FavoritesTab): HTMLElement => composeFavoritesSearchPanel(favoritesTab, favoritesSearchPanelConfiguration, {
-        favoritesService, favoritesPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteAspectRatioRecorder,
+      const { grid, splitViewGrid } = favoritesPreferences;
+      const splitViewFavoritesGridPreferences: FavoritesSearchPanelDependencies["favoritesGridPreferences"] = {
+        layout: splitViewGrid.layout,
+        columnCount: splitViewGrid.columnCount,
+        thumbnailQuality: grid.thumbnailQuality,
+        tileHeartVisibility: grid.tileHeartVisibility
+      };
+      const composePanel = (
+        favoritesTab: FavoritesTab,
+        favoritesGridPreferences: FavoritesSearchPanelDependencies["favoritesGridPreferences"]
+      ): HTMLElement => composeFavoritesSearchPanel(favoritesTab, favoritesSearchPanelConfiguration, {
+        favoritesService, favoritesGridPreferences, favoritesSearchOptionsVisible, keyBindings, searchHistory, favoriteAspectRatioRecorder,
         visibilityObserver, sizeObserver, thumbnailLoader, paused, remoteMedia, remotePages, navigator, postActions, snippetLibrary, tagCategoryLibrary,
         mediaResolver, scheduler, pinnedPostIds, copyText,
         openLightbox: favorite => favoritesLightbox.open(favoritesTab.search, favorite),
-        openSideTab: (favoritesSearchOptions, favoritesTabView) => favoritesWorkspace.openSideTab(favoritesSearchOptions, favoritesTabView),
+        openSplitViewTab: (favoritesSearchOptions, favoritesTabView) => favoritesWorkspace.openSplitViewTab(favoritesSearchOptions, favoritesTabView),
         openActiveTab: (favoritesSearchOptions, favoritesTabView) => {
           favoritesWorkspace.openActiveTab(favoritesSearchOptions, favoritesTabView);
         },
@@ -239,6 +251,8 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         prefetchLightbox: favorite => favoritesLightbox.prefetch(favoritesTab.search, favorite),
         cancelLightboxPrefetch: () => favoritesLightbox.cancelPrefetch()
       });
+      const renderPanel = (favoritesTab: FavoritesTab): HTMLElement => composePanel(favoritesTab, grid);
+      const renderSplitViewPanel = (favoritesTab: FavoritesTab): HTMLElement => composePanel(favoritesTab, splitViewFavoritesGridPreferences);
 
       appRoot.element.append(...render(container.ownerDocument, () => h(FavoritesApp, {
         favoritesService, favoritesWorkspace, lightboxView: favoritesLightbox.createView(), zenEnabled,
@@ -255,17 +269,17 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
           { hidden: computed(() => !favoritesTabStripVisible.value) },
           composeFavoritesTabStrip({ favoritesWorkspace, favoritesService })
         ),
-        sideTabChild: composeFavoritesSidePane({ favoritesWorkspace, favoritesTabStripVisible, renderPanel }),
+        splitViewTabChild: composeFavoritesSplitViewPane({ favoritesWorkspace, favoritesTabStripVisible, renderPanel: renderSplitViewPanel }),
         renderPanel,
-        onTabsFocus: () => favoritesWorkspace.blurSideTab()
+        onTabsFocus: () => favoritesWorkspace.blurSplitViewTab()
       })).result, render(container.ownerDocument, () => h(Toast, { toastNotice, scheduler, shownDuration: 3_000 })).result);
       const windowFill = fillWindow(appRoot.element, sizeObserver);
 
       bindHostAppearance(appRoot.element, { sharedPreferences, hostPage, previewedTheme });
       const createAnnouncedHandlers = (cycleStep: FavoritesCommandHandlersConfiguration["cycleStep"]): CommandHandlers<FavoritesCommand> => {
         const handlers = createFavoritesCommandHandlers({ userOwnsFavorites: configuration.userOwnsFavorites, cycleStep }, {
-          favoritesWorkspace, favoritesPreferences, sharedPreferences, favoritesTabStripVisible, favoritesSearchOptionsVisible, zenEnabled,
-          openLightbox: favoritesLightbox.open
+          favoritesWorkspace, favoritesPreferences, focusedFavoritesGridPreferences, sharedPreferences, favoritesTabStripVisible,
+          favoritesSearchOptionsVisible, zenEnabled, openLightbox: favoritesLightbox.open
         });
         return announceFavoritesCommandResults(handlers, favoritesSettingDescriptors, announce);
       };

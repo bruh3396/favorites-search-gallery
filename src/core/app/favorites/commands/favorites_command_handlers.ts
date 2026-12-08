@@ -13,10 +13,12 @@ import { FavoritesSearch } from "@/core/features/favorites/search/favorites_sear
 import { FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { FavoritesTool } from "@/core/app/favorites/favorites_tool";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
+import { FocusedFavoritesGridPreferences } from "@/core/app/favorites/settings/focused_favorites_grid_preferences";
 import { GROUPABLE_TAG_CATEGORIES } from "@/core/app/favorites/workspace/groupable_tag_categories";
 import { LIGHTBOX_MODES } from "@/core/features/lightbox/lightbox_mode";
 import { POST_STATUS_FILTER_CHOICES } from "@/core/app/favorites/search_options/post_status_filter_choices";
 import { RATING_FILTER_CHOICES } from "@/core/app/favorites/search_options/rating_filter_choices";
+import { SettingPreference } from "@/core/ui/settings/setting_preference";
 import { SharedPreferences } from "@/core/app/storage/shared_preferences";
 import { Signal } from "@/core/utils/reactive/signal";
 import { SteppedRange } from "@/core/utils/number/stepped_range";
@@ -36,9 +38,10 @@ export interface FavoritesCommandHandlersConfiguration {
 export interface FavoritesCommandHandlersDependencies {
   favoritesWorkspace: Pick<
     FavoritesWorkspace,
-    "activeFavoritesTab" | "activeFavoritesSearch" | "focusSearch" | "openBlankTab" | "closeActiveTab" | "activateRelativeTab" | "toggleSideTab"
+    "activeFavoritesTab" | "activeFavoritesSearch" | "focusSearch" | "openBlankTab" | "closeActiveTab" | "activateRelativeTab" | "toggleSplitViewTab"
   >;
   favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "lightbox" | "nativeHeaderVisible" | "activeTool">;
+  focusedFavoritesGridPreferences: FocusedFavoritesGridPreferences;
   sharedPreferences: Pick<SharedPreferences, "theme" | "colorScheme" | "glassEnabled" | "postListEnabled">;
   favoritesTabStripVisible: StoredValue<boolean>;
   favoritesSearchOptionsVisible: StoredValue<boolean>;
@@ -55,9 +58,11 @@ export function createFavoritesCommandHandlers(
   dependencies: FavoritesCommandHandlersDependencies
 ): CommandHandlers<FavoritesCommand> {
   const {
-    favoritesWorkspace, favoritesPreferences, sharedPreferences, favoritesTabStripVisible, favoritesSearchOptionsVisible, zenEnabled, openLightbox
+    favoritesWorkspace, favoritesPreferences, focusedFavoritesGridPreferences, sharedPreferences, favoritesTabStripVisible, favoritesSearchOptionsVisible,
+    zenEnabled, openLightbox
   } = dependencies;
   const { grid: favoritesGridPreferences } = favoritesPreferences;
+  const { layoutSettingPreference, columnCountSettingPreference } = focusedFavoritesGridPreferences;
   const activeFavoritesSearch = (): FavoritesSearch => favoritesWorkspace.activeFavoritesSearch.peek();
   const favoritesSearchOptions = (): FavoritesSearchOptions => activeFavoritesSearch().options.peek();
   const findCycled = <T>(cycle: readonly T[], current: T): T => findStepped(cycle, current, configuration.cycleStep);
@@ -95,10 +100,10 @@ export function createFavoritesCommandHandlers(
     goToNextTab: () => favoritesWorkspace.activateRelativeTab(1),
     goToPreviousTab: () => favoritesWorkspace.activateRelativeTab(-1),
     toggleTabs: () => toggle(favoritesTabStripVisible),
-    toggleSideTab: () => favoritesWorkspace.toggleSideTab(),
-    increaseTileSize: () => stepDown(favoritesGridPreferences.columnCount, FAVORITES_SETTING_RANGES.columnCount),
-    decreaseTileSize: () => stepUp(favoritesGridPreferences.columnCount, FAVORITES_SETTING_RANGES.columnCount),
-    cycleLayout: () => favoritesGridPreferences.layout.set(findCycled(FAVORITES_GRID_LAYOUT_KINDS, favoritesGridPreferences.layout.peek())),
+    toggleSplitViewTab: () => favoritesWorkspace.toggleSplitViewTab(),
+    increaseTileSize: () => stepDown(columnCountSettingPreference, FAVORITES_SETTING_RANGES.columnCount),
+    decreaseTileSize: () => stepUp(columnCountSettingPreference, FAVORITES_SETTING_RANGES.columnCount),
+    cycleLayout: () => layoutSettingPreference.set(findCycled(FAVORITES_GRID_LAYOUT_KINDS, layoutSettingPreference.peek())),
     cycleThumbnailQuality: (): void => {
       favoritesGridPreferences.thumbnailQuality.set(findCycled(THUMBNAIL_QUALITIES, favoritesGridPreferences.thumbnailQuality.peek()));
     },
@@ -141,10 +146,10 @@ function findStepped<T>(cycle: readonly T[], current: T, cycleStep: CycleStep): 
   return index === -1 ? cycle[0] : cycle[(index + cycleStep + cycle.length) % cycle.length];
 }
 
-function stepUp(storedValue: StoredValue<number>, { min, max, step }: SteppedRange): void {
-  storedValue.set(clamp(roundUpToMultiple(storedValue.peek(), step), min, max));
+function stepUp(settingPreference: SettingPreference<number>, { min, max, step }: SteppedRange): void {
+  settingPreference.set(clamp(roundUpToMultiple(settingPreference.peek(), step), min, max));
 }
 
-function stepDown(storedValue: StoredValue<number>, { min, max, step }: SteppedRange): void {
-  storedValue.set(clamp(roundDownToMultiple(storedValue.peek(), step), min, max));
+function stepDown(settingPreference: SettingPreference<number>, { min, max, step }: SteppedRange): void {
+  settingPreference.set(clamp(roundDownToMultiple(settingPreference.peek(), step), min, max));
 }

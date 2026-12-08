@@ -5,7 +5,7 @@ import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_wor
 import { Signal } from "@/core/utils/reactive/signal";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { buildFavoritesWorkspace } from "@/core/app/favorites/testing/favorites_workspace_builder";
-import { composeFavoritesSidePane } from "@/core/app/favorites/tabs/favorites_side_pane_composer";
+import { composeFavoritesSplitViewPane } from "@/core/app/favorites/tabs/favorites_split_view_pane_composer";
 import { render } from "@/core/ui/h/h";
 
 interface Setup {
@@ -17,7 +17,7 @@ interface Setup {
 function setup(): Setup {
   const favoritesWorkspace = buildFavoritesWorkspace({ favoritesSearchIndex: new FavoritesSearchIndex(new StringInterner()) });
   const favoritesTabStripVisible = new Signal(true);
-  const { result: element } = render(document, () => composeFavoritesSidePane({
+  const { result: element } = render(document, () => composeFavoritesSplitViewPane({
     favoritesWorkspace,
     favoritesTabStripVisible,
     renderPanel: favoritesTab => {
@@ -40,41 +40,41 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-describe("composeFavoritesSidePane", () => {
-  test("shows the side tab's panel only while the side tab is open", () => {
+describe("composeFavoritesSplitViewPane", () => {
+  test("shows the split view tab's panel only while the split view tab is open", () => {
     const { element, favoritesWorkspace } = setup();
     const readShownQuery = (): string | undefined => element.querySelector<HTMLElement>("section[data-query]")?.dataset.query;
     const shownQueries = [readShownQuery()];
 
-    favoritesWorkspace.openSideTab({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "solo" });
+    favoritesWorkspace.openSplitViewTab({ ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "solo" });
     shownQueries.push(readShownQuery());
-    favoritesWorkspace.toggleSideTab();
+    favoritesWorkspace.toggleSplitViewTab();
     shownQueries.push(readShownQuery());
     expect(shownQueries).toEqual([undefined, "solo", undefined]);
   });
 
-  test("closes the side tab on Close Split View", () => {
+  test("closes the split view tab on Close Split View", () => {
     const { element, favoritesWorkspace } = setup();
 
-    favoritesWorkspace.toggleSideTab();
+    favoritesWorkspace.toggleSplitViewTab();
     findCloseButton(element)!.click();
-    expect(favoritesWorkspace.sideFavoritesTab.peek()).toBeNull();
+    expect(favoritesWorkspace.splitViewFavoritesTab.peek()).toBeNull();
   });
 
   test("hides the header while the tab strip is hidden", () => {
     const { element, favoritesWorkspace, favoritesTabStripVisible } = setup();
 
-    favoritesWorkspace.toggleSideTab();
+    favoritesWorkspace.toggleSplitViewTab();
     favoritesTabStripVisible.value = false;
     expect(findCloseButton(element)!.closest("[hidden]")).not.toBeNull();
   });
 
-  test("focuses the side tab when pressed inside", () => {
+  test("focuses the split view tab when pressed inside", () => {
     const { element, favoritesWorkspace } = setup();
 
-    favoritesWorkspace.toggleSideTab();
-    favoritesWorkspace.blurSideTab();
+    favoritesWorkspace.toggleSplitViewTab();
+    favoritesWorkspace.blurSplitViewTab();
     element.querySelector("section[data-query]")!.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-    expect(favoritesWorkspace.sideTabActive.peek()).toBe(true);
+    expect(favoritesWorkspace.splitViewTabActive.peek()).toBe(true);
   });
 });

@@ -60,6 +60,16 @@ describe("SettingsScreen", () => {
     expect(readLabels(element)).toEqual(["hints", "autoplay", "loop"]);
   });
 
+  test("follows a section title that changes", () => {
+    const title = new Signal("General");
+    const { sections } = setup({ settingsLayout: [{ title, settingIds: ["hints"] }] });
+    const headings = [sections[0].ariaLabelledByElements?.[0].textContent];
+
+    title.value = "Advanced";
+    headings.push(sections[0].ariaLabelledByElements?.[0].textContent);
+    expect(headings).toEqual(["General", "Advanced"]);
+  });
+
   test("leaves out a section with no settings", () => {
     const { element } = setup();
 

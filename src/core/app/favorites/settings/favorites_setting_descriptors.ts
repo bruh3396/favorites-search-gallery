@@ -6,6 +6,7 @@ import { TILE_HEART_VISIBILITIES, TileHeartVisibility } from "@/core/ui/post_gri
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { FAVORITES_GRID_LAYOUT_KINDS } from "@/core/app/favorites/settings/favorites_grid_layout_kinds";
 import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/settings/favorites_setting_ranges";
+import { FocusedFavoritesGridPreferences } from "@/core/app/favorites/settings/focused_favorites_grid_preferences";
 import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { Icon } from "@/core/ui/components/icon/icon";
 import { SettingDescriptor } from "@/core/ui/settings/setting_descriptor";
@@ -14,6 +15,7 @@ import { computed } from "@/core/utils/reactive/signal";
 
 interface FavoritesSettingDescriptorsDependencies {
   favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "lightbox" | "nativeHeaderVisible">;
+  focusedFavoritesGridPreferences: FocusedFavoritesGridPreferences;
   sharedPreferences: SharedPreferences;
   onThemePreview: (theme: Theme | null) => void;
 }
@@ -37,7 +39,7 @@ const LAYOUT_ICONS: Readonly<Record<GridLayoutKind, Icon>> = {
 };
 
 export function createFavoritesSettingDescriptors({
-  favoritesPreferences, sharedPreferences, onThemePreview
+  favoritesPreferences, focusedFavoritesGridPreferences, sharedPreferences, onThemePreview
 }: FavoritesSettingDescriptorsDependencies): Readonly<Record<FavoritesSetting, SettingDescriptor>> {
   return {
     postListEnabled: {
@@ -67,12 +69,13 @@ export function createFavoritesSettingDescriptors({
     },
     layout: {
       kind: "choice", label: "Layout", control: "segmented",
-      settingPreference: favoritesPreferences.grid.layout, members: FAVORITES_GRID_LAYOUT_KINDS, labels: LAYOUT_LABELS, icons: LAYOUT_ICONS
+      settingPreference: focusedFavoritesGridPreferences.layoutSettingPreference,
+      members: FAVORITES_GRID_LAYOUT_KINDS, labels: LAYOUT_LABELS, icons: LAYOUT_ICONS
     },
     tileSize: {
       kind: "slider", label: "Size",
-      settingPreference: favoritesPreferences.grid.columnCount, ...FAVORITES_SETTING_RANGES.columnCount, inverted: true,
-      disabled: computed(() => favoritesPreferences.grid.layout.value === "flow")
+      settingPreference: focusedFavoritesGridPreferences.columnCountSettingPreference, ...FAVORITES_SETTING_RANGES.columnCount, inverted: true,
+      disabled: computed(() => focusedFavoritesGridPreferences.layoutSettingPreference.value === "flow")
     },
     tileHeartVisibility: {
       kind: "choice", label: "Heart", control: "segmented",

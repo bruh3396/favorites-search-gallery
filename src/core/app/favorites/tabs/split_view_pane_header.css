@@ -1,5 +1,5 @@
 @layer components {
-  .fsg-SidePaneHeader {
+  .fsg-SplitViewPaneHeader {
     display: flex;
     align-items: center;
     gap: 4px;
@@ -8,7 +8,7 @@
     padding-inline: 12px 4px;
   }
 
-  .fsg-SidePaneHeader-title {
+  .fsg-SplitViewPaneHeader-title {
     flex: 1 1 auto;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -16,7 +16,7 @@
     color: var(--fsg-color-on-surface-variant);
   }
 
-  .fsg-SidePaneHeader[data-active] .fsg-SidePaneHeader-title {
+  .fsg-SplitViewPaneHeader[data-active] .fsg-SplitViewPaneHeader-title {
     color: var(--fsg-color-on-surface);
   }
 }

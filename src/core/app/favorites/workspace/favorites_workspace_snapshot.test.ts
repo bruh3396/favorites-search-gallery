@@ -18,7 +18,7 @@ describe("DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT", () => {
 
     expect(DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT).toEqual({
       tabGroupSnapshots: [{ snapshots: [tabSnapshot], activeIndex: 0 }],
-      sideTabSnapshot: { ...tabSnapshot, isOpen: false }
+      splitViewTabSnapshot: { ...tabSnapshot, isOpen: false }
     });
   });
 });
@@ -31,7 +31,7 @@ describe("FAVORITES_WORKSPACE_SNAPSHOT_CODEC", () => {
     }));
     const favoritesWorkspaceSnapshot = {
       tabGroupSnapshots: [{ snapshots: tabSnapshots, activeIndex: 1 }],
-      sideTabSnapshot: { ...tabSnapshots[0], isOpen: true }
+      splitViewTabSnapshot: { ...tabSnapshots[0], isOpen: true }
     };
     const encoded = FAVORITES_WORKSPACE_SNAPSHOT_CODEC.encode(favoritesWorkspaceSnapshot);
 
@@ -56,18 +56,18 @@ describe("FAVORITES_WORKSPACE_SNAPSHOT_CODEC", () => {
       .toEqual({ ...DEFAULT_FAVORITES_TAB_VIEW, groupSortKey: "name" });
   });
 
-  test("decodes a missing side tab as closed with the default search", () => {
-    expect(FAVORITES_WORKSPACE_SNAPSHOT_CODEC.decode(storeTabs({ query: "apple" }))?.sideTabSnapshot)
-      .toEqual(DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT.sideTabSnapshot);
+  test("decodes a missing split view tab as closed with the default search", () => {
+    expect(FAVORITES_WORKSPACE_SNAPSHOT_CODEC.decode(storeTabs({ query: "apple" }))?.splitViewTabSnapshot)
+      .toEqual(DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT.splitViewTabSnapshot);
   });
 
-  test("fills a stored side tab's invalid fields with their defaults", () => {
+  test("fills a stored split view tab's invalid fields with their defaults", () => {
     const stored = {
       ...storeTabs({ query: "apple" }) as object,
-      sideTabSnapshot: { favoritesSearchOptions: "apple", favoritesTabView: "artist", isOpen: "yes" }
+      splitViewTabSnapshot: { favoritesSearchOptions: "apple", favoritesTabView: "artist", isOpen: "yes" }
     };
 
-    expect(FAVORITES_WORKSPACE_SNAPSHOT_CODEC.decode(stored)?.sideTabSnapshot).toEqual(DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT.sideTabSnapshot);
+    expect(FAVORITES_WORKSPACE_SNAPSHOT_CODEC.decode(stored)?.splitViewTabSnapshot).toEqual(DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT.splitViewTabSnapshot);
   });
 
   test("activates the first tab when the stored active tab is missing or out of range", () => {
