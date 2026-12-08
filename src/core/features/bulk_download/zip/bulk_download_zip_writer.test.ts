@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { BulkDownloadZipWriter } from "@/core/features/bulk_download/bulk_download_zip_writer";
+import { BulkDownloadZipWriter } from "@/core/features/bulk_download/zip/bulk_download_zip_writer";
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
 
 function createFile(size: number): File {

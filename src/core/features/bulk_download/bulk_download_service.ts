@@ -1,11 +1,11 @@
 import { BulkDownload } from "@/core/features/bulk_download/bulk_download";
-import { BulkDownloadFilenameBuilder } from "@/core/features/bulk_download/bulk_download_filename_builder";
-import { BulkDownloadFilenameCategory } from "@/core/features/bulk_download/bulk_download_filename_category";
+import { BulkDownloadFilenameBuilder } from "@/core/features/bulk_download/filename/bulk_download_filename_builder";
+import { BulkDownloadFilenameCategory } from "@/core/features/bulk_download/filename/bulk_download_filename_category";
 import { BulkDownloadOriginalFetcher } from "@/core/features/bulk_download/bulk_download_original_fetcher";
-import { BulkDownloadTracker } from "@/core/features/bulk_download/bulk_download_tracker";
-import { BulkDownloadZipCapacity } from "@/core/features/bulk_download/bulk_download_zip_capacity";
-import { BulkDownloadZipNamer } from "@/core/features/bulk_download/bulk_download_zip_namer";
-import { BulkDownloadZipWriter } from "@/core/features/bulk_download/bulk_download_zip_writer";
+import { BulkDownloadTracker } from "@/core/features/bulk_download/tracker/bulk_download_tracker";
+import { BulkDownloadZipCapacity } from "@/core/features/bulk_download/zip/bulk_download_zip_capacity";
+import { BulkDownloadZipNamer } from "@/core/features/bulk_download/zip/bulk_download_zip_namer";
+import { BulkDownloadZipWriter } from "@/core/features/bulk_download/zip/bulk_download_zip_writer";
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
 import { RandomSource } from "@/core/utils/random/random_source";
 import { Readable } from "@/core/utils/reactive/signal";

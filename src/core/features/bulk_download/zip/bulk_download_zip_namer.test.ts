@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { BulkDownloadZipNamer } from "@/core/features/bulk_download/bulk_download_zip_namer";
+import { BulkDownloadZipNamer } from "@/core/features/bulk_download/zip/bulk_download_zip_namer";
 
 const STARTED_AT = new Date("2026-12-06T09:05:07").getTime();
 

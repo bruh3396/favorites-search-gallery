@@ -1,6 +1,6 @@
-import { BulkDownloadFailure } from "@/core/features/bulk_download/bulk_download_failure";
-import { BulkDownloadFailureReason } from "@/core/features/bulk_download/bulk_download_failure_reason";
-import { BulkDownloadMediaItemStatus } from "@/core/features/bulk_download/bulk_download_media_item_status";
+import { BulkDownloadFailure } from "@/core/features/bulk_download/tracker/bulk_download_failure";
+import { BulkDownloadFailureReason } from "@/core/features/bulk_download/tracker/bulk_download_failure_reason";
+import { BulkDownloadMediaItemStatus } from "@/core/features/bulk_download/tracker/bulk_download_media_item_status";
 import { TaggedMediaItem } from "@/core/features/bulk_download/tagged_media_item";
 
 export interface BulkDownloadTrackerConfiguration {

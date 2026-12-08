@@ -1,7 +1,7 @@
-import { BulkDownloadSummary, BulkDownloadSummaryClass } from "@/core/features/bulk_download/bulk_download_summary";
+import { BulkDownloadSummary, BulkDownloadSummaryClass } from "@/core/features/bulk_download/view/bulk_download_summary";
 import { describe, expect, test } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import BULK_DOWNLOAD_SUMMARY_CSS from "@/core/features/bulk_download/bulk_download_summary.css?inline";
+import BULK_DOWNLOAD_SUMMARY_CSS from "@/core/features/bulk_download/view/bulk_download_summary.css?inline";
 import { Signal } from "@/core/utils/reactive/signal";
 import { expectClassesStyled } from "@/testing/css_utilities";
 

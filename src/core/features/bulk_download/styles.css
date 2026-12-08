@@ -1,6 +1,6 @@
-@import "./mosaic.css" layer(components);
-@import "./bulk_download_summary.css" layer(components);
-@import "./bulk_download_ready_view.css" layer(components);
-@import "./bulk_download_running_view.css" layer(components);
-@import "./bulk_download_failure_report.css" layer(components);
-@import "./bulk_download_done_view.css" layer(components);
+@import "./mosaic/mosaic.css" layer(components);
+@import "./view/bulk_download_summary.css" layer(components);
+@import "./view/bulk_download_ready_view.css" layer(components);
+@import "./view/bulk_download_running_view.css" layer(components);
+@import "./view/bulk_download_failure_report.css" layer(components);
+@import "./view/bulk_download_done_view.css" layer(components);

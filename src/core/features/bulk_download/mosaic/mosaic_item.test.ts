@@ -1,4 +1,4 @@
-import { MosaicItem, groupMosaicItems } from "@/core/features/bulk_download/mosaic_item";
+import { MosaicItem, groupMosaicItems } from "@/core/features/bulk_download/mosaic/mosaic_item";
 import { describe, expect, test } from "vitest";
 
 type Tone = "a" | "b" | "c";

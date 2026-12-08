@@ -1,9 +1,9 @@
 import { describe, expect, test, vi } from "vitest";
 import { BulkDownload } from "@/core/features/bulk_download/bulk_download";
-import { BulkDownloadFailureReason } from "@/core/features/bulk_download/bulk_download_failure_reason";
+import { BulkDownloadFailureReason } from "@/core/features/bulk_download/tracker/bulk_download_failure_reason";
 import { BulkDownloadOriginalFetcher } from "@/core/features/bulk_download/bulk_download_original_fetcher";
-import { BulkDownloadTracker } from "@/core/features/bulk_download/bulk_download_tracker";
-import { BulkDownloadZipWriter } from "@/core/features/bulk_download/bulk_download_zip_writer";
+import { BulkDownloadTracker } from "@/core/features/bulk_download/tracker/bulk_download_tracker";
+import { BulkDownloadZipWriter } from "@/core/features/bulk_download/zip/bulk_download_zip_writer";
 import { TaskQueue } from "@/core/utils/async/task_queue";
 import { createTaggedMediaItems } from "@/core/features/bulk_download/testing/tagged_media_item";
 import { doNothing } from "@/core/utils/function/function_utilities";

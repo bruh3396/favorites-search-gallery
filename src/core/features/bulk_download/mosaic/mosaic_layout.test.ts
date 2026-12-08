@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { computeMosaicLayout } from "@/core/features/bulk_download/mosaic_layout";
+import { computeMosaicLayout } from "@/core/features/bulk_download/mosaic/mosaic_layout";
 
 describe("computeMosaicLayout", () => {
   test("fits as many 3px cells with 1px gaps as the width allows", () => {

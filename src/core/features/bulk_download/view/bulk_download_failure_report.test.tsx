@@ -1,9 +1,9 @@
-import { BulkDownloadFailureReport, BulkDownloadFailureReportClass } from "@/core/features/bulk_download/bulk_download_failure_report";
+import { BulkDownloadFailureReport, BulkDownloadFailureReportClass } from "@/core/features/bulk_download/view/bulk_download_failure_report";
 import { describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import BULK_DOWNLOAD_FAILURE_REPORT_CSS from "@/core/features/bulk_download/bulk_download_failure_report.css?inline";
-import { BulkDownloadFailure } from "@/core/features/bulk_download/bulk_download_failure";
-import { BulkDownloadFailureReason } from "@/core/features/bulk_download/bulk_download_failure_reason";
+import BULK_DOWNLOAD_FAILURE_REPORT_CSS from "@/core/features/bulk_download/view/bulk_download_failure_report.css?inline";
+import { BulkDownloadFailure } from "@/core/features/bulk_download/tracker/bulk_download_failure";
+import { BulkDownloadFailureReason } from "@/core/features/bulk_download/tracker/bulk_download_failure_reason";
 import { createTaggedMediaItem } from "@/core/features/bulk_download/testing/tagged_media_item";
 import { expectClassesStyled } from "@/testing/css_utilities";
 

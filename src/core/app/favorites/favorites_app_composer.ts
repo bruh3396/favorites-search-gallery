@@ -11,7 +11,7 @@ import APP_CSS from "@/core/app/favorites/favorites_app.css?inline";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { AppRoot } from "@/core/ui/app_root/app_root";
 import BULK_DOWNLOAD_CSS from "@/core/features/bulk_download/styles.css?inline";
-import { BulkDownloadProgress } from "@/core/features/bulk_download/bulk_download_progress";
+import { BulkDownloadProgress } from "@/core/features/bulk_download/tracker/bulk_download_progress";
 import { BulkDownloader } from "@/core/features/bulk_download/bulk_downloader";
 import { Clipboard } from "@/core/boundary/ports/clipboard/clipboard";
 import { ColorScheme } from "@/core/boundary/environment/color_scheme";

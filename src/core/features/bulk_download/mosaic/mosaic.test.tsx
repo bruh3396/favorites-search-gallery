@@ -1,10 +1,10 @@
-import { Mosaic, MosaicClass } from "@/core/features/bulk_download/mosaic";
+import { Mosaic, MosaicClass } from "@/core/features/bulk_download/mosaic/mosaic";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import MOSAIC_CSS from "@/core/features/bulk_download/mosaic.css?inline";
+import MOSAIC_CSS from "@/core/features/bulk_download/mosaic/mosaic.css?inline";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
-import { MosaicItem } from "@/core/features/bulk_download/mosaic_item";
+import { MosaicItem } from "@/core/features/bulk_download/mosaic/mosaic_item";
 import { Signal } from "@/core/utils/reactive/signal";
 import { expectClassesStyled } from "@/testing/css_utilities";
 

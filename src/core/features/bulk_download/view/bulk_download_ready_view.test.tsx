@@ -1,10 +1,10 @@
-import { BulkDownloadReadyView, BulkDownloadReadyViewClass } from "@/core/features/bulk_download/bulk_download_ready_view";
+import { BulkDownloadReadyView, BulkDownloadReadyViewClass } from "@/core/features/bulk_download/view/bulk_download_ready_view";
 import { describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import BULK_DOWNLOAD_READY_VIEW_CSS from "@/core/features/bulk_download/bulk_download_ready_view.css?inline";
-import { BulkDownloadFilenameCategory } from "@/core/features/bulk_download/bulk_download_filename_category";
-import { BulkDownloadSummaryClass } from "@/core/features/bulk_download/bulk_download_summary";
-import { BulkDownloadZipCapacity } from "@/core/features/bulk_download/bulk_download_zip_capacity";
+import BULK_DOWNLOAD_READY_VIEW_CSS from "@/core/features/bulk_download/view/bulk_download_ready_view.css?inline";
+import { BulkDownloadFilenameCategory } from "@/core/features/bulk_download/filename/bulk_download_filename_category";
+import { BulkDownloadSummaryClass } from "@/core/features/bulk_download/view/bulk_download_summary";
+import { BulkDownloadZipCapacity } from "@/core/features/bulk_download/zip/bulk_download_zip_capacity";
 import { Signal } from "@/core/utils/reactive/signal";
 import { expectClassesStyled } from "@/testing/css_utilities";
 

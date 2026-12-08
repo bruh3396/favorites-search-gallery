@@ -1,4 +1,4 @@
-import { BULK_DOWNLOAD_FILENAME_CATEGORIES, BulkDownloadFilenameCategory } from "@/core/features/bulk_download/bulk_download_filename_category";
+import { BULK_DOWNLOAD_FILENAME_CATEGORIES, BulkDownloadFilenameCategory } from "@/core/features/bulk_download/filename/bulk_download_filename_category";
 import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { TaggedMediaItem } from "@/core/features/bulk_download/tagged_media_item";
 import { compareStrings } from "@/core/utils/string/string_utilities";

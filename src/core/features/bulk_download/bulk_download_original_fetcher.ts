@@ -1,4 +1,4 @@
-import { BulkDownloadFailureReason } from "@/core/features/bulk_download/bulk_download_failure_reason";
+import { BulkDownloadFailureReason } from "@/core/features/bulk_download/tracker/bulk_download_failure_reason";
 import { Media } from "@/core/domain/media/media";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RequestError } from "@/core/utils/error/request_error";

@@ -1,6 +1,6 @@
 /* eslint-disable unicorn/numeric-separators-style */
 import { describe, expect, test } from "vitest";
-import { ZipEncoder } from "@/core/features/bulk_download/zip_encoder";
+import { ZipEncoder } from "@/core/features/bulk_download/zip/zip_encoder";
 
 interface ReadZipFile {
   readonly name: string;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { BulkDownloadProgress } from "@/core/features/bulk_download/bulk_download_progress";
+import { BulkDownloadProgress } from "@/core/features/bulk_download/tracker/bulk_download_progress";
 import { BulkDownloadState } from "@/core/features/bulk_download/bulk_download_state";
 import { createTaggedMediaItems } from "@/core/features/bulk_download/testing/tagged_media_item";
 

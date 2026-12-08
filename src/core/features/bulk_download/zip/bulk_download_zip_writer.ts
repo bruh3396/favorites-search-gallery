@@ -1,6 +1,6 @@
-import { BulkDownloadZipNamer } from "@/core/features/bulk_download/bulk_download_zip_namer";
+import { BulkDownloadZipNamer } from "@/core/features/bulk_download/zip/bulk_download_zip_namer";
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
-import { ZipEncoder } from "@/core/features/bulk_download/zip_encoder";
+import { ZipEncoder } from "@/core/features/bulk_download/zip/zip_encoder";
 
 export interface BulkDownloadZipWriterConfiguration {
   readonly zipCapacityFiles: number;

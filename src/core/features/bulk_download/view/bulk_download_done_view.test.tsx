@@ -1,8 +1,8 @@
-import { BulkDownloadDoneView, BulkDownloadDoneViewClass, BulkDownloadDoneViewProps } from "@/core/features/bulk_download/bulk_download_done_view";
+import { BulkDownloadDoneView, BulkDownloadDoneViewClass, BulkDownloadDoneViewProps } from "@/core/features/bulk_download/view/bulk_download_done_view";
 import { describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import BULK_DOWNLOAD_DONE_VIEW_CSS from "@/core/features/bulk_download/bulk_download_done_view.css?inline";
-import { BulkDownloadSummaryClass } from "@/core/features/bulk_download/bulk_download_summary";
+import BULK_DOWNLOAD_DONE_VIEW_CSS from "@/core/features/bulk_download/view/bulk_download_done_view.css?inline";
+import { BulkDownloadSummaryClass } from "@/core/features/bulk_download/view/bulk_download_summary";
 import { expectClassesStyled } from "@/testing/css_utilities";
 
 function renderBulkDownloadDoneView(

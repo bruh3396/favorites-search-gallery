@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
-import { BulkDownloadFilenameCategory } from "@/core/features/bulk_download/bulk_download_filename_category";
-import { BulkDownloadZipCapacity } from "@/core/features/bulk_download/bulk_download_zip_capacity";
-import { BulkDownloadZipNamer } from "@/core/features/bulk_download/bulk_download_zip_namer";
+import { BulkDownloadFilenameCategory } from "@/core/features/bulk_download/filename/bulk_download_filename_category";
+import { BulkDownloadZipCapacity } from "@/core/features/bulk_download/zip/bulk_download_zip_capacity";
+import { BulkDownloadZipNamer } from "@/core/features/bulk_download/zip/bulk_download_zip_namer";
 import { MemoryFileSaver } from "@/adapters/memory/ports/file_saver/memory_file_saver";
 import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";

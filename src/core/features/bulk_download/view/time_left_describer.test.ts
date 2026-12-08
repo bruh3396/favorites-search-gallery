@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { describeTimeLeft } from "@/core/features/bulk_download/time_left_describer";
+import { describeTimeLeft } from "@/core/features/bulk_download/view/time_left_describer";
 
 describe("describeTimeLeft", () => {
   test.each([

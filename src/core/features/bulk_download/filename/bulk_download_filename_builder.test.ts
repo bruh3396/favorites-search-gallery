@@ -1,6 +1,6 @@
-import { BULK_DOWNLOAD_FILENAME_CATEGORIES, BulkDownloadFilenameCategory } from "@/core/features/bulk_download/bulk_download_filename_category";
+import { BULK_DOWNLOAD_FILENAME_CATEGORIES, BulkDownloadFilenameCategory } from "@/core/features/bulk_download/filename/bulk_download_filename_category";
 import { describe, expect, test } from "vitest";
-import { BulkDownloadFilenameBuilder } from "@/core/features/bulk_download/bulk_download_filename_builder";
+import { BulkDownloadFilenameBuilder } from "@/core/features/bulk_download/filename/bulk_download_filename_builder";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 
 const EVERY_BULK_DOWNLOAD_FILENAME_CATEGORY = new Set(BULK_DOWNLOAD_FILENAME_CATEGORIES);

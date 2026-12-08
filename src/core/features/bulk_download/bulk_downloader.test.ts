@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { BulkDownloadFailure } from "@/core/features/bulk_download/bulk_download_failure";
+import { BulkDownloadFailure } from "@/core/features/bulk_download/tracker/bulk_download_failure";
 import { BulkDownloadState } from "@/core/features/bulk_download/bulk_download_state";
 import { BulkDownloader } from "@/core/features/bulk_download/bulk_downloader";
 import { Signal } from "@/core/utils/reactive/signal";

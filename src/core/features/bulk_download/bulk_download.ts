@@ -1,9 +1,9 @@
 import { Readable, Signal } from "@/core/utils/reactive/signal";
-import { BulkDownloadFilenameBuilder } from "@/core/features/bulk_download/bulk_download_filename_builder";
+import { BulkDownloadFilenameBuilder } from "@/core/features/bulk_download/filename/bulk_download_filename_builder";
 import { BulkDownloadOriginalFetcher } from "@/core/features/bulk_download/bulk_download_original_fetcher";
 import { BulkDownloadState } from "@/core/features/bulk_download/bulk_download_state";
-import { BulkDownloadTracker } from "@/core/features/bulk_download/bulk_download_tracker";
-import { BulkDownloadZipWriter } from "@/core/features/bulk_download/bulk_download_zip_writer";
+import { BulkDownloadTracker } from "@/core/features/bulk_download/tracker/bulk_download_tracker";
+import { BulkDownloadZipWriter } from "@/core/features/bulk_download/zip/bulk_download_zip_writer";
 import { TaggedMediaItem } from "@/core/features/bulk_download/tagged_media_item";
 import { TaskQueue } from "@/core/utils/async/task_queue";
 import { getFileExtension } from "@/core/utils/file/file_utilities";

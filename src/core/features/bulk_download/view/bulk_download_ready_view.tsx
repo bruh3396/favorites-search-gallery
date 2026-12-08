@@ -1,7 +1,7 @@
-import { BULK_DOWNLOAD_FILENAME_CATEGORIES, BulkDownloadFilenameCategory } from "@/core/features/bulk_download/bulk_download_filename_category";
-import { BULK_DOWNLOAD_ZIP_CAPACITIES, BulkDownloadZipCapacity } from "@/core/features/bulk_download/bulk_download_zip_capacity";
+import { BULK_DOWNLOAD_FILENAME_CATEGORIES, BulkDownloadFilenameCategory } from "@/core/features/bulk_download/filename/bulk_download_filename_category";
+import { BULK_DOWNLOAD_ZIP_CAPACITIES, BulkDownloadZipCapacity } from "@/core/features/bulk_download/zip/bulk_download_zip_capacity";
 import { Readable, computed } from "@/core/utils/reactive/signal";
-import { BulkDownloadSummary } from "@/core/features/bulk_download/bulk_download_summary";
+import { BulkDownloadSummary } from "@/core/features/bulk_download/view/bulk_download_summary";
 import { Button } from "@/core/ui/components/button/button";
 import { ControlChoice } from "@/core/ui/components/control/control_choice";
 import { MultiSelect } from "@/core/ui/components/multi_select/multi_select";

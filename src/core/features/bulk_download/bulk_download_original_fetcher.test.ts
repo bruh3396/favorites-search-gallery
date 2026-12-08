@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { BulkDownloadFailureReason } from "@/core/features/bulk_download/bulk_download_failure_reason";
+import { BulkDownloadFailureReason } from "@/core/features/bulk_download/tracker/bulk_download_failure_reason";
 import { BulkDownloadOriginalFetcher } from "@/core/features/bulk_download/bulk_download_original_fetcher";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { NO_MEDIA } from "@/core/domain/media/media";

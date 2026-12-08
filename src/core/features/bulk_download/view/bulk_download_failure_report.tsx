@@ -1,5 +1,5 @@
-import { BulkDownloadFailure } from "@/core/features/bulk_download/bulk_download_failure";
-import { BulkDownloadFailureReason } from "@/core/features/bulk_download/bulk_download_failure_reason";
+import { BulkDownloadFailure } from "@/core/features/bulk_download/tracker/bulk_download_failure";
+import { BulkDownloadFailureReason } from "@/core/features/bulk_download/tracker/bulk_download_failure_reason";
 import { Button } from "@/core/ui/components/button/button";
 import { h } from "@/core/ui/h/h";
 

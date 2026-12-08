@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { BulkDownloadTracker } from "@/core/features/bulk_download/bulk_download_tracker";
+import { BulkDownloadTracker } from "@/core/features/bulk_download/tracker/bulk_download_tracker";
 import { createTaggedMediaItems } from "@/core/features/bulk_download/testing/tagged_media_item";
 
 const TAGGED_MEDIA_ITEMS = createTaggedMediaItems("1", "2", "3");
