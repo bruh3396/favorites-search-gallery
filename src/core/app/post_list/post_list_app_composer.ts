@@ -20,6 +20,7 @@ import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { Post } from "@/core/domain/post/post";
 import { PostActions } from "@/core/features/post_actions/post_actions";
 import { PostListApp } from "@/core/app/post_list/post_list_app";
+import { PostListPager } from "@/core/app/post_list/post_list_pager";
 import { PostListSequence } from "@/core/app/post_list/post_list_sequence";
 import { RemoteFavorites } from "@/core/boundary/ports/remote_favorites/remote_favorites";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
@@ -86,9 +87,11 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
   const sharedPreferences = createSharedPreferences(appStorage.preferences, configuration.colorScheme, hostPage);
   const { postList: postListPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, appStorage.preferences, ["postList"]);
   const gridPreferences = postListPreferences.grid;
-  const postListService = createPostListService({ initialPostListPage: remotePostList.readInitialPage() }, { remotePostList });
-  const posts = computed(() => postListService.readPosts(postListService.shownIndex.value) ?? []);
-  const postListSequence = new PostListSequence({ pageSize: remotePostList.pageSize }, postListService);
+  const initialPostListPage = remotePostList.readInitialPage();
+  const postListService = createPostListService({ initialPostListPage }, { remotePostList });
+  const postListPager = new PostListPager({ initialPageIndex: initialPostListPage.index }, { postListService });
+  const posts = computed(() => postListService.readPosts(postListPager.shownIndex.value) ?? []);
+  const postListSequence = new PostListSequence({ pageSize: remotePostList.pageSize }, { postListService, postListPager });
   const virtualGridHandle = new VirtualGridHandle();
   const toastNotice = new Signal<ToastNotice | undefined>(undefined);
   const announce = (message: string): void => {
@@ -173,8 +176,9 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
         render(container.ownerDocument, () => h(Toast, { toastNotice, scheduler, shownDuration: 3_000 })).result
       );
       bindHostAppearance(appRoot.element, { sharedPreferences, hostPage });
-      effect(() => hostPage.reflectSearchPage(postListService.shownIndex.value));
-      postListService.load();
+      effect(() => hostPage.reflectSearchPage(postListPager.shownIndex.value));
+      effect(() => hostPage.setSidebarVisible(postListPreferences.nativeSidebarVisible.value));
+      postListPager.load();
       tagCategoryLibrary.fetchRemote().catch(console.error);
       tagCategoryLibrary.loadStored().catch(console.error);
     }

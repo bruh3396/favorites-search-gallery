@@ -79,7 +79,8 @@ export const APP_STORAGE_SCHEMA = {
         details: {
           isOpen: createStoredValueDefinition(true)
         }
-      }
+      },
+      nativeSidebarVisible: createStoredValueDefinition(true)
     }
   },
   state: {

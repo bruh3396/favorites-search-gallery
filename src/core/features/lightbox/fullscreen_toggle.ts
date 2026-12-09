@@ -9,16 +9,16 @@ export interface FullscreenToggleDependencies {
 export class FullscreenToggle {
   private readonly ownerDocument: Document;
   private readonly requestFullscreen: () => Promise<void>;
-  private readonly inFullscreenState: Signal<boolean>;
+  readonly #inFullscreen: Signal<boolean>;
 
   constructor(dependencies: FullscreenToggleDependencies) {
     const { ownerDocument } = dependencies;
 
     this.ownerDocument = ownerDocument;
     this.requestFullscreen = dependencies.requestFullscreen;
-    this.inFullscreenState = new Signal(this.hasFullscreenElement());
+    this.#inFullscreen = new Signal(this.hasFullscreenElement());
     const update = (): void => {
-      this.inFullscreenState.value = this.hasFullscreenElement();
+      this.#inFullscreen.value = this.hasFullscreenElement();
     };
 
     ownerDocument.addEventListener("fullscreenchange", update);
@@ -26,7 +26,7 @@ export class FullscreenToggle {
   }
 
   public get inFullscreen(): Readable<boolean> {
-    return this.inFullscreenState;
+    return this.#inFullscreen;
   }
 
   public toggle(): void {

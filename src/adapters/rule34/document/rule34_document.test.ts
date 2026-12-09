@@ -423,6 +423,22 @@ describe("Rule34Document", () => {
     });
   });
 
+  describe("setSidebarVisible", () => {
+    test("hides the post list's sidebar, then shows it again", () => {
+      const sidebar = addPostList().querySelector<HTMLElement>(".sidebar")!;
+      const rule34Document = createRule34Document();
+
+      rule34Document.setSidebarVisible(false);
+      expect(sidebar.style.display).toBe("none");
+      rule34Document.setSidebarVisible(true);
+      expect(sidebar.style.display).toBe("");
+    });
+
+    test("skips a page without a sidebar", () => {
+      expect(() => createRule34Document().setSidebarVisible(false)).not.toThrow();
+    });
+  });
+
   describe("reflectPostListPage", () => {
     test("reflects a kept page on the paginator and address, then the opened page again", () => {
       const rule34Document = createRule34Document();

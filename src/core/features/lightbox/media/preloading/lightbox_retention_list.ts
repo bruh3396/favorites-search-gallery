@@ -14,8 +14,8 @@ export interface LightboxRetentionListDependencies<T extends MediaItem> {
 }
 
 export class LightboxRetentionList<T extends MediaItem> {
-  private readonly itemsState = new Signal<readonly T[]>([]);
   private readonly stopRetainingNeighbors: () => void;
+  readonly #items = new Signal<readonly T[]>([]);
 
   constructor(private readonly configuration: LightboxRetentionListConfiguration, dependencies: LightboxRetentionListDependencies<T>) {
     this.stopRetainingNeighbors = dependencies.settled.on(item => {
@@ -26,15 +26,15 @@ export class LightboxRetentionList<T extends MediaItem> {
   }
 
   public get items(): Readable<readonly T[]> {
-    return this.itemsState;
+    return this.#items;
   }
 
   public retain(items: readonly T[]): void {
-    const previous = this.itemsState.peek();
+    const previous = this.#items.peek();
     const next = [...new Set([...items, ...previous])].slice(0, this.configuration.capacity);
 
     if (!haveSameItems(previous, next)) {
-      this.itemsState.value = next;
+      this.#items.value = next;
     }
   }
 

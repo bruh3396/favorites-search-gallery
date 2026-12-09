@@ -18,8 +18,8 @@ export interface KeyedStoredValueDependencies<T> {
 
 export class KeyedStoredValue<T> implements StoredValue<T> {
   private readonly codec: Codec<T>;
-  private readonly current: Signal<T>;
   private readonly changes = new Emitter<T>();
+  readonly #value: Signal<T>;
 
   constructor(
     private readonly configuration: KeyedStoredValueConfiguration<T>,
@@ -28,11 +28,11 @@ export class KeyedStoredValue<T> implements StoredValue<T> {
     const { key, defaultValue } = configuration;
 
     this.codec = dependencies.codec ?? createGuardedCodec(createSameKindGuard(defaultValue));
-    this.current = new Signal(this.codec.decode(dependencies.storedValueStorage.get(key)) ?? defaultValue);
+    this.#value = new Signal(this.codec.decode(dependencies.storedValueStorage.get(key)) ?? defaultValue);
   }
 
   public get value(): T {
-    return this.current.value;
+    return this.#value.value;
   }
 
   public get changed(): Occurrence<T> {
@@ -40,15 +40,15 @@ export class KeyedStoredValue<T> implements StoredValue<T> {
   }
 
   public peek(): T {
-    return this.current.peek();
+    return this.#value.peek();
   }
 
   public set(value: T): void {
-    if (Object.is(value, this.current.peek())) {
+    if (Object.is(value, this.#value.peek())) {
       return;
     }
     this.dependencies.storedValueStorage.set(this.configuration.key, this.codec.encode(value));
-    this.current.value = value;
+    this.#value.value = value;
     this.changes.emit(value);
   }
 

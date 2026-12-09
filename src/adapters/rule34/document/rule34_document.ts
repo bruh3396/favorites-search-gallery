@@ -17,6 +17,7 @@ const PAGINATOR_SELECTOR = "#paginator";
 const NATIVE_CONTENT_SELECTOR = "#content, div:has(.thumb)";
 const POST_LIST_SELECTOR = "#post-list";
 const POST_LIST_NATIVE_CHILDREN_SELECTOR = ":scope > :not(.sidebar)";
+const POST_LIST_SIDEBAR_SELECTOR = "#post-list > .sidebar";
 const POST_LIST_CONTENT_CLASS = "content";
 const REMOVE_BUTTON_SELECTOR = "a[onclick*=\"page=favorites&s=delete\"]";
 const MY_FAVORITES_SELECTOR = "#my-favorites";
@@ -136,6 +137,14 @@ export class Rule34Document {
 
     if (paginator !== null) {
       paginator.style.display = visible ? "" : "none";
+    }
+  }
+
+  public setSidebarVisible(visible: boolean): void {
+    const sidebar = document.querySelector<HTMLElement>(POST_LIST_SIDEBAR_SELECTOR);
+
+    if (sidebar !== null) {
+      sidebar.style.display = visible ? "" : "none";
     }
   }
 

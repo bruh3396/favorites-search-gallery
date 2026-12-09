@@ -6,50 +6,50 @@ export interface TabManagerDependencies<T> {
 }
 
 export class TabManager<T> {
-  private readonly currentTabs = new Signal<readonly Tab<T>[]>([]);
-  private readonly currentActiveTabId = new Signal<string | null>(null);
+  readonly #tabs = new Signal<readonly Tab<T>[]>([]);
+  readonly #activeTabId = new Signal<string | null>(null);
 
   constructor(private readonly dependencies: TabManagerDependencies<T>) { }
 
   public get tabs(): Readable<readonly Tab<T>[]> {
-    return this.currentTabs;
+    return this.#tabs;
   }
 
   public get activeTabId(): Readable<string | null> {
-    return this.currentActiveTabId;
+    return this.#activeTabId;
   }
 
   public open(tabId: string, value: T, { closable = true }: TabOptions = {}): Tab<T> {
-    if (this.currentTabs.peek().some(tab => tab.id === tabId)) {
+    if (this.#tabs.peek().some(tab => tab.id === tabId)) {
       throw new Error(`Tab already exists: ${tabId}`);
     }
     const tab = { id: tabId, value, closable };
 
-    this.currentTabs.value = [...this.currentTabs.peek(), tab];
+    this.#tabs.value = [...this.#tabs.peek(), tab];
 
-    if (this.currentActiveTabId.peek() === null) {
-      this.currentActiveTabId.value = tabId;
+    if (this.#activeTabId.peek() === null) {
+      this.#activeTabId.value = tabId;
     }
     return tab;
   }
 
   public activate(tabId: string): void {
-    if (this.currentTabs.peek().some(tab => tab.id === tabId)) {
-      this.currentActiveTabId.value = tabId;
+    if (this.#tabs.peek().some(tab => tab.id === tabId)) {
+      this.#activeTabId.value = tabId;
     }
   }
 
   public activateRelative(offset: number): void {
-    const tabs = this.currentTabs.peek();
-    const activeIndex = tabs.findIndex(tab => tab.id === this.currentActiveTabId.peek());
+    const tabs = this.#tabs.peek();
+    const activeIndex = tabs.findIndex(tab => tab.id === this.#activeTabId.peek());
 
     if (tabs.length > 0) {
-      this.currentActiveTabId.value = tabs[(((activeIndex + offset) % tabs.length) + tabs.length) % tabs.length].id;
+      this.#activeTabId.value = tabs[(((activeIndex + offset) % tabs.length) + tabs.length) % tabs.length].id;
     }
   }
 
   public move(tabId: string, index: number): void {
-    const tabs = this.currentTabs.peek();
+    const tabs = this.#tabs.peek();
     const tab = tabs.find(candidateTab => candidateTab.id === tabId);
 
     if (tab === undefined || tabs.indexOf(tab) === index) {
@@ -57,11 +57,11 @@ export class TabManager<T> {
     }
     const remainingTabs = tabs.filter(candidateTab => candidateTab !== tab);
 
-    this.currentTabs.value = [...remainingTabs.slice(0, index), tab, ...remainingTabs.slice(index)];
+    this.#tabs.value = [...remainingTabs.slice(0, index), tab, ...remainingTabs.slice(index)];
   }
 
   public close(tabId: string): void {
-    const tabs = this.currentTabs.peek();
+    const tabs = this.#tabs.peek();
     const index = tabs.findIndex(tab => tab.id === tabId);
 
     if (index === -1 || !tabs[index].closable) {
@@ -69,10 +69,10 @@ export class TabManager<T> {
     }
     const remainingTabs = tabs.filter(tab => tab.id !== tabId);
 
-    this.currentTabs.value = remainingTabs;
+    this.#tabs.value = remainingTabs;
 
-    if (this.currentActiveTabId.peek() === tabId) {
-      this.currentActiveTabId.value = (remainingTabs[index] ?? remainingTabs[index - 1])?.id ?? null;
+    if (this.#activeTabId.peek() === tabId) {
+      this.#activeTabId.value = (remainingTabs[index] ?? remainingTabs[index - 1])?.id ?? null;
     }
     this.dependencies.dispose(tabs[index].value);
   }

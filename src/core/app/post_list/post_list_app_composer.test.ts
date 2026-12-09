@@ -140,4 +140,20 @@ describe("composePostListApp", () => {
     await flushMicrotasks();
     expect([reflectedAtMount, hostPage.searchPageIndex]).toEqual([0, 1]);
   });
+
+  test("shows the site's sidebar by default", () => {
+    const hostPage = new MemoryHostPage();
+
+    mount(new MemoryLocalKeyedValues(), [], { hostPage });
+    expect(hostPage.sidebarVisible).toBe(true);
+  });
+
+  test("hides the site's sidebar when the post list preferences say so", () => {
+    const localKeyedValues = new MemoryLocalKeyedValues();
+    const hostPage = new MemoryHostPage();
+
+    localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { nativeSidebarVisible: false } } });
+    mount(localKeyedValues, [], { hostPage });
+    expect(hostPage.sidebarVisible).toBe(false);
+  });
 });

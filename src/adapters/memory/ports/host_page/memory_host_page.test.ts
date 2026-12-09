@@ -72,4 +72,12 @@ describe("MemoryHostPage", () => {
     hostPage.setPaginatorVisible(false);
     expect(hostPage.paginatorVisible).toBe(false);
   });
+
+  test("remembers whether its sidebar is visible", () => {
+    const hostPage = new MemoryHostPage();
+
+    expect(hostPage.sidebarVisible).toBe(true);
+    hostPage.setSidebarVisible(false);
+    expect(hostPage.sidebarVisible).toBe(false);
+  });
 });

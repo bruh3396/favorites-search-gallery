@@ -15,6 +15,7 @@ interface Rule34Document {
   setChromeColor: ReturnType<typeof vi.fn<(color: string) => void>>;
   reflectPostListPage: ReturnType<typeof vi.fn<(pageIndex: number) => void>>;
   setPaginatorVisible: ReturnType<typeof vi.fn<(visible: boolean) => void>>;
+  setSidebarVisible: ReturnType<typeof vi.fn<(visible: boolean) => void>>;
 }
 
 const CONTENT = {} as HTMLElement;
@@ -30,7 +31,8 @@ function createRule34Document(postListContent: HTMLElement | null = POST_LIST_CO
     clearTheme: vi.fn<() => void>(),
     setChromeColor: vi.fn<(color: string) => void>(),
     reflectPostListPage: vi.fn<(pageIndex: number) => void>(),
-    setPaginatorVisible: vi.fn<(visible: boolean) => void>()
+    setPaginatorVisible: vi.fn<(visible: boolean) => void>(),
+    setSidebarVisible: vi.fn<(visible: boolean) => void>()
   };
 }
 
@@ -125,5 +127,14 @@ describe("Rule34HostPage", () => {
     hostPage.setPaginatorVisible(false);
     hostPage.setPaginatorVisible(true);
     expect(rule34Document.setPaginatorVisible.mock.calls).toEqual([[false], [true]]);
+  });
+
+  test("shows and hides the site's sidebar", () => {
+    const rule34Document = createRule34Document();
+    const hostPage = new Rule34HostPage({ appMode: "postList" }, { rule34Document, claimBodyContent });
+
+    hostPage.setSidebarVisible(false);
+    hostPage.setSidebarVisible(true);
+    expect(rule34Document.setSidebarVisible.mock.calls).toEqual([[false], [true]]);
   });
 });

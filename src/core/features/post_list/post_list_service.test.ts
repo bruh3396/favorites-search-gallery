@@ -47,10 +47,9 @@ async function resolvePageFetch(pageFetch: PageFetch, posts: Post[]): Promise<vo
 }
 
 describe("createPostListService", () => {
-  test("shows the initial page", () => {
+  test("holds the initial page as loaded", () => {
     const { postListService } = setup({ index: 3, posts: [FIRST, SECOND] });
 
-    expect(postListService.shownIndex.value).toBe(3);
     expect(postListService.pages.value.get(3)).toEqual({ status: "loaded", postListPage: { index: 3, posts: [FIRST, SECOND] }, last: false });
   });
 
@@ -70,7 +69,7 @@ describe("createPostListService", () => {
     test("gives a loaded page's posts, nothing for a page still loading or never asked for", () => {
       const { postListService } = setup({ index: 3, posts: [FIRST, SECOND] });
 
-      postListService.load();
+      postListService.request(4).catch(console.error);
       expect([postListService.readPosts(3), postListService.readPosts(4), postListService.readPosts(9)]).toEqual([[FIRST, SECOND], undefined, undefined]);
     });
 
@@ -78,7 +77,7 @@ describe("createPostListService", () => {
       const { postListService, pageFetches } = setup({ index: 3, posts: [FIRST, SECOND] });
       const posts = computed(() => postListService.readPosts(4));
 
-      postListService.load();
+      postListService.request(4).catch(console.error);
       const wasUnloaded = posts.value === undefined;
 
       await resolvePageFetch(pageFetches[0], [THIRD]);
@@ -86,33 +85,66 @@ describe("createPostListService", () => {
     });
   });
 
-  describe("load", () => {
-    test("requests the next page, then the previous one", () => {
+  describe("isPastEnd", () => {
+    test("reports a page before the first as past the end", () => {
+      expect(setup({ index: 0, posts: [FIRST, SECOND] }).postListService.isPastEnd(-1)).toBe(true);
+    });
+
+    test("reports a page after a known last page as past the end, not the last page itself", () => {
+      const { postListService } = setup({ index: 2, posts: [FIRST] });
+
+      expect([postListService.isPastEnd(2), postListService.isPastEnd(3)]).toEqual([false, true]);
+    });
+
+    test("never reports a page ahead as past the end while the last page is unknown", () => {
+      expect(setup({ index: 0, posts: [FIRST, SECOND] }).postListService.isPastEnd(99)).toBe(false);
+    });
+  });
+
+  describe("request", () => {
+    test("fetches the page and marks it loading", () => {
       const { postListService, pageFetches } = setup({ index: 3, posts: [FIRST, SECOND] });
 
-      postListService.load();
-      expect(pageFetches.map(pageFetch => pageFetch.index)).toEqual([4, 2]);
-      expect(readStatuses(postListService)).toEqual({ 2: "loading", 3: "loaded", 4: "loading" });
+      postListService.request(4).catch(console.error);
+      expect(pageFetches.map(pageFetch => pageFetch.index)).toEqual([4]);
+      expect(readStatuses(postListService)).toEqual({ 3: "loaded", 4: "loading" });
     });
 
-    test("requests only the second page from the first", () => {
-      const { postListService, pageFetches } = setup({ index: 0, posts: [FIRST, SECOND] });
+    test("settles once the page is stored", async() => {
+      const { postListService, pageFetches } = setup({ index: 3, posts: [FIRST, SECOND] });
+      let didSettle = false;
 
-      postListService.load();
-      expect(pageFetches.map(pageFetch => pageFetch.index)).toEqual([1]);
+      postListService.request(4).then(() => {
+        didSettle = true;
+      }, console.error);
+      await flushMicrotasks();
+      const didSettleWhileLoading = didSettle;
+
+      await resolvePageFetch(pageFetches[0], [THIRD]);
+      expect([didSettleWhileLoading, didSettle]).toEqual([false, true]);
     });
 
-    test("requests nothing past a short initial page", () => {
-      const { postListService, pageFetches } = setup({ index: 2, posts: [FIRST] });
+    test("fetches a page requested twice once", () => {
+      const { postListService, pageFetches } = setup({ index: 3, posts: [FIRST, SECOND] });
 
-      postListService.load();
-      expect(pageFetches.map(pageFetch => pageFetch.index)).toEqual([1]);
+      postListService.request(4).catch(console.error);
+      postListService.request(4).catch(console.error);
+      expect(pageFetches.map(pageFetch => pageFetch.index)).toEqual([4]);
+    });
+
+    test("fetches nothing for the initial page, past the last or before the first", () => {
+      const { postListService, pageFetches } = setup({ index: 0, posts: [FIRST] });
+
+      postListService.request(0).catch(console.error);
+      postListService.request(1).catch(console.error);
+      postListService.request(-1).catch(console.error);
+      expect(pageFetches).toEqual([]);
     });
 
     test("marks a page retrying while its fetch retries, then loaded", async() => {
       const { postListService, pageFetches } = setup({ index: 0, posts: [FIRST, SECOND] });
 
-      postListService.load();
+      postListService.request(1).catch(console.error);
       pageFetches[0].retry();
       const retryingStatus = readStatuses(postListService)[1];
 
@@ -123,7 +155,7 @@ describe("createPostListService", () => {
     test("drops posts already in memory from a fetched page, which still counts as full", async() => {
       const { postListService, pageFetches } = setup({ index: 0, posts: [FIRST, SECOND] });
 
-      postListService.load();
+      postListService.request(1).catch(console.error);
       await resolvePageFetch(pageFetches[0], [SECOND, THIRD]);
       expect(postListService.pages.value.get(1)).toEqual({ status: "loaded", postListPage: { index: 1, posts: [THIRD] }, last: false });
       expect(postListService.lastIndex.value).toBeNull();
@@ -132,67 +164,9 @@ describe("createPostListService", () => {
     test("ends at a short fetched page", async() => {
       const { postListService, pageFetches } = setup({ index: 0, posts: [FIRST, SECOND] });
 
-      postListService.load();
+      postListService.request(1).catch(console.error);
       await resolvePageFetch(pageFetches[0], [THIRD]);
       expect(postListService.lastIndex.value).toBe(1);
-    });
-  });
-
-  describe("showPage", () => {
-    test("shows a loaded page at once and preloads its neighbors", async() => {
-      const { postListService, pageFetches } = setup({ index: 3, posts: [FIRST, SECOND] });
-
-      postListService.load();
-      await resolvePageFetch(pageFetches[0], [THIRD, createPost({ id: "4" })]);
-      postListService.showPage(4);
-      expect(postListService.shownIndex.value).toBe(4);
-      expect(pageFetches.map(pageFetch => pageFetch.index)).toEqual([4, 2, 5]);
-    });
-
-    test("keeps the shown page until the page asked for loads", async() => {
-      const { postListService, pageFetches } = setup({ index: 3, posts: [FIRST, SECOND] });
-
-      postListService.showPage(4);
-      const shownWhileLoading = postListService.shownIndex.value;
-
-      await resolvePageFetch(pageFetches[0], [THIRD, createPost({ id: "4" })]);
-      expect([shownWhileLoading, postListService.shownIndex.value]).toEqual([3, 4]);
-    });
-
-    test("shows the latest page asked for, keeping an earlier one that loads later", async() => {
-      const { postListService, pageFetches } = setup({ index: 3, posts: [FIRST, SECOND] });
-
-      postListService.load();
-      await resolvePageFetch(pageFetches[1], [THIRD, createPost({ id: "4" })]);
-      postListService.showPage(4);
-      postListService.showPage(2);
-      await resolvePageFetch(pageFetches[0], [createPost({ id: "5" }), createPost({ id: "6" })]);
-      expect(postListService.shownIndex.value).toBe(2);
-      expect(readStatuses(postListService)[4]).toBe("loaded");
-    });
-
-    test("ignores a page not next to a loaded one", () => {
-      const { postListService, pageFetches } = setup({ index: 3, posts: [FIRST, SECOND] });
-
-      postListService.showPage(6);
-      expect(pageFetches).toEqual([]);
-      expect(postListService.shownIndex.value).toBe(3);
-    });
-
-    test("ignores a page past the last or before the first", () => {
-      const { postListService, pageFetches } = setup({ index: 0, posts: [FIRST] });
-
-      postListService.showPage(1);
-      postListService.showPage(-1);
-      expect(pageFetches).toEqual([]);
-    });
-
-    test("fetches a page asked for twice once", () => {
-      const { postListService, pageFetches } = setup({ index: 3, posts: [FIRST, SECOND] });
-
-      postListService.showPage(4);
-      postListService.showPage(4);
-      expect(pageFetches.map(pageFetch => pageFetch.index)).toEqual([4]);
     });
   });
 });

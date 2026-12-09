@@ -9,12 +9,12 @@ export interface LightboxOverlayVisibilityConfiguration {
 }
 
 export class LightboxOverlayVisibility {
-  private readonly visibleState = new Signal(true);
   private readonly idleDelay: number;
   private readonly leaveDelay: number;
   private readonly scheduler: Pick<Scheduler, "schedule">;
   private holdCount = 0;
   private cancelHide: () => void = doNothing;
+  readonly #visible = new Signal(true);
 
   constructor(configuration: LightboxOverlayVisibilityConfiguration, scheduler: Pick<Scheduler, "schedule">) {
     this.idleDelay = configuration.idleDelay;
@@ -24,11 +24,11 @@ export class LightboxOverlayVisibility {
   }
 
   public get visible(): Readable<boolean> {
-    return this.visibleState;
+    return this.#visible;
   }
 
   public wake(): void {
-    this.visibleState.value = true;
+    this.#visible.value = true;
     this.scheduleHide(this.idleDelay);
   }
 
@@ -39,7 +39,7 @@ export class LightboxOverlayVisibility {
   public hold(): void {
     this.holdCount += 1;
     this.cancelHide();
-    this.visibleState.value = true;
+    this.#visible.value = true;
   }
 
   public release(): void {
@@ -52,7 +52,7 @@ export class LightboxOverlayVisibility {
 
     if (this.holdCount === 0) {
       this.cancelHide = this.scheduler.schedule(() => {
-        this.visibleState.value = false;
+        this.#visible.value = false;
       }, delay);
     }
   }

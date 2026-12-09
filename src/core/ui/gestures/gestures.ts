@@ -22,12 +22,12 @@ interface MutablePress {
 }
 
 export class Gestures {
-  private readonly isDraggingState = new Signal(false);
-  private readonly hoverPointState = new Signal<Point | undefined>(undefined);
   private readonly dragThreshold: number;
   private readonly element: HTMLElement;
   private readonly gestureHandlers: GestureHandlers;
   private mutablePress: MutablePress | undefined;
+  readonly #isDragging = new Signal(false);
+  readonly #hoverPoint = new Signal<Point | undefined>(undefined);
 
   constructor(configuration: GesturesConfiguration, dependencies: GesturesDependencies) {
     this.dragThreshold = configuration.dragThreshold;
@@ -43,11 +43,11 @@ export class Gestures {
   }
 
   public get isDragging(): Readable<boolean> {
-    return this.isDraggingState;
+    return this.#isDragging;
   }
 
   public get hoverPoint(): Readable<Point | undefined> {
-    return this.hoverPointState;
+    return this.#hoverPoint;
   }
 
   private listen<K extends keyof HTMLElementEventMap>(type: K, listener: (event: HTMLElementEventMap[K]) => void): void {
@@ -77,7 +77,7 @@ export class Gestures {
     const mutablePress = this.mutablePress;
     const point = this.locate(event);
 
-    this.hoverPointState.value = point;
+    this.#hoverPoint.value = point;
 
     if (mutablePress?.pointerId !== event.pointerId) {
       return;
@@ -90,7 +90,7 @@ export class Gestures {
     mutablePress.moved ||= Math.hypot(point.x - mutablePress.startPoint.x, point.y - mutablePress.startPoint.y) > this.dragThreshold;
 
     if (mutablePress.canDrag && mutablePress.moved) {
-      this.isDraggingState.value = true;
+      this.#isDragging.value = true;
     }
   };
 
@@ -108,12 +108,12 @@ export class Gestures {
   };
 
   private readonly onPointerLeave = (): void => {
-    this.hoverPointState.value = undefined;
+    this.#hoverPoint.value = undefined;
   };
 
   private readonly endPress = (): void => {
     this.mutablePress = undefined;
-    this.isDraggingState.value = false;
+    this.#isDragging.value = false;
   };
 
   private readonly onWheel = (event: WheelEvent): void => {

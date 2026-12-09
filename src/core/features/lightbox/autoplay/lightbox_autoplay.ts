@@ -22,9 +22,9 @@ interface LightboxAutoplayCountdown {
 
 export class LightboxAutoplay {
   public readonly countdown: Readable<LightboxAutoplayCountdown | undefined>;
-  private readonly isPlayingState = new Signal(false);
   private cancelStep: (() => void) | undefined;
   private releaseVideo: (() => void) | undefined;
+  readonly #isPlaying = new Signal(false);
 
   constructor(configuration: LightboxAutoplayConfiguration, dependencies: LightboxAutoplayDependencies) {
     const { scheduler, lightboxNavigation, canCountDown, video } = dependencies;
@@ -35,7 +35,7 @@ export class LightboxAutoplay {
 
     this.countdown = computed(() => {
       const mediaItem = currentItem.value;
-      return this.isPlayingState.value && mediaItem !== undefined && canCountDown.value ? { mediaItem, duration: configuration.interval } : undefined;
+      return this.#isPlaying.value && mediaItem !== undefined && canCountDown.value ? { mediaItem, duration: configuration.interval } : undefined;
     });
     effect(() => {
       const lightboxAutoplayCountdown = this.countdown.value;
@@ -47,11 +47,11 @@ export class LightboxAutoplay {
       const shown = video.value;
 
       this.releaseVideo?.();
-      this.releaseVideo = this.isPlayingState.value && shown !== undefined ? advanceWhenEnded(shown, showNext) : undefined;
+      this.releaseVideo = this.#isPlaying.value && shown !== undefined ? advanceWhenEnded(shown, showNext) : undefined;
     });
     effect(() => {
       if (!isOpen.value) {
-        this.isPlayingState.value = false;
+        this.#isPlaying.value = false;
       }
     });
     onCleanup(() => {
@@ -61,11 +61,11 @@ export class LightboxAutoplay {
   }
 
   public get isPlaying(): Readable<boolean> {
-    return this.isPlayingState;
+    return this.#isPlaying;
   }
 
   public toggle(): void {
-    this.isPlayingState.value = !this.isPlayingState.peek();
+    this.#isPlaying.value = !this.#isPlaying.peek();
   }
 }
 

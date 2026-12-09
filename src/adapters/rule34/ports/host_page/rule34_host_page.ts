@@ -12,7 +12,7 @@ export interface Rule34HostPageDependencies {
   rule34Document: Pick<
     Rule34Document,
     "clearNativePage" | "claimPostListContent" | "setHeaderVisible" | "setColorScheme" | "setTheme" | "clearTheme" | "setChromeColor"
-    | "reflectPostListPage" | "setPaginatorVisible"
+    | "reflectPostListPage" | "setPaginatorVisible" | "setSidebarVisible"
   >;
   claimBodyContent: () => HTMLElement;
 }
@@ -59,6 +59,10 @@ export class Rule34HostPage implements HostPage {
 
   public setPaginatorVisible(visible: boolean): void {
     this.dependencies.rule34Document.setPaginatorVisible(visible);
+  }
+
+  public setSidebarVisible(visible: boolean): void {
+    this.dependencies.rule34Document.setSidebarVisible(visible);
   }
 
   public claimContent(): HTMLElement {

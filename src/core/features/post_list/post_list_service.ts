@@ -17,20 +17,19 @@ type PageRecord =
 
 export interface PostListService {
   readonly pages: Readable<ReadonlyMap<number, PageRecord>>;
-  readonly shownIndex: Readable<number>;
   readonly lastIndex: Readable<number | null>;
   readPosts(index: number): readonly Post[] | undefined;
-  load(): void;
-  showPage(index: number): void;
+  isPastEnd(index: number): boolean;
+  request(index: number): Promise<void>;
 }
 
 export function createPostListService(configuration: PostListServiceConfiguration, dependencies: PostListServiceDependencies): PostListService {
   const { initialPostListPage } = configuration;
   const { remotePostList } = dependencies;
   const { pageSize } = remotePostList;
-  const initialPageRecord: PageRecord = { status: "loaded", postListPage: initialPostListPage, last: initialPostListPage.posts.length < pageSize };
+  const isLast = (postListPage: PostListPage): boolean => postListPage.posts.length < pageSize;
+  const initialPageRecord: PageRecord = { status: "loaded", postListPage: initialPostListPage, last: isLast(initialPostListPage) };
   const pages = new Signal<ReadonlyMap<number, PageRecord>>(new Map([[initialPostListPage.index, initialPageRecord]]));
-  const shownIndex = new Signal(initialPostListPage.index);
   const lastIndex = computed(() => {
     for (const [index, pageRecord] of pages.value) {
       if (pageRecord.status === "loaded" && pageRecord.last) {
@@ -39,6 +38,7 @@ export function createPostListService(configuration: PostListServiceConfiguratio
     }
     return null;
   });
+  const requests = new Map<number, Promise<void>>();
   const setPageRecord = (index: number, pageRecord: PageRecord): void => {
     pages.value = new Map(pages.peek()).set(index, pageRecord);
   };
@@ -48,10 +48,6 @@ export function createPostListService(configuration: PostListServiceConfiguratio
     const knownLastIndex = lastIndex.peek();
     return index < 0 || (knownLastIndex !== null && index > knownLastIndex);
   };
-  const isLoaded = (index: number): boolean => pages.peek().get(index)?.status === "loaded";
-  const isReachable = (index: number): boolean => [index - 1, index, index + 1].some(isLoaded);
-
-  let requestedIndex = initialPostListPage.index;
 
   const store = (fetchedPostListPage: PostListPage): void => {
     const postIds = readPostIds();
@@ -59,50 +55,34 @@ export function createPostListService(configuration: PostListServiceConfiguratio
     setPageRecord(fetchedPostListPage.index, {
       status: "loaded",
       postListPage: { index: fetchedPostListPage.index, posts: fetchedPostListPage.posts.filter(post => !postIds.has(post.id)) },
-      last: fetchedPostListPage.posts.length < pageSize
+      last: isLast(fetchedPostListPage)
     });
-
-    if (fetchedPostListPage.index === requestedIndex) {
-      show(fetchedPostListPage.index);
-    }
-  };
-  const request = (index: number): void => {
-    if (isPastEnd(index) || pages.peek().has(index)) {
-      return;
-    }
-    setPageRecord(index, { status: "loading" });
-    remotePostList.fetchPage(index, () => setPageRecord(index, { status: "retrying" }))
-      .then(store)
-      .catch(console.error);
-  };
-  const preloadAround = (index: number): void => {
-    request(index + 1);
-    request(index - 1);
-  };
-  const show = (index: number): void => {
-    shownIndex.value = index;
-    preloadAround(index);
   };
   return {
     pages,
-    shownIndex,
     lastIndex,
     readPosts: (index): readonly Post[] | undefined => {
       const pageRecord = pages.value.get(index);
       return pageRecord?.status === "loaded" ? pageRecord.postListPage.posts : undefined;
     },
-    load: (): void => preloadAround(initialPostListPage.index),
-    showPage: (index): void => {
-      if (isPastEnd(index) || !isReachable(index)) {
-        return;
-      }
-      requestedIndex = index;
+    isPastEnd,
+    request: (index): Promise<void> => {
+      const existingRequest = requests.get(index);
 
-      if (isLoaded(index)) {
-        show(index);
-      } else {
-        request(index);
+      if (existingRequest !== undefined) {
+        return existingRequest;
       }
+
+      if (isPastEnd(index) || pages.peek().has(index)) {
+        return Promise.resolve();
+      }
+      setPageRecord(index, { status: "loading" });
+      const startedRequest = remotePostList.fetchPage(index, () => setPageRecord(index, { status: "retrying" }))
+        .then(store)
+        .catch(console.error);
+
+      requests.set(index, startedRequest);
+      return startedRequest;
     }
   };
 }

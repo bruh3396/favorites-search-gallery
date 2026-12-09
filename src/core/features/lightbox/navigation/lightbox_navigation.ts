@@ -18,35 +18,35 @@ interface State<T extends MediaItem> {
 
 export class LightboxNavigation<T extends MediaItem> {
   private readonly state = new Signal<State<T> | undefined>(undefined);
-  private readonly isOpenState = computed(() => this.state.value !== undefined);
-  private readonly currentItemState = computed(() => this.state.value?.current);
-  private readonly sequenceState = computed(() => this.state.value?.mediaSequence);
-  private readonly positionState = computed(() => {
-    const state = this.state.value;
-    return state?.mediaSequence.positionOf(state.current);
-  });
   private readonly settledEmitter = new Emitter<T>();
   private readonly closedEmitter = new Emitter<T>();
   private readonly settle: DebouncedTask<[T]>;
+  readonly #isOpen = computed(() => this.state.value !== undefined);
+  readonly #currentItem = computed(() => this.state.value?.current);
+  readonly #sequence = computed(() => this.state.value?.mediaSequence);
+  readonly #position = computed(() => {
+    const state = this.state.value;
+    return state?.mediaSequence.positionOf(state.current);
+  });
 
   constructor(configuration: LightboxNavigationConfiguration, scheduler: Pick<Scheduler, "schedule">) {
     this.settle = createDebouncedTask({ delay: configuration.settleDelay, leading: false }, scheduler, (item: T) => this.settledEmitter.emit(item));
   }
 
   public get isOpen(): Readable<boolean> {
-    return this.isOpenState;
+    return this.#isOpen;
   }
 
   public get currentItem(): Readable<T | undefined> {
-    return this.currentItemState;
+    return this.#currentItem;
   }
 
   public get sequence(): Readable<MediaSequence<T> | undefined> {
-    return this.sequenceState;
+    return this.#sequence;
   }
 
   public get position(): Readable<MediaSequencePosition | undefined> {
-    return this.positionState;
+    return this.#position;
   }
 
   public get settled(): Occurrence<T> {
