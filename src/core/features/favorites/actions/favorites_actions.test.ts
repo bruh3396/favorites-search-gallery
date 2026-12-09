@@ -166,4 +166,34 @@ describe("FavoritesActions", () => {
     expect(seen).toEqual([true]);
     stop();
   });
+
+  describe("markFavorited", () => {
+    test("marks a post read later as favorited", async() => {
+      const { favoritesActions } = await setup({ favoritedByDefault: false });
+
+      favoritesActions.markFavorited(["1"]);
+      expect(favoritesActions.isFavorited("1")).toBe(true);
+      expect(favoritesActions.isFavorited("2")).toBe(false);
+    });
+
+    test("reruns an effect that already read a marked post", async() => {
+      const { favoritesActions } = await setup({ favoritedByDefault: false });
+      const seen: boolean[] = [];
+      const stop = effect(() => {
+        seen.push(favoritesActions.isFavorited("1"));
+      });
+
+      favoritesActions.markFavorited(["1"]);
+      expect(seen).toEqual([false, true]);
+      stop();
+    });
+
+    test("lets a marked post be removed", async() => {
+      const { favoritesActions } = await setup({ favoritedByDefault: false });
+
+      favoritesActions.markFavorited(["1"]);
+      await favoritesActions.remove("1");
+      expect(favoritesActions.isFavorited("1")).toBe(false);
+    });
+  });
 });

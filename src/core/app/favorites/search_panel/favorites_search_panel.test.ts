@@ -79,6 +79,7 @@ function setup(): Setup {
     submittedQueries: new Signal<readonly string[]>(["cat"]),
     submit,
     focusSearch: new Emitter<void>(),
+    appendToSearch: new Emitter<string>(),
     fieldTrailingChild,
     subheaderChild,
     scrubberChild,

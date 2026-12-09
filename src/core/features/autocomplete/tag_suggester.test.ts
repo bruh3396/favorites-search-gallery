@@ -10,7 +10,7 @@ const TAG_CATEGORY_BY_TAG: Record<string, TagCategory> = { cats: "character", ca
 function createTagSuggester(maxSuggestionCount: number = 10): TagSuggester {
   return new TagSuggester({ maxSuggestionCount }, {
     getTagsStartingWith: prefix => Object.keys(TAG_COUNTS).filter(tag => tag.startsWith(prefix)),
-    countFavoritesWithTag: tag => TAG_COUNTS[tag],
+    countPostsWithTag: tag => TAG_COUNTS[tag],
     getTagCategory: tagName => TAG_CATEGORY_BY_TAG[tagName]
   });
 }
@@ -38,7 +38,7 @@ describe("TagSuggester", () => {
     test.each(["artist", "character", "copyright", "metadata"] as const)("tints a %s tag by its category", tagCategory => {
       const tagSuggester = new TagSuggester({ maxSuggestionCount: 10 }, {
         getTagsStartingWith: (): string[] => ["cats"],
-        countFavoritesWithTag: (): number => 1,
+        countPostsWithTag: (): number => 1,
         getTagCategory: (): TagCategory => tagCategory
       });
 

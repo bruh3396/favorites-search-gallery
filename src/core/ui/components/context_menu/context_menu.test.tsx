@@ -341,6 +341,19 @@ describe("ContextMenu", () => {
     expect([isMenuFocused, document.activeElement === button]).toEqual([true, true]);
   });
 
+  test("returns focus without scrolling to the element", () => {
+    const { target } = setup([buildContextMenuItem()]);
+    const button = document.createElement("button");
+
+    target.append(button);
+    button.focus();
+    rightClick(target);
+    const focus = vi.spyOn(button, "focus");
+
+    press("Escape");
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+  });
+
   test("closes when disposed", () => {
     const { target, dispose } = setup([buildContextMenuItem()]);
 

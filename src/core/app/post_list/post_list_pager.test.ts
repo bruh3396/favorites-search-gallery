@@ -18,6 +18,7 @@ const [A, B, C, D, E, F] = ["a", "b", "c", "d", "e", "f"].map(id => createPost({
 function setup(initialPostListPage: PostListPage): Setup {
   const resolvers: Map<number, (postListPage: PostListPage) => void> = new Map();
   const postListService = createPostListService({ initialPostListPage }, {
+    remoteMedia: { probePreviewAspectRatio: (): Promise<number> => Promise.reject(new Error("Unmeasured")) },
     remotePostList: {
       pageSize: 2,
       fetchPage: (index): Promise<PostListPage> => {
@@ -48,6 +49,81 @@ describe("PostListPager", () => {
 
   test("fetches nothing until loaded", () => {
     expect(setup({ index: 3, posts: [A, B] }).readFetchedIndexes()).toEqual([]);
+  });
+
+  test("awaits the requested page until it loads", async() => {
+    const { postListPager, resolvePage } = setup({ index: 3, posts: [A, B] });
+    const awaitedIndexBefore = postListPager.awaitedIndex.value;
+    const landed = postListPager.goTo(4);
+    const awaitedIndexWhileLoading = postListPager.awaitedIndex.value;
+
+    await resolvePage(4, [C, D]);
+    await landed;
+    expect([awaitedIndexBefore, awaitedIndexWhileLoading, postListPager.awaitedIndex.value]).toEqual([null, 4, null]);
+  });
+
+  test("awaits nothing on a page that is already loaded", async() => {
+    const { postListPager, resolvePage } = setup({ index: 3, posts: [A, B] });
+
+    postListPager.load();
+    await resolvePage(4, [C, D]);
+    postListPager.goTo(4).catch(console.error);
+    expect(postListPager.awaitedIndex.value).toBeNull();
+  });
+
+  test("allows stepping onto a loading page next to a loaded one", () => {
+    const { postListPager } = setup({ index: 3, posts: [A, B] });
+
+    postListPager.load();
+    expect([postListPager.canGoToPrevious.value, postListPager.canGoToNext.value]).toEqual([true, true]);
+  });
+
+  test("blocks a step while a requested page is awaited", () => {
+    const { postListPager } = setup({ index: 3, posts: [A, B] });
+
+    postListPager.goTo(4).catch(console.error);
+    expect([postListPager.canGoToPrevious.value, postListPager.canGoToNext.value]).toEqual([false, false]);
+  });
+
+  test("allows stepping again once the awaited page lands", async() => {
+    const { postListPager, resolvePage } = setup({ index: 3, posts: [A, B] });
+    const landed = postListPager.goTo(4);
+
+    await resolvePage(4, [C, D]);
+    await landed;
+    expect([postListPager.canGoToPrevious.value, postListPager.canGoToNext.value]).toEqual([true, true]);
+  });
+
+  test("blocks a step before the first page or past the last", async() => {
+    const { postListPager, resolvePage } = setup({ index: 0, posts: [A, B] });
+    const landed = postListPager.goTo(1);
+
+    await resolvePage(1, [C]);
+    await landed;
+    const canGoToNextOnLast = postListPager.canGoToNext.value;
+
+    await postListPager.goTo(0);
+    expect([canGoToNextOnLast, postListPager.canGoToPrevious.value]).toEqual([false, false]);
+  });
+
+  test("holds the next step pending until its page lands", async() => {
+    const { postListPager, resolvePage } = setup({ index: 3, posts: [A, B] });
+    const landed = postListPager.goTo(4);
+    const pendingWhileLoading = [postListPager.previousPending.value, postListPager.nextPending.value];
+
+    await resolvePage(4, [C, D]);
+    await landed;
+    expect([pendingWhileLoading, [postListPager.previousPending.value, postListPager.nextPending.value]]).toEqual([[false, true], [false, false]]);
+  });
+
+  test("holds the previous step pending until its page lands", async() => {
+    const { postListPager, resolvePage } = setup({ index: 3, posts: [A, B] });
+    const landed = postListPager.goTo(2);
+    const pendingWhileLoading = [postListPager.previousPending.value, postListPager.nextPending.value];
+
+    await resolvePage(2, [C, D]);
+    await landed;
+    expect([pendingWhileLoading, [postListPager.previousPending.value, postListPager.nextPending.value]]).toEqual([[true, false], [false, false]]);
   });
 
   describe("load", () => {
@@ -123,6 +199,53 @@ describe("PostListPager", () => {
       await postListPager.goTo(-1);
       expect(readFetchedIndexes()).toEqual([]);
       expect(postListPager.requestedIndex.value).toBe(0);
+    });
+  });
+
+  describe("goToNext", () => {
+    test("steps onto the next page once it loads", async() => {
+      const { postListPager, resolvePage } = setup({ index: 3, posts: [A, B] });
+      const landed = postListPager.goToNext();
+
+      await resolvePage(4, [C, D]);
+      await landed;
+      expect(postListPager.shownIndex.value).toBe(4);
+    });
+
+    test("steps from the requested page while it is still being shown", async() => {
+      const { postListPager, resolvePage } = setup({ index: 3, posts: [A, B] });
+
+      postListPager.load();
+      await resolvePage(4, [C, D]);
+      postListPager.goToNext().catch(console.error);
+      postListPager.goToNext().catch(console.error);
+      expect([postListPager.requestedIndex.value, postListPager.shownIndex.value]).toEqual([5, 3]);
+    });
+
+    test("ignores a press while a requested page is awaited", async() => {
+      const { postListPager, readFetchedIndexes } = setup({ index: 3, posts: [A, B] });
+
+      postListPager.goToNext().catch(console.error);
+      await postListPager.goToNext();
+      expect([postListPager.requestedIndex.value, readFetchedIndexes()]).toEqual([4, [4]]);
+    });
+  });
+
+  describe("goToPrevious", () => {
+    test("steps onto the previous page once it loads", async() => {
+      const { postListPager, resolvePage } = setup({ index: 3, posts: [A, B] });
+      const landed = postListPager.goToPrevious();
+
+      await resolvePage(2, [C, D]);
+      await landed;
+      expect(postListPager.shownIndex.value).toBe(2);
+    });
+
+    test("ignores a press on the first page", async() => {
+      const { postListPager, readFetchedIndexes } = setup({ index: 0, posts: [A, B] });
+
+      await postListPager.goToPrevious();
+      expect([postListPager.requestedIndex.value, readFetchedIndexes()]).toEqual([0, []]);
     });
   });
 });

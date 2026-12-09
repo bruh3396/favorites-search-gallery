@@ -17,4 +17,16 @@ describe("TermGroupCell", () => {
 
     expect([readSingle(1), readSingle(2)]).toEqual([true, false]);
   });
+
+  test("shows as pressed only while the primary button is down", () => {
+    const { result: element } = render(document, () => (
+      <TermGroupCell term="red_hair" count={2} tile={document.createElement("div")} />
+    ));
+    const readPressed = (type: string, button = 0): boolean => {
+      element.dispatchEvent(new PointerEvent(type, { button }));
+      return element.hasAttribute("data-pressed");
+    };
+
+    expect([readPressed("pointerdown", 2), readPressed("pointerdown"), readPressed("pointerup")]).toEqual([false, true, false]);
+  });
 });

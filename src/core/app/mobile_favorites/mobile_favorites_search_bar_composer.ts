@@ -35,7 +35,7 @@ export function composeMobileFavoritesSearchBar(dependencies: MobileFavoritesSea
       new MetatagSuggester(),
       new TagSuggester(DEFAULT_TAG_SUGGESTER_CONFIGURATION, {
         getTagsStartingWith: favoritesService.getTagsStartingWith,
-        countFavoritesWithTag: favoritesService.countFavoritesWithTag,
+        countPostsWithTag: favoritesService.countFavoritesWithTag,
         getTagCategory: (tagName): TagCategory | undefined => tagCategoryLibrary.get(tagName)
       })
     ]

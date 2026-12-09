@@ -1,0 +1,93 @@
+.fsg-PostListPagerBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fsg-floating-text);
+}
+
+.fsg-PostListPagerBar-circle,
+.fsg-PostListPagerBar-island {
+  box-sizing: border-box;
+  block-size: 52px;
+  border: 1px solid var(--fsg-floating-border);
+  border-radius: var(--fsg-shape-corner-full);
+  background: var(--fsg-floating-background);
+  -webkit-backdrop-filter: var(--fsg-floating-backdrop-filter);
+  backdrop-filter: var(--fsg-floating-backdrop-filter);
+  box-shadow: var(--fsg-floating-shadow);
+}
+
+.fsg-PostListPagerBar-circle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 52px;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  transition: box-shadow var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard);
+}
+
+.fsg-PostListPagerBar-circle[data-long] {
+  font-size: 13px;
+}
+
+.fsg-PostListPagerBar-circle:hover {
+  background: rgb(38 42 50 / 80%);
+}
+
+.fsg-PostListPagerBar-circle[aria-expanded="false"] {
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 40%), var(--fsg-floating-shadow);
+}
+
+.fsg-PostListPagerBar-circle:focus-visible {
+  outline: 2px solid var(--fsg-floating-text);
+  outline-offset: 2px;
+}
+
+.fsg-PostListPagerBar-island {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+}
+
+.fsg-PostListPagerBar-island[hidden] {
+  display: none;
+}
+
+.fsg-PostListPagerBar-stepButton {
+  --fsg-IconButton-size: 40px;
+  --fsg-IconButton-icon-size: 20px;
+  --fsg-IconButton-corner: var(--fsg-shape-corner-full);
+  --fsg-IconButton-color: inherit;
+}
+
+.fsg-PostListPagerBar-stepButton[data-pending]::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: var(--fsg-shape-corner-full);
+  box-shadow: inset 0 0 0 2px currentColor;
+  animation: fsg-PostListPagerBar-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes fsg-PostListPagerBar-pulse {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fsg-PostListPagerBar-circle {
+    transition: none;
+  }
+
+  .fsg-PostListPagerBar-stepButton[data-pending]::after {
+    animation: none;
+  }
+}

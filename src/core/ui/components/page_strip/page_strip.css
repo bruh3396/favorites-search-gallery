@@ -1,0 +1,81 @@
+.fsg-PageStrip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  block-size: 34px;
+  padding-inline: 6px;
+}
+
+.fsg-PageStrip-square {
+  flex: none;
+  inline-size: 9px;
+  block-size: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 35%, transparent);
+  cursor: pointer;
+  transition:
+    background-color var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard),
+    block-size var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard);
+}
+
+.fsg-PageStrip-square:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 70%, transparent);
+}
+
+.fsg-PageStrip-square:disabled {
+  cursor: default;
+}
+
+.fsg-PageStrip-square:focus-visible {
+  outline: 2px solid var(--fsg-color-primary);
+  outline-offset: 1px;
+}
+
+.fsg-PageStrip-square[aria-current="page"] {
+  block-size: 28px;
+  background: currentColor;
+}
+
+.fsg-PageStrip-square[data-status="loading"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--fsg-color-primary);
+  animation: fsg-PageStrip-pulse 1s ease-in-out infinite alternate;
+}
+
+.fsg-PageStrip-square[data-status="retrying"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--fsg-color-error);
+  animation: fsg-PageStrip-pulse 1.6s ease-in-out infinite alternate;
+}
+
+.fsg-PageStrip-square[data-status="unknown"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.fsg-PageStrip-cap {
+  flex: none;
+  inline-size: 4px;
+  block-size: 4px;
+  margin-inline: 2px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+@keyframes fsg-PageStrip-pulse {
+  from { opacity: 1; }
+  to { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fsg-PageStrip-square {
+    transition: none;
+  }
+
+  .fsg-PageStrip-square[data-status] {
+    animation: none;
+  }
+}

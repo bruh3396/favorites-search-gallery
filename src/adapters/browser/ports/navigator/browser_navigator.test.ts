@@ -13,4 +13,12 @@ describe("BrowserNavigator", () => {
     new BrowserNavigator().open("https://file");
     expect(open).toHaveBeenCalledWith("https://file", "_blank");
   });
+
+  test("loads a URL in the current tab", () => {
+    const assign = vi.fn();
+
+    vi.stubGlobal("window", { location: { assign } });
+    new BrowserNavigator().navigate("https://search");
+    expect(assign).toHaveBeenCalledWith("https://search");
+  });
 });

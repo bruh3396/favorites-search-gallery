@@ -21,9 +21,16 @@ const FIRST = createPost({ id: "1" });
 const SECOND = createPost({ id: "2" });
 const THIRD = createPost({ id: "3" });
 
-function setup(initialPostListPage: PostListPage): Setup {
+function setup(initialPostListPage: PostListPage, previewAspectRatio?: number): Setup {
   const pageFetches: PageFetch[] = [];
+  const probePreviewAspectRatio = (): Promise<number> => {
+    if (previewAspectRatio === undefined) {
+      return Promise.reject(new Error("Unmeasured"));
+    }
+    return Promise.resolve(previewAspectRatio);
+  };
   const postListService = createPostListService({ initialPostListPage }, {
+    remoteMedia: { probePreviewAspectRatio },
     remotePostList: {
       pageSize: 2,
       fetchPage: (index, onRetry): Promise<PostListPage> => {
@@ -63,6 +70,16 @@ describe("createPostListService", () => {
 
   test("ends at an empty initial page", () => {
     expect(setup({ index: 5, posts: [] }).postListService.lastIndex.value).toBe(5);
+  });
+
+  describe("load", () => {
+    test("measures the initial page's unsized posts, keeping a sized one as it is", async() => {
+      const sizedPost = createPost({ id: "4", width: 200, height: 100 });
+      const { postListService } = setup({ index: 3, posts: [FIRST, sizedPost] }, 0.5);
+
+      await postListService.load();
+      expect(postListService.readPosts(3)).toEqual([{ ...FIRST, previewAspectRatio: 0.5 }, sizedPost]);
+    });
   });
 
   describe("readPosts", () => {
@@ -108,6 +125,14 @@ describe("createPostListService", () => {
       postListService.request(4).catch(console.error);
       expect(pageFetches.map(pageFetch => pageFetch.index)).toEqual([4]);
       expect(readStatuses(postListService)).toEqual({ 3: "loaded", 4: "loading" });
+    });
+
+    test("stores a fetched page with its posts measured", async() => {
+      const { postListService, pageFetches } = setup({ index: 3, posts: [FIRST, SECOND] }, 0.5);
+
+      postListService.request(4).catch(console.error);
+      await resolvePageFetch(pageFetches[0], [THIRD]);
+      expect(postListService.readPosts(4)).toEqual([{ ...THIRD, previewAspectRatio: 0.5 }]);
     });
 
     test("settles once the page is stored", async() => {

@@ -17,6 +17,7 @@ export interface AutocompleteDependencies {
 
 export class Autocomplete implements TextAssist {
   private foundSearchTerm: FoundSearchTerm | undefined;
+  private revision = 0;
   readonly #suggestions = new Signal<readonly AutocompleteSuggestion[]>([]);
   readonly #highlightedIndex = new Signal<number | null>(null);
   readonly #textEdits = new Emitter<TextEdit>();
@@ -41,12 +42,14 @@ export class Autocomplete implements TextAssist {
 
   public update(query: string, caret: number): void {
     this.foundSearchTerm = findSearchTerm(query, caret);
+    this.revision += 1;
     this.#highlightedIndex.value = null;
-    this.#suggestions.value = this.listSuggestions(query);
+    this.showSuggestions(query);
   }
 
   public close(): void {
     this.foundSearchTerm = undefined;
+    this.revision += 1;
     this.#suggestions.value = [];
     this.#highlightedIndex.value = null;
   }
@@ -109,16 +112,33 @@ export class Autocomplete implements TextAssist {
     }
   }
 
-  private listSuggestions(query: string): readonly AutocompleteSuggestion[] {
+  private showSuggestions(query: string): void {
     const { foundSearchTerm } = this;
+    const currentRevision = this.revision;
 
     if (foundSearchTerm === undefined || isUnsuggestable(query, foundSearchTerm)) {
-      return [];
+      this.#suggestions.value = [];
+      return;
     }
     const prefix = foundSearchTerm.prefix.toLowerCase();
-    return this.dependencies.suggesters
-      .flatMap(suggester => suggester.suggest(prefix))
-      .map(autocompleteSuggestion => ({ ...autocompleteSuggestion, matchedLength: prefix.length }));
+    const suggested = this.dependencies.suggesters.map(suggester => suggester.suggest(prefix));
+    const shown = suggested.map(suggestions => (suggestions instanceof Promise ? [] : suggestions));
+    const show = (): void => {
+      this.#suggestions.value = shown.flat().map(autocompleteSuggestion => ({ ...autocompleteSuggestion, matchedLength: prefix.length }));
+    };
+
+    show();
+    suggested.forEach((suggestions, index) => {
+      if (!(suggestions instanceof Promise)) {
+        return;
+      }
+      suggestions.then(autocompleteSuggestions => {
+        if (currentRevision === this.revision) {
+          shown[index] = autocompleteSuggestions;
+          show();
+        }
+      }, () => undefined);
+    });
   }
 }
 

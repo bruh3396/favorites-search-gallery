@@ -3,6 +3,7 @@ import { Autocomplete } from "@/core/features/autocomplete/autocomplete";
 import { AutocompleteSuggestion } from "@/core/features/autocomplete/autocomplete_suggestion";
 import { Suggestion } from "@/core/ui/components/suggestion_list/suggestion";
 import { TextEdit } from "@/core/ui/components/text_assist/text_edit";
+import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 const WORDS = ["cat", "cat_ears", "cats", "score:", "(cat"];
 
@@ -49,6 +50,44 @@ describe("Autocomplete", () => {
 
       type(autocomplete, "ca");
       expect(listTexts(autocomplete)).toEqual(["cat", "cab"]);
+    });
+
+    test("adds a late suggester's suggestions once they arrive, keeping suggester order", async() => {
+      const late = Promise.withResolvers<Suggestion[]>();
+      const autocomplete = new Autocomplete({
+        suggesters: [{ suggest: (): Promise<Suggestion[]> => late.promise }, { suggest: (): Suggestion[] => [{ text: "cab" }] }]
+      });
+
+      type(autocomplete, "ca");
+      expect(listTexts(autocomplete)).toEqual(["cab"]);
+      late.resolve([{ text: "cat" }]);
+      await flushMicrotasks();
+      expect(listTexts(autocomplete)).toEqual(["cat", "cab"]);
+    });
+
+    test.each([
+      ["the word changed", (autocomplete: Autocomplete): void => type(autocomplete, "cab")],
+      ["the list closed", (autocomplete: Autocomplete): void => autocomplete.close()]
+    ])("drops late suggestions once %s", async(_, moveOn) => {
+      const late = Promise.withResolvers<Suggestion[]>();
+      const suggest = (prefix: string): Promise<Suggestion[]> | Suggestion[] => (prefix === "ca" ? late.promise : []);
+      const autocomplete = new Autocomplete({ suggesters: [{ suggest }] });
+
+      type(autocomplete, "ca");
+      moveOn(autocomplete);
+      late.resolve([{ text: "cat" }]);
+      await flushMicrotasks();
+      expect(listTexts(autocomplete)).toEqual([]);
+    });
+
+    test("keeps the other suggestions when a late suggester fails", async() => {
+      const autocomplete = new Autocomplete({
+        suggesters: [{ suggest: (): Promise<Suggestion[]> => Promise.reject(new Error("offline")) }, { suggest: (): Suggestion[] => [{ text: "cab" }] }]
+      });
+
+      type(autocomplete, "ca");
+      await flushMicrotasks();
+      expect(listTexts(autocomplete)).toEqual(["cab"]);
     });
 
     test("suggests after a negation", () => {

@@ -1,0 +1,59 @@
+.fsg-PostListWaitStatus {
+  --fsg-color-on-surface-variant: rgb(255 255 255 / 72%);
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  block-size: 36px;
+  padding-inline: 14px;
+  border: 1px solid var(--fsg-floating-border);
+  border-radius: var(--fsg-shape-corner-full);
+  background: var(--fsg-floating-background);
+  -webkit-backdrop-filter: var(--fsg-floating-backdrop-filter);
+  backdrop-filter: var(--fsg-floating-backdrop-filter);
+  box-shadow: var(--fsg-floating-shadow);
+  color: var(--fsg-floating-text);
+  white-space: nowrap;
+}
+
+.fsg-PostListWaitStatus[hidden] {
+  display: none;
+}
+
+.fsg-PostListWaitStatus-spinner {
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 14px;
+  block-size: 14px;
+  border: 2px solid rgb(255 255 255 / 20%);
+  border-block-start-color: currentColor;
+  border-radius: 50%;
+  animation: fsg-PostListWaitStatus-spin 0.7s linear infinite;
+}
+
+.fsg-PostListWaitStatus[data-status="retrying"] .fsg-PostListWaitStatus-spinner {
+  border-block-start-color: var(--fsg-color-error);
+  animation-duration: 1.6s;
+}
+
+.fsg-PostListWaitStatus-link {
+  color: inherit;
+  font-size: var(--fsg-typescale-label-medium-size);
+  text-underline-offset: 2px;
+}
+
+.fsg-PostListWaitStatus-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@keyframes fsg-PostListWaitStatus-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fsg-PostListWaitStatus-spinner {
+    animation: none;
+  }
+}

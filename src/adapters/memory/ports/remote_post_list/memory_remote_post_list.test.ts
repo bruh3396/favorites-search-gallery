@@ -28,4 +28,8 @@ describe("MemoryRemotePostList", () => {
     expect(await pageAt(2)).toEqual({ index: 2, postIds: ["5"] });
     expect(await pageAt(3)).toEqual({ index: 3, postIds: [] });
   });
+
+  test("addresses each page by its index", () => {
+    expect(createPostList().pageUrl(2)).toBe("#page-2");
+  });
 });

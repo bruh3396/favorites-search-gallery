@@ -16,6 +16,7 @@ export interface FavoritesActionsDependencies {
 
 export class FavoritesActions {
   private readonly favorited = new Map<string, Signal<boolean>>();
+  private readonly markedPostIds = new Set<string>();
 
   constructor(private readonly configuration: FavoritesActionsConfiguration, private readonly dependencies: FavoritesActionsDependencies) { }
 
@@ -58,13 +59,24 @@ export class FavoritesActions {
     return this.getSignal(postId).value;
   }
 
+  public markFavorited(postIds: readonly string[]): void {
+    for (const postId of postIds) {
+      this.markedPostIds.add(postId);
+      const existing = this.favorited.get(postId);
+
+      if (existing !== undefined) {
+        existing.value = true;
+      }
+    }
+  }
+
   private getSignal(postId: string): Signal<boolean> {
     const existing = this.favorited.get(postId);
 
     if (existing !== undefined) {
       return existing;
     }
-    const isFavorited = new Signal(this.configuration.favoritedByDefault);
+    const isFavorited = new Signal(this.configuration.favoritedByDefault || this.markedPostIds.has(postId));
 
     this.favorited.set(postId, isFavorited);
     return isFavorited;

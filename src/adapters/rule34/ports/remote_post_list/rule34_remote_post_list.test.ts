@@ -22,7 +22,10 @@ const RETRY_DELAY = 60_000;
 function setup(fetchPostListPage: FetchPostListPage = vi.fn(() => Promise.resolve(OTHER_PAGE)), initialPagePosts: Post[] = LANDING_PAGE): Setup {
   const scheduler = new MemoryScheduler();
   const readPostListPage = vi.fn((): Post[] => initialPagePosts);
-  const rule34Client = { readPostListPage, fetchPostListPage };
+  const rule34Client = {
+    readPostListPage, fetchPostListPage,
+    postListPageUrl: (searchQuery: string, pageIndex: number): string => `https://example.com/?tags=${searchQuery}&page=${pageIndex}`
+  };
   const rule34Document = { readSearchQuery: (): string => "apple banana", readPostListPageIndex: (): number => 2 };
   const remotePostList = new Rule34RemotePostList({ rule34Client, rule34Document, scheduler });
   return { remotePostList, scheduler, readPostListPage, fetchPostListPage };
@@ -56,6 +59,14 @@ describe("Rule34RemotePostList", () => {
     const { remotePostList } = setup(undefined, []);
 
     expect(remotePostList.readInitialPage()).toEqual({ index: 2, posts: [] });
+  });
+
+  test("reports the search the browser opened", () => {
+    expect(setup().remotePostList.searchQuery).toBe("apple banana");
+  });
+
+  test("addresses a page of the same search", () => {
+    expect(setup().remotePostList.pageUrl(5)).toBe("https://example.com/?tags=apple banana&page=5");
   });
 
   test("fetches any other page of the same search", async() => {

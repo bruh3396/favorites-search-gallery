@@ -43,6 +43,7 @@ import { Rule34RemotePages } from "@/adapters/rule34/ports/remote_pages/rule34_r
 import { Rule34RemotePostList } from "@/adapters/rule34/ports/remote_post_list/rule34_remote_post_list";
 import { Rule34RemotePosts } from "@/adapters/rule34/ports/remote_posts/rule34_remote_posts";
 import { Rule34RemoteTagCategories } from "@/adapters/rule34/ports/remote_tag_categories/rule34_remote_tag_categories";
+import { Rule34RemoteTagSuggestions } from "@/adapters/rule34/ports/remote_tag_suggestions/rule34_remote_tag_suggestions";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { UnavailableRemotePosts } from "@/core/boundary/ports/remote_posts/unavailable_remote_posts";
 import { V1Storage } from "@/adapters/browser/v1_storage/v1_storage";
@@ -279,6 +280,7 @@ function startPostListApp(environment: Environment, {
     hostPage,
     localTagCategories: new IndexedDbLocalTagCategories(indexedDbClient),
     remoteTagCategories: new Rule34RemoteTagCategories({ fetch }),
+    remoteTagSuggestions: new Rule34RemoteTagSuggestions({ fetch }),
     remoteTagDictionary: new FrozenCobaltRemoteTagDictionary(DEFAULT_FROZEN_COBALT_REMOTE_TAG_DICTIONARY_CONFIGURATION, { scheduler, fetch })
   }).mount(hostPage.claimContent());
 }

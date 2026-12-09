@@ -19,7 +19,7 @@ export const DEFAULT_TAG_SUGGESTER_CONFIGURATION: TagSuggesterConfiguration = {
 
 export interface TagSuggesterDependencies {
   getTagsStartingWith: (prefix: string) => readonly string[];
-  countFavoritesWithTag: (tagName: string) => number;
+  countPostsWithTag: (tagName: string) => number;
   getTagCategory: (tagName: string) => TagCategory | undefined;
 }
 
@@ -30,9 +30,9 @@ export class TagSuggester implements Suggester {
   ) { }
 
   public suggest(prefix: string): readonly AutocompleteSuggestion[] {
-    const { getTagsStartingWith, countFavoritesWithTag, getTagCategory } = this.dependencies;
+    const { getTagsStartingWith, countPostsWithTag, getTagCategory } = this.dependencies;
     return getTagsStartingWith(prefix)
-      .map(tagName => ({ tagName, count: countFavoritesWithTag(tagName) }))
+      .map(tagName => ({ tagName, count: countPostsWithTag(tagName) }))
       .toSorted((a, b) => b.count - a.count)
       .slice(0, this.configuration.maxSuggestionCount)
       .map(({ tagName, count }) => ({

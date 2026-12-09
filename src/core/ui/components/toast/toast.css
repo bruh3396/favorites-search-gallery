@@ -1,5 +1,5 @@
 .fsg-Toast {
-  inset: auto 0 24px;
+  inset: auto 0 var(--fsg-Toast-inset-block-end, 24px);
   box-sizing: border-box;
   inline-size: fit-content;
   max-inline-size: calc(100vw - 32px);

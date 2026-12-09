@@ -33,13 +33,13 @@ export class PostListSequence implements MediaSequence<Post> {
     const { postListService, postListPager } = this.dependencies;
     const shownIndex = postListPager.shownIndex.peek();
     const posts = untracked(() => [shownIndex - 1, shownIndex, shownIndex + 1].flatMap(index => postListService.readPosts(index) ?? []));
-    return Promise.resolve(getItemsAround(posts, posts.indexOf(post), count + 1).slice(1));
+    return Promise.resolve(getItemsAround(posts, findPostIndex(posts, post.id), count + 1).slice(1));
   }
 
   public positionOf(post: Post): MediaSequencePosition | undefined {
     const { postListService, postListPager } = this.dependencies;
     const shownIndex = postListPager.shownIndex.value;
-    const index = postListService.readPosts(shownIndex)!.indexOf(post);
+    const index = findPostIndex(postListService.readPosts(shownIndex)!, post.id);
     return index === -1 ? undefined : { index: (shownIndex * this.configuration.pageSize) + index, total: undefined };
   }
 
@@ -47,7 +47,7 @@ export class PostListSequence implements MediaSequence<Post> {
     const { postListService, postListPager } = this.dependencies;
     const shownIndex = postListPager.shownIndex.peek();
     const posts = untracked(() => postListService.readPosts(shownIndex))!;
-    const index = posts.indexOf(post);
+    const index = findPostIndex(posts, post.id);
     const targetIndex = shownIndex + offset;
 
     if (index === -1) {
@@ -64,4 +64,8 @@ export class PostListSequence implements MediaSequence<Post> {
     await postListPager.goTo(targetIndex);
     return postListPager.shownIndex.peek() === targetIndex ? pickEdge(untracked(() => postListService.readPosts(targetIndex))!) : undefined;
   }
+}
+
+function findPostIndex(posts: readonly Post[], postId: string): number {
+  return posts.findIndex(post => post.id === postId);
 }

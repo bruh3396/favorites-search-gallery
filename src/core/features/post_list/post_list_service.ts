@@ -1,7 +1,9 @@
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { Post } from "@/core/domain/post/post";
 import { PostListPage } from "@/core/domain/post_list/post_list_page";
+import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_post_list";
+import { fillPreviewAspectRatio } from "@/core/boundary/ports/remote_media/preview_aspect_ratio_filler";
 
 export interface PostListServiceConfiguration {
   readonly initialPostListPage: PostListPage;
@@ -9,6 +11,7 @@ export interface PostListServiceConfiguration {
 
 export interface PostListServiceDependencies {
   remotePostList: Pick<RemotePostList, "pageSize" | "fetchPage">;
+  remoteMedia: Pick<RemoteMedia, "probePreviewAspectRatio">;
 }
 
 type PageRecord =
@@ -18,6 +21,7 @@ type PageRecord =
 export interface PostListService {
   readonly pages: Readable<ReadonlyMap<number, PageRecord>>;
   readonly lastIndex: Readable<number | null>;
+  load(): Promise<void>;
   readPosts(index: number): readonly Post[] | undefined;
   isPastEnd(index: number): boolean;
   request(index: number): Promise<void>;
@@ -25,7 +29,8 @@ export interface PostListService {
 
 export function createPostListService(configuration: PostListServiceConfiguration, dependencies: PostListServiceDependencies): PostListService {
   const { initialPostListPage } = configuration;
-  const { remotePostList } = dependencies;
+  const { remotePostList, remoteMedia } = dependencies;
+  const fillPosts = (posts: readonly Post[]): Promise<Post[]> => Promise.all(posts.map(post => fillPreviewAspectRatio(post, remoteMedia)));
   const { pageSize } = remotePostList;
   const isLast = (postListPage: PostListPage): boolean => postListPage.posts.length < pageSize;
   const initialPageRecord: PageRecord = { status: "loaded", postListPage: initialPostListPage, last: isLast(initialPostListPage) };
@@ -49,18 +54,24 @@ export function createPostListService(configuration: PostListServiceConfiguratio
     return index < 0 || (knownLastIndex !== null && index > knownLastIndex);
   };
 
-  const store = (fetchedPostListPage: PostListPage): void => {
+  const store = async(fetchedPostListPage: PostListPage): Promise<void> => {
+    const filledPosts = await fillPosts(fetchedPostListPage.posts);
     const postIds = readPostIds();
 
     setPageRecord(fetchedPostListPage.index, {
       status: "loaded",
-      postListPage: { index: fetchedPostListPage.index, posts: fetchedPostListPage.posts.filter(post => !postIds.has(post.id)) },
+      postListPage: { index: fetchedPostListPage.index, posts: filledPosts.filter(post => !postIds.has(post.id)) },
       last: isLast(fetchedPostListPage)
     });
   };
   return {
     pages,
     lastIndex,
+    load: async(): Promise<void> => {
+      const filledPosts = await fillPosts(initialPostListPage.posts);
+
+      setPageRecord(initialPostListPage.index, { ...initialPageRecord, postListPage: { index: initialPostListPage.index, posts: filledPosts } });
+    },
     readPosts: (index): readonly Post[] | undefined => {
       const pageRecord = pages.value.get(index);
       return pageRecord?.status === "loaded" ? pageRecord.postListPage.posts : undefined;

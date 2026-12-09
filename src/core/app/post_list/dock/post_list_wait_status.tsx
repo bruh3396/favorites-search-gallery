@@ -1,0 +1,27 @@
+import { Readable, computed } from "@/core/utils/reactive/signal";
+import { StatusText } from "@/core/ui/components/status_text/status_text";
+import { h } from "@/core/ui/h/h";
+
+export const PostListWaitStatusClass = {
+  root: "fsg-PostListWaitStatus",
+  spinner: "fsg-PostListWaitStatus-spinner",
+  link: "fsg-PostListWaitStatus-link"
+} as const;
+
+export interface PostListWaitStatusProps {
+  status: Readable<"loading" | "retrying" | null>;
+  pageNumber: Readable<number>;
+  pageUrl: Readable<string>;
+}
+
+export function PostListWaitStatus({ status, pageNumber, pageUrl }: PostListWaitStatusProps): HTMLElement {
+  return (
+    <div className={PostListWaitStatusClass.root} data-status={status} hidden={computed(() => status.value === null)}>
+      <span className={PostListWaitStatusClass.spinner} aria-hidden="true" />
+      <StatusText text={computed(() => (status.value === "retrying" ? "Retrying…" : "Loading…"))} />
+      <a className={PostListWaitStatusClass.link} href={pageUrl} hidden={computed(() => status.value !== "retrying")}>
+        {computed(() => `Page ${pageNumber.value}`)}
+      </a>
+    </div>
+  );
+}

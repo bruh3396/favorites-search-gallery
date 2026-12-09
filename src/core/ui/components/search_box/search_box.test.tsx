@@ -12,13 +12,15 @@ interface Setup {
   element: HTMLElement;
   textarea: HTMLTextAreaElement;
   focusRequests: Emitter<void>;
+  appendRequests: Emitter<string>;
   onSearch: Mock<(query: string) => void>;
   dispose: () => void;
 }
 
 function setup(trailingChild?: HTMLElement): Setup {
   const options = {
-    label: "Search Favorites", query: new Signal(""), trailingChild, focusRequests: new Emitter<void>(), onSearch: vi.fn<(query: string) => void>()
+    label: "Search Favorites", query: new Signal(""), trailingChild, focusRequests: new Emitter<void>(), appendRequests: new Emitter<string>(),
+    onSearch: vi.fn<(query: string) => void>()
   };
   const { result: element, dispose } = render(document, () => <SearchBox {...options} />);
 
@@ -218,6 +220,25 @@ describe("SearchBox", () => {
     dispose();
     focusRequests.emit();
     expect(document.activeElement).not.toBe(textarea);
+  });
+
+  test.each([
+    ["apple ", "apple -id:1"],
+    ["", "-id:1"]
+  ])("appends a requested term to %j without searching", (typedText, appendedText) => {
+    const { textarea, appendRequests, onSearch } = setup();
+
+    type(textarea, typedText);
+    appendRequests.emit("-id:1");
+    expect([textarea.value, onSearch.mock.calls]).toEqual([appendedText, []]);
+  });
+
+  test("focuses the field with the caret after an appended term", () => {
+    const { textarea, appendRequests } = setup();
+
+    type(textarea, "apple");
+    appendRequests.emit("-id:1");
+    expect([document.activeElement, textarea.selectionStart, textarea.selectionEnd]).toEqual([textarea, 11, 11]);
   });
 
   test("works without focus requests", () => {

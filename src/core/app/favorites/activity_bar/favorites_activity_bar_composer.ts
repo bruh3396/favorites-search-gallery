@@ -36,6 +36,7 @@ export interface FavoritesActivityBarDependencies {
   progressByTool: Readonly<Partial<Record<FavoritesTool, Readable<number | null>>>>;
   navigator: Pick<Navigator, "open">;
   enterZen: () => void;
+  openWelcome: () => void;
 }
 
 export function composeFavoritesActivityBar(
@@ -43,7 +44,7 @@ export function composeFavoritesActivityBar(
   dependencies: FavoritesActivityBarDependencies
 ): HTMLElement {
   const {
-    favoritesPreferences, favoritesTabStripVisible, favoritesWorkspace, keyBindings, renderViewByTool, progressByTool, navigator, enterZen
+    favoritesPreferences, favoritesTabStripVisible, favoritesWorkspace, keyBindings, renderViewByTool, progressByTool, navigator, enterZen, openWelcome
   } = dependencies;
   const { tabManager } = favoritesWorkspace;
   const noProgress = new Signal<number | null>(null);
@@ -98,7 +99,7 @@ export function composeFavoritesActivityBar(
         onClick: () => favoritesWorkspace.toggleSplitViewTab()
       }),
       h(IconButton, {
-        icon: "leaf",
+        icon: "fullscreen",
         label: "Zen",
         title: computed(() => formatCommandTitle("Zen", keyBindings.value.toggleZen)),
         size: "large",
@@ -106,8 +107,11 @@ export function composeFavoritesActivityBar(
       }),
       h(AppMark, {
         scriptVersion: configuration.scriptVersion,
-        contextMenuItems: [HELP_LINKS.searchSyntax, HELP_LINKS.changelog, { ...HELP_LINKS.reportBug, startsGroup: true }]
-          .map(({ url, ...helpLink }) => ({ ...helpLink, onChoose: () => navigator.open(url) }))
+        contextMenuItems: [
+          { label: "Welcome", onChoose: openWelcome },
+          ...[HELP_LINKS.searchSyntax, HELP_LINKS.changelog, { ...HELP_LINKS.reportBug, startsGroup: true }]
+            .map(({ url, ...helpLink }) => ({ ...helpLink, onChoose: () => navigator.open(url) }))
+        ]
       })
     ]
   });

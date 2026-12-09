@@ -100,6 +100,12 @@ describe("Rule34Client", () => {
     });
   });
 
+  describe("postListPageUrl", () => {
+    test("links one page of the site's search for a query", () => {
+      expect(setup().rule34Client.postListPageUrl("apple", 3)).toBe(RULE34_URLS.postListPage("apple", 3));
+    });
+  });
+
   describe("wikiPageUrl", () => {
     test("links the site's wiki search for a tag", () => {
       expect(setup().rule34Client.wikiPageUrl("apple")).toBe(RULE34_URLS.wikiPage("apple"));

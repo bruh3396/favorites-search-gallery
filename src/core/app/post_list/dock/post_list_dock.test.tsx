@@ -1,0 +1,195 @@
+import { PostListDock, PostListDockClass } from "@/core/app/post_list/dock/post_list_dock";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { h, render } from "@/core/ui/h/h";
+import { Emitter } from "@/core/utils/reactive/emitter";
+import POST_LIST_DOCK_CSS from "@/core/app/post_list/dock/post_list_dock.css?inline";
+import { Signal } from "@/core/utils/reactive/signal";
+import { TextEdit } from "@/core/ui/components/text_assist/text_edit";
+import { expectClassesStyled } from "@/testing/css_utilities";
+
+interface Setup {
+  element: HTMLElement;
+  textarea: HTMLTextAreaElement;
+  settings: HTMLElement;
+  query: Signal<string>;
+  collapsed: Signal<boolean>;
+  search: (query: string) => void;
+  collapse: () => void;
+  expand: () => void;
+  addColumn: () => void;
+  removeColumn: () => void;
+  dispose: () => void;
+}
+
+function setup({ collapsed = false } = {}): Setup {
+  const settingsChild = document.createElement("button");
+  const options = {
+    query: new Signal("landscape -ai_generated"),
+    collapsed: new Signal(collapsed),
+    getTextSpans: (): [] => [],
+    search: vi.fn(),
+    collapse: vi.fn(),
+    expand: vi.fn(),
+    addColumn: vi.fn(),
+    removeColumn: vi.fn()
+  };
+  const textAssist = { textEdits: new Emitter<TextEdit>(), update: vi.fn(), close: vi.fn(), handleKey: vi.fn<(event: KeyboardEvent) => boolean>(() => false) };
+  const { result: element, dispose } = render(document, () => (
+    <PostListDock
+      {...options}
+      settingsChild={settingsChild}
+      fieldPopupChild={null}
+      textAssist={textAssist}
+      activeDescendantElement={new Signal<HTMLElement | null>(null)}
+    />
+  ));
+
+  document.body.append(element);
+  return {
+    ...options,
+    element,
+    textarea: element.querySelector("textarea")!,
+    settings: element.querySelector<HTMLElement>("[role=group]")!,
+    dispose
+  };
+}
+
+function findButton(element: HTMLElement, label: string): HTMLButtonElement {
+  return element.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+}
+
+function press(target: EventTarget, key: string): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+
+  target.dispatchEvent(event);
+  return event;
+}
+
+function isShown(element: HTMLElement): boolean {
+  return element.closest("[hidden]") === null;
+}
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+describe("PostListDock", () => {
+  test("starts the field with the query", () => {
+    expect(setup().textarea.value).toBe("landscape -ai_generated");
+  });
+
+  test("searches for the typed text on Enter", () => {
+    const { textarea, search } = setup();
+
+    textarea.value = "forest";
+    textarea.dispatchEvent(new Event("input"));
+    const event = press(textarea, "Enter");
+
+    expect([vi.mocked(search).mock.calls, event.defaultPrevented]).toEqual([[["forest"]], true]);
+  });
+
+  test("leaves Enter to the input method while it composes", () => {
+    const { textarea, search } = setup();
+    const event = new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, cancelable: true });
+
+    textarea.dispatchEvent(event);
+    expect([vi.mocked(search).mock.calls.length, event.defaultPrevented]).toEqual([0, false]);
+  });
+
+  test("leaves other keys in the field to the field", () => {
+    const { textarea, search, collapse } = setup();
+    const event = press(textarea, "a");
+
+    expect([vi.mocked(search).mock.calls.length, vi.mocked(collapse).mock.calls.length, event.defaultPrevented]).toEqual([0, 0, false]);
+  });
+
+  test("collapses on Escape in the field", () => {
+    const { textarea, collapse } = setup();
+
+    press(textarea, "Escape");
+    expect(collapse).toHaveBeenCalledOnce();
+  });
+
+  test("asks for one more column for smaller tiles and one fewer for larger tiles", () => {
+    const { element, addColumn, removeColumn } = setup();
+
+    findButton(element, "Shrink Tiles").click();
+    findButton(element, "Enlarge Tiles").click();
+    expect([vi.mocked(addColumn).mock.calls.length, vi.mocked(removeColumn).mock.calls.length]).toEqual([1, 1]);
+  });
+
+  test("shows the bar while expanded and only the search button while collapsed", () => {
+    const { element, textarea, collapsed } = setup();
+    const readShown = (): boolean[] => [isShown(textarea), isShown(findButton(element, "Search Rule34"))];
+    const expandedShown = readShown();
+
+    collapsed.value = true;
+    expect([expandedShown, readShown()]).toEqual([[true, false], [false, true]]);
+  });
+
+  test("asks to expand and focuses the field when the search button is clicked", () => {
+    const { element, textarea, collapsed, expand } = setup({ collapsed: true });
+
+    vi.mocked(expand).mockImplementation(() => (collapsed.value = false));
+    findButton(element, "Search Rule34").click();
+    expect([vi.mocked(expand).mock.calls.length, document.activeElement === textarea]).toEqual([1, true]);
+  });
+
+  test("opens and closes the settings with the gear", () => {
+    const { element, settings } = setup();
+    const gear = findButton(element, "Settings");
+    const states: [boolean, string | null][] = [[isShown(settings), gear.getAttribute("aria-expanded")]];
+
+    gear.click();
+    states.push([isShown(settings), gear.getAttribute("aria-expanded")]);
+    gear.click();
+    states.push([isShown(settings), gear.getAttribute("aria-expanded")]);
+    expect(states).toEqual([[false, "false"], [true, "true"], [false, "false"]]);
+  });
+
+  test("keeps the settings open while their contents are used", () => {
+    const { element, settings } = setup();
+
+    findButton(element, "Settings").click();
+    settings.querySelector("button")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
+    expect(isShown(settings)).toBe(true);
+  });
+
+  test("closes the settings on a press outside the dock", () => {
+    const { element, settings } = setup();
+
+    findButton(element, "Settings").click();
+    document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    expect(isShown(settings)).toBe(false);
+  });
+
+  test("closes the settings on Escape and returns focus to the gear", () => {
+    const { element, settings } = setup();
+    const gear = findButton(element, "Settings");
+
+    gear.click();
+    press(settings.querySelector("button")!, "Escape");
+    expect([isShown(settings), document.activeElement === gear]).toEqual([false, true]);
+  });
+
+  test("closes the settings when the dock collapses", () => {
+    const { element, settings, collapsed } = setup();
+
+    findButton(element, "Settings").click();
+    collapsed.value = true;
+    collapsed.value = false;
+    expect(isShown(settings)).toBe(false);
+  });
+
+  test("stops following once disposed", () => {
+    const { textarea, query, dispose } = setup();
+
+    dispose();
+    query.value = "forest";
+    expect(textarea.value).toBe("landscape -ai_generated");
+  });
+
+  test("styles every class it sets", () => {
+    expectClassesStyled(PostListDockClass, POST_LIST_DOCK_CSS);
+  });
+});

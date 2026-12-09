@@ -9,4 +9,12 @@ describe("MemoryNavigator", () => {
     navigator.open("#search-apple");
     expect(navigator.opened).toEqual(["data:image/png;base64,AA", "#search-apple"]);
   });
+
+  test("records each place it was asked to load in the current tab, apart from those opened", () => {
+    const navigator = new MemoryNavigator();
+
+    navigator.navigate("#search-apple");
+    navigator.open("#post-1");
+    expect([navigator.navigated, navigator.opened]).toEqual([["#search-apple"], ["#post-1"]]);
+  });
 });

@@ -14,6 +14,7 @@ import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_po
 import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { RemoteTagCategories } from "@/core/boundary/ports/remote_tag_categories/remote_tag_categories";
 import { RemoteTagDictionary } from "@/core/boundary/ports/remote_tag_dictionary/remote_tag_dictionary";
+import { RemoteTagSuggestions } from "@/core/boundary/ports/remote_tag_suggestions/remote_tag_suggestions";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
@@ -36,6 +37,7 @@ export interface Ports {
   readonly remotePostList: RemotePostList;
   readonly remoteTagCategories: RemoteTagCategories;
   readonly remoteTagDictionary: RemoteTagDictionary;
+  readonly remoteTagSuggestions: RemoteTagSuggestions;
   readonly scheduler: Scheduler;
   readonly sizeObserver: SizeObserver;
   readonly visibilityObserver: VisibilityObserver;

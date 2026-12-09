@@ -196,7 +196,7 @@ export function ContextMenu({ target, opensOn = "contextmenu", readHeading, list
     ownerWindow?.removeEventListener("resize", placePopup);
     ownerWindow?.removeEventListener("blur", close);
     activate(NO_ITEM);
-    focusedElement?.focus();
+    focusedElement?.focus({ preventScroll: true });
     focusedElement = null;
     onOpenChange?.(false);
   }

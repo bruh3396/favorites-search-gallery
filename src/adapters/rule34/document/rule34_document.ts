@@ -132,6 +132,17 @@ export class Rule34Document {
     }
   }
 
+  public setHeaderSticky(sticky: boolean): void {
+    const header = document.querySelector<HTMLElement>(HEADER_SELECTOR);
+
+    if (header !== null) {
+      header.style.position = sticky ? "sticky" : "";
+      header.style.top = sticky ? "0" : "";
+      header.style.zIndex = sticky ? "1" : "";
+      header.style.backgroundColor = sticky ? "var(--c-bg)" : "";
+    }
+  }
+
   public setPaginatorVisible(visible: boolean): void {
     const paginator = document.querySelector<HTMLElement>(PAGINATOR_SELECTOR);
 
@@ -183,6 +194,7 @@ export class Rule34Document {
     paginator?.remove();
     content.className = POST_LIST_CONTENT_CLASS;
     content.style.flex = "1";
+    content.style.paddingTop = moveHeaderMargin();
     content.append(claimed);
 
     if (paginator !== null) {
@@ -297,6 +309,18 @@ function removeNativeContent(): void {
   if (content !== null) {
     purgeNativeContent(content);
   }
+}
+
+function moveHeaderMargin(): string {
+  const header = document.querySelector<HTMLElement>(HEADER_SELECTOR);
+
+  if (header === null) {
+    return "";
+  }
+  const headerMargin = getComputedStyle(header).marginBottom;
+
+  header.style.marginBottom = "0";
+  return headerMargin;
 }
 
 function removeHeaderMargin(): void {

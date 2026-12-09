@@ -4,6 +4,7 @@ import { MemoryClient } from "@/adapters/memory/client/memory_client";
 import { MemoryClipboard } from "@/adapters/memory/ports/clipboard/memory_clipboard";
 import { MemoryFileSaver } from "@/adapters/memory/ports/file_saver/memory_file_saver";
 import { MemoryHostPage } from "@/adapters/memory/ports/host_page/memory_host_page";
+import { MemoryLocalFavorites } from "@/adapters/memory/ports/local_favorites/memory_local_favorites";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryLocalTagCategories } from "@/adapters/memory/ports/local_tag_categories/memory_local_tag_categories";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
@@ -12,6 +13,7 @@ import { MemoryRemotePages } from "@/adapters/memory/ports/remote_pages/memory_r
 import { MemoryRemotePostList } from "@/adapters/memory/ports/remote_post_list/memory_remote_post_list";
 import { MemoryRemoteTagCategories } from "@/adapters/memory/ports/remote_tag_categories/memory_remote_tag_categories";
 import { MemoryRemoteTagDictionary } from "@/adapters/memory/ports/remote_tag_dictionary/memory_remote_tag_dictionary";
+import { MemoryRemoteTagSuggestions } from "@/adapters/memory/ports/remote_tag_suggestions/memory_remote_tag_suggestions";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
@@ -19,6 +21,7 @@ import { Post } from "@/core/domain/post/post";
 import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_post_list";
 import { SkeletonGridClass } from "@/core/ui/post_grid/skeleton_grid";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
+import { TileHeartClass } from "@/core/ui/post_grid/tile/tile_heart";
 import { TokenClass } from "@/core/ui/components/token/token";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
 import { composePostListApp } from "@/core/app/post_list/post_list_app_composer";
@@ -29,6 +32,7 @@ interface MountOverrides {
   remotePostList?: RemotePostList;
   hostPage?: MemoryHostPage;
   remoteTagDictionary?: MemoryRemoteTagDictionary;
+  localFavorites?: MemoryLocalFavorites;
 }
 
 function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = [], mountOverrides: MountOverrides = {}): ShadowRoot {
@@ -36,13 +40,15 @@ function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = 
   const sizeObserver = new MemorySizeObserver();
   const remotePostList: RemotePostList = mountOverrides.remotePostList ?? {
     pageSize: 42,
+    searchQuery: "",
     readInitialPage: () => ({ index: 0, posts }),
-    fetchPage: index => Promise.resolve({ index, posts: [] })
+    fetchPage: index => Promise.resolve({ index, posts: [] }),
+    pageUrl: index => `#page-${index}`
   };
 
   composePostListApp({ colorScheme: "light", userLoggedIn: true }, {
     remoteFavorites: { add: () => Promise.resolve("added"), remove: () => Promise.resolve(true) },
-    localFavorites: { remove: () => Promise.resolve() },
+    localFavorites: mountOverrides.localFavorites ?? new MemoryLocalFavorites(),
     scheduler: new MemoryScheduler(),
     visibilityObserver: { observe: (): (() => void) => () => { } },
     sizeObserver,
@@ -57,7 +63,8 @@ function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = 
     hostPage: mountOverrides.hostPage ?? new MemoryHostPage(),
     localTagCategories: new MemoryLocalTagCategories(),
     remoteTagDictionary: mountOverrides.remoteTagDictionary ?? new MemoryRemoteTagDictionary(),
-    remoteTagCategories: new MemoryRemoteTagCategories()
+    remoteTagCategories: new MemoryRemoteTagCategories(),
+    remoteTagSuggestions: new MemoryRemoteTagSuggestions()
   }).mount(container);
   const root = container.firstElementChild!.shadowRoot!;
 
@@ -89,6 +96,16 @@ describe("composePostListApp", () => {
 
     link.dispatchEvent(new Event("pointerdown"));
     expect(link.getAttribute("href")).toBe("#post-1");
+  });
+
+  test("shows the hearts of posts in the stored favorites as favorited", async() => {
+    const localFavorites = new MemoryLocalFavorites();
+
+    await localFavorites.setAll(["2"]);
+    const root = mount(new MemoryLocalKeyedValues(), [createPost({ id: "1" }), createPost({ id: "2" })], { localFavorites });
+
+    await flushMicrotasks();
+    expect([...root.querySelectorAll(`.${TileHeartClass.button}`)].map(button => button.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
   });
 
   test("shapes each post's tile after its size", () => {
@@ -155,5 +172,23 @@ describe("composePostListApp", () => {
     localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { nativeSidebarVisible: false } } });
     mount(localKeyedValues, [], { hostPage });
     expect(hostPage.sidebarVisible).toBe(false);
+  });
+
+  test("pins the site's header when the post list preferences make it sticky", () => {
+    const localKeyedValues = new MemoryLocalKeyedValues();
+    const hostPage = new MemoryHostPage(true);
+
+    localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { nativeHeaderMode: "sticky" } } });
+    mount(localKeyedValues, [], { hostPage });
+    expect([hostPage.headerVisible, hostPage.headerSticky]).toEqual([true, true]);
+  });
+
+  test("hides the site's header without pinning it", () => {
+    const localKeyedValues = new MemoryLocalKeyedValues();
+    const hostPage = new MemoryHostPage(true);
+
+    localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { nativeHeaderMode: "hidden" } } });
+    mount(localKeyedValues, [], { hostPage });
+    expect([hostPage.headerVisible, hostPage.headerSticky]).toEqual([false, false]);
   });
 });

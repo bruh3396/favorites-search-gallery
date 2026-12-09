@@ -1,0 +1,65 @@
+.fsg-CycleTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  block-size: 84px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard);
+}
+
+.fsg-CycleTile:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.fsg-CycleTile[data-lit] {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.fsg-CycleTile:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.fsg-CycleTile-icon {
+  inline-size: 20px;
+  block-size: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fsg-CycleTile-label,
+.fsg-CycleTile-icon {
+  opacity: 0.8;
+}
+
+.fsg-CycleTile-value {
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.fsg-CycleTile[data-lit] :is(.fsg-CycleTile-label, .fsg-CycleTile-icon) {
+  opacity: 1;
+}
+
+.fsg-CycleTile[data-lit] .fsg-CycleTile-value {
+  opacity: 0.87;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fsg-CycleTile {
+    transition: none;
+  }
+}

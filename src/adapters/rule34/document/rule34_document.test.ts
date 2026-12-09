@@ -407,6 +407,22 @@ describe("Rule34Document", () => {
     });
   });
 
+  describe("setHeaderSticky", () => {
+    test("pins the site's header to the top, then lets it scroll again", () => {
+      const header = addHeader();
+      const rule34Document = createRule34Document();
+
+      rule34Document.setHeaderSticky(true);
+      expect([header.style.position, header.style.top]).toEqual(["sticky", "0px"]);
+      rule34Document.setHeaderSticky(false);
+      expect([header.style.position, header.style.top]).toEqual(["", ""]);
+    });
+
+    test("does nothing when the page has no header", () => {
+      expect(() => createRule34Document().setHeaderSticky(true)).not.toThrow();
+    });
+  });
+
   describe("setPaginatorVisible", () => {
     test("hides the paginator, then shows it again", () => {
       const paginator = addPaginator("1");
@@ -533,6 +549,16 @@ describe("Rule34Document", () => {
   });
 
   describe("claimPostListContent", () => {
+    test("moves the gap under the header onto the content, so hiding the header keeps it", () => {
+      const header = addHeader();
+
+      header.style.marginBottom = "14px";
+      addPostList("1");
+      const content = createRule34Document().claimPostListContent()?.parentElement;
+
+      expect([header.style.marginBottom, content?.style.paddingTop]).toEqual(["0px", "14px"]);
+    });
+
     test("replaces everything in the post list but the sidebar and paginator with an empty element", () => {
       const postList = addPostList("1", "2");
       const [sidebar, native, paginator] = [...postList.children];

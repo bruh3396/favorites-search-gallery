@@ -1,0 +1,149 @@
+.fsg-PostListDock {
+  --fsg-color-on-surface: var(--fsg-floating-text);
+  --fsg-color-on-surface-variant: rgb(255 255 255 / 60%);
+
+  position: relative;
+  display: flex;
+  justify-content: center;
+  color: var(--fsg-floating-text);
+}
+
+.fsg-PostListDock-bar,
+.fsg-PostListDock-expandButton,
+.fsg-PostListDock-settings,
+.fsg-PostListDock-popup {
+  box-sizing: border-box;
+  border: 1px solid var(--fsg-floating-border);
+  background: var(--fsg-floating-background);
+  -webkit-backdrop-filter: var(--fsg-floating-backdrop-filter);
+  backdrop-filter: var(--fsg-floating-backdrop-filter);
+  box-shadow: var(--fsg-floating-shadow);
+}
+
+.fsg-PostListDock-bar {
+  --fsg-IconButton-size: 40px;
+  --fsg-IconButton-icon-size: 18px;
+  --fsg-IconButton-corner: var(--fsg-shape-corner-full);
+  --fsg-IconButton-color: rgb(255 255 255 / 85%);
+
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  block-size: 52px;
+  padding: 6px;
+  border-radius: var(--fsg-shape-corner-full);
+}
+
+.fsg-PostListDock-bar[hidden] {
+  display: none;
+}
+
+.fsg-PostListDock-bar [aria-expanded="true"] {
+  background-color: rgb(255 255 255 / 14%);
+  color: var(--fsg-floating-text);
+}
+
+.fsg-PostListDock-field {
+  --fsg-SearchBox-height: 40px;
+  --fsg-SearchBox-line-height: 20px;
+
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  inline-size: 480px;
+  block-size: 40px;
+  padding-inline: 14px 10px;
+  color: rgb(255 255 255 / 66%);
+  font-size: 15px;
+}
+
+.fsg-PostListDock-fieldIcon {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.fsg-PostListDock-separator {
+  flex: none;
+  inline-size: 1px;
+  block-size: 22px;
+  margin-inline: 2px;
+  background: rgb(255 255 255 / 14%);
+}
+
+.fsg-PostListDock-expandButton {
+  --fsg-IconButton-size: 52px;
+  --fsg-IconButton-icon-size: 20px;
+  --fsg-IconButton-corner: var(--fsg-shape-corner-full);
+  --fsg-IconButton-color: var(--fsg-floating-text);
+}
+
+.fsg-PostListDock-expandButton[hidden] {
+  display: none;
+}
+
+.fsg-PostListDock-settings {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: calc(100% + 10px);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  inline-size: 420px;
+  padding: 8px;
+  border-radius: 22px;
+}
+
+.fsg-PostListDock-settings[hidden] {
+  display: none;
+}
+
+.fsg-PostListDock-popup {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: calc(100% + 10px);
+  display: flex;
+  flex-direction: column;
+  inline-size: 480px;
+  max-block-size: 360px;
+  padding: 4px;
+  overflow: hidden;
+  border-radius: calc(var(--fsg-shape-corner-small) + 4px);
+}
+
+.fsg-PostListDock-popup > :not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.fsg-PostListDock-popup:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fsg-PostListDock-settings {
+    transform-origin: bottom right;
+    transition:
+      opacity var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard),
+      scale var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard),
+      display var(--fsg-motion-duration-short) allow-discrete;
+  }
+
+  .fsg-PostListDock-settings[hidden] {
+    opacity: 0;
+    scale: 0.94;
+  }
+
+  @starting-style {
+    .fsg-PostListDock-settings:not([hidden]) {
+      opacity: 0;
+      scale: 0.94;
+    }
+  }
+}

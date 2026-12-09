@@ -1,0 +1,123 @@
+import { Child, h } from "@/core/ui/h/h";
+import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
+import { IconButton } from "@/core/ui/components/icon_button/icon_button";
+import { SearchBoxTextSpan } from "@/core/ui/components/search_box/search_box_text_span";
+import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
+import { bindTextAssist } from "@/core/ui/components/text_assist/text_assist_binder";
+import { createIcon } from "@/core/ui/components/icon/icon";
+import { createSearchBoxInput } from "@/core/ui/components/search_box/search_box_input";
+import { onCleanup } from "@/core/utils/reactive/scope";
+
+export const PostListDockClass = {
+  root: "fsg-PostListDock",
+  bar: "fsg-PostListDock-bar",
+  field: "fsg-PostListDock-field",
+  fieldIcon: "fsg-PostListDock-fieldIcon",
+  separator: "fsg-PostListDock-separator",
+  popup: "fsg-PostListDock-popup",
+  expandButton: "fsg-PostListDock-expandButton",
+  settings: "fsg-PostListDock-settings"
+} as const;
+
+export interface PostListDockProps {
+  query: Readable<string>;
+  collapsed: Readable<boolean>;
+  settingsChild: Child;
+  fieldPopupChild: Child;
+  textAssist: TextAssist;
+  activeDescendantElement: Readable<HTMLElement | null>;
+  getTextSpans: (text: string) => readonly SearchBoxTextSpan[];
+  search: (query: string) => void;
+  collapse: () => void;
+  expand: () => void;
+  addColumn: () => void;
+  removeColumn: () => void;
+}
+
+export function PostListDock({
+  query, collapsed, settingsChild, fieldPopupChild, textAssist, activeDescendantElement, getTextSpans, search, collapse, expand, addColumn, removeColumn
+}: PostListDockProps): HTMLElement {
+  const text = new Signal("");
+  const settingsOpen = new Signal(false);
+  const searchBoxInput = createSearchBoxInput({ label: "Search Rule34", text, getTextSpans });
+  const settingsButton = <IconButton icon="settings" label="Settings" onClick={() => (settingsOpen.value = !settingsOpen.peek())} />;
+  const expandButton = (
+    <IconButton
+      className={PostListDockClass.expandButton}
+      icon="search"
+      label="Search Rule34"
+      onClick={() => {
+        expand();
+        searchBoxInput.textarea.focus();
+      }}
+    />
+  );
+  const root = (
+    <div className={PostListDockClass.root}>
+      <div className={PostListDockClass.settings} role="group" aria-label="Settings" hidden={computed(() => !settingsOpen.value)}>
+        {settingsChild}
+      </div>
+      <div className={PostListDockClass.popup}>{fieldPopupChild}</div>
+      <div className={PostListDockClass.bar} role="toolbar" aria-label="Posts Page" hidden={collapsed}>
+        <div className={PostListDockClass.field}>
+          {createIcon("search", PostListDockClass.fieldIcon)}
+          {searchBoxInput.root}
+        </div>
+        <span className={PostListDockClass.separator} />
+        <IconButton icon="grid3x3" label="Shrink Tiles" onClick={addColumn} />
+        <IconButton icon="grid2x2" label="Enlarge Tiles" onClick={removeColumn} />
+        {settingsButton}
+      </div>
+      {expandButton}
+    </div>
+  );
+  const closeOnOutsidePress = (event: PointerEvent): void => {
+    if (!event.composedPath().includes(root)) {
+      settingsOpen.value = false;
+    }
+  };
+
+  effect(() => {
+    text.value = query.value;
+  });
+  effect(() => {
+    if (collapsed.value) {
+      settingsOpen.value = false;
+    }
+    expandButton.hidden = !collapsed.value;
+  });
+  effect(() => {
+    settingsButton.setAttribute("aria-expanded", String(settingsOpen.value));
+
+    if (settingsOpen.value) {
+      root.ownerDocument.addEventListener("pointerdown", closeOnOutsidePress, true);
+    } else {
+      root.ownerDocument.removeEventListener("pointerdown", closeOnOutsidePress, true);
+    }
+  });
+  onCleanup(() => root.ownerDocument.removeEventListener("pointerdown", closeOnOutsidePress, true));
+
+  bindTextAssist(searchBoxInput.textarea, { textAssist, activeDescendantElement });
+  searchBoxInput.textarea.addEventListener("keydown", event => {
+    if (event.isComposing || event.defaultPrevented) {
+      return;
+    }
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+      search(text.peek());
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      searchBoxInput.textarea.blur();
+      collapse();
+    }
+  });
+  root.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !event.defaultPrevented && settingsOpen.peek()) {
+      event.preventDefault();
+      settingsOpen.value = false;
+      settingsButton.focus();
+    }
+  });
+  return root;
+}

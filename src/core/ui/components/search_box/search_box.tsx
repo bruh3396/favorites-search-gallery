@@ -29,6 +29,7 @@ export interface SearchBoxProps {
   trailingChild?: Child;
   fieldPopupChild?: Child;
   focusRequests?: Occurrence<void>;
+  appendRequests?: Occurrence<string>;
   textAssist?: TextAssist;
   activeDescendantElement?: Readable<HTMLElement | null>;
   getTextSpans?: (text: string) => readonly SearchBoxTextSpan[];
@@ -37,7 +38,7 @@ export interface SearchBoxProps {
 }
 
 export function SearchBox({
-  label, query, submittedQueries, trailingChild, fieldPopupChild, focusRequests, textAssist, activeDescendantElement,
+  label, query, submittedQueries, trailingChild, fieldPopupChild, focusRequests, appendRequests, textAssist, activeDescendantElement,
   getTextSpans, onSearch, searchElsewhere
 }: SearchBoxProps): HTMLElement {
   const root = <search className={SearchBoxClass.root} />;
@@ -122,6 +123,16 @@ export function SearchBox({
 
   if (focusRequests !== undefined) {
     onCleanup(focusRequests.on(() => textarea.focus()));
+  }
+
+  if (appendRequests !== undefined) {
+    onCleanup(appendRequests.on(appendedText => {
+      text.value = [text.peek().trimEnd(), appendedText].filter(Boolean).join(" ");
+      historyNavigator?.stopRecalling();
+      textarea.focus();
+      textarea.setSelectionRange(text.peek().length, text.peek().length);
+      fitSearchBox(textarea, root, MAX_LINE_COUNT);
+    }));
   }
 
   if (searchElsewhere !== undefined) {

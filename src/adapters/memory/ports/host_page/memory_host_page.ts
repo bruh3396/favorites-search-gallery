@@ -4,6 +4,7 @@ import { ThemeDefinition } from "@/core/boundary/theme/theme_definition";
 
 export class MemoryHostPage implements HostPage {
   public headerVisible = true;
+  public headerSticky = false;
   public colorScheme: ColorScheme = "light";
   public themeDefinition: ThemeDefinition | null = null;
   public chromeColor: string | null = null;
@@ -16,6 +17,12 @@ export class MemoryHostPage implements HostPage {
   public setHeaderVisible(visible: boolean): void {
     if (this.hasHeader) {
       this.headerVisible = visible;
+    }
+  }
+
+  public setHeaderSticky(sticky: boolean): void {
+    if (this.hasHeader) {
+      this.headerSticky = sticky;
     }
   }
 

@@ -37,6 +37,7 @@ interface Setup {
   prefetchLightbox: Mock<(favorite: Favorite) => void>;
   cancelLightboxPrefetch: Mock<() => void>;
   searchInMatchingTab: Mock<(query: string) => void>;
+  appendToSearch: Emitter<string>;
   postActions: Record<PostAction, Mock<(favorite: Favorite) => void>>;
   favoritesActions: { add: Mock<(postId: string) => Promise<"added">>; remove: Mock<(postId: string) => Promise<boolean>> };
 }
@@ -55,6 +56,7 @@ function setup(posts: Post[], { categoryByTag = new Map(), countByTag = new Map(
   const prefetchLightbox = vi.fn<(favorite: Favorite) => void>();
   const cancelLightboxPrefetch = vi.fn<() => void>();
   const searchInMatchingTab = vi.fn<(query: string) => void>();
+  const appendToSearch = new Emitter<string>();
   const postActions = {
     openOriginal: vi.fn<(favorite: Favorite) => void>(),
     openPostPage: vi.fn<(favorite: Favorite) => void>(),
@@ -85,6 +87,7 @@ function setup(posts: Post[], { categoryByTag = new Map(), countByTag = new Map(
     prefetchLightbox,
     cancelLightboxPrefetch,
     searchInMatchingTab,
+    appendToSearch,
     virtualGridHandle: new VirtualGridHandle(),
     scrollContainer,
     sizeObserver,
@@ -103,7 +106,10 @@ function setup(posts: Post[], { categoryByTag = new Map(), countByTag = new Map(
   element.getBoundingClientRect = (): DOMRect => ({ top: 0 }) as DOMRect;
   sizeObserver.resize(element, { width: SHOWN_SIZE.width, height: 0 });
   sizeObserver.resize(scrollContainer, SHOWN_SIZE);
-  return { element, scrollContainer, scheduler, openLightbox, prefetchLightbox, cancelLightboxPrefetch, searchInMatchingTab, postActions, favoritesActions };
+  return {
+    element, scrollContainer, scheduler, openLightbox, prefetchLightbox, cancelLightboxPrefetch, searchInMatchingTab, appendToSearch,
+    postActions, favoritesActions
+  };
 }
 
 function queryTileLink(element: HTMLElement): HTMLAnchorElement {
@@ -171,7 +177,17 @@ describe("composeFavoritesPostGrid", () => {
       countByTag: new Map([["painter", 4], ["hero", 2]])
     });
 
-    expect(openMenu(element)).toEqual(["Open in Gallery", "Post PageMiddle", "Original File", "painter4", "hero2", "Download", "Copy ID"]);
+    expect(openMenu(element)).toEqual(["Open in Gallery", "Post PageMiddle", "Original File", "Download", "painter4", "hero2", "Exclude", "Copy ID"]);
+  });
+
+  test("appends an exclusion of the favorite to the search from its menu", () => {
+    const { element, appendToSearch } = setup([createPost({ id: "1" })]);
+    const onAppendToSearch = vi.fn<(term: string) => void>();
+
+    appendToSearch.on(onAppendToSearch);
+    openMenu(element);
+    chooseMenuItem("Exclude");
+    expect(onAppendToSearch).toHaveBeenCalledExactlyOnceWith("-id:1");
   });
 
   test("searches a pivot tag in the matching tab", () => {

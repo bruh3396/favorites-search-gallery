@@ -65,6 +65,7 @@ import { ToastNotice } from "@/core/ui/components/toast/toast_notice";
 import UI_CSS from "@/core/ui/styles.css?inline";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
+import WELCOME_DIALOG_CSS from "@/core/app/welcome/welcome_dialog.css?inline";
 import { announceFavoritesCommandResults } from "@/core/app/favorites/commands/favorites_command_result_announcer";
 import { applyKeyBindingOverrides } from "@/core/ui/key_bindings/key_binding_overrides";
 import { bindHostAppearance } from "@/core/app/host_appearance_binder";
@@ -76,11 +77,12 @@ import { composeFavoritesQueryExpansion } from "@/core/app/favorites/query_expan
 import { composeFavoritesSettings } from "@/core/app/favorites/settings/favorites_settings_composer";
 import { composeFavoritesSplitViewPane } from "@/core/app/favorites/tabs/favorites_split_view_pane_composer";
 import { composeFavoritesTabStrip } from "@/core/app/favorites/tabs/favorites_tab_strip_composer";
+import { composeFavoritesWelcome } from "@/core/app/favorites/welcome/favorites_welcome_composer";
 import { createAppStorage } from "@/core/app/storage/app_storage";
 import { createBulkDownloadService } from "@/core/features/bulk_download/bulk_download_service";
+import { createCompletedFlag } from "@/core/app/one_time_actions/completed_flag";
 import { createFavoritesSettingDescriptors } from "@/core/app/favorites/settings/favorites_setting_descriptors";
 import { createFocusedFavoritesGridPreferences } from "@/core/app/favorites/settings/focused_favorites_grid_preferences";
-import { createSeededFlag } from "@/core/app/samples/seeded_flag";
 import { createSharedPreferences } from "@/core/app/storage/shared_preferences";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { fillWindow } from "@/core/ui/app_root/window_filler";
@@ -125,9 +127,9 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const { favorites: favoritesPreferences, postList: postListPreferences } = appPreferences;
   const appState = createStoredTree(
     APP_STORAGE_SCHEMA.state, appStorage.state,
-    ["favorites", "favoritesSearchHistory", "favoritesTabStripVisible", "favoritesSearchOptionsVisible", "seededSamples"]
+    ["favorites", "favoritesSearchHistory", "favoritesTabStripVisible", "favoritesSearchOptionsVisible", "completedOneTimeActions"]
   );
-  const { favorites: favoritesState, favoritesSearchHistory, favoritesTabStripVisible, favoritesSearchOptionsVisible, seededSamples } = appState;
+  const { favorites: favoritesState, favoritesSearchHistory, favoritesTabStripVisible, favoritesSearchOptionsVisible, completedOneTimeActions } = appState;
   const ownerState = favoritesState.get(favoritesOwnerId);
   const searchHistory = new SearchHistory(DEFAULT_SEARCH_HISTORY_CONFIGURATION, { submittedQueries: favoritesSearchHistory });
   const tagCategoryLibrary = new TagCategoryLibrary({ localTagCategories, remoteTagDictionary });
@@ -160,7 +162,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
     results: favoritesWorkspace.matchedFavorites
   });
   const snippetLibrary = new SnippetLibrary({ sampleSnippets: SAMPLE_SNIPPETS }, {
-    localSnippets, scheduler, sampleSnippetsSeeded: createSeededFlag(seededSamples, "snippets")
+    localSnippets, scheduler, sampleSnippetsSeeded: createCompletedFlag(completedOneTimeActions, "sampleSnippets")
   });
   const queryExpansion = new QueryExpansion<Favorite>({
     matchDocs: (query): readonly Favorite[] => {
@@ -197,6 +199,8 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
     remoteMedia, viewport, paused, thumbnailEvents: SILENT_THUMBNAIL_EVENTS
   });
 
+  const welcomeSeen = createCompletedFlag(completedOneTimeActions, "welcome");
+  const welcomeOpen = new Signal(false);
   const zenEnabled = new Signal(false);
   const keyBindings = computed(() => applyKeyBindingOverrides(DEFAULT_FAVORITES_KEY_BINDINGS, favoritesPreferences.keyBindingOverrides.value));
   const previewedTheme = new Signal<Theme | null>(null);
@@ -254,7 +258,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         styles: [
           UI_CSS, APP_CSS, SEARCH_PANEL_CSS, TERM_GROUP_CELL_CSS, FAVORITES_SEARCH_OPTIONS_ROW_CSS,
           SPLIT_VIEW_PANE_CSS, SPLIT_VIEW_PANE_HEADER_CSS, SNIPPETS_CSS, BULK_DOWNLOAD_CSS,
-          LIGHTBOX_CSS, FAVORITE_LIGHTBOX_FILTERS_CSS, TAG_SUGGESTER_CSS, QUERY_EXPANSION_CSS
+          LIGHTBOX_CSS, FAVORITE_LIGHTBOX_FILTERS_CSS, TAG_SUGGESTER_CSS, QUERY_EXPANSION_CSS, WELCOME_DIALOG_CSS
         ]
       }, container.ownerDocument);
 
@@ -294,6 +298,9 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
           favoritesPreferences, favoritesTabStripVisible, favoritesWorkspace, keyBindings, renderViewByTool, progressByTool, navigator,
           enterZen: (): void => {
             zenEnabled.value = true;
+          },
+          openWelcome: (): void => {
+            welcomeOpen.value = true;
           }
         }),
         tabsHeaderChild: h(
@@ -305,6 +312,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         renderPanel,
         onTabsFocus: () => favoritesWorkspace.blurSplitViewTab()
       })).result, render(container.ownerDocument, () => h(Toast, { toastNotice, scheduler, shownDuration: 3_000 })).result);
+      appRoot.element.append(render(container.ownerDocument, () => composeFavoritesWelcome({ welcomeOpen, welcomeSeen, sharedPreferences, navigator })).result);
       const windowFill = fillWindow(appRoot.element, sizeObserver);
 
       bindHostAppearance(appRoot.element, { sharedPreferences, hostPage, previewedTheme });
@@ -327,6 +335,9 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
       favoritesService.restored.wait().then(() => {
         tagCategoryLibrary.loadStored().catch(console.error);
         snippetLibrary.load().catch(console.error);
+      }, console.error);
+      favoritesService.loaded.wait().then(() => {
+        welcomeOpen.value = !welcomeSeen.value;
       }, console.error);
       favoritesService.load().catch(console.error);
     }

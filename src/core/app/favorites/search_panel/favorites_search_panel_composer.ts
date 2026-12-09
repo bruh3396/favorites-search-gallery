@@ -104,6 +104,7 @@ export function composeFavoritesSearchPanel(
       searchHistory.record(query);
     },
     focusSearch: favoritesTab.focusSearch,
+    appendToSearch: favoritesTab.appendToSearch,
     fieldTrailingChild: h(CountToggleButton, {
       icon: "listFilter",
       label: "Search Options",
@@ -162,7 +163,7 @@ export function composeFavoritesSearchPanel(
 
   function createPostGrid(scrollContainer: Element): HTMLElement {
     return composeFavoritesPostGrid({
-      favoritesSearch: favoritesTab.search, virtualGridHandle,
+      favoritesSearch: favoritesTab.search, virtualGridHandle, appendToSearch: favoritesTab.appendToSearch,
       favoritesService, favoritesGridPreferences, pinnedPostIds, mediaResolver, remotePages, tagCategoryLibrary, postActions,
       openLightbox, prefetchLightbox, cancelLightboxPrefetch, searchInMatchingTab,
       scrollContainer, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused

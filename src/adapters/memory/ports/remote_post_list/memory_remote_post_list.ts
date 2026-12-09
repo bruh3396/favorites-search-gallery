@@ -9,6 +9,7 @@ export interface MemoryRemotePostListConfiguration {
 
 export class MemoryRemotePostList implements RemotePostList {
   public readonly pageSize: number;
+  public readonly searchQuery = "";
   private readonly initialPostListPage: PostListPage;
 
   constructor(configuration: MemoryRemotePostListConfiguration, private readonly memoryClient: Pick<MemoryClient, "readPosts">) {
@@ -22,6 +23,10 @@ export class MemoryRemotePostList implements RemotePostList {
 
   public fetchPage(index: number): Promise<PostListPage> {
     return Promise.resolve(this.readPage(index));
+  }
+
+  public pageUrl(index: number): string {
+    return `#page-${index}`;
   }
 
   private readPage(index: number): PostListPage {

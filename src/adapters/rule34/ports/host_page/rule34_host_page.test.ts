@@ -9,6 +9,7 @@ interface Rule34Document {
   clearNativePage: ReturnType<typeof vi.fn<() => void>>;
   claimPostListContent: ReturnType<typeof vi.fn<() => HTMLElement | null>>;
   setHeaderVisible: ReturnType<typeof vi.fn<(visible: boolean) => void>>;
+  setHeaderSticky: ReturnType<typeof vi.fn<(sticky: boolean) => void>>;
   setColorScheme: ReturnType<typeof vi.fn<(colorScheme: ColorScheme) => void>>;
   setTheme: ReturnType<typeof vi.fn<(themeDefinition: ThemeDefinition) => void>>;
   clearTheme: ReturnType<typeof vi.fn<() => void>>;
@@ -26,6 +27,7 @@ function createRule34Document(postListContent: HTMLElement | null = POST_LIST_CO
     clearNativePage: vi.fn<() => void>(),
     claimPostListContent: vi.fn<() => HTMLElement | null>(() => postListContent),
     setHeaderVisible: vi.fn<(visible: boolean) => void>(),
+    setHeaderSticky: vi.fn<(sticky: boolean) => void>(),
     setColorScheme: vi.fn<(colorScheme: ColorScheme) => void>(),
     setTheme: vi.fn<(themeDefinition: ThemeDefinition) => void>(),
     clearTheme: vi.fn<() => void>(),
@@ -82,6 +84,15 @@ describe("Rule34HostPage", () => {
     hostPage.setHeaderVisible(false);
     hostPage.setHeaderVisible(true);
     expect(rule34Document.setHeaderVisible.mock.calls).toEqual([[false], [true]]);
+  });
+
+  test("pins and unpins the site's header", () => {
+    const rule34Document = createRule34Document();
+    const hostPage = new Rule34HostPage({ appMode: "postList" }, { rule34Document, claimBodyContent });
+
+    hostPage.setHeaderSticky(true);
+    hostPage.setHeaderSticky(false);
+    expect(rule34Document.setHeaderSticky.mock.calls).toEqual([[true], [false]]);
   });
 
   test("sets the site's color scheme", () => {

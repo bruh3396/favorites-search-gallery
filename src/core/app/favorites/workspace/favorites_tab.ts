@@ -17,6 +17,7 @@ export interface FavoritesTab {
   readonly view: Readable<FavoritesTabView>;
   readonly title: Readable<string>;
   readonly focusSearch: Emitter<void>;
+  readonly appendToSearch: Emitter<string>;
   readonly virtualGridHandle: VirtualGridHandle;
   readonly virtualGridPager: VirtualGridPager;
 }
@@ -45,6 +46,7 @@ export function createFavoritesTab(
     })),
     title: computed(() => favoritesSearch.query.value || "New"),
     focusSearch: new Emitter(),
+    appendToSearch: new Emitter(),
     virtualGridHandle,
     virtualGridPager: new VirtualGridPager(virtualGridPagerConfiguration, {
       itemCount: computed(() => favoritesSearch.matchedFavorites.value.length),

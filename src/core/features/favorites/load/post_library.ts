@@ -11,6 +11,7 @@ import { Scheduler } from "@/core/utils/time/scheduler";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
 import { daysToMilliseconds } from "@/core/utils/number/number_utilities";
+import { fillPreviewAspectRatio } from "@/core/boundary/ports/remote_media/preview_aspect_ratio_filler";
 import { partition } from "@/core/utils/collection/array_utilities";
 import { readPostAspectRatio } from "@/core/domain/post/post_aspect_ratio_reader";
 import { repairScrapedTags } from "@/core/domain/tag/scraped_tag_repairer";
@@ -71,10 +72,10 @@ export class PostLibrary {
   }
 
   public async adopt(posts: readonly Readonly<Post>[]): Promise<Post[]> {
-    const { localPosts, tagCategoryLookup } = this.dependencies;
+    const { localPosts, tagCategoryLookup, remoteMedia } = this.dependencies;
     const tagRepairedPosts = posts.map(post => ({ ...post, tags: repairScrapedTags(post.tags, tagCategoryLookup) }));
     const localPostsById = await this.getLocalPostsById(tagRepairedPosts.map(post => post.id));
-    const adoptedPosts = await Promise.all(tagRepairedPosts.map(post => localPostsById.get(post.id) ?? this.fillPreviewAspectRatio(post)));
+    const adoptedPosts = await Promise.all(tagRepairedPosts.map(post => localPostsById.get(post.id) ?? fillPreviewAspectRatio(post, remoteMedia)));
 
     await localPosts.setManyIfAbsent(adoptedPosts);
     return adoptedPosts;
@@ -124,14 +125,6 @@ export class PostLibrary {
       this.localPostsWriter.schedule(refreshedPost);
     }
     this.#refreshed.emit(refreshedPost);
-  }
-
-  private async fillPreviewAspectRatio(post: Post): Promise<Post> {
-    if (readPostAspectRatio(post) !== undefined) {
-      return post;
-    }
-    const previewAspectRatio = await this.dependencies.remoteMedia.probePreviewAspectRatio(post.media).catch(() => undefined);
-    return previewAspectRatio === undefined ? post : { ...post, previewAspectRatio };
   }
 
   private refetchIfStale(post: Post): Promise<CategorizedPost> {

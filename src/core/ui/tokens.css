@@ -54,6 +54,14 @@
   --fsg-backdrop-filter: none;
   --fsg-pane-shadow: none;
 
+  --fsg-floating-background: rgb(21 23 28 / 70%);
+  --fsg-floating-backdrop-filter: blur(28px) saturate(180%);
+  --fsg-floating-border: rgb(255 255 255 / 12%);
+  --fsg-floating-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 20%),
+    0 18px 48px rgb(0 0 0 / 55%);
+  --fsg-floating-text: #fff;
+
   --fsg-state-hover-state-layer-opacity: 8%;
 
   --fsg-shape-corner-extra-small: 6px;

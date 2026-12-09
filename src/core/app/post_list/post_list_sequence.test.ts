@@ -12,13 +12,19 @@ interface Setup {
   postListSequence: PostListSequence;
   resolvePage: (index: number, posts: Post[]) => Promise<void>;
   readFetchedIndexes: () => number[];
+  measureInitialPage: () => Promise<void>;
 }
 
 const [A, B, C, D, E, F] = ["a", "b", "c", "d", "e", "f"].map(id => createPost({ id }));
 
-function setup(initialPostListPage: PostListPage): Setup {
+function setup(initialPostListPage: PostListPage, previewAspectRatio?: number): Setup {
   const resolvers: Map<number, (postListPage: PostListPage) => void> = new Map();
   const postListService = createPostListService({ initialPostListPage }, {
+    remoteMedia: {
+      probePreviewAspectRatio: (): Promise<number> => (
+        previewAspectRatio === undefined ? Promise.reject(new Error("Unmeasured")) : Promise.resolve(previewAspectRatio)
+      )
+    },
     remotePostList: {
       pageSize: 2,
       fetchPage: (index): Promise<PostListPage> => {
@@ -37,7 +43,8 @@ function setup(initialPostListPage: PostListPage): Setup {
       resolvers.get(index)!({ index, posts });
       await flushMicrotasks();
     },
-    readFetchedIndexes: () => [...resolvers.keys()]
+    readFetchedIndexes: () => [...resolvers.keys()],
+    measureInitialPage: () => postListService.load()
   };
 }
 
@@ -71,6 +78,13 @@ describe("PostListSequence", () => {
 
       expect(await postListSequence.getNext(A)).toBeUndefined();
       expect(readFetchedIndexes()).toEqual([]);
+    });
+
+    test("steps from a post the grid drew before its page was measured", async() => {
+      const { postListSequence, measureInitialPage } = setup({ index: 0, posts: [A, B] }, 0.75);
+
+      await measureInitialPage();
+      expect(await postListSequence.getNext(A)).toMatchObject({ id: "b", previewAspectRatio: 0.75 });
     });
 
     test("gives nothing for a post off the shown page", async() => {
@@ -122,12 +136,26 @@ describe("PostListSequence", () => {
       postListPager.load();
       expect(await postListSequence.getNeighbors(D, 2)).toEqual([C]);
     });
+
+    test("finds the neighbors of a post the grid drew before its page was measured", async() => {
+      const { postListSequence, measureInitialPage } = setup({ index: 0, posts: [A, B] }, 0.75);
+
+      await measureInitialPage();
+      expect(await postListSequence.getNeighbors(A, 1)).toMatchObject([{ id: "b" }]);
+    });
   });
 
   describe("positionOf", () => {
     test("counts across the whole search, with no total", () => {
       const { postListSequence } = setup({ index: 3, posts: [A, B] });
 
+      expect(postListSequence.positionOf(B)).toEqual({ index: 7, total: undefined });
+    });
+
+    test("places a post the grid drew before its page was measured", async() => {
+      const { postListSequence, measureInitialPage } = setup({ index: 3, posts: [A, B] }, 0.75);
+
+      await measureInitialPage();
       expect(postListSequence.positionOf(B)).toEqual({ index: 7, total: undefined });
     });
 

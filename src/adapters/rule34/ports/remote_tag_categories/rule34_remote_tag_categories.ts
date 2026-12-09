@@ -1,7 +1,8 @@
-import { TagCategory, isTagCategory } from "@/core/domain/tag/tag_category";
 import { RULE34_URLS } from "@/adapters/rule34/client/rule34_urls";
 import { RemoteTagCategories } from "@/core/boundary/ports/remote_tag_categories/remote_tag_categories";
 import { Rule34Fetch } from "@/adapters/rule34/client/rule34_fetch";
+import { TagCategory } from "@/core/domain/tag/tag_category";
+import { parseRule34Autocomplete } from "@/adapters/rule34/client/rule34_autocomplete_parser";
 
 export interface Rule34RemoteTagCategoriesDependencies {
   fetch: Rule34Fetch;
@@ -17,17 +18,8 @@ export class Rule34RemoteTagCategories implements RemoteTagCategories {
 
   private async fetchCategory(tagName: string): Promise<[string, TagCategory][]> {
     const response = await this.dependencies.fetch(RULE34_URLS.autocomplete(tagName));
-    const suggestions: unknown = await response.json();
-    const exactSuggestion: unknown = Array.isArray(suggestions) ? suggestions.find(suggestion => isExactSuggestion(suggestion, tagName)) : undefined;
-    const tagCategory = isSuggestion(exactSuggestion) ? exactSuggestion.type : undefined;
-    return isTagCategory(tagCategory) ? [[tagName, tagCategory]] : [];
+    const remoteTagSuggestions = parseRule34Autocomplete(await response.json());
+    const tagCategory = remoteTagSuggestions.find(remoteTagSuggestion => remoteTagSuggestion.tagName === tagName)?.tagCategory;
+    return tagCategory === undefined ? [] : [[tagName, tagCategory]];
   }
-}
-
-function isExactSuggestion(value: unknown, tagName: string): boolean {
-  return isSuggestion(value) && value.value === tagName;
-}
-
-function isSuggestion(value: unknown): value is { value: unknown; type: unknown } {
-  return typeof value === "object" && value !== null && "value" in value && "type" in value;
 }

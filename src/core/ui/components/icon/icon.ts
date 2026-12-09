@@ -4,6 +4,8 @@ import { effect } from "@/core/utils/reactive/signal";
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const HEART_TOP_PATH = "a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5";
 const HEART_PATH = `M2 9.5${HEART_TOP_PATH}c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5`;
+const SIGNAL_LOW_PATH = "M6 20v-4";
+const SIGNAL_MEDIUM_PATH = `${SIGNAL_LOW_PATH}M12 20v-9`;
 
 const ICON_PATHS = {
   add: "M12 5v14M5 12h14",
@@ -29,12 +31,18 @@ const ICON_PATHS = {
   external: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
   fileText: "M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h6",
   fullscreen: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
+  grid2x2: "M2.5 2.5h7v7h-7zM14.5 2.5h7v7h-7zM2.5 14.5h7v7h-7zM14.5 14.5h7v7h-7z",
+  grid3x3: "M2.5 2.5h4v4h-4zM10 2.5h4v4h-4zM17.5 2.5h4v4h-4zM2.5 10h4v4h-4zM10 10h4v4h-4zM17.5 10h4v4h-4z" +
+    "M2.5 17.5h4v4h-4zM10 17.5h4v4h-4zM17.5 17.5h4v4h-4z",
   hash: "M4 9h16M4 15h16M10 3L8 21M16 3l-2 18",
   heart: HEART_PATH,
   heartFilled: HEART_PATH,
   heartPlus: `M14.479 19.374l-.971.939a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5${HEART_TOP_PATH}a5.2 5.2 0 0 1-.219 1.49M15 15h6M18 12v6`,
   history: "M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M12 7v5l3 2",
   image: "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 15l4-4l4 4l3-3l5 5M15 9h.01",
+  imageSearch: "M5 4h14a1 1 0 0 1 1 1v6M4 15l4-4l4 4M5 4a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7M15 9h.01M21.5 18a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0" +
+    "M20.5 20.5l2 2",
+  infinite: "M12 12c-2-2.7-3.5-4-5.5-4a4 4 0 0 0 0 8c2 0 3.5-1.3 5.5-4zm0 0c2 2.7 3.5 4 5.5 4a4 4 0 0 0 0-8c-2 0-3.5 1.3-5.5 4z",
   info: "M20.5 12a8.5 8.5 0 1 1-17 0a8.5 8.5 0 1 1 17 0M12 11v5M12 8h.01",
   keyboard: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" +
     "M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10",
@@ -60,7 +68,9 @@ const ICON_PATHS = {
   moon: "M12 3a6 6 0 0 0 9 9a9 9 0 1 1-9-9z",
   more: "M3.5 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M5 12h.01M10.5 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M12 12h.01" +
     "M17.5 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M19 12h.01",
+  panelLeft: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16",
   panelRight: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM15 4v16",
+  panelTop: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM2 9h20",
   pause: "M9 5v14M15 5v14",
   pencil: "M21.17 6.81a2.82 2.82 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4",
   play: "M8 5.5v13l10-6.5z",
@@ -71,6 +81,10 @@ const ICON_PATHS = {
     "a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08" +
     "a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4" +
     "a2 2 0 0 0-2-2zM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0",
+  signalHigh: `${SIGNAL_MEDIUM_PATH}M18 20V6`,
+  signalLow: SIGNAL_LOW_PATH,
+  signalMedium: SIGNAL_MEDIUM_PATH,
+  star: "M12 2.5l2.9 5.9l6.6 1l-4.75 4.6l1.1 6.5L12 17.4l-5.85 3.1l1.1-6.5L2.5 9.4l6.6-1z",
   squareCheckBig: "M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344M9 11l3 3L22 4",
   subtract: "M5 12h14",
   subtractSmall: "M6 12H18",
@@ -89,7 +103,7 @@ const ICON_PATHS = {
 
 export type Icon = keyof typeof ICON_PATHS;
 
-const FILLED_ICONS: ReadonlySet<Icon> = new Set(["heartFilled"]);
+const FILLED_ICONS: ReadonlySet<Icon> = new Set(["heartFilled", "grid2x2", "grid3x3"]);
 
 export function createIcon(icon: Reactive<Icon>, className: string): SVGSVGElement {
   const ownerDocument = currentDocument();

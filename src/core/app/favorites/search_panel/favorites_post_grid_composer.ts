@@ -4,6 +4,7 @@ import { Readable, computed } from "@/core/utils/reactive/signal";
 import { TileThumbnailBindingDependencies, createTileThumbnailBinding } from "@/core/features/thumbnails/tile_thumbnail_binding";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
+import { Emitter } from "@/core/utils/reactive/emitter";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
@@ -40,12 +41,13 @@ export interface FavoritesPostGridDependencies extends Pick<
   prefetchLightbox: (favorite: Favorite) => void;
   cancelLightboxPrefetch: () => void;
   searchInMatchingTab: (query: string) => void;
+  appendToSearch: Pick<Emitter<string>, "emit">;
 }
 
 export function composeFavoritesPostGrid(dependencies: FavoritesPostGridDependencies): HTMLElement {
   const {
     favoritesSearch, favoritesService, favoritesGridPreferences, pinnedPostIds, mediaResolver, remotePages, tagCategoryLibrary, postActions,
-    openLightbox, prefetchLightbox, cancelLightboxPrefetch, searchInMatchingTab,
+    openLightbox, prefetchLightbox, cancelLightboxPrefetch, searchInMatchingTab, appendToSearch,
     virtualGridHandle, scrollContainer, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused
   } = dependencies;
   const { thumbnailQuality, columnCount } = favoritesGridPreferences;
@@ -96,8 +98,9 @@ export function composeFavoritesPostGrid(dependencies: FavoritesPostGridDependen
         { label: "Open in Gallery", icon: "fullscreen", onChoose: () => openLightbox(favorite) },
         { label: "Post Page", icon: "fileText", shortcut: "Middle", onChoose: () => postActions.openPostPage(favorite) },
         { label: "Original File", icon: "image", onChoose: () => postActions.openOriginal(favorite) },
+        { label: "Download", icon: "download", onChoose: () => postActions.download(favorite) },
         ...contextMenuItems,
-        { label: "Download", icon: "download", startsGroup: true, onChoose: () => postActions.download(favorite) },
+        { label: "Exclude", icon: "subtract", startsGroup: true, onChoose: () => appendToSearch.emit(`-id:${favorite.id}`) },
         { label: "Copy ID", icon: "copy", onChoose: () => postActions.copyId(favorite) }
       ];
     }

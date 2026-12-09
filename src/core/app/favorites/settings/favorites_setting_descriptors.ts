@@ -1,8 +1,8 @@
 import { COLOR_SCHEMES, ColorScheme } from "@/core/boundary/environment/color_scheme";
-import { LIGHTBOX_MODES, LightboxMode } from "@/core/features/lightbox/lightbox_mode";
+import { LIGHTBOX_MODES, LIGHTBOX_MODE_DEFINITIONS } from "@/core/features/lightbox/lightbox_mode";
 import { THEMES, Theme } from "@/core/ui/theme/theme";
-import { THUMBNAIL_QUALITIES, ThumbnailQuality } from "@/core/features/thumbnails/thumbnail_quality";
-import { TILE_HEART_VISIBILITIES, TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";
+import { THUMBNAIL_QUALITIES, THUMBNAIL_QUALITY_DEFINITIONS } from "@/core/features/thumbnails/thumbnail_quality";
+import { TILE_HEART_VISIBILITIES, TILE_HEART_VISIBILITY_DEFINITIONS } from "@/core/ui/post_grid/tile/tile_heart_visibility";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { FAVORITES_GRID_LAYOUT_KINDS } from "@/core/app/favorites/settings/favorites_grid_layout_kinds";
 import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/settings/favorites_setting_ranges";
@@ -30,9 +30,6 @@ const THEME_LABELS: Readonly<Record<Theme, string>> = {
   rule34: "Rule34", cherry: "Cherry", cirrus: "Cirrus", dusk: "Dusk", ember: "Ember", forest: "Forest",
   frost: "Frost", ink: "Ink", parchment: "Parchment", slate: "Slate", venom: "Venom", zeal: "Zeal"
 };
-const LIGHTBOX_MODE_LABELS: Readonly<Record<LightboxMode, string>> = { off: "Off", simple: "Simple", full: "Full" };
-const THUMBNAIL_QUALITY_LABELS: Readonly<Record<ThumbnailQuality, string>> = { low: "Low", medium: "Medium", high: "High" };
-const TILE_HEART_VISIBILITY_LABELS: Readonly<Record<TileHeartVisibility, string>> = { off: "Off", hover: "Hover", always: "Always" };
 const LAYOUT_LABELS: Readonly<Record<GridLayoutKind, string>> = { row: "Row", square: "Square", column: "Column", flow: "Native" };
 const LAYOUT_ICONS: Readonly<Record<GridLayoutKind, Icon>> = {
   row: "layoutRow", square: "layoutSquare", column: "layoutColumn", flow: "layoutFlow"
@@ -48,7 +45,7 @@ export function createFavoritesSettingDescriptors({
     },
     lightboxMode: {
       kind: "choice", label: "Gallery", control: "segmented",
-      settingPreference: favoritesPreferences.lightbox.mode, members: LIGHTBOX_MODES, labels: LIGHTBOX_MODE_LABELS
+      settingPreference: favoritesPreferences.lightbox.mode, members: LIGHTBOX_MODES, labels: readLabels(LIGHTBOX_MODE_DEFINITIONS)
     },
     theme: {
       kind: "choice", label: "Theme", control: "dropdown",
@@ -65,7 +62,7 @@ export function createFavoritesSettingDescriptors({
     },
     thumbnailQuality: {
       kind: "choice", label: "Quality", control: "segmented",
-      settingPreference: favoritesPreferences.grid.thumbnailQuality, members: THUMBNAIL_QUALITIES, labels: THUMBNAIL_QUALITY_LABELS
+      settingPreference: favoritesPreferences.grid.thumbnailQuality, members: THUMBNAIL_QUALITIES, labels: readLabels(THUMBNAIL_QUALITY_DEFINITIONS)
     },
     layout: {
       kind: "choice", label: "Layout", control: "segmented",
@@ -79,7 +76,11 @@ export function createFavoritesSettingDescriptors({
     },
     tileHeartVisibility: {
       kind: "choice", label: "Heart", control: "segmented",
-      settingPreference: favoritesPreferences.grid.tileHeartVisibility, members: TILE_HEART_VISIBILITIES, labels: TILE_HEART_VISIBILITY_LABELS
+      settingPreference: favoritesPreferences.grid.tileHeartVisibility, members: TILE_HEART_VISIBILITIES, labels: readLabels(TILE_HEART_VISIBILITY_DEFINITIONS)
     }
   };
+}
+
+function readLabels<M extends string>(definitions: Readonly<Record<M, { readonly label: string }>>): Readonly<Record<M, string>> {
+  return Object.fromEntries(Object.entries<{ readonly label: string }>(definitions).map(([member, { label }]) => [member, label])) as Record<M, string>;
 }

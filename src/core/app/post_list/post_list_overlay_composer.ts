@@ -1,0 +1,158 @@
+import { FAVORITE_INDICATORS, FavoriteIndicator } from "@/core/ui/post_grid/tile/favorite_indicator";
+import { LIGHTBOX_MODES, LIGHTBOX_MODE_DEFINITIONS, LightboxMode } from "@/core/features/lightbox/lightbox_mode";
+import { NATIVE_HEADER_MODES, NativeHeaderMode } from "@/core/app/post_list/native_header_mode";
+import { PostListAutocompleteDependencies, createPostListAutocomplete } from "@/core/app/post_list/autocomplete/post_list_autocomplete";
+import { Signal, computed } from "@/core/utils/reactive/signal";
+import { THUMBNAIL_QUALITIES, THUMBNAIL_QUALITY_DEFINITIONS, ThumbnailQuality } from "@/core/features/thumbnails/thumbnail_quality";
+import { TILE_HEART_VISIBILITIES, TILE_HEART_VISIBILITY_DEFINITIONS, TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";
+import { AppPreferences } from "@/core/app/storage/app_preferences";
+import { ControlChoice } from "@/core/ui/components/control/control_choice";
+import { CycleTile } from "@/core/ui/components/cycle_tile/cycle_tile";
+import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
+import { Icon } from "@/core/ui/components/icon/icon";
+import { Navigator } from "@/core/boundary/ports/navigator/navigator";
+import { POST_LIST_SETTING_RANGES } from "@/core/app/post_list/post_list_setting_ranges";
+import { PageStrip } from "@/core/ui/components/page_strip/page_strip";
+import { PostListDock } from "@/core/app/post_list/dock/post_list_dock";
+import { PostListOverlay } from "@/core/app/post_list/post_list_overlay";
+import { PostListPager } from "@/core/app/post_list/post_list_pager";
+import { PostListPagerBar } from "@/core/app/post_list/dock/post_list_pager_bar";
+import { PostListService } from "@/core/features/post_list/post_list_service";
+import { PostListWaitStatus } from "@/core/app/post_list/dock/post_list_wait_status";
+import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
+import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_post_list";
+import { StoredValue } from "@/core/utils/storage/stored_value";
+import { h } from "@/core/ui/h/h";
+import { scanSearchBoxTextSpans } from "@/core/app/search_box_text_span_scanner";
+
+export interface PostListOverlayDependencies {
+  postListPager: Pick<
+    PostListPager,
+    "shownIndex" | "awaitedIndex" | "canGoToNext" | "canGoToPrevious" | "nextPending" | "previousPending" | "goTo" | "goToNext" | "goToPrevious"
+  >;
+  postListService: Pick<PostListService, "pages" | "lastIndex">;
+  remotePostList: Pick<RemotePostList, "searchQuery" | "pageUrl">;
+  remotePages: Pick<RemotePages, "searchUrl">;
+  navigator: Pick<Navigator, "navigate">;
+  postListPreferences: Pick<AppPreferences["postList"], "grid" | "lightbox" | "infiniteScrollEnabled" | "nativeSidebarVisible" | "nativeHeaderMode">;
+  postListDockCollapsed: StoredValue<boolean>;
+  postListPageStripVisible: StoredValue<boolean>;
+  remoteTagSuggestions: PostListAutocompleteDependencies["remoteTagSuggestions"];
+  scheduler: PostListAutocompleteDependencies["scheduler"];
+}
+
+const LAYOUT_CHOICES: readonly ControlChoice<GridLayoutKind>[] = [
+  { value: "column", label: "Column", icon: "layoutColumn" },
+  { value: "row", label: "Row", icon: "layoutRow" },
+  { value: "square", label: "Square", icon: "layoutSquare" },
+  { value: "flow", label: "Native", icon: "layoutFlow" }
+];
+const THUMBNAIL_QUALITY_ICONS: Readonly<Record<ThumbnailQuality, Icon>> = { low: "signalLow", medium: "signalMedium", high: "signalHigh" };
+const FAVORITE_INDICATOR_LABELS: Readonly<Record<FavoriteIndicator, string>> = { off: "Off", marked: "Marked", dimmed: "Dimmed", hidden: "Hidden" };
+const INFINITE_SCROLL_CHOICES: readonly ControlChoice<boolean>[] = [{ value: false, label: "Off" }, { value: true, label: "On" }];
+const NATIVE_SIDEBAR_VISIBLE_CHOICES: readonly ControlChoice<boolean>[] = [{ value: true, label: "Shown" }, { value: false, label: "Hidden" }];
+const NATIVE_HEADER_MODE_LABELS: Readonly<Record<NativeHeaderMode, string>> = { shown: "Shown", sticky: "Sticky", hidden: "Hidden" };
+
+export function composePostListOverlay(dependencies: PostListOverlayDependencies): HTMLElement {
+  const {
+    postListPager, postListService, remotePostList, remotePages, navigator, postListPreferences, postListDockCollapsed, postListPageStripVisible,
+    remoteTagSuggestions, scheduler
+  } = dependencies;
+  const { textAssist, activeDescendantElement, popupChild } = createPostListAutocomplete({ remoteTagSuggestions, scheduler });
+  const { grid } = postListPreferences;
+  const { awaitedIndex, shownIndex } = postListPager;
+  const shownOrAwaitedIndex = computed(() => awaitedIndex.value ?? shownIndex.value);
+  const setColumnCount = (columnCount: number): void => {
+    const { min, max } = POST_LIST_SETTING_RANGES.columnCount;
+
+    grid.columnCount.set(Math.min(Math.max(columnCount, min), max));
+  };
+  return h(PostListOverlay, {
+    statusChild: h(PostListWaitStatus, {
+      status: computed(() => {
+        const awaitedPageIndex = awaitedIndex.value;
+        const status = awaitedPageIndex === null ? undefined : postListService.pages.value.get(awaitedPageIndex)?.status;
+        return status === "loading" || status === "retrying" ? status : null;
+      }),
+      pageNumber: computed(() => shownOrAwaitedIndex.value + 1),
+      pageUrl: computed(() => remotePostList.pageUrl(shownOrAwaitedIndex.value))
+    }),
+    dockChild: h(PostListDock, {
+      query: new Signal(remotePostList.searchQuery),
+      collapsed: postListDockCollapsed,
+      fieldPopupChild: popupChild,
+      textAssist,
+      activeDescendantElement,
+      settingsChild: [
+        h(CycleTile<GridLayoutKind>, {
+          icon: "layoutColumn", label: "Layout", controlChoices: LAYOUT_CHOICES,
+          value: grid.layout, onValueChange: value => grid.layout.set(value)
+        }),
+        h(CycleTile<ThumbnailQuality>, {
+          icon: "signalHigh", label: "Quality",
+          controlChoices: THUMBNAIL_QUALITIES.map(value => ({
+            value, label: THUMBNAIL_QUALITY_DEFINITIONS[value].label, icon: THUMBNAIL_QUALITY_ICONS[value]
+          })),
+          value: grid.thumbnailQuality, onValueChange: value => grid.thumbnailQuality.set(value)
+        }),
+        h(CycleTile<FavoriteIndicator>, {
+          icon: "heartFilled", label: "Favorites",
+          controlChoices: FAVORITE_INDICATORS.map(value => ({ value, label: FAVORITE_INDICATOR_LABELS[value] })), offValue: "off",
+          value: grid.favoriteIndicator, onValueChange: value => grid.favoriteIndicator.set(value)
+        }),
+        h(CycleTile<TileHeartVisibility>, {
+          icon: "heartPlus", label: "Heart",
+          controlChoices: TILE_HEART_VISIBILITIES.map(value => ({ value, label: TILE_HEART_VISIBILITY_DEFINITIONS[value].label })), offValue: "off",
+          value: grid.tileHeartVisibility, onValueChange: value => grid.tileHeartVisibility.set(value)
+        }),
+        h(CycleTile<LightboxMode>, {
+          icon: "image", label: "Gallery",
+          controlChoices: LIGHTBOX_MODES.map(value => ({ value, label: LIGHTBOX_MODE_DEFINITIONS[value].label })), offValue: "off",
+          value: postListPreferences.lightbox.mode, onValueChange: value => postListPreferences.lightbox.mode.set(value)
+        }),
+        h(CycleTile<boolean>, {
+          icon: "infinite", label: "Infinite", controlChoices: INFINITE_SCROLL_CHOICES, offValue: false,
+          value: postListPreferences.infiniteScrollEnabled, onValueChange: value => postListPreferences.infiniteScrollEnabled.set(value)
+        }),
+        h(CycleTile<boolean>, {
+          icon: "panelLeft", label: "Sidebar", controlChoices: NATIVE_SIDEBAR_VISIBLE_CHOICES, offValue: false,
+          value: postListPreferences.nativeSidebarVisible, onValueChange: value => postListPreferences.nativeSidebarVisible.set(value)
+        }),
+        h(CycleTile<NativeHeaderMode>, {
+          icon: "panelTop", label: "Header",
+          controlChoices: NATIVE_HEADER_MODES.map(value => ({ value, label: NATIVE_HEADER_MODE_LABELS[value] })), offValue: "hidden",
+          value: postListPreferences.nativeHeaderMode, onValueChange: value => postListPreferences.nativeHeaderMode.set(value)
+        })
+      ],
+      getTextSpans: scanSearchBoxTextSpans,
+      search: query => navigator.navigate(remotePages.searchUrl(query)),
+      collapse: () => postListDockCollapsed.set(true),
+      expand: () => postListDockCollapsed.set(false),
+      addColumn: () => setColumnCount(grid.columnCount.peek() + 1),
+      removeColumn: () => setColumnCount(grid.columnCount.peek() - 1)
+    }),
+    pagerBarChild: h("div", { hidden: postListDockCollapsed }, h(PostListPagerBar, {
+      shownIndex,
+      folded: computed(() => !postListPageStripVisible.value),
+      onFoldedChange: folded => postListPageStripVisible.set(!folded),
+      stripChild: h(PageStrip, {
+        pages: postListService.pages,
+        shownIndex,
+        lastIndex: postListService.lastIndex,
+        goTo: index => {
+          postListPager.goTo(index).catch(console.error);
+        }
+      }),
+      canGoToNext: postListPager.canGoToNext,
+      canGoToPrevious: postListPager.canGoToPrevious,
+      nextPending: postListPager.nextPending,
+      previousPending: postListPager.previousPending,
+      goToNext: () => {
+        postListPager.goToNext().catch(console.error);
+      },
+      goToPrevious: () => {
+        postListPager.goToPrevious().catch(console.error);
+      }
+    }))
+  });
+}

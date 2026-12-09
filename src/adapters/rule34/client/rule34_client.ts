@@ -61,6 +61,10 @@ export class Rule34Client {
     return RULE34_URLS.postList(searchQuery);
   }
 
+  public postListPageUrl(searchQuery: string, pageIndex: number): string {
+    return RULE34_URLS.postListPage(searchQuery, pageIndex);
+  }
+
   public wikiPageUrl(tag: string): string {
     return RULE34_URLS.wikiPage(tag);
   }

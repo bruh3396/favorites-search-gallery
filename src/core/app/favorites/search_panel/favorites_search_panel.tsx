@@ -30,6 +30,7 @@ export interface FavoritesSearchPanelProps {
   submittedQueries: Readable<readonly string[]>;
   submit: (query: string) => void;
   focusSearch: Emitter<void>;
+  appendToSearch: Emitter<string>;
   fieldTrailingChild: Child;
   subheaderChild: Child;
   scrubberChild: Child;
@@ -43,8 +44,8 @@ export interface FavoritesSearchPanelProps {
 }
 
 export function FavoritesSearchPanel({
-  favoritesService, favoritesSearch, isGrouped, countDescription, submittedQueries, submit, focusSearch, fieldTrailingChild, subheaderChild, scrubberChild,
-  fieldPopupChild,
+  favoritesService, favoritesSearch, isGrouped, countDescription, submittedQueries, submit, focusSearch, appendToSearch, fieldTrailingChild, subheaderChild,
+  scrubberChild, fieldPopupChild,
   textAssist, activeDescendantElement, getSearchBoxTextSpans, createSkeleton, createGrid, searchElsewhere
 }: FavoritesSearchPanelProps): HTMLElement {
   const panelBody = computed(() => describeFavoritesSearchPanelBody({
@@ -95,6 +96,7 @@ export function FavoritesSearchPanel({
             ]}
             fieldPopupChild={fieldPopupChild}
             focusRequests={focusSearch}
+            appendRequests={appendToSearch}
             textAssist={textAssist}
             activeDescendantElement={activeDescendantElement}
             getTextSpans={getSearchBoxTextSpans}

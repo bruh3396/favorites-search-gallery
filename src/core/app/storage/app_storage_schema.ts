@@ -3,26 +3,33 @@ import { BULK_DOWNLOAD_ZIP_CAPACITIES, BulkDownloadZipCapacity } from "@/core/fe
 import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/app/favorites/workspace/favorites_workspace_snapshot";
 import { DEFAULT_THEME, THEMES, Theme } from "@/core/ui/theme/theme";
 import { FAVORITES_TOOL_DEFINITIONS, FavoritesTool } from "@/core/app/favorites/favorites_tool";
+import { FAVORITE_INDICATORS, FavoriteIndicator } from "@/core/ui/post_grid/tile/favorite_indicator";
 import { GRID_LAYOUT_KINDS, GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { KeyBindingOverrides, isKeyBindingOverrides } from "@/core/ui/key_bindings/key_binding_overrides";
 import { LIGHTBOX_MODES, LightboxMode } from "@/core/features/lightbox/lightbox_mode";
-import { SAMPLES, Sample } from "@/core/app/samples/sample";
+import { NATIVE_HEADER_MODES, NativeHeaderMode } from "@/core/app/post_list/native_header_mode";
+import { ONE_TIME_ACTIONS, OneTimeAction } from "@/core/app/one_time_actions/one_time_action";
 import { THUMBNAIL_QUALITIES, ThumbnailQuality } from "@/core/features/thumbnails/thumbnail_quality";
 import { TILE_HEART_VISIBILITIES, TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";
 import { isInUnitInterval, isNumber, isString } from "@/core/utils/guard/unknown_utilities";
 import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/settings/favorites_setting_ranges";
 import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
+import { Guard } from "@/core/utils/guard/guard";
 import { LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";
+import { POST_LIST_SETTING_RANGES } from "@/core/app/post_list/post_list_setting_ranges";
 import { SQUARE_ASPECT_RATIO } from "@/core/utils/geometry/square_aspect_ratio";
+import { SteppedRange } from "@/core/utils/number/stepped_range";
 import { StoredMapDefinition } from "@/core/utils/storage/stored_map_definition";
 import { createListGuard } from "@/core/utils/guard/list_guard";
 import { createOneOfGuard } from "@/core/utils/guard/one_of_guard";
 import { createSetCodec } from "@/core/utils/codec/codec";
 import { createStoredValueDefinition } from "@/core/utils/storage/stored_value_definition";
 
+const isFavoritesColumnCount = createColumnCountGuard(FAVORITES_SETTING_RANGES.columnCount);
+
 const POST_GRID = {
   layout: createStoredValueDefinition<GridLayoutKind>("column", createOneOfGuard(GRID_LAYOUT_KINDS)),
-  columnCount: createStoredValueDefinition(4, isColumnCount),
+  columnCount: createStoredValueDefinition(4, isFavoritesColumnCount),
   thumbnailQuality: createStoredValueDefinition<ThumbnailQuality>("high", createOneOfGuard(THUMBNAIL_QUALITIES)),
   tileHeartVisibility: createStoredValueDefinition<TileHeartVisibility>("off", createOneOfGuard(TILE_HEART_VISIBILITIES))
 };
@@ -35,7 +42,7 @@ const LIGHTBOX = {
 
 const isAspectRatioList = createListGuard((stored: unknown): stored is number => isNumber(stored) && stored > 0);
 const NO_QUERIES: readonly string[] = [];
-const NO_SAMPLES: readonly Sample[] = [];
+const NO_ONE_TIME_ACTIONS: readonly OneTimeAction[] = [];
 const DEFAULT_FAVORITE_ASPECT_RATIOS: readonly number[] = Array.from({ length: 24 }, () => SQUARE_ASPECT_RATIO);
 
 export const APP_STORAGE_SCHEMA = {
@@ -50,7 +57,7 @@ export const APP_STORAGE_SCHEMA = {
       grid: POST_GRID,
       splitViewGrid: {
         layout: POST_GRID.layout,
-        columnCount: createStoredValueDefinition(2, isColumnCount)
+        columnCount: createStoredValueDefinition(2, isFavoritesColumnCount)
       },
       lightbox: {
         ...LIGHTBOX,
@@ -73,13 +80,19 @@ export const APP_STORAGE_SCHEMA = {
       }
     },
     postList: {
-      grid: POST_GRID,
+      grid: {
+        ...POST_GRID,
+        columnCount: createStoredValueDefinition(4, createColumnCountGuard(POST_LIST_SETTING_RANGES.columnCount)),
+        favoriteIndicator: createStoredValueDefinition<FavoriteIndicator>("marked", createOneOfGuard(FAVORITE_INDICATORS))
+      },
+      infiniteScrollEnabled: createStoredValueDefinition(false),
       lightbox: {
         ...LIGHTBOX,
         details: {
           isOpen: createStoredValueDefinition(true)
         }
       },
+      nativeHeaderMode: createStoredValueDefinition<NativeHeaderMode>("shown", createOneOfGuard(NATIVE_HEADER_MODES)),
       nativeSidebarVisible: createStoredValueDefinition(true)
     }
   },
@@ -91,11 +104,12 @@ export const APP_STORAGE_SCHEMA = {
     favoritesSearchHistory: createStoredValueDefinition(NO_QUERIES, createListGuard(isString)),
     favoritesTabStripVisible: createStoredValueDefinition(true),
     favoritesSearchOptionsVisible: createStoredValueDefinition(true),
-    seededSamples: createStoredValueDefinition(NO_SAMPLES, createListGuard(createOneOfGuard(SAMPLES)))
+    postListDockCollapsed: createStoredValueDefinition(false),
+    postListPageStripVisible: createStoredValueDefinition(true),
+    completedOneTimeActions: createStoredValueDefinition(NO_ONE_TIME_ACTIONS, createListGuard(createOneOfGuard(ONE_TIME_ACTIONS)))
   }
 };
 
-function isColumnCount(stored: unknown): stored is number {
-  const { min, max } = FAVORITES_SETTING_RANGES.columnCount;
-  return Number.isInteger(stored) && (stored as number) >= min && (stored as number) <= max;
+function createColumnCountGuard({ min, max }: Pick<SteppedRange, "min" | "max">): Guard<number> {
+  return (stored): stored is number => Number.isInteger(stored) && (stored as number) >= min && (stored as number) <= max;
 }

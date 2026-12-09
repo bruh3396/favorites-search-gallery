@@ -18,6 +18,7 @@ interface Setup {
   keyBindings: Signal<FavoritesActivityBarDependencies["keyBindings"]["value"]>;
   navigator: MemoryNavigator;
   enterZen: Mock<() => void>;
+  openWelcome: Mock<() => void>;
   closeAllTabs: Mock<() => void>;
   openBlankTab: Mock<() => void>;
   splitViewFavoritesTab: Signal<FavoritesTab | null>;
@@ -56,6 +57,7 @@ function setup(): Setup {
     toggleSnippets: [], toggleQueryExpansion: [], toggleBulkDownload: [], toggleKeyboardShortcuts: ["?"]
   });
   const enterZen = vi.fn<() => void>();
+  const openWelcome = vi.fn<() => void>();
   const closeAllTabs = vi.fn<() => void>();
   const openBlankTab = vi.fn<() => void>();
   const navigator = new MemoryNavigator();
@@ -65,7 +67,7 @@ function setup(): Setup {
     splitViewFavoritesTab.value = splitViewFavoritesTab.peek() === null ? ({} as FavoritesTab) : null;
   };
   const { result: element } = render(document, () => composeFavoritesActivityBar({ scriptVersion: "2.0.0" }, {
-    favoritesPreferences, favoritesTabStripVisible, keyBindings, navigator, enterZen,
+    favoritesPreferences, favoritesTabStripVisible, keyBindings, navigator, enterZen, openWelcome,
     favoritesWorkspace: { tabManager: { tabs }, closeAllTabs, openBlankTab, splitViewFavoritesTab, toggleSplitViewTab },
     renderViewByTool: {
       settings: () => document.createElement("section"),
@@ -76,7 +78,10 @@ function setup(): Setup {
     },
     progressByTool: { bulkDownload: bulkDownloadProgress }
   }));
-  return { element, favoritesTabStripVisible, tabs, keyBindings, navigator, enterZen, closeAllTabs, openBlankTab, splitViewFavoritesTab, bulkDownloadProgress };
+  return {
+    element, favoritesTabStripVisible, tabs, keyBindings, navigator, enterZen, openWelcome, closeAllTabs, openBlankTab, splitViewFavoritesTab,
+    bulkDownloadProgress
+  };
 }
 
 function findButton(element: HTMLElement, label: string): HTMLButtonElement {
@@ -175,9 +180,21 @@ describe("composeFavoritesActivityBar", () => {
     findButton(element, "Favorites Search Gallery 2.0.0").click();
     const menuItems = [...document.querySelectorAll<HTMLElement>("[role='menuitem']")];
 
-    menuItems[2].click();
+    menuItems[3].click();
     expect([menuItems.map(menuItem => menuItem.textContent), navigator.opened])
-      .toEqual([["Search Syntax", "Changelog", "Report a Bug"], ["https://github.com/bruh3396/favorites-search-gallery/issues"]]);
+      .toEqual([
+        ["Welcome", "Search Syntax", "Changelog", "Report a Bug"],
+        ["https://github.com/bruh3396/favorites-search-gallery/issues"]
+      ]);
+  });
+
+  test("opens the welcome from the app mark", () => {
+    const { element, openWelcome } = setup();
+
+    document.body.replaceChildren(element);
+    findButton(element, "Favorites Search Gallery 2.0.0").click();
+    document.querySelector<HTMLElement>("[role='menuitem']")!.click();
+    expect(openWelcome).toHaveBeenCalledOnce();
   });
 
   test("names the bound keys in the Tabs and Zen tooltips, following rebinding", () => {

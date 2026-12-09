@@ -26,6 +26,25 @@
     box-shadow: none;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .fsg-TermGroupCell {
+      transition: transform 120ms ease-out;
+    }
+
+    .fsg-TermGroupCell > .fsg-Tile {
+      transition: filter 120ms ease-out;
+    }
+
+    .fsg-TermGroupCell:hover > .fsg-Tile {
+      filter: brightness(1.08);
+    }
+
+    .fsg-TermGroupCell[data-pressed] {
+      transform: scale(0.98);
+      transition-duration: 60ms;
+    }
+  }
+
   .fsg-TermGroupCell-caption {
     position: absolute;
     inset: auto var(--fsg-TermGroupCell-deck-depth) 0 0;

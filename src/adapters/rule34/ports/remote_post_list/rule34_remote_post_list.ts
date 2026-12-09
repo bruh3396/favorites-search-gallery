@@ -8,7 +8,7 @@ import { Rule34Error } from "@/adapters/rule34/client/rule34_error";
 import { Scheduler } from "@/core/utils/time/scheduler";
 
 export interface Rule34RemotePostListDependencies {
-  rule34Client: Pick<Rule34Client, "readPostListPage" | "fetchPostListPage">;
+  rule34Client: Pick<Rule34Client, "readPostListPage" | "fetchPostListPage" | "postListPageUrl">;
   rule34Document: Pick<Rule34Document, "readSearchQuery" | "readPostListPageIndex">;
   scheduler: Scheduler;
 }
@@ -18,7 +18,7 @@ const RETRY_DELAY = 60_000;
 
 export class Rule34RemotePostList implements RemotePostList {
   public readonly pageSize = RULE34_PAGE_SIZE.postList;
-  private readonly searchQuery: string;
+  public readonly searchQuery: string;
   private readonly rateLimiter: RateLimiter;
   private readonly initialPostListPage: PostListPage;
 
@@ -36,6 +36,10 @@ export class Rule34RemotePostList implements RemotePostList {
 
   public fetchPage(index: number, onRetry: () => void): Promise<PostListPage> {
     return this.rateLimiter.run(() => this.fetchUntilLoaded(index, onRetry));
+  }
+
+  public pageUrl(index: number): string {
+    return this.dependencies.rule34Client.postListPageUrl(this.searchQuery, index);
   }
 
   private async fetchUntilLoaded(index: number, onRetry: () => void): Promise<PostListPage> {

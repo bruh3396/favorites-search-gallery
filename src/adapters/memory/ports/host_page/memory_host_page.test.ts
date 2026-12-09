@@ -23,6 +23,21 @@ describe("MemoryHostPage", () => {
     expect(hostPage.headerVisible).toBe(true);
   });
 
+  test("remembers whether its header is sticky", () => {
+    const hostPage = new MemoryHostPage(true);
+
+    expect(hostPage.headerSticky).toBe(false);
+    hostPage.setHeaderSticky(true);
+    expect(hostPage.headerSticky).toBe(true);
+  });
+
+  test("ignores header stickiness when it has no header", () => {
+    const hostPage = new MemoryHostPage();
+
+    hostPage.setHeaderSticky(true);
+    expect(hostPage.headerSticky).toBe(false);
+  });
+
   test("remembers its color scheme", () => {
     const hostPage = new MemoryHostPage();
 
