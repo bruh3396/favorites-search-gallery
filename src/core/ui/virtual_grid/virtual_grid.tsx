@@ -124,6 +124,7 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
     isScrolledToEnd: gridViewport.isScrolledToEnd,
     scrollFraction: gridViewport.scrollFraction,
     isScrollable: gridViewport.isScrollable,
+    viewportTop: gridViewport.top,
     scrollToIndex: (index, scrollBlock): void => gridViewport.scrollToIndex(index, scrollBlock),
     scrollToFraction: (scrollFraction): void => gridViewport.scrollToFraction(scrollFraction),
     findIndexAtFraction: scrollFraction => gridViewport.findIndexAtFraction(scrollFraction),

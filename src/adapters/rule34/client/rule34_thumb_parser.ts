@@ -11,7 +11,9 @@ export function parseRule34Thumb(thumb: HTMLElement, mintMedia: MediaMinter): Po
   }
   const image = thumb.querySelector("img");
   const tags = normalizeTags(image?.title ?? "");
+  const previewAspectRatio = image !== null && image.naturalWidth > 0 && image.naturalHeight > 0 ? image.naturalWidth / image.naturalHeight : undefined;
   return {
+    ...(previewAspectRatio === undefined ? {} : { previewAspectRatio }),
     id: postId,
     tags,
     width: 0,

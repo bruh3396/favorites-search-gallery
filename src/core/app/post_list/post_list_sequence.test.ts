@@ -12,12 +12,11 @@ interface Setup {
   postListSequence: PostListSequence;
   resolvePage: (index: number, posts: Post[]) => Promise<void>;
   readFetchedIndexes: () => number[];
-  measureInitialPage: () => Promise<void>;
 }
 
 const [A, B, C, D, E, F] = ["a", "b", "c", "d", "e", "f"].map(id => createPost({ id }));
 
-function setup(initialPostListPage: PostListPage, previewAspectRatio?: number): Setup {
+async function setup(initialPostListPage: PostListPage, previewAspectRatio?: number): Promise<Setup> {
   const resolvers: Map<number, (postListPage: PostListPage) => void> = new Map();
   const postListService = createPostListService({ initialPostListPage }, {
     remoteMedia: {
@@ -35,6 +34,8 @@ function setup(initialPostListPage: PostListPage, previewAspectRatio?: number): 
       }
     }
   });
+
+  await postListService.load();
   const postListPager = new PostListPager({ initialPageIndex: initialPostListPage.index }, { postListService });
   return {
     postListPager,
@@ -43,21 +44,20 @@ function setup(initialPostListPage: PostListPage, previewAspectRatio?: number): 
       resolvers.get(index)!({ index, posts });
       await flushMicrotasks();
     },
-    readFetchedIndexes: () => [...resolvers.keys()],
-    measureInitialPage: () => postListService.load()
+    readFetchedIndexes: () => [...resolvers.keys()]
   };
 }
 
 describe("PostListSequence", () => {
   describe("getNext", () => {
     test("steps within the shown page", async() => {
-      const { postListSequence } = setup({ index: 0, posts: [A, B] });
+      const { postListSequence } = await setup({ index: 0, posts: [A, B] });
 
       expect(await postListSequence.getNext(A)).toBe(B);
     });
 
     test("steps past the shown page's last post into the next page once it loads", async() => {
-      const { postListPager, postListSequence, resolvePage } = setup({ index: 0, posts: [A, B] });
+      const { postListPager, postListSequence, resolvePage } = await setup({ index: 0, posts: [A, B] });
       const next = postListSequence.getNext(B);
 
       await resolvePage(1, [C, D]);
@@ -66,7 +66,7 @@ describe("PostListSequence", () => {
     });
 
     test("steps into a preloaded next page at once", async() => {
-      const { postListPager, postListSequence, resolvePage } = setup({ index: 0, posts: [A, B] });
+      const { postListPager, postListSequence, resolvePage } = await setup({ index: 0, posts: [A, B] });
 
       postListPager.load();
       await resolvePage(1, [C, D]);
@@ -74,28 +74,27 @@ describe("PostListSequence", () => {
     });
 
     test("stops at the last page without fetching", async() => {
-      const { postListSequence, readFetchedIndexes } = setup({ index: 0, posts: [A] });
+      const { postListSequence, readFetchedIndexes } = await setup({ index: 0, posts: [A] });
 
       expect(await postListSequence.getNext(A)).toBeUndefined();
       expect(readFetchedIndexes()).toEqual([]);
     });
 
-    test("steps from a post the grid drew before its page was measured", async() => {
-      const { postListSequence, measureInitialPage } = setup({ index: 0, posts: [A, B] }, 0.75);
+    test("steps from a post held from before its page was measured", async() => {
+      const { postListSequence } = await setup({ index: 0, posts: [A, B] }, 0.75);
 
-      await measureInitialPage();
       expect(await postListSequence.getNext(A)).toMatchObject({ id: "b", previewAspectRatio: 0.75 });
     });
 
     test("gives nothing for a post off the shown page", async() => {
-      const { postListSequence, readFetchedIndexes } = setup({ index: 0, posts: [A, B] });
+      const { postListSequence, readFetchedIndexes } = await setup({ index: 0, posts: [A, B] });
 
       expect(await postListSequence.getNext(C)).toBeUndefined();
       expect(readFetchedIndexes()).toEqual([]);
     });
 
     test("gives nothing when a later page request wins", async() => {
-      const { postListPager, postListSequence, resolvePage } = setup({ index: 3, posts: [A, B] });
+      const { postListPager, postListSequence, resolvePage } = await setup({ index: 3, posts: [A, B] });
       const next = postListSequence.getNext(B);
 
       postListPager.goTo(2);
@@ -106,7 +105,7 @@ describe("PostListSequence", () => {
 
   describe("getPrevious", () => {
     test("steps before the shown page's first post into the previous page's last", async() => {
-      const { postListPager, postListSequence, resolvePage } = setup({ index: 1, posts: [C, D] });
+      const { postListPager, postListSequence, resolvePage } = await setup({ index: 1, posts: [C, D] });
 
       postListPager.load();
       await resolvePage(0, [A, B]);
@@ -114,7 +113,7 @@ describe("PostListSequence", () => {
     });
 
     test("stops at the first page", async() => {
-      const { postListSequence } = setup({ index: 0, posts: [A, B] });
+      const { postListSequence } = await setup({ index: 0, posts: [A, B] });
 
       expect(await postListSequence.getPrevious(A)).toBeUndefined();
     });
@@ -122,7 +121,7 @@ describe("PostListSequence", () => {
 
   describe("getNeighbors", () => {
     test("reaches into loaded pages on either side", async() => {
-      const { postListPager, postListSequence, resolvePage } = setup({ index: 1, posts: [C, D] });
+      const { postListPager, postListSequence, resolvePage } = await setup({ index: 1, posts: [C, D] });
 
       postListPager.load();
       await resolvePage(2, [E, F]);
@@ -131,36 +130,34 @@ describe("PostListSequence", () => {
     });
 
     test("stays within the shown page while its neighbors load", async() => {
-      const { postListPager, postListSequence } = setup({ index: 1, posts: [C, D] });
+      const { postListPager, postListSequence } = await setup({ index: 1, posts: [C, D] });
 
       postListPager.load();
       expect(await postListSequence.getNeighbors(D, 2)).toEqual([C]);
     });
 
-    test("finds the neighbors of a post the grid drew before its page was measured", async() => {
-      const { postListSequence, measureInitialPage } = setup({ index: 0, posts: [A, B] }, 0.75);
+    test("finds the neighbors of a post held from before its page was measured", async() => {
+      const { postListSequence } = await setup({ index: 0, posts: [A, B] }, 0.75);
 
-      await measureInitialPage();
       expect(await postListSequence.getNeighbors(A, 1)).toMatchObject([{ id: "b" }]);
     });
   });
 
   describe("positionOf", () => {
-    test("counts across the whole search, with no total", () => {
-      const { postListSequence } = setup({ index: 3, posts: [A, B] });
+    test("counts across the whole search, with no total", async() => {
+      const { postListSequence } = await setup({ index: 3, posts: [A, B] });
 
       expect(postListSequence.positionOf(B)).toEqual({ index: 7, total: undefined });
     });
 
-    test("places a post the grid drew before its page was measured", async() => {
-      const { postListSequence, measureInitialPage } = setup({ index: 3, posts: [A, B] }, 0.75);
+    test("places a post held from before its page was measured", async() => {
+      const { postListSequence } = await setup({ index: 3, posts: [A, B] }, 0.75);
 
-      await measureInitialPage();
       expect(postListSequence.positionOf(B)).toEqual({ index: 7, total: undefined });
     });
 
-    test("gives no position to a post off the shown page", () => {
-      expect(setup({ index: 0, posts: [A, B] }).postListSequence.positionOf(C)).toBeUndefined();
+    test("gives no position to a post off the shown page", async() => {
+      expect((await setup({ index: 0, posts: [A, B] })).postListSequence.positionOf(C)).toBeUndefined();
     });
   });
 });

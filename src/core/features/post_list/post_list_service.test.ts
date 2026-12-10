@@ -44,6 +44,13 @@ function setup(initialPostListPage: PostListPage, previewAspectRatio?: number): 
   return { postListService, pageFetches };
 }
 
+async function setupLoaded(initialPostListPage: PostListPage, previewAspectRatio?: number): Promise<Setup> {
+  const loadedSetup = setup(initialPostListPage, previewAspectRatio);
+
+  await loadedSetup.postListService.load();
+  return loadedSetup;
+}
+
 function readStatuses(postListService: PostListService): Record<number, string> {
   return Object.fromEntries([...postListService.pages.value].map(([index, pageRecord]) => [index, pageRecord.status]));
 }
@@ -54,37 +61,38 @@ async function resolvePageFetch(pageFetch: PageFetch, posts: Post[]): Promise<vo
 }
 
 describe("createPostListService", () => {
-  test("holds the initial page as loaded", () => {
+  test("holds the initial page as loading, its posts unreadable until they are measured", () => {
     const { postListService } = setup({ index: 3, posts: [FIRST, SECOND] });
 
-    expect(postListService.pages.value.get(3)).toEqual({ status: "loaded", postListPage: { index: 3, posts: [FIRST, SECOND] }, last: false });
+    expect([readStatuses(postListService), postListService.readPosts(3)]).toEqual([{ 3: "loading" }, undefined]);
   });
 
-  test("knows no last page while the initial page is full", () => {
-    expect(setup({ index: 0, posts: [FIRST, SECOND] }).postListService.lastIndex.value).toBeNull();
+  test("knows no last page while the initial page is full", async() => {
+    expect((await setupLoaded({ index: 0, posts: [FIRST, SECOND] })).postListService.lastIndex.value).toBeNull();
   });
 
-  test("ends at a short initial page", () => {
-    expect(setup({ index: 2, posts: [FIRST] }).postListService.lastIndex.value).toBe(2);
+  test("ends at a short initial page", async() => {
+    expect((await setupLoaded({ index: 2, posts: [FIRST] })).postListService.lastIndex.value).toBe(2);
   });
 
-  test("ends at an empty initial page", () => {
-    expect(setup({ index: 5, posts: [] }).postListService.lastIndex.value).toBe(5);
+  test("ends at an empty initial page", async() => {
+    expect((await setupLoaded({ index: 5, posts: [] })).postListService.lastIndex.value).toBe(5);
   });
 
   describe("load", () => {
     test("measures the initial page's unsized posts, keeping a sized one as it is", async() => {
       const sizedPost = createPost({ id: "4", width: 200, height: 100 });
-      const { postListService } = setup({ index: 3, posts: [FIRST, sizedPost] }, 0.5);
+      const { postListService } = await setupLoaded({ index: 3, posts: [FIRST, sizedPost] }, 0.5);
 
-      await postListService.load();
-      expect(postListService.readPosts(3)).toEqual([{ ...FIRST, previewAspectRatio: 0.5 }, sizedPost]);
+      expect(postListService.pages.value.get(3)).toEqual({
+        status: "loaded", postListPage: { index: 3, posts: [{ ...FIRST, previewAspectRatio: 0.5 }, sizedPost] }, last: false
+      });
     });
   });
 
   describe("readPosts", () => {
-    test("gives a loaded page's posts, nothing for a page still loading or never asked for", () => {
-      const { postListService } = setup({ index: 3, posts: [FIRST, SECOND] });
+    test("gives a loaded page's posts, nothing for a page still loading or never asked for", async() => {
+      const { postListService } = await setupLoaded({ index: 3, posts: [FIRST, SECOND] });
 
       postListService.request(4).catch(console.error);
       expect([postListService.readPosts(3), postListService.readPosts(4), postListService.readPosts(9)]).toEqual([[FIRST, SECOND], undefined, undefined]);
@@ -107,8 +115,8 @@ describe("createPostListService", () => {
       expect(setup({ index: 0, posts: [FIRST, SECOND] }).postListService.isPastEnd(-1)).toBe(true);
     });
 
-    test("reports a page after a known last page as past the end, not the last page itself", () => {
-      const { postListService } = setup({ index: 2, posts: [FIRST] });
+    test("reports a page after a known last page as past the end, not the last page itself", async() => {
+      const { postListService } = await setupLoaded({ index: 2, posts: [FIRST] });
 
       expect([postListService.isPastEnd(2), postListService.isPastEnd(3)]).toEqual([false, true]);
     });
@@ -119,8 +127,8 @@ describe("createPostListService", () => {
   });
 
   describe("request", () => {
-    test("fetches the page and marks it loading", () => {
-      const { postListService, pageFetches } = setup({ index: 3, posts: [FIRST, SECOND] });
+    test("fetches the page and marks it loading", async() => {
+      const { postListService, pageFetches } = await setupLoaded({ index: 3, posts: [FIRST, SECOND] });
 
       postListService.request(4).catch(console.error);
       expect(pageFetches.map(pageFetch => pageFetch.index)).toEqual([4]);
@@ -157,8 +165,8 @@ describe("createPostListService", () => {
       expect(pageFetches.map(pageFetch => pageFetch.index)).toEqual([4]);
     });
 
-    test("fetches nothing for the initial page, past the last or before the first", () => {
-      const { postListService, pageFetches } = setup({ index: 0, posts: [FIRST] });
+    test("fetches nothing for the initial page, past the last or before the first", async() => {
+      const { postListService, pageFetches } = await setupLoaded({ index: 0, posts: [FIRST] });
 
       postListService.request(0).catch(console.error);
       postListService.request(1).catch(console.error);
@@ -177,8 +185,16 @@ describe("createPostListService", () => {
       expect([retryingStatus, readStatuses(postListService)[1]]).toEqual(["retrying", "loaded"]);
     });
 
-    test("drops posts already in memory from a fetched page, which still counts as full", async() => {
+    test("drops posts of the initial page from a fetched page, even one stored before the initial page is measured", async() => {
       const { postListService, pageFetches } = setup({ index: 0, posts: [FIRST, SECOND] });
+
+      postListService.request(1).catch(console.error);
+      await resolvePageFetch(pageFetches[0], [SECOND, THIRD]);
+      expect(postListService.readPosts(1)).toEqual([THIRD]);
+    });
+
+    test("drops posts already in memory from a fetched page, which still counts as full", async() => {
+      const { postListService, pageFetches } = await setupLoaded({ index: 0, posts: [FIRST, SECOND] });
 
       postListService.request(1).catch(console.error);
       await resolvePageFetch(pageFetches[0], [SECOND, THIRD]);

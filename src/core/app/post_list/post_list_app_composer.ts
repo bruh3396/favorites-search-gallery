@@ -13,7 +13,6 @@ import { HostPage } from "@/core/boundary/ports/host_page/host_page";
 import LIGHTBOX_CSS from "@/core/features/lightbox/styles.css?inline";
 import { LocalFavorites } from "@/core/boundary/ports/local_favorites/local_favorites";
 import { LocalTagCategories } from "@/core/boundary/ports/local_tag_categories/local_tag_categories";
-import { Media } from "@/core/domain/media/media";
 import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { MountableApp } from "@/core/app/mountable_app";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
@@ -21,7 +20,6 @@ import POST_LIST_DOCK_CSS from "@/core/app/post_list/dock/post_list_dock.css?inl
 import POST_LIST_OVERLAY_CSS from "@/core/app/post_list/post_list_overlay.css?inline";
 import POST_LIST_PAGER_BAR_CSS from "@/core/app/post_list/dock/post_list_pager_bar.css?inline";
 import POST_LIST_WAIT_STATUS_CSS from "@/core/app/post_list/dock/post_list_wait_status.css?inline";
-import { Post } from "@/core/domain/post/post";
 import { PostActions } from "@/core/features/post_actions/post_actions";
 import { PostListApp } from "@/core/app/post_list/post_list_app";
 import { PostListPager } from "@/core/app/post_list/post_list_pager";
@@ -40,7 +38,6 @@ import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
 import TAG_SUGGESTER_CSS from "@/core/features/autocomplete/tag_suggester.css?inline";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
-import { TileHeart } from "@/core/ui/post_grid/tile/tile_heart";
 import { Toast } from "@/core/ui/components/toast/toast";
 import { ToastNotice } from "@/core/ui/components/toast/toast_notice";
 import UI_CSS from "@/core/ui/styles.css?inline";
@@ -49,20 +46,19 @@ import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { applyKeyBindingOverrides } from "@/core/ui/key_bindings/key_binding_overrides";
 import { bindHostAppearance } from "@/core/app/host_appearance_binder";
-import { composePostGrid } from "@/core/ui/post_grid/post_grid_composer";
 import { composePostListLightbox } from "@/core/app/post_list/lightbox/post_list_lightbox_composer";
 import { composePostListOverlay } from "@/core/app/post_list/post_list_overlay_composer";
+import { composePostListPostGrid } from "@/core/app/post_list/post_list_post_grid_composer";
 import { createAppStorage } from "@/core/app/storage/app_storage";
 import { createPostListService } from "@/core/features/post_list/post_list_service";
 import { createSharedPreferences } from "@/core/app/storage/shared_preferences";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
-import { createTileThumbnailBinding } from "@/core/features/thumbnails/tile_thumbnail_binding";
-import { prefetchThumbnails } from "@/core/features/thumbnails/thumbnail_prefetcher";
-import { readPostAspectRatio } from "@/core/domain/post/post_aspect_ratio_reader";
 
 export interface PostListAppConfiguration {
   readonly colorScheme: ColorScheme;
   readonly userLoggedIn: boolean;
+  readonly favoritesOwnerId: string;
+  readonly scriptVersion: string;
 }
 
 export interface PostListAppDependencies {
@@ -94,9 +90,10 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
   const appStorage = createAppStorage(storedValueStorage);
   const sharedPreferences = createSharedPreferences(appStorage.preferences, configuration.colorScheme, hostPage);
   const { postList: postListPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, appStorage.preferences, ["postList"]);
-  const appState = createStoredTree(APP_STORAGE_SCHEMA.state, appStorage.state, ["postListDockCollapsed", "postListPageStripVisible"]);
-  const { postListDockCollapsed, postListPageStripVisible } = appState;
-  const gridPreferences = postListPreferences.grid;
+  const appState = createStoredTree(APP_STORAGE_SCHEMA.state, appStorage.state, ["postListDockCollapsed", "postListPageStripVisible", "favorites"]);
+  const { postListDockCollapsed, postListPageStripVisible, favorites: favoritesState } = appState;
+  const { newFavoritePostIds } = favoritesState.get(configuration.favoritesOwnerId);
+  const { grid: postListGridPreferences } = postListPreferences;
   const initialPostListPage = remotePostList.readInitialPage();
   const postListService = createPostListService({ initialPostListPage }, { remotePostList, remoteMedia });
   const postListPager = new PostListPager({ initialPageIndex: initialPostListPage.index }, { postListService });
@@ -134,47 +131,19 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
     const currentPost = lightbox.currentItem.value;
     return new Set(currentPost === undefined ? [] : [currentPost.id]);
   });
-  const { thumbnailQuality, columnCount } = gridPreferences;
-  const scrollContainer = null;
-  const { observeActive, resolvePlaceholderUrl, bindThumbnail } = createTileThumbnailBinding({
-    visibilityObserver, scrollContainer, remoteMedia, thumbnailLoader, thumbnailQuality, paused
-  });
-  const readMedia = (post: Post): Media => mediaResolver.readMedia(post.id) ?? post.media;
   const renderApp = (): HTMLElement[] => h(PostListApp, {
-    grid: composePostGrid<Post>({
-      posts,
-      changed: mediaResolver.corrected,
-      pinnedPostIds,
-      readMedia,
-      readAspectRatio: readPostAspectRatio,
-      virtualGridHandle,
-      scrollContainer,
-      sizeObserver, scheduler, observeActive, resolvePlaceholderUrl, bindThumbnail,
-      prefetch: (prefetchCells, objectFit) => prefetchThumbnails(prefetchCells, { readMedia, objectFit, columnCount, thumbnailQuality, thumbnailLoader }),
-      gridSettings: gridPreferences,
-      readTileFields: post => ({
-        actions: [
-          h(TileHeart, {
-            favorited: computed(() => favoritesActions.isFavorited(post.id)),
-            tileHeartVisibility: gridPreferences.tileHeartVisibility,
-            marksFavorited: true,
-            onFavoritedChange: favorited => {
-              (favorited ? favoritesActions.add(post.id) : favoritesActions.remove(post.id)).catch(console.error);
-            }
-          })
-        ],
-        href: remotePages.postUrl(post.id),
-        onPlainClick: () => lightbox.open(postListSequence, post)
-      }),
-      hoverIntentDependencies: {
-        onRest: post => lightbox.prefetch(postListSequence, post),
-        onScroll: () => lightbox.cancelPrefetch()
-      }
+    grid: composePostListPostGrid({
+      posts, postListGridPreferences, pinnedPostIds, mediaResolver, favoritesActions, remotePages, navigator,
+      tagCategoryLibrary, postActions,
+      openLightbox: post => lightbox.open(postListSequence, post),
+      prefetchLightbox: post => lightbox.prefetch(postListSequence, post),
+      cancelLightboxPrefetch: () => lightbox.cancelPrefetch(),
+      virtualGridHandle, scrollContainer: null, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused
     }),
     lightboxView: lightbox.createView(),
-    overlay: composePostListOverlay({
+    overlay: composePostListOverlay({ scriptVersion: configuration.scriptVersion }, {
       postListPager, postListService, remotePostList, remotePages, navigator, postListPreferences, postListDockCollapsed, postListPageStripVisible,
-      remoteTagSuggestions, scheduler
+      virtualGridHandle, remoteTagSuggestions, scheduler
     })
   });
   return {
@@ -202,9 +171,12 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
       });
       postListService.load().catch(console.error);
       postListPager.load();
-      localFavorites.getAll().then(postIds => favoritesActions.markFavorited(postIds), console.error);
-      tagCategoryLibrary.fetchRemote().catch(console.error);
-      tagCategoryLibrary.loadStored().catch(console.error);
+      favoritesActions.added.on(postId => newFavoritePostIds.update(postIds => [postId, ...postIds.filter(id => id !== postId)]));
+      favoritesActions.removed.on(postId => newFavoritePostIds.update(postIds => postIds.filter(id => id !== postId)));
+      localFavorites.getAll().then(postIds => favoritesActions.markFavorited([...postIds, ...newFavoritePostIds.peek()]), console.error).then(() => {
+        tagCategoryLibrary.fetchRemote().catch(console.error);
+        tagCategoryLibrary.loadStored().catch(console.error);
+      });
     }
   };
 }

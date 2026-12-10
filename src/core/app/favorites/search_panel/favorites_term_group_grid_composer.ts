@@ -20,7 +20,6 @@ import { TermGroupCell } from "@/core/app/favorites/search_panel/term_group_cell
 import { TermGroupSortKey } from "@/core/app/favorites/workspace/term_group_sort_key";
 import { ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { Tile } from "@/core/ui/post_grid/tile/tile";
-import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { computeMasonryLayout } from "@/core/ui/virtual_grid/layout/masonry_layout_computer";
 import { createTileThumbnailBinding } from "@/core/features/thumbnails/tile_thumbnail_binding";
@@ -35,6 +34,7 @@ export interface FavoritesTermGroupGridConfiguration {
 }
 
 export interface FavoritesTermGroupGridDependencies extends Pick<VirtualGridProps<TermGroup<Favorite>>, "scrollContainer" | "sizeObserver" | "scheduler"> {
+  groupedVirtualGridHandle: VirtualGridProps<TermGroup<Favorite>>["handle"];
   favoritesSearch: Pick<FavoritesSearch, "query" | "options" | "updateOptions">;
   termGroups: Readable<readonly TermGroup<Favorite>[]>;
   groupSortKey: Readable<TermGroupSortKey>;
@@ -62,7 +62,7 @@ export function composeFavoritesTermGroupGrid(
   const {
     favoritesSearch, termGroups, groupSortKey, isGroupSortAscending, favoritesService, favoritesGridPreferences, mediaResolver, remotePages, navigator,
     openSplitViewTab, openActiveTab, searchInMatchingTab, copyText,
-    scrollContainer, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused
+    groupedVirtualGridHandle, scrollContainer, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused
   } = dependencies;
   const { thumbnailQuality, columnCount } = favoritesGridPreferences;
   const objectFit = new Signal<ObjectFit>("contain");
@@ -80,7 +80,7 @@ export function composeFavoritesTermGroupGrid(
     readGap: readPostGridGap,
     pinnedKeys: new Signal<ReadonlySet<string>>(new Set()),
     scrollContainer, sizeObserver, scheduler,
-    handle: new VirtualGridHandle(),
+    handle: groupedVirtualGridHandle,
     createCell: ({ term, count, representativeDoc: favorite }, tileSize) => h(TermGroupCell, {
       term,
       count,

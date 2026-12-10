@@ -84,6 +84,17 @@ describe("Tile", () => {
     expect(drawTile({ media: new Signal(IMAGE), aspectRatio: PORTRAIT, actions: [] }).querySelector("[aria-label='New']")).toBeNull();
   });
 
+  test("follows whether it is dimmed, undimmed when not told", () => {
+    const dimmed = new Signal(true);
+    const tile = drawTile({ media: new Signal(IMAGE), aspectRatio: PORTRAIT, actions: [], dimmed });
+    const dimmedStates = [tile.dataset.dimmed];
+
+    dimmed.value = false;
+    dimmedStates.push(tile.dataset.dimmed);
+    expect(dimmedStates).toEqual(["true", "false"]);
+    expect(drawTile({ media: new Signal(IMAGE), aspectRatio: PORTRAIT, actions: [] }).dataset.dimmed).toBe("false");
+  });
+
   test("keeps its link focusable but without an address while idle", () => {
     const link = getLink(drawTile({ media: new Signal(IMAGE), aspectRatio: PORTRAIT, actions: [], href: "https://posts/123" }));
 

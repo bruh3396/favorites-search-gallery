@@ -20,6 +20,7 @@ import { TermGroupSortKey } from "@/core/app/favorites/workspace/term_group_sort
 import { ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
+import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 import { buildFavoritesSearch } from "@/core/features/favorites/testing/favorites_search_builder";
 import { composeFavoritesTermGroupGrid } from "@/core/app/favorites/search_panel/favorites_term_group_grid_composer";
 import { createPost } from "@/testing/post";
@@ -50,9 +51,10 @@ interface SetupOptions {
   query?: string;
   artists?: readonly string[];
   viewportHeight?: number;
+  columnCount?: number;
 }
 
-function setup(posts: Post[] = POSTS, { query = "", artists = ARTISTS, viewportHeight = SHOWN_SIZE.height }: SetupOptions = {}): Setup {
+function setup(posts: Post[] = POSTS, { query = "", artists = ARTISTS, viewportHeight = SHOWN_SIZE.height, columnCount }: SetupOptions = {}): Setup {
   const favoritesSearchIndex = new FavoritesSearchIndex(new StringInterner());
 
   favoritesSearchIndex.rebuild(new FavoritesCollection(new StringInterner()).append(posts));
@@ -60,6 +62,10 @@ function setup(posts: Post[] = POSTS, { query = "", artists = ARTISTS, viewportH
 
   favoritesSearch.start();
   const { grid: favoritesGridPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
+
+  if (columnCount !== undefined) {
+    favoritesGridPreferences.columnCount.set(columnCount);
+  }
   const sizeObserver = new MemorySizeObserver();
   const scrollContainer = document.createElement("div");
   const groupSortKey = new Signal<TermGroupSortKey>("count");
@@ -71,6 +77,7 @@ function setup(posts: Post[] = POSTS, { query = "", artists = ARTISTS, viewportH
   const copyText = vi.fn<(text: string, message: string) => void>();
   const thumbnailPrefetch = vi.fn<ThumbnailLoader["prefetch"]>();
   const { result: element, dispose } = render(document, () => composeFavoritesTermGroupGrid({ tagCategory: "artist" }, {
+    groupedVirtualGridHandle: new VirtualGridHandle(),
     favoritesSearch,
     termGroups: new Signal(favoritesSearchIndex.groupFavoritesByTag(artists, favoritesSearch.matchedFavorites.value)),
     groupSortKey,
@@ -222,10 +229,10 @@ describe("composeFavoritesTermGroupGrid", () => {
     expect(copyText).toHaveBeenCalledExactlyOnceWith("painter", "Copied painter");
   });
 
-  test("prefetches the thumbnails of the cells ahead of the viewport", () => {
+  test("prefetches the thumbnails of the cells ahead of the viewport at few enough columns", () => {
     const artists = Array.from({ length: 60 }, (_, index) => `artist_${index}`);
     const posts = artists.map((artist, index) => createPost({ id: String(index), tags: artist, media: { kind: "image", locator: artist } }));
-    const { thumbnailPrefetch } = setup(posts, { artists, viewportHeight: 1 });
+    const { thumbnailPrefetch } = setup(posts, { artists, viewportHeight: 1, columnCount: 4 });
     const prefetchedLocators = thumbnailPrefetch.mock.calls.flatMap(([thumbnailRequests]) => thumbnailRequests.map(({ media }) => media.locator));
 
     expect(prefetchedLocators.length > 0 && prefetchedLocators.every(locator => artists.includes(locator))).toBe(true);

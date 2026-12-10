@@ -2,7 +2,6 @@
   --fsg-TileHeart-inset: clamp(4.9px, var(--fsg-TileHeart-reference-size, 100cqmin) * 0.0318, 9.1px);
   --fsg-TileHeart-disc-size: clamp(26.6px, var(--fsg-TileHeart-reference-size, 100cqmin) * 0.1727, 49.4px);
   --fsg-TileHeart-icon-size: clamp(13.3px, var(--fsg-TileHeart-reference-size, 100cqmin) * 0.0864, 24.7px);
-  --fsg-TileHeart-mark-icon-size: clamp(9.1px, var(--fsg-TileHeart-reference-size, 100cqmin) * 0.0591, 16.9px);
   --fsg-TileHeart-favorited-color: #ff6b86;
 
   position: relative;
@@ -10,7 +9,7 @@
 
 .fsg-TileHeart-button {
   display: block;
-  inline-size: min(clamp(40px, var(--fsg-TileHeart-reference-size, 100cqmin) * 0.3, 80px), var(--fsg-TileHeart-reference-size, 100cqmin));
+  inline-size: min(clamp(40px, var(--fsg-TileHeart-reference-size, 100cqmin) * 0.3, 80px), 100cqmin);
   aspect-ratio: 1;
   padding: 0;
   border: 0;
@@ -108,8 +107,6 @@
 }
 
 .fsg-TileHeart-mark .fsg-TileHeart-icon {
-  inline-size: var(--fsg-TileHeart-mark-icon-size);
-  block-size: var(--fsg-TileHeart-mark-icon-size);
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 60%));
 }
 
@@ -127,6 +124,7 @@
 }
 
 .fsg-TileHeart[data-favorited="false"] .fsg-TileHeart-mark,
+.fsg-TileHeart[data-marks-favorited="false"] .fsg-TileHeart-mark,
 .fsg-TileHeart[data-visibility="always"] .fsg-TileHeart-mark,
 .fsg-Tile:hover .fsg-TileHeart[data-visibility="hover"] .fsg-TileHeart-mark,
 .fsg-TileHeart[data-visibility="hover"]:focus-within .fsg-TileHeart-mark {

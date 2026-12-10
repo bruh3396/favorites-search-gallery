@@ -25,6 +25,7 @@ export interface TileProps {
   objectFit: Readable<ObjectFit>;
   actions: readonly Node[];
   isNew?: boolean;
+  dimmed?: Readable<boolean>;
   resolvePlaceholderUrl: (media: Media) => string;
   observeActive: (element: Element, onActiveChange: (active: boolean) => void) => () => void;
   bindThumbnail: (thumbnailBinding: {
@@ -46,7 +47,7 @@ interface PlaceholderElements {
 }
 
 export function Tile(props: TileProps): HTMLElement {
-  const { media, aspectRatio, tileSize, objectFit, actions, isNew = false, resolvePlaceholderUrl, href, onPlainClick, onCtrlClick } = props;
+  const { media, aspectRatio, tileSize, objectFit, actions, isNew = false, dimmed, resolvePlaceholderUrl, href, onPlainClick, onCtrlClick } = props;
   const active = new Signal(false);
   const placeholder = <img className={TileClass.placeholder} decoding="async" alt="" /> as HTMLImageElement;
   const canvas = <canvas className={TileClass.image} hidden /> as HTMLCanvasElement;
@@ -61,7 +62,7 @@ export function Tile(props: TileProps): HTMLElement {
       {placeholder}{canvas}
     </a> as HTMLAnchorElement;
   const root = (
-    <div className={TileClass.root} dataset={{ mediaKind: computed(() => media.value.kind) }}>
+    <div className={TileClass.root} dataset={{ mediaKind: computed(() => media.value.kind), dimmed: computed(() => String(dimmed?.value ?? false)) }}>
       {link}
       <div className={TileClass.overlay}>
         {isNew && <span className={TileClass.newDot} role="img" aria-label="New" />}

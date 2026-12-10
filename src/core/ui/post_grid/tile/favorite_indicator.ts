@@ -1,3 +1,3 @@
-export const FAVORITE_INDICATORS = ["off", "marked", "dimmed", "hidden"] as const;
+export const FAVORITE_INDICATORS = ["off", "marked", "dimmed"] as const;
 
 export type FavoriteIndicator = (typeof FAVORITE_INDICATORS)[number];

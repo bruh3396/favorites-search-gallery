@@ -18,12 +18,14 @@ interface Setup {
   expand: () => void;
   addColumn: () => void;
   removeColumn: () => void;
+  onFocusedChange: (focused: boolean) => void;
   dispose: () => void;
 }
 
 function setup({ collapsed = false } = {}): Setup {
   const settingsChild = document.createElement("button");
   const options = {
+    scriptVersion: "2.0.0-dev",
     query: new Signal("landscape -ai_generated"),
     collapsed: new Signal(collapsed),
     getTextSpans: (): [] => [],
@@ -31,7 +33,8 @@ function setup({ collapsed = false } = {}): Setup {
     collapse: vi.fn(),
     expand: vi.fn(),
     addColumn: vi.fn(),
-    removeColumn: vi.fn()
+    removeColumn: vi.fn(),
+    onFocusedChange: vi.fn()
   };
   const textAssist = { textEdits: new Emitter<TextEdit>(), update: vi.fn(), close: vi.fn(), handleKey: vi.fn<(event: KeyboardEvent) => boolean>(() => false) };
   const { result: element, dispose } = render(document, () => (
@@ -179,6 +182,29 @@ describe("PostListDock", () => {
     collapsed.value = true;
     collapsed.value = false;
     expect(isShown(settings)).toBe(false);
+  });
+
+  test("credits the app and its version under the settings", () => {
+    const { element, settings } = setup();
+
+    findButton(element, "Settings").click();
+    expect(settings.textContent).toContain("Favorites Search Gallery2.0.0");
+  });
+
+  test("reports focus entering and leaving the dock", () => {
+    const { textarea, onFocusedChange } = setup();
+    const outsideButton = document.body.appendChild(document.createElement("button"));
+
+    textarea.focus();
+    outsideButton.focus();
+    expect(vi.mocked(onFocusedChange).mock.calls).toEqual([[true], [false]]);
+  });
+
+  test("doesn't count focus on the search button as the dock's, so focusing it can't open the dock", () => {
+    const { element, onFocusedChange } = setup({ collapsed: true });
+
+    findButton(element, "Search Rule34").focus();
+    expect(vi.mocked(onFocusedChange).mock.calls).toEqual([[false]]);
   });
 
   test("stops following once disposed", () => {

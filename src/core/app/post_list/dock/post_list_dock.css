@@ -3,9 +3,14 @@
   --fsg-color-on-surface-variant: rgb(255 255 255 / 60%);
 
   position: relative;
-  display: flex;
-  justify-content: center;
+  display: grid;
+  place-items: end center;
   color: var(--fsg-floating-text);
+}
+
+.fsg-PostListDock-bar,
+.fsg-PostListDock-expandButton {
+  grid-area: 1 / 1;
 }
 
 .fsg-PostListDock-bar,
@@ -103,6 +108,36 @@
   display: none;
 }
 
+.fsg-PostListDock-credit {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 2px;
+  padding: 8px 6px 2px;
+  border-block-start: 1px solid rgb(255 255 255 / 10%);
+  color: rgb(255 255 255 / 70%);
+  font-size: 12px;
+}
+
+.fsg-PostListDock-creditLogo {
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  margin-block: -5px;
+  fill: none;
+  stroke: var(--fsg-color-primary);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fsg-PostListDock-creditVersion {
+  margin-inline-start: auto;
+  color: rgb(255 255 255 / 45%);
+  font-variant-numeric: tabular-nums;
+}
+
 .fsg-PostListDock-popup {
   position: absolute;
   inset-inline-start: 0;
@@ -144,6 +179,36 @@
     .fsg-PostListDock-settings:not([hidden]) {
       opacity: 0;
       scale: 0.94;
+    }
+  }
+
+  .fsg-PostListDock-bar,
+  .fsg-PostListDock-expandButton {
+    transition:
+      opacity var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard),
+      scale var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard),
+      display var(--fsg-motion-duration-short) allow-discrete;
+  }
+
+  .fsg-PostListDock-bar[hidden] {
+    opacity: 0;
+    scale: 0.6 0.9;
+  }
+
+  .fsg-PostListDock-expandButton[hidden] {
+    opacity: 0;
+    scale: 0.6;
+  }
+
+  @starting-style {
+    .fsg-PostListDock-bar:not([hidden]) {
+      opacity: 0;
+      scale: 0.6 0.9;
+    }
+
+    .fsg-PostListDock-expandButton:not([hidden]) {
+      opacity: 0;
+      scale: 0.6;
     }
   }
 }

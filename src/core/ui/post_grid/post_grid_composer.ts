@@ -15,7 +15,7 @@ export interface PostGridDependencies<T extends MediaItem> extends Pick<
   | "hoverIntentDependencies" | "listMenuItems"
 >, Pick<TileProps, "observeActive" | "resolvePlaceholderUrl" | "bindThumbnail"> {
   gridSettings: { readonly layout: Readable<GridLayoutKind>; readonly columnCount: Readable<number> };
-  readTileFields: (post: T) => Pick<TileProps, "actions" | "isNew" | "href" | "onPlainClick" | "onCtrlClick">;
+  readTileFields: (post: T) => Pick<TileProps, "actions" | "isNew" | "dimmed" | "href" | "onPlainClick" | "onCtrlClick">;
   prefetch: (prefetchCells: Parameters<NonNullable<PostGridProps<T>["prefetch"]>>[0], objectFit: Readable<ObjectFit>) => void;
 }
 
@@ -26,9 +26,9 @@ export function composePostGrid<T extends MediaItem>(dependencies: PostGridDepen
   } = dependencies;
   const objectFit = computed(() => readObjectFit(gridSettings.layout.value));
   const createTile = (post: T, tileSize: Readable<Size>, media: Readable<Media>): HTMLElement => {
-    const { actions, isNew, href, onPlainClick, onCtrlClick } = readTileFields(post);
+    const { actions, isNew, dimmed, href, onPlainClick, onCtrlClick } = readTileFields(post);
     return h(Tile, {
-      media, aspectRatio: readAspectRatio(post), tileSize, objectFit, actions, isNew, href, onPlainClick, onCtrlClick,
+      media, aspectRatio: readAspectRatio(post), tileSize, objectFit, actions, isNew, dimmed, href, onPlainClick, onCtrlClick,
       observeActive, resolvePlaceholderUrl, bindThumbnail
     });
   };

@@ -52,6 +52,14 @@ export class KeyedStoredValue<T> implements StoredValue<T> {
     this.changes.emit(value);
   }
 
+  public update(change: (value: T) => T): void {
+    const { storedValueStorage } = this.dependencies;
+    const storedValue = this.codec.decode(storedValueStorage.get(this.configuration.key)) ?? this.configuration.defaultValue;
+
+    this.#value.value = storedValue;
+    this.set(change(storedValue));
+  }
+
   public reset(): void {
     this.set(this.configuration.defaultValue);
   }

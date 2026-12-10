@@ -20,6 +20,7 @@ import { RandomSource } from "@/core/utils/random/random_source";
 import { RemoteFavorites } from "@/core/boundary/ports/remote_favorites/remote_favorites";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { Scheduler } from "@/core/utils/time/scheduler";
+import { StoredValue } from "@/core/utils/storage/stored_value";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
@@ -42,6 +43,7 @@ export interface FavoritesServiceDependencies {
   tagCategoryLookup: TagCategoryLookup;
   tagCategoriesLoaded: Fact;
   tagCategoriesSaved: Occurrence<readonly string[]>;
+  newFavoritePostIds: Pick<StoredValue<readonly string[]>, "set">;
 }
 
 export interface FavoritesService {
@@ -111,6 +113,10 @@ export function createFavoritesService(configuration: FavoritesServiceConfigurat
     load: async(): Promise<void> => {
       favoritesTagCategoryIndex.load().catch(console.error);
       await favoritesLoader.load();
+
+      if (configuration.userOwnsFavorites && favoritesLoader.state.peek().phase === "loaded") {
+        dependencies.newFavoritePostIds.set([]);
+      }
       loaded.reach();
     }
   };

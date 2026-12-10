@@ -167,6 +167,48 @@ describe("FavoritesActions", () => {
     stop();
   });
 
+  describe("added", () => {
+    test("announces a favorite the site confirms, once, not again for one already favorited", async() => {
+      const { favoritesActions } = await setup({ favoritedByDefault: false });
+      const addedPostIds: string[] = [];
+
+      favoritesActions.added.on(postId => addedPostIds.push(postId));
+      await favoritesActions.add("1");
+      await favoritesActions.add("1");
+      expect(addedPostIds).toEqual(["1"]);
+    });
+
+    test("stays silent when the site refuses", async() => {
+      const remoteFavoriteChanges = createAnsweringRemote({ remoteFavoriteAddResult: "failed" });
+      const { favoritesActions } = await setup({ favoritedByDefault: false, remoteFavoriteChanges });
+      const addedPostIds: string[] = [];
+
+      favoritesActions.added.on(postId => addedPostIds.push(postId));
+      await favoritesActions.add("1");
+      expect(addedPostIds).toEqual([]);
+    });
+  });
+
+  describe("removed", () => {
+    test("announces a removal the site confirms", async() => {
+      const { favoritesActions } = await setup();
+      const removedPostIds: string[] = [];
+
+      favoritesActions.removed.on(postId => removedPostIds.push(postId));
+      await favoritesActions.remove("1");
+      expect(removedPostIds).toEqual(["1"]);
+    });
+
+    test("stays silent when the site refuses", async() => {
+      const { favoritesActions } = await setup({ remoteFavoriteChanges: createAnsweringRemote({ isRemoved: false }) });
+      const removedPostIds: string[] = [];
+
+      favoritesActions.removed.on(postId => removedPostIds.push(postId));
+      await favoritesActions.remove("1");
+      expect(removedPostIds).toEqual([]);
+    });
+  });
+
   describe("markFavorited", () => {
     test("marks a post read later as favorited", async() => {
       const { favoritesActions } = await setup({ favoritedByDefault: false });

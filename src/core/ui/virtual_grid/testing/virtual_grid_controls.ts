@@ -11,6 +11,7 @@ export function createVirtualGridControls(partialVirtualGridControls: Partial<Vi
     isScrolledToEnd: new Signal(false),
     scrollFraction: new Signal(0),
     isScrollable: new Signal(false),
+    viewportTop: new Signal(0),
     scrollToIndex: doNothing,
     scrollToFraction: doNothing,
     findIndexAtFraction: () => 0,

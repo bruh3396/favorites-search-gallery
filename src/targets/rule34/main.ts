@@ -262,7 +262,9 @@ function startPostListApp(environment: Environment, {
   const remotePostList = new Rule34RemotePostList({ rule34Client, rule34Document, scheduler });
   const indexedDbClient = new IndexedDbClient(APP_DATABASE_CONFIGURATION, new V1StorageMigration(v1Storage));
 
-  composePostListApp({ colorScheme: environment.colorScheme, userLoggedIn: userId !== "" }, {
+  composePostListApp({
+    colorScheme: environment.colorScheme, userLoggedIn: userId !== "", favoritesOwnerId: environment.favoritesOwnerId, scriptVersion: environment.version
+  }, {
     remoteFavorites: new Rule34RemoteFavorites({ rule34Client, rule34Document, fetch, scheduler, randomSource }),
     localFavorites: new IndexedDbLocalFavorites({ ownerId: environment.favoritesOwnerId }, indexedDbClient),
     scheduler,

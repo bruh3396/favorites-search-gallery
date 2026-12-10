@@ -7,6 +7,7 @@ interface VirtualGridControls {
   readonly isScrolledToEnd: Readable<boolean>;
   readonly scrollFraction: Readable<number>;
   readonly isScrollable: Readable<boolean>;
+  readonly viewportTop: Readable<number>;
   scrollToIndex: (index: number, scrollBlock: ScrollBlock) => void;
   scrollToFraction: (scrollFraction: number) => void;
   findIndexAtFraction: (scrollFraction: number) => number;
@@ -19,6 +20,7 @@ export class VirtualGridHandle {
   public readonly isScrolledToEnd: Readable<boolean>;
   public readonly scrollFraction: Readable<number>;
   public readonly isScrollable: Readable<boolean>;
+  public readonly viewportTop: Readable<number>;
   private readonly attached = new Signal<VirtualGridControls | undefined>(undefined);
 
   constructor() {
@@ -27,6 +29,7 @@ export class VirtualGridHandle {
     this.isScrolledToEnd = computed(() => this.attached.value?.isScrolledToEnd.value ?? false);
     this.scrollFraction = computed(() => this.attached.value?.scrollFraction.value ?? 0);
     this.isScrollable = computed(() => this.attached.value?.isScrollable.value ?? false);
+    this.viewportTop = computed(() => this.attached.value?.viewportTop.value ?? 0);
   }
 
   public scrollToIndex(index: number, scrollBlock: ScrollBlock = "start"): void {

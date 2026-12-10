@@ -30,28 +30,33 @@ describe("createFocusedFavoritesGridPreferences", () => {
   test("reads and writes the main grid while the split view isn't focused", () => {
     const { focusedFavoritesGridPreferences, favoritesPreferences } = setup();
 
-    favoritesPreferences.grid.columnCount.set(5);
+    favoritesPreferences.grid.columnCount.set(7);
+    favoritesPreferences.splitViewGrid.layout.set("column");
     const readColumnCount = focusedFavoritesGridPreferences.columnCountSettingPreference.peek();
 
     focusedFavoritesGridPreferences.layoutSettingPreference.set("row");
     expect([readColumnCount, favoritesPreferences.grid.layout.peek(), favoritesPreferences.splitViewGrid.layout.peek()])
-      .toEqual([5, "row", "column"]);
+      .toEqual([7, "row", "column"]);
   });
 
   test("reads and writes the split view's grid while it is focused", () => {
     const { focusedFavoritesGridPreferences, favoritesPreferences, favoritesWorkspace } = setup();
 
+    favoritesPreferences.grid.columnCount.set(7);
     favoritesWorkspace.toggleSplitViewTab();
     favoritesPreferences.splitViewGrid.layout.set("square");
     const readLayout = focusedFavoritesGridPreferences.layoutSettingPreference.peek();
 
     focusedFavoritesGridPreferences.columnCountSettingPreference.set(3);
     expect([readLayout, favoritesPreferences.splitViewGrid.columnCount.peek(), favoritesPreferences.grid.columnCount.peek()])
-      .toEqual(["square", 3, 4]);
+      .toEqual(["square", 3, 7]);
   });
 
   test("follows focus between the split view and the tabs", () => {
-    const { focusedFavoritesGridPreferences, favoritesWorkspace } = setup();
+    const { focusedFavoritesGridPreferences, favoritesPreferences, favoritesWorkspace } = setup();
+
+    favoritesPreferences.grid.columnCount.set(7);
+    favoritesPreferences.splitViewGrid.columnCount.set(2);
     const focusedColumnCount = computed(() => focusedFavoritesGridPreferences.columnCountSettingPreference.value);
     const columnCounts = [focusedColumnCount.value];
 
@@ -59,6 +64,6 @@ describe("createFocusedFavoritesGridPreferences", () => {
     columnCounts.push(focusedColumnCount.value);
     favoritesWorkspace.blurSplitViewTab();
     columnCounts.push(focusedColumnCount.value);
-    expect(columnCounts).toEqual([4, 2, 4]);
+    expect(columnCounts).toEqual([7, 2, 7]);
   });
 });

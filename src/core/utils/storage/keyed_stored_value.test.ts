@@ -91,6 +91,24 @@ describe("KeyedStoredValue", () => {
     expect([preference.value, storage.entries, seen]).toEqual([6, { size: 6 }, [6]]);
   });
 
+  describe("update", () => {
+    test("changes the latest stored value, not the one it started from", () => {
+      const storage = createStorage({ postIds: ["1"] });
+      const storedPostIds = new KeyedStoredValue<readonly string[]>({ key: "postIds", defaultValue: [] }, { storedValueStorage: storage });
+
+      storage.entries.postIds = ["2", "1"];
+      storedPostIds.update(postIds => ["3", ...postIds]);
+      expect([storage.entries.postIds, storedPostIds.value]).toEqual([["3", "2", "1"], ["3", "2", "1"]]);
+    });
+
+    test("starts from the default when nothing is stored", () => {
+      const storage = createStorage();
+
+      new KeyedStoredValue({ key: "size", defaultValue: 6 }, { storedValueStorage: storage }).update(size => size + 1);
+      expect(storage.entries).toEqual({ size: 7 });
+    });
+  });
+
   test("decodes and encodes through its codec", () => {
     const storage = createStorage({ colors: ["red"] });
     const codec = createSetCodec(createOneOfGuard(["red", "blue"] as const));

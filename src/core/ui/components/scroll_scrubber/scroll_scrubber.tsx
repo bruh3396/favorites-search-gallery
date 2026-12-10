@@ -16,7 +16,7 @@ export const ScrollScrubberClass = {
 export interface ScrollScrubberProps {
   label: string;
   scrollFraction: Readable<number>;
-  readLabel: (scrollFraction: number) => string;
+  readLabel?: (scrollFraction: number) => string;
   scrollToFraction: (scrollFraction: number) => void;
   scheduler: Pick<Scheduler, "requestFrame" | "schedule">;
 }
@@ -69,12 +69,14 @@ export function ScrollScrubber({ label, scrollFraction, readLabel, scrollToFract
       onLostpointercapture={() => finishScrub()}
     >
       {thumb}
-      <div className={ScrollScrubberClass.bubble} hidden={computed(() => !isScrubbing.value)}>
-        {computed(() => readLabel(scrollFraction.value))}
-      </div>
-      <div className={ScrollScrubberClass.bubble} data-ghost="" hidden={computed(() => hoveredScrollFraction.value === undefined)}>
-        {computed(() => (hoveredScrollFraction.value === undefined ? "" : readLabel(hoveredScrollFraction.value)))}
-      </div>
+      {readLabel === undefined ? null : [
+        <div className={ScrollScrubberClass.bubble} hidden={computed(() => !isScrubbing.value)}>
+          {computed(() => readLabel(scrollFraction.value))}
+        </div>,
+        <div className={ScrollScrubberClass.bubble} data-ghost="" hidden={computed(() => hoveredScrollFraction.value === undefined)}>
+          {computed(() => (hoveredScrollFraction.value === undefined ? "" : readLabel(hoveredScrollFraction.value)))}
+        </div>
+      ]}
     </div>
   ) as HTMLElement;
   const ownerWindow = root.ownerDocument.defaultView!;

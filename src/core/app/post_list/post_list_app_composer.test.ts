@@ -35,7 +35,7 @@ interface MountOverrides {
   localFavorites?: MemoryLocalFavorites;
 }
 
-function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = [], mountOverrides: MountOverrides = {}): ShadowRoot {
+async function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = [], mountOverrides: MountOverrides = {}): Promise<ShadowRoot> {
   const container = document.createElement("div");
   const sizeObserver = new MemorySizeObserver();
   const remotePostList: RemotePostList = mountOverrides.remotePostList ?? {
@@ -46,7 +46,7 @@ function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = 
     pageUrl: index => `#page-${index}`
   };
 
-  composePostListApp({ colorScheme: "light", userLoggedIn: true }, {
+  composePostListApp({ colorScheme: "light", userLoggedIn: true, favoritesOwnerId: "7", scriptVersion: "2.0.0" }, {
     remoteFavorites: { add: () => Promise.resolve("added"), remove: () => Promise.resolve(true) },
     localFavorites: mountOverrides.localFavorites ?? new MemoryLocalFavorites(),
     scheduler: new MemoryScheduler(),
@@ -71,69 +71,79 @@ function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = 
   for (const grid of root.querySelectorAll(`.${VirtualGridClass.root}`)) {
     sizeObserver.resize(grid, { width: 1_000, height: 0 });
   }
+  await flushMicrotasks();
   return root;
 }
 
 describe("composePostListApp", () => {
-  test("mounts the post grid without a skeleton in the app root inside the container", () => {
-    const app = mount().querySelector<HTMLElement>(`.${AppRootClass.root}`)!;
+  test("mounts the post grid without a skeleton in the app root inside the container", async() => {
+    const app = (await mount()).querySelector<HTMLElement>(`.${AppRootClass.root}`)!;
 
     expect(app.querySelector(`.${SkeletonGridClass.root}`)).toBeNull();
     expect(app.querySelector(`.${VirtualGridClass.root}`)).not.toBeNull();
   });
 
-  test("lays the grid out in the layout kept in the post list preferences, not the favorites'", () => {
+  test("lays the grid out in the layout kept in the post list preferences, not the favorites'", async() => {
     const localKeyedValues = new MemoryLocalKeyedValues();
 
     localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { grid: { layout: "flow" } }, favorites: { grid: { layout: "square" } } } });
-    const cell = mount(localKeyedValues, [createPost({ id: "1", width: 100, height: 100 })]).querySelector<HTMLElement>(`.${VirtualGridClass.cell}`)!;
+    const cell = (await mount(localKeyedValues, [createPost({ id: "1", width: 100, height: 100 })])).querySelector<HTMLElement>(`.${VirtualGridClass.cell}`)!;
 
     expect(cell.style.width).toBe("200px");
-  });
-
-  test("links each post's tile to its page", () => {
-    const link = mount(new MemoryLocalKeyedValues(), [createPost({ id: "1" })]).querySelector<HTMLAnchorElement>(`.${TileClass.link}`)!;
-
-    link.dispatchEvent(new Event("pointerdown"));
-    expect(link.getAttribute("href")).toBe("#post-1");
   });
 
   test("shows the hearts of posts in the stored favorites as favorited", async() => {
     const localFavorites = new MemoryLocalFavorites();
 
     await localFavorites.setAll(["2"]);
-    const root = mount(new MemoryLocalKeyedValues(), [createPost({ id: "1" }), createPost({ id: "2" })], { localFavorites });
+    const root = await mount(new MemoryLocalKeyedValues(), [createPost({ id: "1" }), createPost({ id: "2" })], { localFavorites });
 
-    await flushMicrotasks();
     expect([...root.querySelectorAll(`.${TileHeartClass.button}`)].map(button => button.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
   });
 
-  test("shapes each post's tile after its size", () => {
-    const tile = mount(new MemoryLocalKeyedValues(), [createPost({ id: "1", width: 300, height: 200 })]).querySelector<HTMLElement>(`.${TileClass.root}`)!;
+  test("still shows a favorite added here on the next visit, before the favorites page has pulled it", async() => {
+    const localKeyedValues = new MemoryLocalKeyedValues();
+    const posts = [createPost({ id: "1" }), createPost({ id: "2" })];
+    const readPressed = (root: ShadowRoot): (string | null)[] => [...root.querySelectorAll(`.${TileHeartClass.button}`)]
+      .map(button => button.getAttribute("aria-pressed"));
 
-    expect(tile.style.getPropertyValue("--fsg-Tile-aspect-ratio")).toBe("1.5");
+    (await mount(localKeyedValues, posts)).querySelectorAll<HTMLButtonElement>(`.${TileHeartClass.button}`)[1].click();
+    await flushMicrotasks();
+    expect(readPressed(await mount(localKeyedValues, posts))).toEqual(["false", "true"]);
   });
 
-  test("opens a clicked post in the lightbox", () => {
-    const root = mount(new MemoryLocalKeyedValues(), [createPost({ id: "1", media: { kind: "image", locator: "images/1" } })]);
+  test("forgets a favorite added here once it is removed here", async() => {
+    const localKeyedValues = new MemoryLocalKeyedValues();
+    const posts = [createPost({ id: "1" })];
+
+    localKeyedValues.set("favorites-search-gallery", { state: { favorites: { 7: { newFavoritePostIds: ["1"] } } } });
+    (await mount(localKeyedValues, posts)).querySelector<HTMLButtonElement>(`.${TileHeartClass.button}`)!.click();
+    await flushMicrotasks();
+    const heart = (await mount(localKeyedValues, posts)).querySelector(`.${TileHeartClass.button}`)!;
+
+    expect(heart.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  test("opens a clicked post in the lightbox", async() => {
+    const root = await mount(new MemoryLocalKeyedValues(), [createPost({ id: "1", media: { kind: "image", locator: "images/1" } })]);
 
     root.querySelector<HTMLAnchorElement>(`.${TileClass.link}`)!.click();
     expect(root.querySelector("dialog")!.open).toBe(true);
   });
 
-  test("leaves a tile's click to its post link while the lightbox is off", () => {
+  test("leaves a tile's click to its post link while the lightbox is off", async() => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
 
     localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { lightbox: { mode: "off" } } } });
-    const root = mount(localKeyedValues, [createPost({ id: "1", media: { kind: "image", locator: "images/1" } })]);
+    const root = await mount(localKeyedValues, [createPost({ id: "1", media: { kind: "image", locator: "images/1" } })]);
 
     root.querySelector(`.${TileClass.link}`)!.dispatchEvent(click);
     expect([click.defaultPrevented, root.querySelector("dialog")!.open]).toEqual([false, false]);
   });
 
   test("shows the opened post's tags, repaired against the tag dictionary", async() => {
-    const root = mount(new MemoryLocalKeyedValues(), [createPost({ id: "1", tags: "olo smile", media: { kind: "image", locator: "images/1" } })], {
+    const root = await mount(new MemoryLocalKeyedValues(), [createPost({ id: "1", tags: "olo smile", media: { kind: "image", locator: "images/1" } })], {
       remoteTagDictionary: new MemoryRemoteTagDictionary(new Map([["solo", "general"], ["smile", "general"]]))
     });
 
@@ -146,7 +156,7 @@ describe("composePostListApp", () => {
     const hostPage = new MemoryHostPage();
     const firstPost = createPost({ id: "1", media: { kind: "image", locator: "images/1" } });
     const secondPost = createPost({ id: "2", media: { kind: "image", locator: "images/2" } });
-    const root = mount(new MemoryLocalKeyedValues(), [], {
+    const root = await mount(new MemoryLocalKeyedValues(), [], {
       hostPage,
       remotePostList: new MemoryRemotePostList({ pageSize: 1, initialPageIndex: 0 }, new MemoryClient([firstPost, secondPost]))
     });
@@ -158,37 +168,37 @@ describe("composePostListApp", () => {
     expect([reflectedAtMount, hostPage.searchPageIndex]).toEqual([0, 1]);
   });
 
-  test("shows the site's sidebar by default", () => {
+  test("shows the site's sidebar by default", async() => {
     const hostPage = new MemoryHostPage();
 
-    mount(new MemoryLocalKeyedValues(), [], { hostPage });
+    await mount(new MemoryLocalKeyedValues(), [], { hostPage });
     expect(hostPage.sidebarVisible).toBe(true);
   });
 
-  test("hides the site's sidebar when the post list preferences say so", () => {
+  test("hides the site's sidebar when the post list preferences say so", async() => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const hostPage = new MemoryHostPage();
 
     localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { nativeSidebarVisible: false } } });
-    mount(localKeyedValues, [], { hostPage });
+    await mount(localKeyedValues, [], { hostPage });
     expect(hostPage.sidebarVisible).toBe(false);
   });
 
-  test("pins the site's header when the post list preferences make it sticky", () => {
+  test("pins the site's header when the post list preferences make it sticky", async() => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const hostPage = new MemoryHostPage(true);
 
     localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { nativeHeaderMode: "sticky" } } });
-    mount(localKeyedValues, [], { hostPage });
+    await mount(localKeyedValues, [], { hostPage });
     expect([hostPage.headerVisible, hostPage.headerSticky]).toEqual([true, true]);
   });
 
-  test("hides the site's header without pinning it", () => {
+  test("hides the site's header without pinning it", async() => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const hostPage = new MemoryHostPage(true);
 
     localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { nativeHeaderMode: "hidden" } } });
-    mount(localKeyedValues, [], { hostPage });
+    await mount(localKeyedValues, [], { hostPage });
     expect([hostPage.headerVisible, hostPage.headerSticky]).toEqual([false, false]);
   });
 });

@@ -33,8 +33,7 @@ export function createPostListService(configuration: PostListServiceConfiguratio
   const fillPosts = (posts: readonly Post[]): Promise<Post[]> => Promise.all(posts.map(post => fillPreviewAspectRatio(post, remoteMedia)));
   const { pageSize } = remotePostList;
   const isLast = (postListPage: PostListPage): boolean => postListPage.posts.length < pageSize;
-  const initialPageRecord: PageRecord = { status: "loaded", postListPage: initialPostListPage, last: isLast(initialPostListPage) };
-  const pages = new Signal<ReadonlyMap<number, PageRecord>>(new Map([[initialPostListPage.index, initialPageRecord]]));
+  const pages = new Signal<ReadonlyMap<number, PageRecord>>(new Map([[initialPostListPage.index, { status: "loading" }]]));
   const lastIndex = computed(() => {
     for (const [index, pageRecord] of pages.value) {
       if (pageRecord.status === "loaded" && pageRecord.last) {
@@ -47,8 +46,10 @@ export function createPostListService(configuration: PostListServiceConfiguratio
   const setPageRecord = (index: number, pageRecord: PageRecord): void => {
     pages.value = new Map(pages.peek()).set(index, pageRecord);
   };
-  const readPostIds = (): Set<string> => new Set([...pages.peek().values()]
-    .flatMap(pageRecord => (pageRecord.status === "loaded" ? pageRecord.postListPage.posts.map(post => post.id) : [])));
+  const readPostIds = (): Set<string> => new Set([
+    ...initialPostListPage.posts.map(post => post.id),
+    ...[...pages.peek().values()].flatMap(pageRecord => (pageRecord.status === "loaded" ? pageRecord.postListPage.posts.map(post => post.id) : []))
+  ]);
   const isPastEnd = (index: number): boolean => {
     const knownLastIndex = lastIndex.peek();
     return index < 0 || (knownLastIndex !== null && index > knownLastIndex);
@@ -70,7 +71,11 @@ export function createPostListService(configuration: PostListServiceConfiguratio
     load: async(): Promise<void> => {
       const filledPosts = await fillPosts(initialPostListPage.posts);
 
-      setPageRecord(initialPostListPage.index, { ...initialPageRecord, postListPage: { index: initialPostListPage.index, posts: filledPosts } });
+      setPageRecord(initialPostListPage.index, {
+        status: "loaded",
+        postListPage: { index: initialPostListPage.index, posts: filledPosts },
+        last: isLast(initialPostListPage)
+      });
     },
     readPosts: (index): readonly Post[] | undefined => {
       const pageRecord = pages.value.get(index);

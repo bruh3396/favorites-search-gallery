@@ -1,4 +1,5 @@
 import { describe, expect, onTestFinished, test, vi } from "vitest";
+import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { ActivityBarClass } from "@/core/ui/components/activity_bar/activity_bar";
 import { AppRootClass } from "@/core/ui/app_root/app_root";
 import { FavoritesAppClass } from "@/core/app/favorites/favorites_app";
@@ -216,7 +217,10 @@ describe("composeFavoritesApp", () => {
   });
 
   test("lays the grid out in the layout picked in the Settings tool", async() => {
-    const root = mount(new MemoryLocalKeyedValues(), [createPost({ id: "1", width: 100, height: 100 })]);
+    const localKeyedValues = new MemoryLocalKeyedValues();
+
+    localKeyedValues.set("favorites-search-gallery", { preferences: { favorites: { grid: { layout: "column", columnCount: 4 } } } });
+    const root = mount(localKeyedValues, [createPost({ id: "1", width: 100, height: 100 })]);
 
     await flushMicrotasks();
     const shownWidths = [readPostTileWidths(root)];
@@ -346,10 +350,12 @@ describe("composeFavoritesApp", () => {
     });
     const root = mount(localKeyedValues);
 
+    const { defaultValue: defaultColumnCount } = APP_STORAGE_SCHEMA.preferences.postList.grid.columnCount;
+
     clickResetSettings(root);
     expect(readThemeAccent(root)).toBe(`light-dark(${THEME_DEFINITIONS.rule34.lightColors.accent}, ${THEME_DEFINITIONS.rule34.darkColors.accent})`);
     expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({
-      preferences: { shared: { theme: "rule34" }, favorites: { grid: { layout: "column" } }, postList: { grid: { columnCount: 4 } } }
+      preferences: { shared: { theme: "rule34" }, favorites: { grid: { layout: "column" } }, postList: { grid: { columnCount: defaultColumnCount } } }
     });
   });
 

@@ -14,19 +14,11 @@ function pick(tags: readonly string[], tagCategories: readonly TagCategory[] = [
 }
 
 describe("pickFavoritePivotTags", () => {
-  test("keeps only the favorite's tags in the given categories", () => {
-    expect(pick(["apple", "leaf", "stone"])).toEqual(["apple"]);
-  });
-
   test("ranks by favorite count, then by name", () => {
     expect(pick(["damson", "cherry", "apple", "banana"], ["artist"], 4)).toEqual(["banana", "apple", "cherry", "damson"]);
   });
 
-  test("keeps at most the configured number of tags per category", () => {
-    expect(pick(["damson", "cherry", "apple", "banana"], ["artist"], 2)).toEqual(["banana", "apple"]);
-  });
-
-  test("lists the categories in the given order", () => {
-    expect(pick(["apple", "leaf"], ["character", "artist"])).toEqual(["leaf", "apple"]);
+  test("keeps the top ranked tags of each category", () => {
+    expect(pick(["damson", "cherry", "leaf", "apple", "banana"], ["character", "artist"], 2)).toEqual(["leaf", "banana", "apple"]);
   });
 });

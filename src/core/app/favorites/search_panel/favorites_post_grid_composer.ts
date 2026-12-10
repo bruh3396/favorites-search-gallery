@@ -1,9 +1,9 @@
-import { FavoritePivotTagPickerConfiguration, pickFavoritePivotTags } from "@/core/app/favorites/search_panel/favorite_pivot_tag_picker";
 import { PostGridDependencies, composePostGrid } from "@/core/ui/post_grid/post_grid_composer";
-import { Readable, computed } from "@/core/utils/reactive/signal";
+import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { TileThumbnailBindingDependencies, createTileThumbnailBinding } from "@/core/features/thumbnails/tile_thumbnail_binding";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
+import { DEFAULT_PIVOT_TAG_PICKER_CONFIGURATION } from "@/core/app/pivot_tag_picker";
 import { Emitter } from "@/core/utils/reactive/emitter";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
@@ -18,12 +18,8 @@ import { ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { TileHeart } from "@/core/ui/post_grid/tile/tile_heart";
 import { h } from "@/core/ui/h/h";
 import { mergeOccurrences } from "@/core/utils/reactive/occurrence_merger";
+import { pickFavoritePivotTags } from "@/core/app/favorites/search_panel/favorite_pivot_tag_picker";
 import { prefetchThumbnails } from "@/core/features/thumbnails/thumbnail_prefetcher";
-
-const FAVORITE_PIVOT_TAG_PICKER_CONFIGURATION: FavoritePivotTagPickerConfiguration = {
-  tagCategories: ["artist", "character", "copyright"],
-  maxTagCountPerCategory: 3
-};
 
 export interface FavoritesPostGridDependencies extends Pick<
   PostGridDependencies<Favorite>, "virtualGridHandle" | "scrollContainer" | "sizeObserver" | "scheduler"
@@ -55,6 +51,7 @@ export function composeFavoritesPostGrid(dependencies: FavoritesPostGridDependen
     visibilityObserver, scrollContainer, remoteMedia, thumbnailLoader, thumbnailQuality, paused
   });
   const readMedia = (favorite: Favorite): Media => mediaResolver.readMedia(favorite.id) ?? favorite.media;
+  const marksFavorited = new Signal(false);
   return composePostGrid<Favorite>({
     posts: favoritesSearch.matchedFavorites,
     changed: mergeOccurrences<MediaItem>(favoritesService.hydrated, mediaResolver.corrected),
@@ -70,7 +67,7 @@ export function composeFavoritesPostGrid(dependencies: FavoritesPostGridDependen
         h(TileHeart, {
           favorited: computed(() => favoritesService.isFavorited(favorite.id)),
           tileHeartVisibility: favoritesGridPreferences.tileHeartVisibility,
-          marksFavorited: false,
+          marksFavorited,
           onFavoritedChange: favorited => {
             (favorited ? favoritesService.actions.add(favorite.id) : favoritesService.actions.remove(favorite.id)).catch(console.error);
           }
@@ -86,7 +83,7 @@ export function composeFavoritesPostGrid(dependencies: FavoritesPostGridDependen
       onScroll: () => cancelLightboxPrefetch()
     },
     listMenuItems: favorite => {
-      const pivotTags = pickFavoritePivotTags(favorite, FAVORITE_PIVOT_TAG_PICKER_CONFIGURATION, {
+      const pivotTags = pickFavoritePivotTags(favorite, DEFAULT_PIVOT_TAG_PICKER_CONFIGURATION, {
         tagCategoryLookup: tagCategoryLibrary.get,
         countFavoritesWithTag: tag => favoritesService.countFavoritesWithTag(tag)
       });

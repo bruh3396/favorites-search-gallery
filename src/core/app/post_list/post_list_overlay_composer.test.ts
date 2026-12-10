@@ -10,6 +10,7 @@ import { MemoryRemoteTagSuggestions } from "@/adapters/memory/ports/remote_tag_s
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { PostListPage } from "@/core/domain/post_list/post_list_page";
 import { PostListPager } from "@/core/app/post_list/post_list_pager";
+import { Signal } from "@/core/utils/reactive/signal";
 import { composePostListOverlay } from "@/core/app/post_list/post_list_overlay_composer";
 import { createPostListService } from "@/core/features/post_list/post_list_service";
 import { createPosts } from "@/testing/post";
@@ -24,6 +25,7 @@ interface Setup {
   appState: Pick<AppState, "postListDockCollapsed" | "postListPageStripVisible">;
   postListPager: PostListPager;
   scheduler: MemoryScheduler;
+  viewportTop: Signal<number>;
   retryPage: (index: number) => void;
   resolvePage: (index: number) => Promise<void>;
 }
@@ -35,7 +37,7 @@ interface PendingFetch {
   onRetry: () => void;
 }
 
-function setup(): Setup {
+async function setup(): Promise<Setup> {
   const localKeyedValues = new MemoryLocalKeyedValues();
   const { postList: postListPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["postList"]);
   const appState = createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["postListDockCollapsed", "postListPageStripVisible"]);
@@ -54,10 +56,14 @@ function setup(): Setup {
   const postListService = createPostListService({ initialPostListPage: { index: 3, posts: createPosts("a", "b") } }, {
     remotePostList, remoteMedia: { probePreviewAspectRatio: (): Promise<number> => Promise.reject(new Error("Unmeasured")) }
   });
+
+  await postListService.load();
   const postListPager = new PostListPager({ initialPageIndex: 3 }, { postListService });
   const navigator = new MemoryNavigator();
   const scheduler = new MemoryScheduler();
-  const { result: element } = render(document, () => composePostListOverlay({
+  const viewportTop = new Signal(0);
+  const { result: element } = render(document, () => composePostListOverlay({ scriptVersion: "2.0.0" }, {
+    virtualGridHandle: { viewportTop },
     postListPager, postListService, remotePostList, navigator, postListPreferences,
     remotePages: new MemoryRemotePages(new MemoryClient([])),
     postListDockCollapsed: appState.postListDockCollapsed,
@@ -70,7 +76,7 @@ function setup(): Setup {
 
   document.body.append(element);
   return {
-    element, navigator, postListPreferences, appState, postListPager, scheduler,
+    element, navigator, postListPreferences, appState, postListPager, scheduler, viewportTop,
     retryPage: index => fetches.get(index)!.onRetry(),
     resolvePage: async(index): Promise<void> => {
       fetches.get(index)!.resolve({ index, posts: createPosts(`${index}-a`, `${index}-b`) });
@@ -122,8 +128,8 @@ afterEach(() => {
 });
 
 describe("composePostListOverlay", () => {
-  test("starts the field with the page's search and loads a new search in the current tab", () => {
-    const { element, navigator } = setup();
+  test("starts the field with the page's search and loads a new search in the current tab", async() => {
+    const { element, navigator } = await setup();
     const textarea = element.querySelector("textarea")!;
     const startingText = textarea.value;
 
@@ -134,7 +140,7 @@ describe("composePostListOverlay", () => {
   });
 
   test("suggests the site's tags as the field is typed in, accepting one on Tab", async() => {
-    const { element, scheduler } = setup();
+    const { element, scheduler } = await setup();
     const textarea = typeIntoField(element, "app");
 
     scheduler.advance(TYPING_PAUSE);
@@ -146,7 +152,7 @@ describe("composePostListOverlay", () => {
   });
 
   test("picks a highlighted suggestion on Enter instead of searching", async() => {
-    const { element, scheduler, navigator } = setup();
+    const { element, scheduler, navigator } = await setup();
     const textarea = typeIntoField(element, "app");
 
     scheduler.advance(TYPING_PAUSE);
@@ -156,8 +162,8 @@ describe("composePostListOverlay", () => {
     expect([textarea.value, navigator.navigated]).toEqual(["apple_pie ", []]);
   });
 
-  test("adds and removes columns within their range", () => {
-    const { element, postListPreferences } = setup();
+  test("adds and removes columns within their range", async() => {
+    const { element, postListPreferences } = await setup();
     const { columnCount } = postListPreferences.grid;
 
     columnCount.set(10);
@@ -172,8 +178,8 @@ describe("composePostListOverlay", () => {
     expect([countAtMost, countAtLeast, columnCount.value]).toEqual([10, 1, 2]);
   });
 
-  test("cycles each setting tile through its preference", () => {
-    const { element, postListPreferences } = setup();
+  test("cycles each setting tile through its preference", async() => {
+    const { element, postListPreferences } = await setup();
     const { grid, lightbox, infiniteScrollEnabled, nativeSidebarVisible, nativeHeaderMode } = postListPreferences;
 
     for (const label of ["Layout", "Quality", "Favorites", "Heart", "Gallery", "Infinite", "Sidebar", "Header"]) {
@@ -185,8 +191,8 @@ describe("composePostListOverlay", () => {
     ]).toEqual(["row", "low", "dimmed", "hover", "off", true, false, "sticky"]);
   });
 
-  test("stores the collapse, hiding the pager bar until expanded", () => {
-    const { element, appState } = setup();
+  test("stores the collapse, hiding the pager bar until expanded", async() => {
+    const { element, appState } = await setup();
     const circle = findButton(element, "Page 4");
 
     press(element.querySelector("textarea")!, "Escape");
@@ -196,15 +202,76 @@ describe("composePostListOverlay", () => {
     expect([collapsedState, [appState.postListDockCollapsed.value, isShown(circle)]]).toEqual([[true, false], [false, true]]);
   });
 
-  test("stores the page strip's fold", () => {
-    const { element, appState } = setup();
+  test("collapses while scrolling down through the posts and reopens on scrolling up, storing neither", async() => {
+    const { element, appState, viewportTop } = await setup();
+    const textarea = element.querySelector("textarea")!;
+    const circle = findButton(element, "Page 4");
+
+    viewportTop.value = 300;
+    const scrolledDownShown = [isShown(textarea), isShown(circle)];
+
+    viewportTop.value = 250;
+    expect([scrolledDownShown, [isShown(textarea), isShown(circle)], appState.postListDockCollapsed.value]).toEqual([[false, false], [true, true], false]);
+  });
+
+  test("ignores a scroll back shorter than the turning distance", async() => {
+    const { element, viewportTop } = await setup();
+
+    viewportTop.value = 300;
+    viewportTop.value = 290;
+    expect(isShown(element.querySelector("textarea")!)).toBe(false);
+  });
+
+  test("stays open while scrolling down above the posts", async() => {
+    const { element, viewportTop } = await setup();
+
+    viewportTop.value = -200;
+    viewportTop.value = -100;
+    expect(isShown(element.querySelector("textarea")!)).toBe(true);
+  });
+
+  test("stays open while scrolling down with the dock focused", async() => {
+    const { element, viewportTop } = await setup();
+    const textarea = element.querySelector("textarea")!;
+
+    textarea.focus();
+    viewportTop.value = 300;
+    expect(isShown(textarea)).toBe(true);
+  });
+
+  test("reopens from the search button until the next scroll down", async() => {
+    const { element, viewportTop } = await setup();
+    const textarea = element.querySelector("textarea")!;
+    const outsideButton = document.body.appendChild(document.createElement("button"));
+
+    viewportTop.value = 300;
+    findButton(element, "Search Rule34").click();
+    outsideButton.focus();
+    const wasShownWhenReopened = isShown(textarea);
+
+    viewportTop.value = 400;
+    expect([wasShownWhenReopened, isShown(textarea)]).toEqual([true, false]);
+  });
+
+  test("keeps the stored collapse while scrolling up", async() => {
+    const { element, viewportTop } = await setup();
+    const textarea = element.querySelector("textarea")!;
+
+    press(textarea, "Escape");
+    viewportTop.value = 300;
+    viewportTop.value = 100;
+    expect(isShown(textarea)).toBe(false);
+  });
+
+  test("stores the page strip's fold", async() => {
+    const { element, appState } = await setup();
 
     findButton(element, "Page 4").click();
     expect([appState.postListPageStripVisible.value, isShown(element.querySelector("nav")!)]).toEqual([false, false]);
   });
 
   test("steps to the next page, pulsing while it loads and showing it once it lands", async() => {
-    const { element, postListPager, resolvePage } = setup();
+    const { element, postListPager, resolvePage } = await setup();
 
     findButton(element, "Next Page").click();
     const wasPendingWhileLoading = postListPager.nextPending.value;
@@ -214,7 +281,7 @@ describe("composePostListOverlay", () => {
   });
 
   test("steps to the previous page once it lands", async() => {
-    const { element, postListPager, resolvePage } = setup();
+    const { element, postListPager, resolvePage } = await setup();
 
     findButton(element, "Previous Page").click();
     await resolvePage(2);
@@ -222,7 +289,7 @@ describe("composePostListOverlay", () => {
   });
 
   test("shows the awaited page's status, with a link to it while retrying", async() => {
-    const { element, retryPage, resolvePage } = setup();
+    const { element, retryPage, resolvePage } = await setup();
     const status = findStatus(element);
     const wasHiddenBefore = status.hidden;
 
@@ -238,7 +305,7 @@ describe("composePostListOverlay", () => {
   });
 
   test("goes to a loaded page from the strip", async() => {
-    const { element, postListPager, resolvePage } = setup();
+    const { element, postListPager, resolvePage } = await setup();
 
     postListPager.load();
     await resolvePage(2);

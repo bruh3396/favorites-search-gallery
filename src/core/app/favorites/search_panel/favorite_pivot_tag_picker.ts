@@ -1,12 +1,7 @@
+import { PivotTagPickerConfiguration, pickPivotTags } from "@/core/app/pivot_tag_picker";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
-import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
-
-export interface FavoritePivotTagPickerConfiguration {
-  readonly tagCategories: readonly TagCategory[];
-  readonly maxTagCountPerCategory: number;
-}
 
 export interface FavoritePivotTagPickerDependencies {
   tagCategoryLookup: TagCategoryLookup;
@@ -15,15 +10,13 @@ export interface FavoritePivotTagPickerDependencies {
 
 export function pickFavoritePivotTags(
   favorite: Pick<Favorite, "tags">,
-  favoritePivotTagPickerConfiguration: FavoritePivotTagPickerConfiguration,
+  pivotTagPickerConfiguration: PivotTagPickerConfiguration,
   favoritePivotTagPickerDependencies: FavoritePivotTagPickerDependencies
 ): readonly string[] {
   const { tagCategoryLookup, countFavoritesWithTag } = favoritePivotTagPickerDependencies;
-  const countedTags = [...favorite.tags]
-    .map(tag => ({ tag, tagCategory: tagCategoryLookup(tag), favoriteCount: countFavoritesWithTag(tag) }))
-    .sort((a, b) => (b.favoriteCount - a.favoriteCount) || a.tag.localeCompare(b.tag));
-  return favoritePivotTagPickerConfiguration.tagCategories.flatMap(tagCategory => countedTags
-    .filter(countedTag => countedTag.tagCategory === tagCategory)
-    .slice(0, favoritePivotTagPickerConfiguration.maxTagCountPerCategory)
-    .map(({ tag }) => tag));
+  const rankedTags = [...favorite.tags]
+    .map(tag => ({ tag, favoriteCount: countFavoritesWithTag(tag) }))
+    .sort((a, b) => (b.favoriteCount - a.favoriteCount) || a.tag.localeCompare(b.tag))
+    .map(({ tag }) => tag);
+  return pickPivotTags(rankedTags, pivotTagPickerConfiguration, tagCategoryLookup);
 }

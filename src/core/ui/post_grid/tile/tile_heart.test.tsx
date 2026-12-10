@@ -9,7 +9,7 @@ function drawTileHeart(partialTileHeartProps: Partial<TileHeartProps> = {}): HTM
     <TileHeart
       favorited={new Signal(false)}
       tileHeartVisibility={new Signal<TileHeartVisibility>("always")}
-      marksFavorited={false}
+      marksFavorited={new Signal(false)}
       onFavoritedChange={() => { }}
       {...partialTileHeartProps}
     />
@@ -89,8 +89,12 @@ describe("TileHeart", () => {
     expect(previewed).toEqual(["true", "false", "true"]);
   });
 
-  test("draws a favorited mark only when asked to", () => {
-    expect(drawTileHeart({ marksFavorited: true }).querySelector(`.${TileHeartClass.mark}`)).not.toBeNull();
-    expect(drawTileHeart().querySelector(`.${TileHeartClass.mark}`)).toBeNull();
+  test("follows whether it marks favorites", () => {
+    const marksFavorited = new Signal(false);
+    const tileHeart = drawTileHeart({ marksFavorited });
+
+    expect(tileHeart.dataset.marksFavorited).toBe("false");
+    marksFavorited.value = true;
+    expect(tileHeart.dataset.marksFavorited).toBe("true");
   });
 });

@@ -2,7 +2,8 @@ import { FAVORITE_INDICATORS, FavoriteIndicator } from "@/core/ui/post_grid/tile
 import { LIGHTBOX_MODES, LIGHTBOX_MODE_DEFINITIONS, LightboxMode } from "@/core/features/lightbox/lightbox_mode";
 import { NATIVE_HEADER_MODES, NativeHeaderMode } from "@/core/app/post_list/native_header_mode";
 import { PostListAutocompleteDependencies, createPostListAutocomplete } from "@/core/app/post_list/autocomplete/post_list_autocomplete";
-import { Signal, computed } from "@/core/utils/reactive/signal";
+import { ScrollHeading, ScrollHeadingConfiguration, updateScrollHeading } from "@/core/app/post_list/scroll_heading";
+import { Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { THUMBNAIL_QUALITIES, THUMBNAIL_QUALITY_DEFINITIONS, ThumbnailQuality } from "@/core/features/thumbnails/thumbnail_quality";
 import { TILE_HEART_VISIBILITIES, TILE_HEART_VISIBILITY_DEFINITIONS, TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
@@ -22,8 +23,13 @@ import { PostListWaitStatus } from "@/core/app/post_list/dock/post_list_wait_sta
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_post_list";
 import { StoredValue } from "@/core/utils/storage/stored_value";
+import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 import { h } from "@/core/ui/h/h";
 import { scanSearchBoxTextSpans } from "@/core/app/search_box_text_span_scanner";
+
+export interface PostListOverlayConfiguration {
+  readonly scriptVersion: string;
+}
 
 export interface PostListOverlayDependencies {
   postListPager: Pick<
@@ -37,6 +43,7 @@ export interface PostListOverlayDependencies {
   postListPreferences: Pick<AppPreferences["postList"], "grid" | "lightbox" | "infiniteScrollEnabled" | "nativeSidebarVisible" | "nativeHeaderMode">;
   postListDockCollapsed: StoredValue<boolean>;
   postListPageStripVisible: StoredValue<boolean>;
+  virtualGridHandle: Pick<VirtualGridHandle, "viewportTop">;
   remoteTagSuggestions: PostListAutocompleteDependencies["remoteTagSuggestions"];
   scheduler: PostListAutocompleteDependencies["scheduler"];
 }
@@ -48,16 +55,25 @@ const LAYOUT_CHOICES: readonly ControlChoice<GridLayoutKind>[] = [
   { value: "flow", label: "Native", icon: "layoutFlow" }
 ];
 const THUMBNAIL_QUALITY_ICONS: Readonly<Record<ThumbnailQuality, Icon>> = { low: "signalLow", medium: "signalMedium", high: "signalHigh" };
-const FAVORITE_INDICATOR_LABELS: Readonly<Record<FavoriteIndicator, string>> = { off: "Off", marked: "Marked", dimmed: "Dimmed", hidden: "Hidden" };
+const FAVORITE_INDICATOR_LABELS: Readonly<Record<FavoriteIndicator, string>> = { off: "Off", marked: "Marked", dimmed: "Dimmed" };
 const INFINITE_SCROLL_CHOICES: readonly ControlChoice<boolean>[] = [{ value: false, label: "Off" }, { value: true, label: "On" }];
 const NATIVE_SIDEBAR_VISIBLE_CHOICES: readonly ControlChoice<boolean>[] = [{ value: true, label: "Shown" }, { value: false, label: "Hidden" }];
 const NATIVE_HEADER_MODE_LABELS: Readonly<Record<NativeHeaderMode, string>> = { shown: "Shown", sticky: "Sticky", hidden: "Hidden" };
+const SCROLL_HEADING_CONFIGURATION: ScrollHeadingConfiguration = { turnDistance: 24 };
 
-export function composePostListOverlay(dependencies: PostListOverlayDependencies): HTMLElement {
+export function composePostListOverlay(configuration: PostListOverlayConfiguration, dependencies: PostListOverlayDependencies): HTMLElement {
   const {
     postListPager, postListService, remotePostList, remotePages, navigator, postListPreferences, postListDockCollapsed, postListPageStripVisible,
-    remoteTagSuggestions, scheduler
+    virtualGridHandle, remoteTagSuggestions, scheduler
   } = dependencies;
+  const { viewportTop } = virtualGridHandle;
+  const scrollHeading = new Signal<ScrollHeading>({ isScrollingDown: false, turnPosition: 0 });
+  const dockFocused = new Signal(false);
+  const collapsed = computed(() => postListDockCollapsed.value || (scrollHeading.value.isScrollingDown && viewportTop.value > 0 && !dockFocused.value));
+
+  effect(() => {
+    scrollHeading.value = updateScrollHeading(scrollHeading.peek(), viewportTop.value, SCROLL_HEADING_CONFIGURATION);
+  });
   const { textAssist, activeDescendantElement, popupChild } = createPostListAutocomplete({ remoteTagSuggestions, scheduler });
   const { grid } = postListPreferences;
   const { awaitedIndex, shownIndex } = postListPager;
@@ -78,8 +94,9 @@ export function composePostListOverlay(dependencies: PostListOverlayDependencies
       pageUrl: computed(() => remotePostList.pageUrl(shownOrAwaitedIndex.value))
     }),
     dockChild: h(PostListDock, {
+      scriptVersion: configuration.scriptVersion,
       query: new Signal(remotePostList.searchQuery),
-      collapsed: postListDockCollapsed,
+      collapsed,
       fieldPopupChild: popupChild,
       textAssist,
       activeDescendantElement,
@@ -127,11 +144,17 @@ export function composePostListOverlay(dependencies: PostListOverlayDependencies
       getTextSpans: scanSearchBoxTextSpans,
       search: query => navigator.navigate(remotePages.searchUrl(query)),
       collapse: () => postListDockCollapsed.set(true),
-      expand: () => postListDockCollapsed.set(false),
+      expand: () => {
+        postListDockCollapsed.set(false);
+        scrollHeading.value = { isScrollingDown: false, turnPosition: viewportTop.peek() };
+      },
       addColumn: () => setColumnCount(grid.columnCount.peek() + 1),
-      removeColumn: () => setColumnCount(grid.columnCount.peek() - 1)
+      removeColumn: () => setColumnCount(grid.columnCount.peek() - 1),
+      onFocusedChange: focused => {
+        dockFocused.value = focused;
+      }
     }),
-    pagerBarChild: h("div", { hidden: postListDockCollapsed }, h(PostListPagerBar, {
+    pagerBarChild: h("div", { hidden: collapsed }, h(PostListPagerBar, {
       shownIndex,
       folded: computed(() => !postListPageStripVisible.value),
       onFoldedChange: folded => postListPageStripVisible.set(!folded),

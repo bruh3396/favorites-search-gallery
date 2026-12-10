@@ -349,6 +349,21 @@ describe("VirtualGridHandle", () => {
     });
   });
 
+  describe("viewportTop", () => {
+    test("follows how far the viewport's top is into the grid", () => {
+      const { virtualGridHandle, scrollTo } = setup();
+      const viewportTops = [virtualGridHandle.viewportTop.value];
+
+      scrollTo(300);
+      viewportTops.push(virtualGridHandle.viewportTop.value);
+      expect(viewportTops).toEqual([0, 300]);
+    });
+
+    test("reports the grid's top while no grid is attached", () => {
+      expect(new VirtualGridHandle().viewportTop.value).toBe(0);
+    });
+  });
+
   describe("scrollToFraction", () => {
     test("scrolls to that share of the grid's scroll range", () => {
       const { virtualGridHandle, scheduler } = setup();

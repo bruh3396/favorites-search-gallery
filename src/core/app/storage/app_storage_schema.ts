@@ -29,7 +29,7 @@ const isFavoritesColumnCount = createColumnCountGuard(FAVORITES_SETTING_RANGES.c
 
 const POST_GRID = {
   layout: createStoredValueDefinition<GridLayoutKind>("column", createOneOfGuard(GRID_LAYOUT_KINDS)),
-  columnCount: createStoredValueDefinition(4, isFavoritesColumnCount),
+  columnCount: createStoredValueDefinition(5, isFavoritesColumnCount),
   thumbnailQuality: createStoredValueDefinition<ThumbnailQuality>("high", createOneOfGuard(THUMBNAIL_QUALITIES)),
   tileHeartVisibility: createStoredValueDefinition<TileHeartVisibility>("off", createOneOfGuard(TILE_HEART_VISIBILITIES))
 };
@@ -42,6 +42,7 @@ const LIGHTBOX = {
 
 const isAspectRatioList = createListGuard((stored: unknown): stored is number => isNumber(stored) && stored > 0);
 const NO_QUERIES: readonly string[] = [];
+const NO_POST_IDS: readonly string[] = [];
 const NO_ONE_TIME_ACTIONS: readonly OneTimeAction[] = [];
 const DEFAULT_FAVORITE_ASPECT_RATIOS: readonly number[] = Array.from({ length: 24 }, () => SQUARE_ASPECT_RATIO);
 
@@ -82,7 +83,7 @@ export const APP_STORAGE_SCHEMA = {
     postList: {
       grid: {
         ...POST_GRID,
-        columnCount: createStoredValueDefinition(4, createColumnCountGuard(POST_LIST_SETTING_RANGES.columnCount)),
+        columnCount: createStoredValueDefinition(6, createColumnCountGuard(POST_LIST_SETTING_RANGES.columnCount)),
         favoriteIndicator: createStoredValueDefinition<FavoriteIndicator>("marked", createOneOfGuard(FAVORITE_INDICATORS))
       },
       infiniteScrollEnabled: createStoredValueDefinition(false),
@@ -99,7 +100,8 @@ export const APP_STORAGE_SCHEMA = {
   state: {
     favorites: new StoredMapDefinition({
       workspace: createStoredValueDefinition(DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC),
-      aspectRatios: createStoredValueDefinition(DEFAULT_FAVORITE_ASPECT_RATIOS, isAspectRatioList)
+      aspectRatios: createStoredValueDefinition(DEFAULT_FAVORITE_ASPECT_RATIOS, isAspectRatioList),
+      newFavoritePostIds: createStoredValueDefinition(NO_POST_IDS, createListGuard(isString))
     }),
     favoritesSearchHistory: createStoredValueDefinition(NO_QUERIES, createListGuard(isString)),
     favoritesTabStripVisible: createStoredValueDefinition(true),

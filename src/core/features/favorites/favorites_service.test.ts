@@ -1,5 +1,5 @@
 import { FavoritesService, createFavoritesService } from "@/core/features/favorites/favorites_service";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { Emitter } from "@/core/utils/reactive/emitter";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
@@ -14,9 +14,11 @@ import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_schedu
 import { Milestone } from "@/core/utils/reactive/milestone";
 import { Post } from "@/core/domain/post/post";
 import { PostLibrary } from "@/core/features/favorites/load/post_library";
+import { StoredValue } from "@/core/utils/storage/stored_value";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { buildFavoritesSearchOptions } from "@/core/features/favorites/testing/favorites_search_options_builder";
 import { createPost } from "@/testing/post";
+import { createStoredValue } from "@/testing/stored_value";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 interface Setup {
@@ -30,6 +32,7 @@ interface Created {
   favoritesService: FavoritesService;
   memoryClient: MemoryClient;
   localFavorites: MemoryLocalFavorites;
+  newFavoritePostIds: StoredValue<readonly string[]>;
 }
 
 function create(
@@ -40,6 +43,7 @@ function create(
   const localFavorites = new MemoryLocalFavorites();
   const scheduler = new MemoryScheduler();
   const tagCategoriesLoaded = new Milestone();
+  const newFavoritePostIds = createStoredValue<readonly string[]>(["9"]);
 
   tagCategoriesLoaded.reach();
   const favoritesService = createFavoritesService({ userOwnsFavorites, userLoggedIn: true, blacklistedTags: [] }, {
@@ -58,9 +62,10 @@ function create(
     randomSource: new MemoryRandomSource([0.25, 0.5]),
     tagCategoryLookup: tag => categoryByTag.get(tag),
     tagCategoriesLoaded,
-    tagCategoriesSaved: new Emitter<readonly string[]>()
+    tagCategoriesSaved: new Emitter<readonly string[]>(),
+    newFavoritePostIds
   });
-  return { favoritesService, memoryClient, localFavorites };
+  return { favoritesService, memoryClient, localFavorites, newFavoritePostIds };
 }
 
 async function setup(posts: Post[], { localPostIds = [] }: { localPostIds?: string[] } = {}): Promise<Setup> {
@@ -100,6 +105,29 @@ describe("createFavoritesService", () => {
 
     expect(favoritesService.loadState.value.phase).toBe("loaded");
     expect(getResultPostIds(favoritesSearch)).toEqual(["1", "2", "3"]);
+  });
+
+  test("forgets the favorites added elsewhere once the user's own favorites load", async() => {
+    const { favoritesService, newFavoritePostIds } = create(createTaggedPosts("apple"));
+
+    await favoritesService.load();
+    expect(newFavoritePostIds.peek()).toEqual([]);
+  });
+
+  test("keeps the favorites added elsewhere when someone else's favorites load", async() => {
+    const { favoritesService, newFavoritePostIds } = create(createTaggedPosts("apple"), { userOwnsFavorites: false });
+
+    await favoritesService.load();
+    expect(newFavoritePostIds.peek()).toEqual(["9"]);
+  });
+
+  test("keeps the favorites added elsewhere when the load is interrupted", async() => {
+    const { favoritesService, newFavoritePostIds } = create(createTaggedPosts("apple"));
+    const fetchAll = vi.spyOn(MemoryRemoteFavorites.prototype, "fetchAll").mockRejectedValue(new Error("blocked"));
+
+    await favoritesService.load();
+    fetchAll.mockRestore();
+    expect([favoritesService.loadState.value.phase, newFavoritePostIds.peek()]).toEqual(["interrupted", ["9"]]);
   });
 
   test("becomes searchable once favorites are loaded", async() => {

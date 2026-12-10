@@ -25,6 +25,7 @@ import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
+import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 import { VirtualGridPager } from "@/core/ui/virtual_grid/virtual_grid_pager";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
 import { composeFavoritesSearchOptionsRow } from "@/core/app/favorites/search_options/favorites_search_options_row_composer";
@@ -89,6 +90,7 @@ export function composeFavoritesSearchPanel(
   });
   const { changedSearchOptionCount, matchedFavorites } = favoritesTab.search;
   const { virtualGridHandle, virtualGridPager, groupedTagCategory } = favoritesTab;
+  const groupedVirtualGridHandle = new VirtualGridHandle();
   const termGroups = computed(() => {
     const tagCategory = groupedTagCategory.value;
     return tagCategory === undefined ? [] : favoritesService.groupFavoritesByTag(tagCategory, matchedFavorites.value);
@@ -120,17 +122,13 @@ export function composeFavoritesSearchPanel(
         favoritesSearch: favoritesTab.search, favoritesTab
       })
     ),
-    scrubberChild: h(
-      "div",
-      { hidden: computed(() => !virtualGridHandle.isScrollable.value) },
-      h(ScrollScrubber, {
-        label: "Scroll Position",
-        scrollFraction: virtualGridHandle.scrollFraction,
-        readLabel: scrollFraction => describeScrollPosition(virtualGridHandle.findIndexAtFraction(scrollFraction), virtualGridPager),
-        scrollToFraction: scrollFraction => virtualGridHandle.scrollToFraction(scrollFraction),
-        scheduler
-      })
-    ),
+    scrubberChild: h(SwitchedView<boolean>, {
+      value: favoritesTab.isGrouped,
+      render: isGrouped => (isGrouped ? createScrubber(groupedVirtualGridHandle) : createScrubber(
+        virtualGridHandle,
+        scrollFraction => describeScrollPosition(virtualGridHandle.findIndexAtFraction(scrollFraction), virtualGridPager)
+      ))
+    }),
     fieldPopupChild: popupChild,
     textAssist,
     activeDescendantElement,
@@ -153,11 +151,28 @@ export function composeFavoritesSearchPanel(
     searchElsewhere: query => navigator.open(remotePages.searchUrl(query))
   });
 
+  function createScrubber(
+    shownVirtualGridHandle: Pick<VirtualGridHandle, "isScrollable" | "scrollFraction" | "scrollToFraction">,
+    readLabel?: (scrollFraction: number) => string
+  ): HTMLElement {
+    return h(
+      "div",
+      { hidden: computed(() => !shownVirtualGridHandle.isScrollable.value) },
+      h(ScrollScrubber, {
+        label: "Scroll Position",
+        scrollFraction: shownVirtualGridHandle.scrollFraction,
+        readLabel,
+        scrollToFraction: scrollFraction => shownVirtualGridHandle.scrollToFraction(scrollFraction),
+        scheduler
+      })
+    );
+  }
+
   function createTermGroupGrid(scrollContainer: Element, tagCategory: TagCategory): HTMLElement {
     return composeFavoritesTermGroupGrid({ tagCategory }, {
       favoritesSearch: favoritesTab.search, termGroups, groupSortKey: favoritesTab.groupSortKey, isGroupSortAscending: favoritesTab.isGroupSortAscending,
       favoritesService, favoritesGridPreferences, mediaResolver, remotePages, navigator, openSplitViewTab, openActiveTab, searchInMatchingTab, copyText,
-      scrollContainer, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused
+      groupedVirtualGridHandle, scrollContainer, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused
     });
   }
 

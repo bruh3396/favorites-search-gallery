@@ -68,9 +68,10 @@ interface SetupOptions {
   userOwnsFavorites?: boolean;
   snippets?: Snippet[];
   layout?: GridLayoutKind;
+  groupedTags?: readonly string[];
 }
 
-function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], layout }: SetupOptions = {}): Setup {
+function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], layout, groupedTags = GROUPED_TAGS }: SetupOptions = {}): Setup {
   const favoritesSearchIndex = new FavoritesSearchIndex(new StringInterner());
   const { grid: favoritesGridPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
   const { favoritesSearchOptionsVisible } = createStoredTree(APP_STORAGE_SCHEMA.state, new MemoryLocalKeyedValues(), ["favoritesSearchOptionsVisible"]);
@@ -122,7 +123,7 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], la
       countFavoritesWithTag: tag => favoritesSearchIndex.countFavoritesWithTag(tag),
       isFavorited: () => true,
       actions: favoritesActions,
-      groupFavoritesByTag: (_tagCategory, favorites) => favoritesSearchIndex.groupFavoritesByTag(GROUPED_TAGS, favorites)
+      groupFavoritesByTag: (_tagCategory, favorites) => favoritesSearchIndex.groupFavoritesByTag(groupedTags, favorites)
     },
     favoritesGridPreferences,
     favoritesSearchOptionsVisible,
@@ -236,6 +237,36 @@ describe("composeFavoritesSearchPanel", () => {
     scrubber.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, button: 0, clientY: 1_000, bubbles: true, cancelable: true }));
     scheduler.runFrame();
     expect(scrollTop).toBeGreaterThan(0);
+  });
+
+  test("shows an unlabeled scrubber over the groups while the tab is grouped, scrolling them when dragged", () => {
+    const groupedTags = Array.from({ length: 200 }, (_, index) => `artist_${index}`);
+    const { element, dispose, favoritesTab, sizeObserver, tagCategoryGroupable, scheduler } = setup([createPost({ id: "1", tags: groupedTags.join(" ") })], {
+      groupedTags
+    });
+    let scrollTop = 0;
+
+    onTestFinished(dispose);
+    tagCategoryGroupable.reach();
+    favoritesTab.groupedTagCategory.value = "artist";
+
+    for (const sized of element.querySelectorAll(`.${FavoritesSearchPanelClass.body}, .${VirtualGridClass.root}`)) {
+      sizeObserver.resize(sized, SHOWN_SIZE);
+    }
+    const scrubber = element.querySelector<HTMLElement>("[role=scrollbar]")!;
+
+    Object.defineProperty(element.querySelector(`.${FavoritesSearchPanelClass.body}`)!, "scrollTop", {
+      configurable: true,
+      get: () => scrollTop,
+      set: (top: number) => {
+        scrollTop = top;
+      }
+    });
+    scrubber.setPointerCapture = vi.fn();
+    scrubber.dispatchEvent(new PointerEvent("pointermove", { clientY: 1_000 }));
+    scrubber.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, button: 0, clientY: 1_000, bubbles: true, cancelable: true }));
+    scheduler.runFrame();
+    expect([scrubber.closest("[hidden]"), scrubber.textContent, scrollTop > 0]).toEqual([null, "", true]);
   });
 
   test("opens the clicked favorite in the lightbox", () => {

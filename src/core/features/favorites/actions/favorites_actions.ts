@@ -1,5 +1,7 @@
+import { Emitter } from "@/core/utils/reactive/emitter";
 import { FavoriteAddResult } from "@/core/features/favorites/actions/favorite_add_result";
 import { LocalFavorites } from "@/core/boundary/ports/local_favorites/local_favorites";
+import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { RemoteFavorites } from "@/core/boundary/ports/remote_favorites/remote_favorites";
 import { Signal } from "@/core/utils/reactive/signal";
 
@@ -17,8 +19,18 @@ export interface FavoritesActionsDependencies {
 export class FavoritesActions {
   private readonly favorited = new Map<string, Signal<boolean>>();
   private readonly markedPostIds = new Set<string>();
+  readonly #added = new Emitter<string>();
+  readonly #removed = new Emitter<string>();
 
   constructor(private readonly configuration: FavoritesActionsConfiguration, private readonly dependencies: FavoritesActionsDependencies) { }
+
+  public get added(): Occurrence<string> {
+    return this.#added;
+  }
+
+  public get removed(): Occurrence<string> {
+    return this.#removed;
+  }
 
   public async add(postId: string): Promise<FavoriteAddResult> {
     if (!this.configuration.userLoggedIn) {
@@ -36,7 +48,9 @@ export class FavoritesActions {
     isFavorited.value = true;
     const remoteFavoriteAddResult = await this.dependencies.remoteFavorites.add(postId);
 
-    if (remoteFavoriteAddResult !== "added") {
+    if (remoteFavoriteAddResult === "added") {
+      this.#added.emit(postId);
+    } else {
       isFavorited.value = false;
     }
     return remoteFavoriteAddResult;
@@ -50,6 +64,7 @@ export class FavoritesActions {
 
     if (isRemoved) {
       this.getSignal(postId).value = false;
+      this.#removed.emit(postId);
       await this.dependencies.localFavorites.remove([postId]);
     }
     return isRemoved;

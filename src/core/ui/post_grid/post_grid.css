@@ -36,6 +36,14 @@
   }
 }
 
+.fsg-VirtualGrid[data-layout="column"] .fsg-TileHeart {
+  --fsg-TileHeart-reference-size: 100cqi;
+}
+
+.fsg-VirtualGrid[data-layout="row"] .fsg-TileHeart {
+  --fsg-TileHeart-reference-size: 100cqb;
+}
+
 .fsg-VirtualGrid[data-layout="flow"] .fsg-PlaceholderLayer {
   display: none;
 }

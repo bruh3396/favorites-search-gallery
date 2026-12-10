@@ -1,5 +1,5 @@
 import { Icon, createIcon } from "@/core/ui/components/icon/icon";
-import { Readable, Signal, effect } from "@/core/utils/reactive/signal";
+import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";
 import { h } from "@/core/ui/h/h";
 
@@ -14,7 +14,7 @@ export const TileHeartClass = {
 export interface TileHeartProps {
   favorited: Readable<boolean>;
   tileHeartVisibility: Readable<TileHeartVisibility>;
-  marksFavorited: boolean;
+  marksFavorited: Readable<boolean>;
   onFavoritedChange: (favorited: boolean) => void;
 }
 
@@ -27,9 +27,12 @@ export function TileHeart({ favorited, tileHeartVisibility, marksFavorited, onFa
     </button>
   ) as HTMLButtonElement;
   const root = (
-    <div className={TileHeartClass.root} dataset={{ visibility: tileHeartVisibility, popping: "false", previewing: "true" }}>
+    <div
+      className={TileHeartClass.root}
+      dataset={{ visibility: tileHeartVisibility, marksFavorited: computed(() => String(marksFavorited.value)), popping: "false", previewing: "true" }}
+    >
       {button}
-      {marksFavorited && <span className={TileHeartClass.mark}>{createIcon("heartFilled", TileHeartClass.icon)}</span>}
+      <span className={TileHeartClass.mark}>{createIcon("heartFilled", TileHeartClass.icon)}</span>
     </div>
   );
   const show = (isFavorited: boolean): void => {

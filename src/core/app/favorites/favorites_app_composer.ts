@@ -96,7 +96,7 @@ export interface FavoritesAppConfiguration extends FavoritesServiceConfiguration
 }
 
 export interface FavoritesAppDependencies extends Omit<
-  FavoritesServiceDependencies, "postLibrary" | "tagCategoryLookup" | "tagCategoriesLoaded" | "tagCategoriesSaved"
+  FavoritesServiceDependencies, "postLibrary" | "tagCategoryLookup" | "tagCategoriesLoaded" | "tagCategoriesSaved" | "newFavoritePostIds"
 > {
   localPosts: LocalPosts;
   localSnippets: LocalSnippets;
@@ -141,7 +141,8 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
     userOwnsFavorites: configuration.userOwnsFavorites, userLoggedIn: configuration.userLoggedIn, blacklistedTags: configuration.blacklistedTags
   }, {
     localFavorites, remoteFavorites, remotePages, scheduler, postLibrary, randomSource,
-    tagCategoryLookup: tagCategoryLibrary.get, tagCategoriesLoaded: tagCategoryLibrary.loaded, tagCategoriesSaved: tagCategoryLibrary.saved
+    tagCategoryLookup: tagCategoryLibrary.get, tagCategoriesLoaded: tagCategoryLibrary.loaded, tagCategoriesSaved: tagCategoryLibrary.saved,
+    newFavoritePostIds: ownerState.newFavoritePostIds
   });
   const favoritesWorkspace = new FavoritesWorkspace({
     favoritesWorkspaceSnapshot: ownerState.workspace, randomSource,

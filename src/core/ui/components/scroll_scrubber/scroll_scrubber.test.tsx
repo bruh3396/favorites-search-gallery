@@ -18,7 +18,7 @@ interface Setup {
   scrollToFraction: Mock<(scrollFraction: number) => void>;
 }
 
-function setup(initial = 0): Setup {
+function setup(initial = 0, { isLabeled = true } = {}): Setup {
   const scheduler = new MemoryScheduler();
   const scrollFraction = new Signal(initial);
   const scrollToFraction = vi.fn<(scrollFraction: number) => void>(next => {
@@ -28,7 +28,7 @@ function setup(initial = 0): Setup {
     <ScrollScrubber
       label="Scroll Position"
       scrollFraction={scrollFraction}
-      readLabel={next => `at ${next}`}
+      readLabel={isLabeled ? (next): string => `at ${next}` : undefined}
       scrollToFraction={scrollToFraction}
       scheduler={scheduler}
     />
@@ -229,6 +229,15 @@ describe("ScrollScrubber", () => {
     expect(listShownLabels(element)).toEqual(["at 0.25"]);
     element.dispatchEvent(pointer("pointerleave", readClientY(0.25)));
     expect(listShownLabels(element)).toEqual([]);
+  });
+
+  test("shows no label while hovered or dragged when given no way to read one", () => {
+    const { element, scheduler, scrollToFraction } = setup(0, { isLabeled: false });
+
+    element.dispatchEvent(pointer("pointermove", readClientY(0.25)));
+    element.dispatchEvent(pointer("pointerdown", readClientY(0.5)));
+    scheduler.runFrame();
+    expect([listShownLabels(element), scrollToFraction.mock.calls]).toEqual([[], [[0.5]]]);
   });
 
   test("stops listening for Escape when disposed mid-drag", () => {

@@ -44,6 +44,15 @@ describe("RemoteTagSuggester", () => {
       expect(autocompleteSuggestions.map(({ text, detail }) => [text, detail])).toEqual([["catgirl", "40"], ["cats", "7"]]);
     });
 
+    test("counts a tag the site gives no post count as having none", async() => {
+      const remoteTagSuggestions = new MemoryRemoteTagSuggestions({ remoteTagSuggestions: [{ tagName: "cat" }] });
+      const scheduler = new MemoryScheduler();
+      const remoteTagSuggester = new RemoteTagSuggester({ delay: DELAY, maxSuggestionCount: 2 }, { remoteTagSuggestions, scheduler });
+      const autocompleteSuggestions = await suggestAfterDelay({ remoteTagSuggester, scheduler }, "cat");
+
+      expect(autocompleteSuggestions.map(({ detail }) => detail)).toEqual(["0"]);
+    });
+
     test("colors a tag by its category", async() => {
       const autocompleteSuggestions = await suggestAfterDelay(setup(), "cats");
 

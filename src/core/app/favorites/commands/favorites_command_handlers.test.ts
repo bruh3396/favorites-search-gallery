@@ -314,14 +314,18 @@ describe("createFavoritesCommandHandlers", () => {
 
   test("sizes and lays out only the split view's grid while it is focused", () => {
     const { handlers, favoritesWorkspace, favoritesPreferences } = setup();
+    const { grid, splitViewGrid } = favoritesPreferences;
+    const readMainGrid = (): [number, string] => [grid.columnCount.peek(), grid.layout.peek()];
+
+    splitViewGrid.columnCount.set(2);
+    splitViewGrid.layout.set("column");
+    const initialMainGrid = readMainGrid();
 
     favoritesWorkspace.toggleSplitViewTab();
     handlers.decreaseTileSize();
     handlers.cycleLayout();
-    const { grid, splitViewGrid } = favoritesPreferences;
-
-    expect([splitViewGrid.columnCount.peek(), splitViewGrid.layout.peek(), grid.columnCount.peek(), grid.layout.peek()])
-      .toEqual([3, "row", 4, "column"]);
+    expect([splitViewGrid.columnCount.peek(), splitViewGrid.layout.peek(), ...readMainGrid()])
+      .toEqual([3, "row", ...initialMainGrid]);
   });
 
   test("toggles the settings pane", () => {

@@ -16,10 +16,14 @@ export const PostListDockClass = {
   separator: "fsg-PostListDock-separator",
   popup: "fsg-PostListDock-popup",
   expandButton: "fsg-PostListDock-expandButton",
-  settings: "fsg-PostListDock-settings"
+  settings: "fsg-PostListDock-settings",
+  credit: "fsg-PostListDock-credit",
+  creditLogo: "fsg-PostListDock-creditLogo",
+  creditVersion: "fsg-PostListDock-creditVersion"
 } as const;
 
 export interface PostListDockProps {
+  scriptVersion: string;
   query: Readable<string>;
   collapsed: Readable<boolean>;
   settingsChild: Child;
@@ -32,10 +36,12 @@ export interface PostListDockProps {
   expand: () => void;
   addColumn: () => void;
   removeColumn: () => void;
+  onFocusedChange: (focused: boolean) => void;
 }
 
 export function PostListDock({
-  query, collapsed, settingsChild, fieldPopupChild, textAssist, activeDescendantElement, getTextSpans, search, collapse, expand, addColumn, removeColumn
+  scriptVersion, query, collapsed, settingsChild, fieldPopupChild, textAssist, activeDescendantElement, getTextSpans,
+  search, collapse, expand, addColumn, removeColumn, onFocusedChange
 }: PostListDockProps): HTMLElement {
   const text = new Signal("");
   const settingsOpen = new Signal(false);
@@ -56,6 +62,11 @@ export function PostListDock({
     <div className={PostListDockClass.root}>
       <div className={PostListDockClass.settings} role="group" aria-label="Settings" hidden={computed(() => !settingsOpen.value)}>
         {settingsChild}
+        <div className={PostListDockClass.credit}>
+          {createIcon("logo", PostListDockClass.creditLogo)}
+          Favorites Search Gallery
+          <span className={PostListDockClass.creditVersion}>{scriptVersion.split("-")[0]}</span>
+        </div>
       </div>
       <div className={PostListDockClass.popup}>{fieldPopupChild}</div>
       <div className={PostListDockClass.bar} role="toolbar" aria-label="Posts Page" hidden={collapsed}>
@@ -112,6 +123,12 @@ export function PostListDock({
       collapse();
     }
   });
+  const reportFocus = (focusedTarget: EventTarget | null): void => {
+    onFocusedChange(focusedTarget instanceof Node && root.contains(focusedTarget) && !expandButton.contains(focusedTarget));
+  };
+
+  root.addEventListener("focusin", event => reportFocus(event.target));
+  root.addEventListener("focusout", event => reportFocus(event.relatedTarget));
   root.addEventListener("keydown", event => {
     if (event.key === "Escape" && !event.defaultPrevented && settingsOpen.peek()) {
       event.preventDefault();

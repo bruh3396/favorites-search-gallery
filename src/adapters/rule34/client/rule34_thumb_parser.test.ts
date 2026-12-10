@@ -109,6 +109,17 @@ describe("parseRule34Thumb", () => {
     });
   });
 
+  test("shapes a post after its thumb's image once the browser knows its size", () => {
+    const thumb = document.createElement("span");
+
+    thumb.id = "s7";
+    thumb.innerHTML = `<a id="p7"><img src="${PREVIEW}" title="apple"></a>`;
+    const image = thumb.querySelector("img")!;
+
+    Object.defineProperties(image, { naturalWidth: { value: 150 }, naturalHeight: { value: 100 } });
+    expect(parseRule34Thumb(thumb, mintMedia)?.previewAspectRatio).toBe(1.5);
+  });
+
   test("reads empty tags and no media from a thumb without an image", () => {
     expect(parseThumbHtml("<span class=\"thumb\" id=\"s1\"></span>"))
       .toMatchObject({ id: "1", tags: "", media: { locator: "" } });

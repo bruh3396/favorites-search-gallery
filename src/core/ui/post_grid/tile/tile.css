@@ -23,6 +23,10 @@
   cursor: pointer;
 }
 
+.fsg-Tile[data-dimmed="true"] .fsg-Tile-link {
+  opacity: 0.3;
+}
+
 .fsg-Tile-link,
 .fsg-Tile-placeholder {
   -webkit-user-drag: none;
