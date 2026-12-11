@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, onTestFinished, test } from "vitest";
+import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
+import { Mock, afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { AppState } from "@/core/app/storage/app_state";
@@ -22,10 +23,12 @@ interface Setup {
   element: HTMLElement;
   navigator: MemoryNavigator;
   postListPreferences: AppPreferences["postList"];
-  appState: Pick<AppState, "postListDockCollapsed" | "postListPageStripVisible">;
+  appState: Pick<AppState, "postListDockCollapsed" | "postListPageStripVisible" | "postListSearchHistory">;
   postListPager: PostListPager;
   scheduler: MemoryScheduler;
   viewportTop: Signal<number>;
+  isScrolledToEnd: Signal<boolean>;
+  scrollToFraction: Mock<(scrollFraction: number) => void>;
   retryPage: (index: number) => void;
   resolvePage: (index: number) => Promise<void>;
 }
@@ -40,7 +43,7 @@ interface PendingFetch {
 async function setup(): Promise<Setup> {
   const localKeyedValues = new MemoryLocalKeyedValues();
   const { postList: postListPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["postList"]);
-  const appState = createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["postListDockCollapsed", "postListPageStripVisible"]);
+  const appState = createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["postListDockCollapsed", "postListPageStripVisible", "postListSearchHistory"]);
   const fetches = new Map<number, PendingFetch>();
   const remotePostList = {
     pageSize: 2,
@@ -62,8 +65,10 @@ async function setup(): Promise<Setup> {
   const navigator = new MemoryNavigator();
   const scheduler = new MemoryScheduler();
   const viewportTop = new Signal(0);
+  const isScrolledToEnd = new Signal(false);
+  const scrollToFraction = vi.fn<(scrollFraction: number) => void>();
   const { result: element } = render(document, () => composePostListOverlay({ scriptVersion: "2.0.0" }, {
-    virtualGridHandle: { viewportTop },
+    virtualGridHandle: { viewportTop, isScrolledToEnd, scrollToFraction },
     postListPager, postListService, remotePostList, navigator, postListPreferences,
     remotePages: new MemoryRemotePages(new MemoryClient([])),
     postListDockCollapsed: appState.postListDockCollapsed,
@@ -71,12 +76,14 @@ async function setup(): Promise<Setup> {
     remoteTagSuggestions: new MemoryRemoteTagSuggestions({
       remoteTagSuggestions: [{ tagName: "apple_pie", postCount: 12 }, { tagName: "banana", postCount: 3 }]
     }),
+    snippetLibrary: { snippets: new Signal([]), recordUse: (): Promise<void> => Promise.resolve() },
+    searchHistory: new SearchHistory(DEFAULT_SEARCH_HISTORY_CONFIGURATION, { submittedQueries: appState.postListSearchHistory }),
     scheduler
   }));
 
   document.body.append(element);
   return {
-    element, navigator, postListPreferences, appState, postListPager, scheduler, viewportTop,
+    element, navigator, postListPreferences, appState, postListPager, scheduler, viewportTop, isScrolledToEnd, scrollToFraction,
     retryPage: index => fetches.get(index)!.onRetry(),
     resolvePage: async(index): Promise<void> => {
       fetches.get(index)!.resolve({ index, posts: createPosts(`${index}-a`, `${index}-b`) });
@@ -139,6 +146,16 @@ describe("composePostListOverlay", () => {
     expect([startingText, navigator.navigated, navigator.opened]).toEqual(["apple", ["#search-banana"], []]);
   });
 
+  test("remembers each search for recall", async() => {
+    const { element, appState } = await setup();
+    const textarea = element.querySelector("textarea")!;
+
+    textarea.value = "banana";
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    press(textarea, "Enter");
+    expect(appState.postListSearchHistory.value).toEqual(["banana"]);
+  });
+
   test("suggests the site's tags as the field is typed in, accepting one on Tab", async() => {
     const { element, scheduler } = await setup();
     const textarea = typeIntoField(element, "app");
@@ -188,7 +205,7 @@ describe("composePostListOverlay", () => {
     expect([
       grid.layout.value, grid.thumbnailQuality.value, grid.favoriteIndicator.value, grid.tileHeartVisibility.value, lightbox.mode.value,
       infiniteScrollEnabled.value, nativeSidebarVisible.value, nativeHeaderMode.value
-    ]).toEqual(["row", "low", "dimmed", "hover", "off", true, false, "sticky"]);
+    ]).toEqual(["row", "low", "dimmed", "hover", "off", true, false, "hidden"]);
   });
 
   test("stores the collapse, hiding the pager bar until expanded", async() => {
@@ -253,6 +270,27 @@ describe("composePostListOverlay", () => {
     expect([wasShownWhenReopened, isShown(textarea)]).toEqual([true, false]);
   });
 
+  test("reopens at the end of the posts while still scrolling down", async() => {
+    const { element, viewportTop, isScrolledToEnd } = await setup();
+    const circle = findButton(element, "Page 4");
+
+    viewportTop.value = 300;
+    const wasShownBeforeEnd = isShown(circle);
+
+    viewportTop.value = 400;
+    isScrolledToEnd.value = true;
+    expect([wasShownBeforeEnd, isShown(circle)]).toEqual([false, true]);
+  });
+
+  test("keeps the stored collapse at the end of the posts", async() => {
+    const { element, isScrolledToEnd } = await setup();
+    const textarea = element.querySelector("textarea")!;
+
+    press(textarea, "Escape");
+    isScrolledToEnd.value = true;
+    expect(isShown(textarea)).toBe(false);
+  });
+
   test("keeps the stored collapse while scrolling up", async() => {
     const { element, viewportTop } = await setup();
     const textarea = element.querySelector("textarea")!;
@@ -286,6 +324,14 @@ describe("composePostListOverlay", () => {
     findButton(element, "Previous Page").click();
     await resolvePage(2);
     expect(postListPager.shownIndex.value).toBe(2);
+  });
+
+  test("scrolls the grid to its top under infinite scroll", async() => {
+    const { element, postListPreferences, scrollToFraction } = await setup();
+
+    postListPreferences.infiniteScrollEnabled.set(true);
+    findButton(element, "Scroll to Top").click();
+    expect(scrollToFraction.mock.calls).toEqual([[0]]);
   });
 
   test("shows the awaited page's status, with a link to it while retrying", async() => {

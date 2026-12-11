@@ -308,6 +308,15 @@ describe("composeLightboxDialog", () => {
     expect(goToNext).toHaveBeenCalledOnce();
   });
 
+  test("resolves the current item's media first, then the ones it retains", () => {
+    const resolveMedia = vi.spyOn(MemoryRemoteMedia.prototype, "resolveMedia");
+    const { isOpen, retainedItems } = setup();
+
+    isOpen.value = true;
+    retainedItems.value = [OTHER_IMAGE];
+    expect(resolveMedia.mock.calls.map(([media]) => media)).toEqual([IMAGE.media, OTHER_IMAGE.media]);
+  });
+
   test("closes immediately without morphing in simple mode with loaded media", async() => {
     const locateItem = vi.fn(() => document.createElement("div"));
     const { view, isOpen, retainedItems, close } = setup("simple", { locateItem });

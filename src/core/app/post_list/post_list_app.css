@@ -1,0 +1,10 @@
+.fsg-PostListApp-grid[data-waiting] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fsg-PostListApp-grid[data-waiting] {
+    transition: opacity 200ms var(--fsg-motion-easing-standard) 150ms;
+  }
+}

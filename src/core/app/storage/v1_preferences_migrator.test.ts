@@ -56,14 +56,14 @@ describe("migrateV1Preferences", () => {
     });
   });
 
-  test("sets the 1.x native theme as the rule34 theme", () => {
+  test("keeps the 1.x native theme", () => {
     const localKeyedValues = createLocalKeyedValues({ appTheme: "dusk" });
 
     migrateV1Preferences(localKeyedValues);
     localKeyedValues.set("preferences", { appTheme: "native" });
     migrateV1Preferences(localKeyedValues);
 
-    expect(readPreferences(localKeyedValues)).toMatchObject({ theme: "rule34" });
+    expect(readPreferences(localKeyedValues)).toMatchObject({ theme: "native" });
   });
 
   test("sets the 1.x native layout as the flow layout", () => {

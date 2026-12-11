@@ -30,13 +30,19 @@
   --fsg-IconButton-icon-size: 18px;
   --fsg-IconButton-corner: var(--fsg-shape-corner-full);
   --fsg-IconButton-color: rgb(255 255 255 / 85%);
+  --fsg-SearchBox-height: 40px;
+  --fsg-SearchBox-line-height: 20px;
 
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 4px;
   block-size: 52px;
   padding: 6px;
-  border-radius: var(--fsg-shape-corner-full);
+  border-radius: 26px;
+}
+
+.fsg-PostListDock-bar:has(textarea:focus) {
+  block-size: calc(52px + (var(--fsg-SearchBox-line-count, 1) - 1) * var(--fsg-SearchBox-line-height));
 }
 
 .fsg-PostListDock-bar[hidden] {
@@ -49,11 +55,8 @@
 }
 
 .fsg-PostListDock-field {
-  --fsg-SearchBox-height: 40px;
-  --fsg-SearchBox-line-height: 20px;
-
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 6px;
   box-sizing: border-box;
   inline-size: 480px;
@@ -63,8 +66,13 @@
   font-size: 15px;
 }
 
+.fsg-PostListDock-field:has(textarea:focus) {
+  block-size: calc(40px + (var(--fsg-SearchBox-line-count, 1) - 1) * var(--fsg-SearchBox-line-height));
+}
+
 .fsg-PostListDock-fieldIcon {
   flex: none;
+  margin-block-end: 12px;
   inline-size: 16px;
   block-size: 16px;
   fill: none;
@@ -77,6 +85,7 @@
   flex: none;
   inline-size: 1px;
   block-size: 22px;
+  margin-block: 9px;
   margin-inline: 2px;
   background: rgb(255 255 255 / 14%);
 }
@@ -160,7 +169,6 @@
 .fsg-PostListDock-popup:not(:has(> :not([hidden]))) {
   display: none;
 }
-
 @media (prefers-reduced-motion: no-preference) {
   .fsg-PostListDock-settings {
     transform-origin: bottom right;

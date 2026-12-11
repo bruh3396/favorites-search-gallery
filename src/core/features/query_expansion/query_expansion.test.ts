@@ -88,6 +88,26 @@ describe("QueryExpansion", () => {
       queryExpansion.removeSeedTerm("a");
       expect(queryExpansion.candidates.value).toEqual([]);
     });
+
+    test("drops the expansion terms no longer among the candidates", () => {
+      const queryExpansion = createQueryExpansion();
+
+      queryExpansion.addSeedTerm("a");
+      queryExpansion.toggleExpansionTerm("a_variant");
+      queryExpansion.removeSeedTerm("a");
+      queryExpansion.addSeedTerm("unrelated");
+      expect(queryExpansion.query.value).toBe("unrelated");
+    });
+
+    test("keeps the expansion terms still among the candidates", () => {
+      const queryExpansion = createQueryExpansion();
+
+      queryExpansion.addSeedTerm("a");
+      queryExpansion.addSeedTerm("*missing*");
+      queryExpansion.toggleExpansionTerm("a_variant");
+      queryExpansion.removeSeedTerm("*missing*");
+      expect(queryExpansion.expansionTerms.value).toEqual(new Set(["a_variant"]));
+    });
   });
 
   describe("toggleExpansionTerm", () => {

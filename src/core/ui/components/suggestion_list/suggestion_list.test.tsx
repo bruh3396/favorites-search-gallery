@@ -48,6 +48,24 @@ describe("SuggestionList", () => {
     expect(queryOptions(list).map(option => option.textContent)).toEqual(["cat_ears812", "cats41", "score:"]);
   });
 
+  test("lists the first suggestion last, still highlighting by suggestion, when it opens upward", () => {
+    const { result: list, dispose } = render(document, () => (
+      <SuggestionList suggestions={new Signal(SUGGESTIONS)} highlightedIndex={new Signal<number | null>(0)} direction="up" onAccept={vi.fn()} />
+    ));
+
+    onTestFinished(dispose);
+    expect([queryOptions(list).map(option => option.textContent), listHighlightedTexts(list)]).toEqual([["score:", "cats41", "cat_ears812"], ["cat_ears812"]]);
+  });
+
+  test("takes the direction it was given, down by default, so its CSS marks Tab's pick nearest the field", () => {
+    const { result: upwardList, dispose } = render(document, () => (
+      <SuggestionList suggestions={new Signal(SUGGESTIONS)} highlightedIndex={new Signal<number | null>(null)} direction="up" onAccept={vi.fn()} />
+    ));
+
+    onTestFinished(dispose);
+    expect([setup().list.dataset.direction, upwardList.dataset.direction]).toEqual(["down", "up"]);
+  });
+
   test("shows an icon only on a row that has one", () => {
     const { list } = setup();
 

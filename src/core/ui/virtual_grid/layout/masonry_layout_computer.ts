@@ -23,7 +23,7 @@ export function computeMasonryLayout(aspectRatios: readonly number[], gridFrame:
     height = Math.max(height, tops[index] + cellHeight);
     tallestCellHeight = Math.max(tallestCellHeight, cellHeight);
   }
-  return { lefts, tops, widths: new Float64Array(aspectRatios.length).fill(columnWidth), heights, height, tallestCellHeight };
+  return { lefts, tops, widths: new Float64Array(aspectRatios.length).fill(columnWidth), heights, height, tallestCellHeight, rowGap: gap };
 }
 
 function findShortestColumn(columnBottoms: Float64Array): number {

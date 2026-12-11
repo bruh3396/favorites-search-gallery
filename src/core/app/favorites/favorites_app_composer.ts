@@ -235,7 +235,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
       snippetLibrary, favoritesService, tagCategoryLibrary, navigator, favoritesWorkspace, confirmer, initialDraftSnippet: takeInitialDraftSnippet()
     }),
     queryExpansion: () => composeFavoritesQueryExpansion({
-      queryExpansion, favoritesService, snippetLibrary, tagCategoryLibrary, navigator, remoteMedia, favoritesWorkspace, copyText,
+      queryExpansion, favoritesService, tagCategoryLibrary, navigator, remoteMedia, favoritesWorkspace, copyText,
       openDraftSnippet: (query): void => {
         initialDraftSnippet = { name: "", query };
         favoritesPreferences.activeTool.set("snippets");

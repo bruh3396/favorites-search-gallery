@@ -6,7 +6,7 @@ import { PlaceholderLayer } from "@/core/ui/virtual_grid/cells/placeholder_layer
 import { Rect } from "@/core/utils/geometry/rect";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { Size } from "@/core/utils/geometry/size";
-import { findTopIndex } from "@/core/ui/virtual_grid/viewport/top_index_finder";
+import { findFirstVisibleIndex } from "@/core/ui/virtual_grid/viewport/first_visible_index_finder";
 import { findVisibleRange } from "@/core/ui/virtual_grid/viewport/visible_range_finder";
 
 export interface CellMounterConfiguration {
@@ -65,9 +65,11 @@ export class CellMounter<T> {
     const currentIndexByKey = indexByKey.value;
     const viewportTop = gridViewport.top.value;
     const viewportHeight = gridViewport.height.value;
-    const isRelayout = currentValues === this.shownValues && !gridViewport.hasPendingScroll() && currentGridLayout !== this.shownGridLayout;
-    const anchoredGridLayout = isRelayout ? this.shownGridLayout : undefined;
-    const anchoredViewportTop = anchoredGridLayout && findAnchoredViewportTop(anchoredGridLayout, currentGridLayout, viewportTop);
+    const prependedCount = countPrependedValues(this.shownValues, currentValues, value => currentIndexByKey.get(readKey(value)));
+    const isAnchored = prependedCount !== undefined && !gridViewport.hasPendingScroll() && currentGridLayout !== this.shownGridLayout;
+    const anchoredGridLayout = isAnchored ? this.shownGridLayout : undefined;
+    const anchoredViewportTop = anchoredGridLayout &&
+      findAnchoredViewportTop(anchoredGridLayout, currentGridLayout, { viewportTop, prependedCount: prependedCount! });
     const currentViewportTop = anchoredViewportTop ?? viewportTop;
     const top = currentViewportTop - overscan;
     const shownIndices = listShownIndices(currentGridLayout, top, top + viewportHeight + (2 * overscan));
@@ -121,7 +123,7 @@ export class CellMounter<T> {
     });
     root.style.height = `${currentGridLayout.height}px`;
 
-    if (anchoredViewportTop !== undefined) {
+    if (anchoredViewportTop !== undefined && anchoredViewportTop !== viewportTop) {
       gridViewport.scrollTo(anchoredViewportTop);
       gridViewport.requestRead();
     }
@@ -187,13 +189,30 @@ function range(start: number, end: number): number[] {
   return Array.from({ length: Math.max(0, end - start) }, (_, offset) => start + offset);
 }
 
-function findAnchoredViewportTop(shownGridLayout: GridLayout, gridLayout: GridLayout, viewportTop: number): number | undefined {
-  if (viewportTop <= 0 || shownGridLayout.tops.length === 0) {
+function countPrependedValues<T>(shownValues: readonly T[] | undefined, values: readonly T[], readIndex: (value: T) => number | undefined): number | undefined {
+  if (values === shownValues) {
+    return 0;
+  }
+
+  if (shownValues === undefined || shownValues.length === 0) {
     return undefined;
   }
-  const index = findTopIndex(shownGridLayout, viewportTop);
-  const shownHeight = shownGridLayout.heights[index];
-  const offsetFraction = shownHeight > 0 ? (viewportTop - shownGridLayout.tops[index]) / shownHeight : 0;
+  const prependedCount = readIndex(shownValues[0]);
+  return prependedCount !== undefined && readIndex(shownValues.at(-1)!) === prependedCount + shownValues.length - 1 ? prependedCount : undefined;
+}
+
+function findAnchoredViewportTop(
+  shownGridLayout: GridLayout,
+  gridLayout: GridLayout,
+  { viewportTop, prependedCount }: { viewportTop: number; prependedCount: number }
+): number | undefined {
+  if ((viewportTop <= 0 && prependedCount === 0) || shownGridLayout.tops.length === 0) {
+    return undefined;
+  }
+  const shownIndex = findFirstVisibleIndex(shownGridLayout, viewportTop);
+  const index = shownIndex + prependedCount;
+  const shownHeight = shownGridLayout.heights[shownIndex];
+  const offsetFraction = shownHeight > 0 ? (viewportTop - shownGridLayout.tops[shownIndex]) / shownHeight : 0;
   return Math.max(0, gridLayout.tops[index] + (offsetFraction * gridLayout.heights[index]));
 }
 

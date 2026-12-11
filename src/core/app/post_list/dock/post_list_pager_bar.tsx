@@ -2,16 +2,20 @@ import { Child, h } from "@/core/ui/h/h";
 import { Readable, computed, effect } from "@/core/utils/reactive/signal";
 import { Icon } from "@/core/ui/components/icon/icon";
 import { IconButton } from "@/core/ui/components/icon_button/icon_button";
+import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
+import { ToggledView } from "@/core/ui/components/toggled_view/toggled_view";
 
 export const PostListPagerBarClass = {
   root: "fsg-PostListPagerBar",
   circle: "fsg-PostListPagerBar-circle",
   island: "fsg-PostListPagerBar-island",
-  stepButton: "fsg-PostListPagerBar-stepButton"
+  stepButton: "fsg-PostListPagerBar-stepButton",
+  topButton: "fsg-PostListPagerBar-topButton"
 } as const;
 
 export interface PostListPagerBarProps {
   shownIndex: Readable<number>;
+  infiniteScrollEnabled: Readable<boolean>;
   folded: Readable<boolean>;
   onFoldedChange: (folded: boolean) => void;
   stripChild: Child;
@@ -21,6 +25,7 @@ export interface PostListPagerBarProps {
   previousPending: Readable<boolean>;
   goToNext: () => void;
   goToPrevious: () => void;
+  scrollToTop: () => void;
 }
 
 interface StepButtonProps {
@@ -32,23 +37,40 @@ interface StepButtonProps {
 }
 
 export function PostListPagerBar({
-  shownIndex, folded, onFoldedChange, stripChild, canGoToNext, canGoToPrevious, nextPending, previousPending, goToNext, goToPrevious
+  shownIndex, infiniteScrollEnabled, folded, onFoldedChange, stripChild, canGoToNext, canGoToPrevious, nextPending, previousPending,
+  goToNext, goToPrevious, scrollToTop
 }: PostListPagerBarProps): HTMLElement {
   const pageNumber = computed(() => shownIndex.value + 1);
+  const pageLabel = computed(() => `Page ${pageNumber.value}`);
+  const long = computed(() => (pageNumber.value >= 100 ? "" : null));
+  const pageNumberText = computed(() => String(pageNumber.value));
   return (
     <div className={PostListPagerBarClass.root}>
-      <button
-        className={PostListPagerBarClass.circle}
-        type="button"
-        aria-label={computed(() => `Page ${pageNumber.value}`)}
-        aria-expanded={computed(() => String(!folded.value))}
-        title={computed(() => `Page ${pageNumber.value}: click to ${folded.value ? "show" : "hide"} the pages`)}
-        data-long={computed(() => (pageNumber.value >= 100 ? "" : null))}
-        onClick={() => onFoldedChange(!folded.peek())}
-      >
-        {computed(() => String(pageNumber.value))}
-      </button>
-      <div className={PostListPagerBarClass.island} hidden={folded}>
+      <SwitchedView<boolean>
+        value={infiniteScrollEnabled}
+        render={currentInfiniteScrollEnabled => (currentInfiniteScrollEnabled ? (
+            <span className={PostListPagerBarClass.circle} role="status" aria-label={pageLabel} title={pageLabel} data-long={long}>
+              {pageNumberText}
+            </span>
+          ) : (
+            <button
+              className={PostListPagerBarClass.circle}
+              type="button"
+              aria-label={pageLabel}
+              aria-expanded={computed(() => String(!folded.value))}
+              title={computed(() => `${pageLabel.value}: click to ${folded.value ? "show" : "hide"} the pages`)}
+              data-long={long}
+              onClick={() => onFoldedChange(!folded.peek())}
+            >
+              {pageNumberText}
+            </button>
+          ))}
+      />
+      <ToggledView
+        when={infiniteScrollEnabled}
+        render={() => <IconButton className={PostListPagerBarClass.topButton} icon="arrowUp" label="Scroll to Top" onClick={scrollToTop} />}
+      />
+      <div className={PostListPagerBarClass.island} hidden={computed(() => infiniteScrollEnabled.value || folded.value)}>
         <StepButton icon="chevronLeft" label="Previous Page"
           disabled={computed(() => !canGoToPrevious.value)} pending={previousPending} onClick={goToPrevious}
         />

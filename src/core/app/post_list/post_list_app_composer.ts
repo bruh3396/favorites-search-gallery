@@ -1,4 +1,6 @@
+import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
 import { DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
+import { PostListFeedEdge, PostListFeedEdgeProps } from "@/core/app/post_list/post_list_feed_edge";
 import { Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
@@ -12,16 +14,23 @@ import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
 import { HostPage } from "@/core/boundary/ports/host_page/host_page";
 import LIGHTBOX_CSS from "@/core/features/lightbox/styles.css?inline";
 import { LocalFavorites } from "@/core/boundary/ports/local_favorites/local_favorites";
+import { LocalSnippets } from "@/core/boundary/ports/local_snippets/local_snippets";
 import { LocalTagCategories } from "@/core/boundary/ports/local_tag_categories/local_tag_categories";
 import { MediaResolver } from "@/core/domain/media/media_resolver";
+import { MediaSequence } from "@/core/features/lightbox/navigation/media_sequence";
 import { MountableApp } from "@/core/app/mountable_app";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
+import POST_LIST_APP_CSS from "@/core/app/post_list/post_list_app.css?inline";
 import POST_LIST_DOCK_CSS from "@/core/app/post_list/dock/post_list_dock.css?inline";
+import POST_LIST_FEED_EDGE_CSS from "@/core/app/post_list/post_list_feed_edge.css?inline";
 import POST_LIST_OVERLAY_CSS from "@/core/app/post_list/post_list_overlay.css?inline";
 import POST_LIST_PAGER_BAR_CSS from "@/core/app/post_list/dock/post_list_pager_bar.css?inline";
 import POST_LIST_WAIT_STATUS_CSS from "@/core/app/post_list/dock/post_list_wait_status.css?inline";
+import { Post } from "@/core/domain/post/post";
 import { PostActions } from "@/core/features/post_actions/post_actions";
 import { PostListApp } from "@/core/app/post_list/post_list_app";
+import { PostListFeed } from "@/core/app/post_list/post_list_feed";
+import { PostListFeedSequence } from "@/core/app/post_list/post_list_feed_sequence";
 import { PostListPager } from "@/core/app/post_list/post_list_pager";
 import { PostListSequence } from "@/core/app/post_list/post_list_sequence";
 import { RemoteFavorites } from "@/core/boundary/ports/remote_favorites/remote_favorites";
@@ -31,9 +40,11 @@ import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_po
 import { RemoteTagCategories } from "@/core/boundary/ports/remote_tag_categories/remote_tag_categories";
 import { RemoteTagDictionary } from "@/core/boundary/ports/remote_tag_dictionary/remote_tag_dictionary";
 import { RemoteTagSuggestions } from "@/core/boundary/ports/remote_tag_suggestions/remote_tag_suggestions";
+import { SAMPLE_SNIPPETS } from "@/core/app/samples/sample_snippets";
 import { SILENT_THUMBNAIL_EVENTS } from "@/core/boundary/ports/thumbnail_events/silent_thumbnail_events";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
+import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
 import TAG_SUGGESTER_CSS from "@/core/features/autocomplete/tag_suggester.css?inline";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
@@ -50,9 +61,12 @@ import { composePostListLightbox } from "@/core/app/post_list/lightbox/post_list
 import { composePostListOverlay } from "@/core/app/post_list/post_list_overlay_composer";
 import { composePostListPostGrid } from "@/core/app/post_list/post_list_post_grid_composer";
 import { createAppStorage } from "@/core/app/storage/app_storage";
+import { createCompletedFlag } from "@/core/app/one_time_actions/completed_flag";
 import { createPostListService } from "@/core/features/post_list/post_list_service";
 import { createSharedPreferences } from "@/core/app/storage/shared_preferences";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
+
+const EXTEND_DISTANCE = 1.5;
 
 export interface PostListAppConfiguration {
   readonly colorScheme: ColorScheme;
@@ -64,6 +78,7 @@ export interface PostListAppConfiguration {
 export interface PostListAppDependencies {
   remoteFavorites: Pick<RemoteFavorites, "add" | "remove">;
   localFavorites: Pick<LocalFavorites, "getAll" | "remove">;
+  localSnippets: LocalSnippets;
   visibilityObserver: VisibilityObserver;
   sizeObserver: SizeObserver;
   viewport: Viewport;
@@ -85,21 +100,31 @@ export interface PostListAppDependencies {
 export function composePostListApp(configuration: PostListAppConfiguration, dependencies: PostListAppDependencies): MountableApp {
   const {
     visibilityObserver, sizeObserver, viewport, scheduler, remoteMedia, remotePages, remotePostList, storedValueStorage, navigator, fileSaver, hostPage,
-    remoteFavorites, localFavorites, clipboard, localTagCategories, remoteTagDictionary, remoteTagCategories, remoteTagSuggestions
+    remoteFavorites, localFavorites, localSnippets, clipboard, localTagCategories, remoteTagDictionary, remoteTagCategories, remoteTagSuggestions
   } = dependencies;
   const appStorage = createAppStorage(storedValueStorage);
   const sharedPreferences = createSharedPreferences(appStorage.preferences, configuration.colorScheme, hostPage);
   const { postList: postListPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, appStorage.preferences, ["postList"]);
-  const appState = createStoredTree(APP_STORAGE_SCHEMA.state, appStorage.state, ["postListDockCollapsed", "postListPageStripVisible", "favorites"]);
-  const { postListDockCollapsed, postListPageStripVisible, favorites: favoritesState } = appState;
+  const appState = createStoredTree(
+    APP_STORAGE_SCHEMA.state, appStorage.state,
+    ["postListDockCollapsed", "postListPageStripVisible", "postListSearchHistory", "favorites", "completedOneTimeActions"]
+  );
+  const { postListDockCollapsed, postListPageStripVisible, postListSearchHistory, favorites: favoritesState, completedOneTimeActions } = appState;
+  const searchHistory = new SearchHistory(DEFAULT_SEARCH_HISTORY_CONFIGURATION, { submittedQueries: postListSearchHistory });
   const { newFavoritePostIds } = favoritesState.get(configuration.favoritesOwnerId);
   const { grid: postListGridPreferences } = postListPreferences;
   const initialPostListPage = remotePostList.readInitialPage();
   const postListService = createPostListService({ initialPostListPage }, { remotePostList, remoteMedia });
   const postListPager = new PostListPager({ initialPageIndex: initialPostListPage.index }, { postListService });
-  const posts = computed(() => postListService.readPosts(postListPager.shownIndex.value) ?? []);
   const postListSequence = new PostListSequence({ pageSize: remotePostList.pageSize }, { postListService, postListPager });
   const virtualGridHandle = new VirtualGridHandle();
+  const { infiniteScrollEnabled } = postListPreferences;
+  const postListFeed = new PostListFeed({ initialPageIndex: initialPostListPage.index, extendDistance: EXTEND_DISTANCE }, {
+    postListService, virtualGridHandle, scheduler
+  });
+  const postListFeedSequence = new PostListFeedSequence({ pageSize: remotePostList.pageSize }, { postListFeed });
+  const mediaSequence = computed((): MediaSequence<Post> => (infiniteScrollEnabled.value ? postListFeedSequence : postListSequence));
+  const posts = computed(() => (infiniteScrollEnabled.value ? postListFeed.posts.value : postListService.readPosts(postListPager.shownIndex.value) ?? []));
   const toastNotice = new Signal<ToastNotice | undefined>(undefined);
   const announce = (message: string): void => {
     toastNotice.value = { message };
@@ -111,6 +136,9 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
     acceptsChanges: (): boolean => true
   });
   const tagCategoryLibrary = new TagCategoryLibrary({ localTagCategories, remoteTagDictionary, remoteTagCategories });
+  const snippetLibrary = new SnippetLibrary({ sampleSnippets: SAMPLE_SNIPPETS }, {
+    localSnippets, scheduler, sampleSnippetsSeeded: createCompletedFlag(completedOneTimeActions, "sampleSnippets")
+  });
   const copyText = (text: string, message: string): void => {
     clipboard.write(text).then(() => announce(message), console.error);
   };
@@ -132,18 +160,27 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
     return new Set(currentPost === undefined ? [] : [currentPost.id]);
   });
   const renderApp = (): HTMLElement[] => h(PostListApp, {
+    feedStart: h("div", { hidden: computed(() => !infiniteScrollEnabled.value || !postListFeed.hasPagesBefore.value) }, h(PostListFeedEdge, {
+      status: new Signal<PostListFeedEdgeProps["status"]["value"]>("loading")
+    })),
     grid: composePostListPostGrid({
-      posts, postListGridPreferences, pinnedPostIds, mediaResolver, favoritesActions, remotePages, navigator,
+      posts,
+      originIndex: computed(() => (infiniteScrollEnabled.value ? postListFeed.originIndex.value : 0)),
+      postListGridPreferences, pinnedPostIds, mediaResolver, favoritesActions, remotePages, navigator,
       tagCategoryLibrary, postActions,
-      openLightbox: post => lightbox.open(postListSequence, post),
-      prefetchLightbox: post => lightbox.prefetch(postListSequence, post),
+      openLightbox: post => lightbox.open(mediaSequence.peek(), post),
+      prefetchLightbox: post => lightbox.prefetch(mediaSequence.peek(), post),
       cancelLightboxPrefetch: () => lightbox.cancelPrefetch(),
       virtualGridHandle, scrollContainer: null, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused
     }),
+    feedEnd: h("div", { hidden: computed(() => !infiniteScrollEnabled.value) }, h(PostListFeedEdge, {
+      status: computed(() => (postListFeed.reachedEnd.value ? "end" : "loading"))
+    })),
     lightboxView: lightbox.createView(),
+    waiting: computed(() => postListPager.awaitedIndex.value !== null),
     overlay: composePostListOverlay({ scriptVersion: configuration.scriptVersion }, {
       postListPager, postListService, remotePostList, remotePages, navigator, postListPreferences, postListDockCollapsed, postListPageStripVisible,
-      virtualGridHandle, remoteTagSuggestions, scheduler
+      virtualGridHandle, remoteTagSuggestions, snippetLibrary, scheduler, searchHistory
     })
   });
   return {
@@ -152,7 +189,10 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
         colorScheme: sharedPreferences.colorScheme.peek(),
         themeDefinition: THEME_DEFINITIONS[sharedPreferences.theme.peek()],
         appFont: DEFAULT_APP_FONT,
-        styles: [UI_CSS, LIGHTBOX_CSS, POST_LIST_OVERLAY_CSS, POST_LIST_DOCK_CSS, POST_LIST_PAGER_BAR_CSS, POST_LIST_WAIT_STATUS_CSS, TAG_SUGGESTER_CSS]
+        styles: [
+          UI_CSS, LIGHTBOX_CSS, POST_LIST_APP_CSS, POST_LIST_FEED_EDGE_CSS, POST_LIST_OVERLAY_CSS, POST_LIST_DOCK_CSS,
+          POST_LIST_PAGER_BAR_CSS, POST_LIST_WAIT_STATUS_CSS, TAG_SUGGESTER_CSS
+        ]
       }, container.ownerDocument);
 
       appRoot.mount(container);
@@ -162,6 +202,41 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
       );
       bindHostAppearance(appRoot.element, { sharedPreferences, hostPage });
       effect(() => hostPage.reflectSearchPage(postListPager.shownIndex.value));
+      effect(() => {
+        if (lightbox.isPresent.value) {
+          viewport.lockScroll();
+        } else {
+          viewport.unlockScroll();
+        }
+      });
+      let previousShownIndex = postListPager.shownIndex.peek();
+
+      effect(() => {
+        const shownIndex = postListPager.shownIndex.value;
+        const isFollowingScroll = infiniteScrollEnabled.peek() && shownIndex === postListFeed.pageIndexAtTop.peek();
+
+        if (shownIndex !== previousShownIndex && !isFollowingScroll && virtualGridHandle.viewportTop.peek() > 0) {
+          virtualGridHandle.scrollToFraction(0);
+        }
+        previousShownIndex = shownIndex;
+      });
+      effect(() => {
+        if (infiniteScrollEnabled.value) {
+          postListPager.reflect(postListFeed.pageIndexAtTop.value);
+        }
+      });
+      let stopPostListFeed: (() => void) | undefined;
+
+      effect(() => {
+        if (infiniteScrollEnabled.value) {
+          postListFeed.goTo(postListPager.shownIndex.peek());
+          stopPostListFeed = postListFeed.load();
+        } else {
+          stopPostListFeed?.();
+          stopPostListFeed = undefined;
+        }
+        hostPage.setPaginatorVisible(!infiniteScrollEnabled.value);
+      });
       effect(() => hostPage.setSidebarVisible(postListPreferences.nativeSidebarVisible.value));
       effect(() => {
         const nativeHeaderMode = postListPreferences.nativeHeaderMode.value;
@@ -176,6 +251,7 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
       localFavorites.getAll().then(postIds => favoritesActions.markFavorited([...postIds, ...newFavoritePostIds.peek()]), console.error).then(() => {
         tagCategoryLibrary.fetchRemote().catch(console.error);
         tagCategoryLibrary.loadStored().catch(console.error);
+        snippetLibrary.load().catch(console.error);
       });
     }
   };

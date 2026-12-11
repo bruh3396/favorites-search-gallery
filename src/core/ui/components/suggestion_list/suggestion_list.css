@@ -42,7 +42,8 @@
 }
 
 .fsg-SuggestionList-row:hover,
-.fsg-SuggestionList:not(:has([aria-selected="true"], .fsg-SuggestionList-row:hover)) .fsg-SuggestionList-row:first-child {
+.fsg-SuggestionList[data-direction="down"]:not(:has([aria-selected="true"], .fsg-SuggestionList-row:hover)) .fsg-SuggestionList-row:first-child,
+.fsg-SuggestionList[data-direction="up"]:not(:has([aria-selected="true"], .fsg-SuggestionList-row:hover)) .fsg-SuggestionList-row:last-child {
   background: color-mix(in srgb, currentColor var(--fsg-state-hover-state-layer-opacity), transparent);
 }
 

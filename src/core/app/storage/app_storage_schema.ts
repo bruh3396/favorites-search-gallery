@@ -58,7 +58,7 @@ export const APP_STORAGE_SCHEMA = {
       grid: POST_GRID,
       splitViewGrid: {
         layout: POST_GRID.layout,
-        columnCount: createStoredValueDefinition(2, isFavoritesColumnCount)
+        columnCount: createStoredValueDefinition(4, isFavoritesColumnCount)
       },
       lightbox: {
         ...LIGHTBOX,
@@ -108,6 +108,7 @@ export const APP_STORAGE_SCHEMA = {
     favoritesSearchOptionsVisible: createStoredValueDefinition(true),
     postListDockCollapsed: createStoredValueDefinition(false),
     postListPageStripVisible: createStoredValueDefinition(true),
+    postListSearchHistory: createStoredValueDefinition(NO_QUERIES, createListGuard(isString)),
     completedOneTimeActions: createStoredValueDefinition(NO_ONE_TIME_ACTIONS, createListGuard(createOneOfGuard(ONE_TIME_ACTIONS)))
   }
 };

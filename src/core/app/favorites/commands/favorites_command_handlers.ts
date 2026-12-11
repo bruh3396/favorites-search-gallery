@@ -128,7 +128,7 @@ export function createFavoritesCommandHandlers(
     toggleEnhancedPostsPage: () => toggle(sharedPreferences.postListEnabled),
     openGallery: (): void => {
       const { search: favoritesSearch, virtualGridHandle } = favoritesWorkspace.activeFavoritesTab.peek();
-      const favorite = favoritesSearch.matchedFavorites.peek().at(virtualGridHandle.topIndex.peek());
+      const favorite = favoritesSearch.matchedFavorites.peek().at(virtualGridHandle.firstVisibleIndex.peek());
 
       if (favorite !== undefined) {
         openLightbox(favoritesSearch, favorite);

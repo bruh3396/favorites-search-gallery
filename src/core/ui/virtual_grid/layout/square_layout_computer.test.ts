@@ -14,6 +14,10 @@ describe("computeSquareLayout", () => {
     ]);
   });
 
+  test("reports the frame's gap as its row gap", () => {
+    expect(computeSquareLayout([1], { width: 210, columnCount: 2, gap: 10 }).rowGap).toBe(10);
+  });
+
   test("returns an empty layout without cells", () => {
     const gridLayout = computeSquareLayout([], { width: 210, columnCount: 2, gap: 10 });
 

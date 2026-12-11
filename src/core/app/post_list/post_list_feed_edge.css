@@ -1,0 +1,29 @@
+.fsg-PostListFeedEdge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 112px;
+  padding-inline: 16px;
+}
+
+.fsg-PostListFeedEdge-end {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  align-items: center;
+  margin: 0;
+  color: var(--fsg-color-on-surface-variant);
+  font-size: var(--fsg-typescale-label-large-size);
+}
+
+.fsg-PostListFeedEdge-end[hidden] {
+  display: none;
+}
+
+.fsg-PostListFeedEdge-end::before,
+.fsg-PostListFeedEdge-end::after {
+  flex: 1;
+  block-size: 1px;
+  background: var(--fsg-color-outline-variant);
+  content: "";
+}

@@ -15,7 +15,6 @@ const SEED_TERM_LABEL = "Add Tags";
 export interface FavoritesQueryExpansionDependencies {
   queryExpansion: QueryExpansionPaneProps<Favorite>["queryExpansion"];
   favoritesService: FavoritesAutocompleteDependencies["favoritesService"];
-  snippetLibrary: FavoritesAutocompleteDependencies["snippetLibrary"];
   tagCategoryLibrary: FavoritesAutocompleteDependencies["tagCategoryLibrary"];
   navigator: FavoritesAutocompleteDependencies["navigator"];
   remoteMedia: Pick<RemoteMedia, "resolvePreviewUrl">;
@@ -26,15 +25,15 @@ export interface FavoritesQueryExpansionDependencies {
 
 export function composeFavoritesQueryExpansion(dependencies: FavoritesQueryExpansionDependencies): HTMLElement {
   const {
-    queryExpansion, favoritesService, snippetLibrary, tagCategoryLibrary, navigator, remoteMedia, favoritesWorkspace, copyText, openDraftSnippet
+    queryExpansion, favoritesService, tagCategoryLibrary, navigator, remoteMedia, favoritesWorkspace, copyText, openDraftSnippet
   } = dependencies;
   return h(QueryExpansionPane<Favorite>, {
     title: FAVORITES_TOOL_DEFINITIONS.queryExpansion.label,
     queryExpansion,
     createSeedTermInput: addSeedTerms => {
       const typedSeedTerms = new Signal("");
-      const { textAssist, activeDescendantElement, popupChild } = createFavoritesAutocomplete({
-        favoritesService, snippetLibrary, tagCategoryLibrary, navigator
+      const { textAssist, activeDescendantElement, popupChild } = createFavoritesAutocomplete({ showsKeyHints: true }, {
+        favoritesService, tagCategoryLibrary, navigator
       });
       return h(SearchField, {
         label: SEED_TERM_LABEL,

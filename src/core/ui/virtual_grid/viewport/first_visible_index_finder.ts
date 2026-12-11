@@ -1,7 +1,7 @@
 import { GridLayout } from "@/core/ui/virtual_grid/layout/grid_layout";
 import { findVisibleRange } from "@/core/ui/virtual_grid/viewport/visible_range_finder";
 
-export function findTopIndex(gridLayout: GridLayout, top: number): number {
+export function findFirstVisibleIndex(gridLayout: GridLayout, top: number): number {
   const { start, end } = findVisibleRange(gridLayout, top, top + 1);
 
   for (let index = start; index < end; index += 1) {

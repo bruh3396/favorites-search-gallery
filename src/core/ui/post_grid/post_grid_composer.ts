@@ -11,8 +11,8 @@ import { readObjectFit } from "@/core/ui/post_grid/object_fit_reader";
 
 export interface PostGridDependencies<T extends MediaItem> extends Pick<
   PostGridProps<T>,
-  "posts" | "changed" | "pinnedPostIds" | "readMedia" | "readAspectRatio" | "virtualGridHandle" | "scrollContainer" | "sizeObserver" | "scheduler"
-  | "hoverIntentDependencies" | "listMenuItems"
+  "posts" | "originIndex" | "changed" | "pinnedPostIds" | "readMedia" | "readAspectRatio" | "virtualGridHandle" | "scrollContainer" | "sizeObserver"
+  | "scheduler" | "hoverIntentDependencies" | "listMenuItems"
 >, Pick<TileProps, "observeActive" | "resolvePlaceholderUrl" | "bindThumbnail"> {
   gridSettings: { readonly layout: Readable<GridLayoutKind>; readonly columnCount: Readable<number> };
   readTileFields: (post: T) => Pick<TileProps, "actions" | "isNew" | "dimmed" | "href" | "onPlainClick" | "onCtrlClick">;
@@ -21,7 +21,7 @@ export interface PostGridDependencies<T extends MediaItem> extends Pick<
 
 export function composePostGrid<T extends MediaItem>(dependencies: PostGridDependencies<T>): HTMLElement {
   const {
-    posts, changed, pinnedPostIds, readMedia, readAspectRatio, virtualGridHandle, scrollContainer, sizeObserver, scheduler,
+    posts, originIndex, changed, pinnedPostIds, readMedia, readAspectRatio, virtualGridHandle, scrollContainer, sizeObserver, scheduler,
     hoverIntentDependencies, listMenuItems, observeActive, resolvePlaceholderUrl, bindThumbnail, gridSettings, readTileFields, prefetch
   } = dependencies;
   const objectFit = computed(() => readObjectFit(gridSettings.layout.value));
@@ -33,7 +33,7 @@ export function composePostGrid<T extends MediaItem>(dependencies: PostGridDepen
     });
   };
   return h(PostGrid<T>, {
-    posts, changed, pinnedPostIds, readMedia, readAspectRatio, virtualGridHandle, scrollContainer, sizeObserver, scheduler,
+    posts, originIndex, changed, pinnedPostIds, readMedia, readAspectRatio, virtualGridHandle, scrollContainer, sizeObserver, scheduler,
     hoverIntentDependencies, listMenuItems,
     prefetch: prefetchCells => prefetch(prefetchCells, objectFit),
     settings: gridSettings,

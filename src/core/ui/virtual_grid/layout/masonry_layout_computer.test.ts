@@ -34,6 +34,10 @@ describe("computeMasonryLayout", () => {
       .toEqual([[...placedGridLayout.lefts], [...placedGridLayout.tops]]);
   });
 
+  test("reports the frame's gap as its row gap", () => {
+    expect(computeMasonryLayout([1], GRID_FRAME).rowGap).toBe(10);
+  });
+
   test("returns an empty layout without cells", () => {
     const gridLayout = computeMasonryLayout([], GRID_FRAME);
 

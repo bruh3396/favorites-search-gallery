@@ -204,6 +204,25 @@ describe("PostListPager", () => {
     });
   });
 
+  describe("reflect", () => {
+    test("shows a page scrolled to elsewhere without requesting it", async() => {
+      const { postListPager, readFetchedIndexes } = await setup({ index: 3, posts: [A, B] });
+
+      postListPager.reflect(5);
+      expect([postListPager.requestedIndex.value, postListPager.shownIndex.value, readFetchedIndexes()]).toEqual([5, 5, []]);
+    });
+
+    test("supersedes a page still loading", async() => {
+      const { postListPager, resolvePage } = await setup({ index: 3, posts: [A, B] });
+      const landed = postListPager.goTo(4);
+
+      postListPager.reflect(2);
+      await resolvePage(4, [C, D]);
+      await landed;
+      expect(postListPager.shownIndex.value).toBe(2);
+    });
+  });
+
   describe("goToNext", () => {
     test("steps onto the next page once it loads", async() => {
       const { postListPager, resolvePage } = await setup({ index: 3, posts: [A, B] });

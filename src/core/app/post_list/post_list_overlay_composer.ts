@@ -22,6 +22,7 @@ import { PostListService } from "@/core/features/post_list/post_list_service";
 import { PostListWaitStatus } from "@/core/app/post_list/dock/post_list_wait_status";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_post_list";
+import { SearchHistory } from "@/core/utils/collection/search_history";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 import { h } from "@/core/ui/h/h";
@@ -43,9 +44,11 @@ export interface PostListOverlayDependencies {
   postListPreferences: Pick<AppPreferences["postList"], "grid" | "lightbox" | "infiniteScrollEnabled" | "nativeSidebarVisible" | "nativeHeaderMode">;
   postListDockCollapsed: StoredValue<boolean>;
   postListPageStripVisible: StoredValue<boolean>;
-  virtualGridHandle: Pick<VirtualGridHandle, "viewportTop">;
+  virtualGridHandle: Pick<VirtualGridHandle, "viewportTop" | "isScrolledToEnd" | "scrollToFraction">;
   remoteTagSuggestions: PostListAutocompleteDependencies["remoteTagSuggestions"];
+  snippetLibrary: PostListAutocompleteDependencies["snippetLibrary"];
   scheduler: PostListAutocompleteDependencies["scheduler"];
+  searchHistory: Pick<SearchHistory, "submittedQueries" | "record">;
 }
 
 const LAYOUT_CHOICES: readonly ControlChoice<GridLayoutKind>[] = [
@@ -58,23 +61,24 @@ const THUMBNAIL_QUALITY_ICONS: Readonly<Record<ThumbnailQuality, Icon>> = { low:
 const FAVORITE_INDICATOR_LABELS: Readonly<Record<FavoriteIndicator, string>> = { off: "Off", marked: "Marked", dimmed: "Dimmed" };
 const INFINITE_SCROLL_CHOICES: readonly ControlChoice<boolean>[] = [{ value: false, label: "Off" }, { value: true, label: "On" }];
 const NATIVE_SIDEBAR_VISIBLE_CHOICES: readonly ControlChoice<boolean>[] = [{ value: true, label: "Shown" }, { value: false, label: "Hidden" }];
-const NATIVE_HEADER_MODE_LABELS: Readonly<Record<NativeHeaderMode, string>> = { shown: "Shown", sticky: "Sticky", hidden: "Hidden" };
+const NATIVE_HEADER_MODE_LABELS: Readonly<Record<NativeHeaderMode, string>> = { shown: "Shown", hidden: "Hidden", sticky: "Sticky" };
 const SCROLL_HEADING_CONFIGURATION: ScrollHeadingConfiguration = { turnDistance: 24 };
 
 export function composePostListOverlay(configuration: PostListOverlayConfiguration, dependencies: PostListOverlayDependencies): HTMLElement {
   const {
     postListPager, postListService, remotePostList, remotePages, navigator, postListPreferences, postListDockCollapsed, postListPageStripVisible,
-    virtualGridHandle, remoteTagSuggestions, scheduler
+    virtualGridHandle, remoteTagSuggestions, snippetLibrary, scheduler, searchHistory
   } = dependencies;
-  const { viewportTop } = virtualGridHandle;
+  const { viewportTop, isScrolledToEnd } = virtualGridHandle;
   const scrollHeading = new Signal<ScrollHeading>({ isScrollingDown: false, turnPosition: 0 });
   const dockFocused = new Signal(false);
-  const collapsed = computed(() => postListDockCollapsed.value || (scrollHeading.value.isScrollingDown && viewportTop.value > 0 && !dockFocused.value));
+  const collapsed = computed(() => postListDockCollapsed.value ||
+    (scrollHeading.value.isScrollingDown && viewportTop.value > 0 && !isScrolledToEnd.value && !dockFocused.value));
 
   effect(() => {
     scrollHeading.value = updateScrollHeading(scrollHeading.peek(), viewportTop.value, SCROLL_HEADING_CONFIGURATION);
   });
-  const { textAssist, activeDescendantElement, popupChild } = createPostListAutocomplete({ remoteTagSuggestions, scheduler });
+  const { textAssist, activeDescendantElement, popupChild } = createPostListAutocomplete({ remoteTagSuggestions, snippetLibrary, scheduler });
   const { grid } = postListPreferences;
   const { awaitedIndex, shownIndex } = postListPager;
   const shownOrAwaitedIndex = computed(() => awaitedIndex.value ?? shownIndex.value);
@@ -96,6 +100,7 @@ export function composePostListOverlay(configuration: PostListOverlayConfigurati
     dockChild: h(PostListDock, {
       scriptVersion: configuration.scriptVersion,
       query: new Signal(remotePostList.searchQuery),
+      submittedQueries: searchHistory.submittedQueries,
       collapsed,
       fieldPopupChild: popupChild,
       textAssist,
@@ -142,7 +147,10 @@ export function composePostListOverlay(configuration: PostListOverlayConfigurati
         })
       ],
       getTextSpans: scanSearchBoxTextSpans,
-      search: query => navigator.navigate(remotePages.searchUrl(query)),
+      search: query => {
+        searchHistory.record(query);
+        navigator.navigate(remotePages.searchUrl(query));
+      },
       collapse: () => postListDockCollapsed.set(true),
       expand: () => {
         postListDockCollapsed.set(false);
@@ -156,6 +164,7 @@ export function composePostListOverlay(configuration: PostListOverlayConfigurati
     }),
     pagerBarChild: h("div", { hidden: collapsed }, h(PostListPagerBar, {
       shownIndex,
+      infiniteScrollEnabled: postListPreferences.infiniteScrollEnabled,
       folded: computed(() => !postListPageStripVisible.value),
       onFoldedChange: folded => postListPageStripVisible.set(!folded),
       stripChild: h(PageStrip, {
@@ -175,7 +184,8 @@ export function composePostListOverlay(configuration: PostListOverlayConfigurati
       },
       goToPrevious: () => {
         postListPager.goToPrevious().catch(console.error);
-      }
+      },
+      scrollToTop: () => virtualGridHandle.scrollToFraction(0)
     }))
   });
 }

@@ -331,8 +331,7 @@ describe("composeFavoritesLightbox", () => {
 
     virtualGridHandle.attach(createVirtualGridControls({ scrollToIndex }));
     openAt(2);
-    view.dispatchEvent(new MouseEvent("mousedown", { button: 2, bubbles: true, view: window }));
-    window.dispatchEvent(new MouseEvent("contextmenu", { cancelable: true }));
+    view.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
     expect(scrollToIndex).toHaveBeenCalledOnce();
   });
 });

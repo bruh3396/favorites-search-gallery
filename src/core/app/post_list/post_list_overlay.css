@@ -4,10 +4,10 @@
 
 .fsg-PostListOverlay {
   position: fixed;
-  inset-inline: 0;
+  inset-inline-start: 50vw;
   inset-block-end: 16px;
-  inline-size: fit-content;
-  margin-inline: auto;
+  inline-size: max-content;
+  translate: -50% 0;
 }
 
 .fsg-PostListOverlay-status {

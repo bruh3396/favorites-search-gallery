@@ -1,5 +1,5 @@
 import { WelcomeDialog, WelcomeDialogClass, WelcomeDialogProps } from "@/core/app/welcome/welcome_dialog";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import { Signal } from "@/core/utils/reactive/signal";
 import WELCOME_DIALOG_CSS from "@/core/app/welcome/welcome_dialog.css?inline";
@@ -40,27 +40,7 @@ function setup(): {
 }
 
 describe("WelcomeDialog", () => {
-  beforeEach(() => {
-    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-      configurable: true,
-      value(this: HTMLDialogElement) {
-        this.open = true;
-      }
-    });
-    Object.defineProperty(HTMLDialogElement.prototype, "close", {
-      configurable: true,
-      value(this: HTMLDialogElement) {
-        if (this.open) {
-          this.open = false;
-          this.dispatchEvent(new Event("close"));
-        }
-      }
-    });
-  });
-
   afterEach(() => {
-    Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-    Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
     document.body.replaceChildren();
   });
 

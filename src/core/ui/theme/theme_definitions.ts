@@ -8,7 +8,7 @@ import { ThemeDefinition } from "@/core/boundary/theme/theme_definition";
 type Row = readonly [string, string, string, string, string, string];
 
 const THEME_ROWS: Readonly<Record<Theme, { lightRow: Row; darkRow: Row }>> = {
-  rule34:    { lightRow: ["#aae5a4", "#f2faf0", "#000000", "#4a4a4a", "#000099", "#ffffff"], darkRow: ["#303a30", "#222922", "#e8efe8", "#9fb09f", "#b0e0b0", "#303a30"] },
+  native:    { lightRow: ["#aae5a4", "#f2faf0", "#000000", "#4a4a4a", "#000099", "#ffffff"], darkRow: ["#303a30", "#222922", "#e8efe8", "#9fb09f", "#b0e0b0", "#303a30"] },
   cherry:    { lightRow: ["#ffd9e4", "#ffd8e4", "#4a2330", "#7a4a5b", "#f06292", "#ffffff"], darkRow: ["#2a1620", "#1f0f17", "#fce4ec", "#c99aaa", "#f06292", "#1f0f17"] },
   cirrus:    { lightRow: ["#dfe9fa", "#eff7fe", "#232a36", "#525c6d", "#d1603f", "#ffffff"], darkRow: ["#232a36", "#1a202a", "#eef1f6", "#98a3b5", "#f3845c", "#1a202a"] },
   dusk:      { lightRow: ["#d3c1f8", "#e7defd", "#241a33", "#4e4267", "#6d4fc4", "#ffffff"], darkRow: ["#1a1426", "#130e1c", "#e9e3f5", "#9b8fb5", "#a78bfa", "#130e1c"] },

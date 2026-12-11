@@ -23,6 +23,7 @@ export interface SuggestionListProps {
   suggestions: Readable<readonly Suggestion[]>;
   highlightedIndex: Readable<number | null>;
   size?: SuggestionListSize;
+  direction?: "down" | "up";
   footerLink?: { label: string; onChoose: () => void };
   footerChild?: Child;
   onAccept: (suggestion: Suggestion) => void;
@@ -30,7 +31,7 @@ export interface SuggestionListProps {
 }
 
 export function SuggestionList({
-  suggestions, highlightedIndex, size: suggestionListSize = "medium", footerLink, footerChild, onAccept, onActiveDescendantChange
+  suggestions, highlightedIndex, size: suggestionListSize = "medium", direction = "down", footerLink, footerChild, onAccept, onActiveDescendantChange
 }: SuggestionListProps): HTMLElement {
   const renderedSuggestions = new KeyedList<Suggestion>({
     getKey: (suggestion): string => JSON.stringify(suggestion),
@@ -42,6 +43,7 @@ export function SuggestionList({
     <div
       className={`${ListboxClass.root} ${SuggestionListClass.root}`}
       data-size={suggestionListSize}
+      data-direction={direction}
       onMousedown={event => event.preventDefault()}
     >
       {list}
@@ -56,7 +58,14 @@ export function SuggestionList({
     </div>
   );
 
-  effect(() => list.replaceChildren(...rowElements.value));
+  effect(() => {
+    if (direction === "down") {
+      list.replaceChildren(...rowElements.value);
+      return;
+    }
+    list.replaceChildren(...rowElements.value.toReversed());
+    list.scrollTop = list.scrollHeight;
+  });
   effect(() => {
     const currentHighlightedIndex = highlightedIndex.value;
 

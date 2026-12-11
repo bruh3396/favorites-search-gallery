@@ -10,7 +10,7 @@ export interface LightboxCloserConfiguration {
   readonly locateFrameLimit: number;
 }
 
-export const DEFAULT_LIGHTBOX_CLOSER_CONFIGURATION: LightboxCloserConfiguration = { locateFrameLimit: 12 };
+export const DEFAULT_LIGHTBOX_CLOSER_CONFIGURATION: LightboxCloserConfiguration = { locateFrameLimit: 24 };
 
 export interface LightboxCloserDependencies<T extends MediaItem> {
   scheduler: Pick<Scheduler, "requestFrame">;

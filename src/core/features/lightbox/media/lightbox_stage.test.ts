@@ -31,13 +31,8 @@ function resolveAsGiven(media: Media): Promise<Media> {
   return Promise.resolve(media);
 }
 
-function setup(
-  currentPost: Post | undefined,
-  pinnedPosts: readonly Post[] = currentPost === undefined ? [] : [currentPost],
-  resolveMedia: (media: Media) => Promise<Media> = resolveAsGiven
-): {
+function setup(currentPost: Post | undefined, resolveMedia: (media: Media) => Promise<Media> = resolveAsGiven): {
   lightboxStage: LightboxStage<Post>;
-  mediaResolver: MediaResolver;
   decodedLightboxImage: Signal<DecodedLightboxImage | undefined>;
   gif: Signal<HTMLImageElement | undefined>;
   video: Signal<HTMLVideoElement | undefined>;
@@ -48,15 +43,16 @@ function setup(
   const gif = new Signal<HTMLImageElement | undefined>(undefined);
   const video = new Signal<HTMLVideoElement | undefined>(undefined);
   const currentItem = new Signal<Post | undefined>(currentPost);
-  const pinnedItems = new Signal<readonly Post[]>(pinnedPosts);
   const { result: lightboxStage } = render(document, () => new LightboxStage({
-    decodedLightboxImage, gif, video, remoteMedia, mediaResolver, currentItem, pinnedItems
+    decodedLightboxImage, gif, video, remoteMedia, mediaResolver, currentItem
   }));
-  return { lightboxStage, mediaResolver, decodedLightboxImage, gif, video };
+
+  mediaResolver.resolve(currentPost === undefined ? [] : [currentPost]);
+  return { lightboxStage, decodedLightboxImage, gif, video };
 }
 
-async function setupLoaded(currentPost: Post, pinnedPosts?: readonly Post[]): Promise<ReturnType<typeof setup>> {
-  const result = setup(currentPost, pinnedPosts);
+async function setupLoaded(currentPost: Post): Promise<ReturnType<typeof setup>> {
+  const result = setup(currentPost);
 
   await flushMicrotasks();
   return result;
@@ -124,7 +120,7 @@ describe("LightboxStage", () => {
   });
 
   test("hides the placeholder behind a video before it loads", async() => {
-    const { lightboxStage } = setup(VIDEO, []);
+    const { lightboxStage } = setup(VIDEO);
 
     await flushMicrotasks();
     expect(lightboxStage.previewUrl.value).toBe("preview/clip.mp4");
@@ -133,18 +129,9 @@ describe("LightboxStage", () => {
 
   test("hides the placeholder for media that resolves to a video", async() => {
     const untaggedPost = createPost({ id: "6", media: { kind: "image", locator: "clip" } });
-    const { lightboxStage } = setup(untaggedPost, [untaggedPost], () => Promise.resolve({ kind: "video", locator: "clip.mp4" }));
+    const { lightboxStage } = setup(untaggedPost, () => Promise.resolve({ kind: "video", locator: "clip.mp4" }));
 
     await flushMicrotasks();
     expect(lightboxStage.shownPlaceholderUrl.value).toBeUndefined();
-  });
-
-  test("resolves the current item first, then the ones it retains", async() => {
-    const resolveMedia = vi.fn(resolveAsGiven);
-    const { mediaResolver } = setup(IMAGE, [GIF, VIDEO], resolveMedia);
-
-    await flushMicrotasks();
-    expect(resolveMedia.mock.calls.map(([media]) => media)).toEqual([IMAGE.media, GIF.media, VIDEO.media]);
-    expect(mediaResolver.readMedia(VIDEO.id)).toEqual(VIDEO.media);
   });
 });

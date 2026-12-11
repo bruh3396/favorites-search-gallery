@@ -194,7 +194,8 @@ export class Rule34Document {
     paginator?.remove();
     content.className = POST_LIST_CONTENT_CLASS;
     content.style.flex = "1";
-    content.style.paddingTop = moveHeaderMargin();
+    postList.style.paddingTop = moveHeaderMargin();
+    overlayScrollbar();
     content.append(claimed);
 
     if (paginator !== null) {
@@ -321,6 +322,11 @@ function moveHeaderMargin(): string {
 
   header.style.marginBottom = "0";
   return headerMargin;
+}
+
+function overlayScrollbar(): void {
+  document.documentElement.style.width = "100vw";
+  document.body.style.overflowX = "clip";
 }
 
 function removeHeaderMargin(): void {

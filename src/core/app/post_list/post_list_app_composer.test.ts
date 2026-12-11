@@ -6,6 +6,7 @@ import { MemoryFileSaver } from "@/adapters/memory/ports/file_saver/memory_file_
 import { MemoryHostPage } from "@/adapters/memory/ports/host_page/memory_host_page";
 import { MemoryLocalFavorites } from "@/adapters/memory/ports/local_favorites/memory_local_favorites";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
+import { MemoryLocalSnippets } from "@/adapters/memory/ports/local_snippets/memory_local_snippets";
 import { MemoryLocalTagCategories } from "@/adapters/memory/ports/local_tag_categories/memory_local_tag_categories";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
@@ -18,6 +19,7 @@ import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_schedu
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { Post } from "@/core/domain/post/post";
+import { PostListFeedEdgeClass } from "@/core/app/post_list/post_list_feed_edge";
 import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_post_list";
 import { SkeletonGridClass } from "@/core/ui/post_grid/skeleton_grid";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
@@ -33,6 +35,31 @@ interface MountOverrides {
   hostPage?: MemoryHostPage;
   remoteTagDictionary?: MemoryRemoteTagDictionary;
   localFavorites?: MemoryLocalFavorites;
+  localSnippets?: MemoryLocalSnippets;
+  viewport?: MemoryViewport;
+  scheduler?: MemoryScheduler;
+}
+
+function createInfiniteScrollValues(): MemoryLocalKeyedValues {
+  const localKeyedValues = new MemoryLocalKeyedValues();
+
+  localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { infiniteScrollEnabled: true } } });
+  return localKeyedValues;
+}
+
+function createPendingRemotePostList(initialPageIndex: number, posts: Post[]): RemotePostList {
+  return {
+    pageSize: 1,
+    searchQuery: "",
+    readInitialPage: () => ({ index: initialPageIndex, posts }),
+    fetchPage: () => new Promise(() => { }),
+    pageUrl: index => `#page-${index}`
+  };
+}
+
+function readFeedEdgeLoading(root: ShadowRoot): boolean[] {
+  return [...root.querySelectorAll<HTMLElement>(`.${PostListFeedEdgeClass.root}`)]
+    .map(feedEdge => !feedEdge.parentElement!.hidden && feedEdge.querySelector("[role=progressbar]") !== null);
 }
 
 async function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = [], mountOverrides: MountOverrides = {}): Promise<ShadowRoot> {
@@ -49,10 +76,11 @@ async function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Pos
   composePostListApp({ colorScheme: "light", userLoggedIn: true, favoritesOwnerId: "7", scriptVersion: "2.0.0" }, {
     remoteFavorites: { add: () => Promise.resolve("added"), remove: () => Promise.resolve(true) },
     localFavorites: mountOverrides.localFavorites ?? new MemoryLocalFavorites(),
-    scheduler: new MemoryScheduler(),
+    localSnippets: mountOverrides.localSnippets ?? new MemoryLocalSnippets(),
+    scheduler: mountOverrides.scheduler ?? new MemoryScheduler(),
     visibilityObserver: { observe: (): (() => void) => () => { } },
     sizeObserver,
-    viewport: new MemoryViewport(),
+    viewport: mountOverrides.viewport ?? new MemoryViewport(),
     remoteMedia: new MemoryRemoteMedia(),
     remotePages: new MemoryRemotePages(new MemoryClient(posts)),
     remotePostList,
@@ -76,6 +104,14 @@ async function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Pos
 }
 
 describe("composePostListApp", () => {
+  test("loads the user's snippets, seeding the samples into an empty library", async() => {
+    const localSnippets = new MemoryLocalSnippets();
+
+    await mount(new MemoryLocalKeyedValues(), [], { localSnippets });
+    await flushMicrotasks();
+    expect((await localSnippets.getAll()).map(snippet => snippet.name)).toEqual(["portrait image"]);
+  });
+
   test("mounts the post grid without a skeleton in the app root inside the container", async() => {
     const app = (await mount()).querySelector<HTMLElement>(`.${AppRootClass.root}`)!;
 
@@ -131,6 +167,15 @@ describe("composePostListApp", () => {
     expect(root.querySelector("dialog")!.open).toBe(true);
   });
 
+  test("locks the page's scroll while the lightbox is open", async() => {
+    const viewport = new MemoryViewport();
+    const root = await mount(new MemoryLocalKeyedValues(), [createPost({ id: "1", media: { kind: "image", locator: "images/1" } })], { viewport });
+    const lockedBeforeOpen = viewport.scrollLocked;
+
+    root.querySelector<HTMLAnchorElement>(`.${TileClass.link}`)!.click();
+    expect([lockedBeforeOpen, viewport.scrollLocked]).toEqual([false, true]);
+  });
+
   test("leaves a tile's click to its post link while the lightbox is off", async() => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
@@ -166,6 +211,62 @@ describe("composePostListApp", () => {
     root.querySelector("dialog")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
     await flushMicrotasks();
     expect([reflectedAtMount, hostPage.searchPageIndex]).toEqual([0, 1]);
+  });
+
+  test("shows no feed edges while paging", async() => {
+    const root = await mount(new MemoryLocalKeyedValues(), [], { remotePostList: createPendingRemotePostList(2, [createPost({ id: "1" })]) });
+
+    expect([...root.querySelectorAll<HTMLElement>(`.${PostListFeedEdgeClass.root}`)].map(feedEdge => feedEdge.parentElement!.hidden)).toEqual([true, true]);
+  });
+
+  test("shows more posts loading below, and above only past the first page, while scrolling infinitely", async() => {
+    const posts = [createPost({ id: "1" })];
+    const firstPageRoot = await mount(createInfiniteScrollValues(), [], { remotePostList: createPendingRemotePostList(0, posts) });
+    const laterPageRoot = await mount(createInfiniteScrollValues(), [], { remotePostList: createPendingRemotePostList(2, posts) });
+
+    expect([readFeedEdgeLoading(firstPageRoot), readFeedEdgeLoading(laterPageRoot)]).toEqual([[false, true], [true, true]]);
+  });
+
+  test("says the results ended once the last page is in the feed", async() => {
+    const root = await mount(createInfiniteScrollValues(), [createPost({ id: "1" })]);
+    const feedEnd = root.querySelectorAll<HTMLElement>(`.${PostListFeedEdgeClass.root}`)[1];
+
+    expect([feedEnd.parentElement!.hidden, feedEnd.querySelector<HTMLElement>(`.${PostListFeedEdgeClass.end}`)!.hidden]).toEqual([false, false]);
+  });
+
+  test("extends the feed toward the end only while scrolling infinitely", async() => {
+    const readFetchedIndexes = async(turnsInfiniteScrollOff: boolean): Promise<number[]> => {
+      const fetchedIndexes: number[] = [];
+      const scheduler = new MemoryScheduler();
+      const root = await mount(createInfiniteScrollValues(), [], {
+        scheduler,
+        remotePostList: {
+          ...createPendingRemotePostList(0, [createPost({ id: "1" })]),
+          fetchPage: index => {
+            fetchedIndexes.push(index);
+            return index === 1 ? Promise.resolve({ index, posts: [createPost({ id: "2" })] }) : new Promise(() => { });
+          }
+        }
+      });
+
+      if (turnsInfiniteScrollOff) {
+        root.querySelector<HTMLButtonElement>("button[aria-label^=\"Infinite: \"]")!.click();
+      }
+      scheduler.runFrame();
+      await flushMicrotasks();
+      return fetchedIndexes;
+    };
+
+    expect([await readFetchedIndexes(false), await readFetchedIndexes(true)]).toEqual([[1, 2], [1]]);
+  });
+
+  test("hides the site's paginator only while scrolling infinitely", async() => {
+    const pagingHostPage = new MemoryHostPage();
+    const infiniteHostPage = new MemoryHostPage();
+
+    await mount(new MemoryLocalKeyedValues(), [], { hostPage: pagingHostPage });
+    await mount(createInfiniteScrollValues(), [], { hostPage: infiniteHostPage });
+    expect([pagingHostPage.paginatorVisible, infiniteHostPage.paginatorVisible]).toEqual([true, false]);
   });
 
   test("shows the site's sidebar by default", async() => {

@@ -26,7 +26,7 @@ export function composeLab({ renderFavoritesPanel, renderStoragePanel, renderBen
   return {
     mount: (container): void => {
       const appRoot = new AppRoot({
-        colorScheme: "dark", themeDefinition: THEME_DEFINITIONS.rule34, appFont: DEFAULT_APP_FONT, styles: [UI_CSS, LAB_CSS]
+        colorScheme: "dark", themeDefinition: THEME_DEFINITIONS.native, appFont: DEFAULT_APP_FONT, styles: [UI_CSS, LAB_CSS]
       }, container.ownerDocument);
 
       appRoot.mount(container);

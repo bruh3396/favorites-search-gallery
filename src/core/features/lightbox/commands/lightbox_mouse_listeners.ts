@@ -2,7 +2,6 @@ import { CommandHandlers } from "@/core/ui/key_bindings/command_handlers";
 import { LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";
 
 const MIDDLE_BUTTON = 1;
-const RIGHT_BUTTON = 2;
 
 type LightboxMouseCommandHandlers = Pick<CommandHandlers<LightboxCommand>, "openPostPage" | "dismiss">;
 
@@ -10,6 +9,7 @@ export interface LightboxMouseListeners {
   onWheel(event: WheelEvent): void;
   onMousedown(event: MouseEvent): void;
   onAuxclick(event: MouseEvent): void;
+  onContextmenu(event: MouseEvent): void;
 }
 
 export function createLightboxMouseListeners(lightboxMouseCommandHandlers: LightboxMouseCommandHandlers): LightboxMouseListeners {
@@ -22,11 +22,6 @@ export function createLightboxMouseListeners(lightboxMouseCommandHandlers: Light
     onMousedown: (event): void => {
       if (event.button === MIDDLE_BUTTON) {
         event.preventDefault();
-      } else if (event.button === RIGHT_BUTTON) {
-        if (event.view !== null) {
-          swallowNextContextmenu(event.view);
-        }
-        lightboxMouseCommandHandlers.dismiss();
       }
     },
     onAuxclick: (event): void => {
@@ -34,21 +29,13 @@ export function createLightboxMouseListeners(lightboxMouseCommandHandlers: Light
         event.preventDefault();
         lightboxMouseCommandHandlers.openPostPage();
       }
+    },
+    onContextmenu: (event): void => {
+      if (event.defaultPrevented) {
+        return;
+      }
+      event.preventDefault();
+      lightboxMouseCommandHandlers.dismiss();
     }
   };
-}
-
-function swallowNextContextmenu(view: Window): void {
-  const swallow = (event: Event): void => {
-    event.preventDefault();
-    event.stopPropagation();
-    disarm();
-  };
-  const disarm = (): void => {
-    view.removeEventListener("contextmenu", swallow, true);
-    view.removeEventListener("mousedown", disarm, true);
-  };
-
-  view.addEventListener("contextmenu", swallow, true);
-  view.addEventListener("mousedown", disarm, true);
 }

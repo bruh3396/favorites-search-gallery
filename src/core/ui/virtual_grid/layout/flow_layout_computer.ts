@@ -27,5 +27,5 @@ export function computeFlowLayout(
   }
   const rowCount = Math.ceil(aspectRatios.length / columnCount);
   const height = rowCount === 0 ? 0 : (rowCount * (shownCellSide + rowGap)) - rowGap;
-  return { lefts, tops, widths, heights, height, tallestCellHeight: aspectRatios.length === 0 ? 0 : shownCellSide };
+  return { lefts, tops, widths, heights, height, tallestCellHeight: aspectRatios.length === 0 ? 0 : shownCellSide, rowGap };
 }

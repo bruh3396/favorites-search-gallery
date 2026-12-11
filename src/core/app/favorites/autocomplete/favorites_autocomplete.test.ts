@@ -13,15 +13,23 @@ interface Setup {
   navigator: MemoryNavigator;
 }
 
-function setup(): Setup {
+interface SetupOptions {
+  readonly hasSnippets?: boolean;
+  readonly showsKeyHints?: boolean;
+}
+
+function setup({ hasSnippets = true, showsKeyHints = true }: SetupOptions = {}): Setup {
   const navigator = new MemoryNavigator();
+  const snippetLibrary = {
+    snippets: new Signal<readonly Snippet[]>([createSnippet({ name: "solos", query: "solo" })]), recordUse: (): Promise<void> => Promise.resolve()
+  };
   const { result } = render(document, () => {
-    const favoritesAutocomplete = createFavoritesAutocomplete({
+    const favoritesAutocomplete = createFavoritesAutocomplete({ showsKeyHints }, {
       favoritesService: {
         getTagsStartingWith: prefix => ["solo", "sole"].filter(tag => tag.startsWith(prefix)),
         countFavoritesWithTag: () => 1
       },
-      snippetLibrary: { snippets: new Signal<readonly Snippet[]>([createSnippet({ name: "solos", query: "solo" })]), recordUse: () => Promise.resolve() },
+      ...hasSnippets ? { snippetLibrary } : {},
       tagCategoryLibrary: { get: () => undefined },
       navigator
     });
@@ -45,6 +53,20 @@ describe("createFavoritesAutocomplete", () => {
     expect([typedSuggestions.length > 0, readShownSuggestions(popup)]).toEqual([true, []]);
   });
 
+  test("suggests snippets from its snippet library", () => {
+    const { favoritesAutocomplete, popup } = setup();
+
+    favoritesAutocomplete.textAssist.update("sol", 3);
+    expect(readShownSuggestions(popup).some(suggestion => suggestion.includes("solos"))).toBe(true);
+  });
+
+  test("suggests no snippets without a snippet library", () => {
+    const { favoritesAutocomplete, popup } = setup({ hasSnippets: false });
+
+    favoritesAutocomplete.textAssist.update("sol", 3);
+    expect(readShownSuggestions(popup).some(suggestion => suggestion.includes("solos"))).toBe(false);
+  });
+
   test("follows the highlighted suggestion as the active descendant", () => {
     const { favoritesAutocomplete, popup } = setup();
 
@@ -58,6 +80,13 @@ describe("createFavoritesAutocomplete", () => {
 
     favoritesAutocomplete.textAssist.update("sol", 3);
     expect([...popup.querySelectorAll("kbd")].map(keyCap => keyCap.textContent)).toEqual(["Tab", "Shift+Tab"]);
+  });
+
+  test("names no keys when told not to show key hints", () => {
+    const { favoritesAutocomplete, popup } = setup({ showsKeyHints: false });
+
+    favoritesAutocomplete.textAssist.update("sol", 3);
+    expect(popup.querySelectorAll("kbd")).toHaveLength(0);
   });
 
   test("opens the search syntax help from its footer", () => {

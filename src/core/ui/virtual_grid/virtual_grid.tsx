@@ -14,6 +14,7 @@ import { Scheduler } from "@/core/utils/time/scheduler";
 import { Size } from "@/core/utils/geometry/size";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
+import { computeBidirectionalLayout } from "@/core/ui/virtual_grid/layout/bidirectional_layout_computer";
 import { findVisibleRange } from "@/core/ui/virtual_grid/viewport/visible_range_finder";
 import { h } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";
@@ -34,6 +35,7 @@ export interface VirtualGridProps<T> {
   readKey: (value: T) => string;
   readAspectRatio: (value: T) => number;
   computeLayout: Readable<GridLayoutComputer>;
+  originIndex?: Readable<number>;
   columnCount: Readable<number>;
   readGap: (gridFrame: Pick<GridFrame, "width" | "columnCount">) => number;
   overscan?: number;
@@ -53,7 +55,7 @@ export interface VirtualGridProps<T> {
 
 export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
   const {
-    values, readKey, readAspectRatio, computeLayout, columnCount, readGap, pinnedKeys, scrollContainer, sizeObserver,
+    values, readKey, readAspectRatio, computeLayout, originIndex, columnCount, readGap, pinnedKeys, scrollContainer, sizeObserver,
     scheduler, hoverIntentDependencies, createCell, prefetch, listMenuItems, readMenuHeading,
     overscan = OVERSCAN, prefetchDistance = PREFETCH_DISTANCE, mountBudget = MOUNT_BUDGET
   } = props;
@@ -77,7 +79,8 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
     const currentWidth = width.value;
     const currentColumnCount = columnCount.value;
     const gap = readGap({ width: currentWidth, columnCount: currentColumnCount });
-    return computeLayout.value(aspectRatios.value, { width: currentWidth, columnCount: currentColumnCount, gap });
+    const gridFrame = { width: currentWidth, columnCount: currentColumnCount, gap };
+    return computeBidirectionalLayout(computeLayout.value, aspectRatios.value, { gridFrame, originIndex: originIndex?.value ?? 0 });
   });
   const indexByKey = computed(() => new Map(values.value.map((value, index) => [readKey(value), index])));
   const gridViewport = new GridViewport({ root, scrollContainer, width, gridLayout, sizeObserver, scheduler });
@@ -119,12 +122,14 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
   }
   effect(() => cellMounter.mount());
   onCleanup(props.handle.attach({
-    topIndex: gridViewport.topIndex,
-    lastTopIndex: gridViewport.lastTopIndex,
+    firstVisibleIndex: gridViewport.firstVisibleIndex,
+    firstIndexBelowTop: gridViewport.firstIndexBelowTop,
     isScrolledToEnd: gridViewport.isScrolledToEnd,
     scrollFraction: gridViewport.scrollFraction,
     isScrollable: gridViewport.isScrollable,
     viewportTop: gridViewport.top,
+    screensToStart: gridViewport.screensToStart,
+    screensToEnd: gridViewport.screensToEnd,
     scrollToIndex: (index, scrollBlock): void => gridViewport.scrollToIndex(index, scrollBlock),
     scrollToFraction: (scrollFraction): void => gridViewport.scrollToFraction(scrollFraction),
     findIndexAtFraction: scrollFraction => gridViewport.findIndexAtFraction(scrollFraction),

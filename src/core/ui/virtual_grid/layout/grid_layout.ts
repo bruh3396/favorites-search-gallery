@@ -5,4 +5,5 @@ export interface GridLayout {
   readonly heights: Float64Array;
   readonly height: number;
   readonly tallestCellHeight: number;
+  readonly rowGap: number;
 }

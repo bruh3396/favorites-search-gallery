@@ -34,10 +34,27 @@ interface StoreBackup {
   readonly rows: [IDBValidKey, unknown][];
 }
 
+interface LegacyDatabaseBackup {
+  readonly database: string;
+  readonly version: number;
+  readonly stores: Record<string, LegacyStoreBackup>;
+}
+
+interface LegacyStoreBackup extends StoreBackup {
+  readonly indexBackups: IndexBackup[];
+}
+
+interface IndexBackup {
+  readonly name: string;
+  readonly keyPath: string | string[];
+  readonly unique: boolean;
+}
+
 const CORPUS_ACCEPT = ".ndjson,.jsonl,application/x-ndjson";
 const CORPUS_FILE_NAME = "fsg-lab-corpus.ndjson";
 const MAIN_BACKUP_ACCEPT = ".json,application/json";
 const MAIN_BACKUP_FILE_NAME = "favorites-backup.json";
+const LEGACY_BACKUP_FILE_NAME = "favorites-backup-1.x.json";
 const MAIN_DATABASE_NAME = "favorites-search-gallery";
 const LEGACY_DATABASE_NAMES = ["FavoritesV2", "Posts", "TagCategories"];
 const MAIN_STORE_NAMES: readonly AppDatabaseStoreName[] = ["favorites", "posts", "snippets", "tagCategories"];
@@ -46,9 +63,11 @@ const LAB_NAMESPACE = "fsg-lab";
 export function composeStoragePanel({ confirmer, fileSaver, corpusFile, mainIndexedDbClient }: StoragePanelComposerDependencies): () => HTMLElement {
   const labProgress = new Signal<Progress>("idle");
   const mainProgress = new Signal<Progress>("idle");
+  const legacyProgress = new Signal<Progress>("idle");
   const siteProgress = new Signal<Progress>("idle");
   const labBusy = computed(() => labProgress.value !== "idle");
   const mainBusy = computed(() => mainProgress.value !== "idle");
+  const legacyBusy = computed(() => legacyProgress.value !== "idle");
   const siteBusy = computed(() => siteProgress.value !== "idle");
   const runTask = (progress: Signal<Progress>, task: (onProgress: (fraction: number) => void) => Promise<void>): void => {
     progress.value = "indeterminate";
@@ -123,6 +142,35 @@ export function composeStoragePanel({ confirmer, fileSaver, corpusFile, mainInde
       runTask(mainProgress, () => deleteDatabases([MAIN_DATABASE_NAME, ...LEGACY_DATABASE_NAMES]));
     }
   };
+  const exportLegacy = async(onProgress: (fraction: number) => void): Promise<void> => {
+    const existingDatabaseNames = new Set((await indexedDB.databases()).map(databaseInfo => databaseInfo.name));
+    const foundDatabaseNames = LEGACY_DATABASE_NAMES.filter(databaseName => existingDatabaseNames.has(databaseName));
+    const legacyDatabaseBackups: LegacyDatabaseBackup[] = [];
+
+    for (const [index, databaseName] of foundDatabaseNames.entries()) {
+      legacyDatabaseBackups.push(await readLegacyDatabase(databaseName));
+      onProgress((index + 1) / foundDatabaseNames.length);
+    }
+    fileSaver.save(new Blob([JSON.stringify(legacyDatabaseBackups)], { type: "application/json" }), LEGACY_BACKUP_FILE_NAME);
+  };
+  const importLegacy = async(): Promise<void> => {
+    const file = await pickFile(MAIN_BACKUP_ACCEPT);
+
+    if (file === null || !confirmer.confirm("Replace 1.x data?")) {
+      return;
+    }
+    runTask(legacyProgress, async onProgress => {
+      const legacyDatabaseBackups = (JSON.parse(await file.text()) as LegacyDatabaseBackup[])
+        .filter(legacyDatabaseBackup => LEGACY_DATABASE_NAMES.includes(legacyDatabaseBackup.database));
+
+      await deleteDatabases(LEGACY_DATABASE_NAMES);
+
+      for (const [index, legacyDatabaseBackup] of legacyDatabaseBackups.entries()) {
+        await writeLegacyDatabase(legacyDatabaseBackup);
+        onProgress((index + 1) / legacyDatabaseBackups.length);
+      }
+    });
+  };
   const clearSite = (): void => {
     if (confirmer.confirm("Clear Site data?")) {
       runTask(siteProgress, clearSiteData);
@@ -147,6 +195,14 @@ export function composeStoragePanel({ confirmer, fileSaver, corpusFile, mainInde
           h(Button, { label: "Clear", emphasis: "destructive", disabled: mainBusy, onClick: clearMain })
         ],
         progressChild: h(ProgressLine, { label: "Main", progress: mainProgress })
+      }),
+      h(LabRow, {
+        name: "1.x",
+        actionsChild: [
+          h(Button, { label: "Import", disabled: legacyBusy, onClick: () => importLegacy().catch(reportError) }),
+          h(Button, { label: "Export", disabled: legacyBusy, onClick: () => runTask(legacyProgress, exportLegacy) })
+        ],
+        progressChild: h(ProgressLine, { label: "1.x", progress: legacyProgress })
       }),
       h(LabRow, {
         name: "Site",
@@ -192,6 +248,77 @@ function deleteDatabase(name: string): Promise<void> {
     request.onblocked = (): void => alert("Close other rule34 tabs to finish clearing.");
     request.onsuccess = (): void => resolve();
     request.onerror = (): void => reject(request.error);
+  });
+}
+
+async function readLegacyDatabase(databaseName: string): Promise<LegacyDatabaseBackup> {
+  const database = await openDatabase(databaseName);
+  const storeNames = [...database.objectStoreNames];
+
+  if (storeNames.length === 0) {
+    database.close();
+    return { database: databaseName, version: database.version, stores: {} };
+  }
+  const transaction = database.transaction(storeNames, "readonly");
+  const storeReads = storeNames.map(storeName => {
+    const store = transaction.objectStore(storeName);
+    const indexBackups = [...store.indexNames].map((indexName): IndexBackup => {
+      const index = store.index(indexName);
+      return { name: indexName, keyPath: index.keyPath, unique: index.unique };
+    });
+    return {
+      storeName, keyPath: store.keyPath, isAutoIncrement: store.autoIncrement, indexBackups, keysRequest: store.getAllKeys(), valuesRequest: store.getAll()
+    };
+  });
+
+  await completeTransaction(transaction);
+  database.close();
+  const stores = Object.fromEntries(storeReads.map(({ storeName, keyPath, isAutoIncrement, indexBackups, keysRequest, valuesRequest }) => {
+    const rows = keysRequest.result.map((key, rowIndex): [IDBValidKey, unknown] => [key, valuesRequest.result[rowIndex]]);
+    return [storeName, { keyPath, autoIncrement: isAutoIncrement, indexBackups, rows }];
+  }));
+  return { database: databaseName, version: database.version, stores };
+}
+
+async function writeLegacyDatabase({ database: databaseName, version, stores }: LegacyDatabaseBackup): Promise<void> {
+  const database = await openDatabase(databaseName, version, upgradedDatabase => {
+    for (const [storeName, { keyPath, autoIncrement: isAutoIncrement, indexBackups }] of Object.entries(stores)) {
+      const store = upgradedDatabase.createObjectStore(storeName, { keyPath, autoIncrement: isAutoIncrement });
+
+      indexBackups.forEach(({ name, keyPath: indexKeyPath, unique }) => store.createIndex(name, indexKeyPath, { unique }));
+    }
+  });
+  const storeNames = Object.keys(stores);
+
+  if (storeNames.length === 0) {
+    database.close();
+    return;
+  }
+  const transaction = database.transaction(storeNames, "readwrite");
+
+  for (const [storeName, { keyPath, rows }] of Object.entries(stores)) {
+    const store = transaction.objectStore(storeName);
+
+    rows.forEach(([key, value]) => store.put(value, keyPath === null ? key : undefined));
+  }
+  await completeTransaction(transaction);
+  database.close();
+}
+
+function openDatabase(databaseName: string, version?: number, onUpgrade?: (database: IDBDatabase) => void): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(databaseName, version);
+
+    request.onupgradeneeded = (): void => onUpgrade?.(request.result);
+    request.onsuccess = (): void => resolve(request.result);
+    request.onerror = (): void => reject(request.error);
+  });
+}
+
+function completeTransaction(transaction: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = (): void => resolve();
+    transaction.onabort = (): void => reject(transaction.error);
   });
 }
 

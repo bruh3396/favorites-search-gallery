@@ -90,7 +90,7 @@ describe("composeMobileFavoritesApp", () => {
   test("colors the browser's chrome with the theme's sunken color", () => {
     const { hostPage } = mount();
 
-    expect(hostPage.chromeColor).toBe(THEME_DEFINITIONS.rule34.darkColors.sunken);
+    expect(hostPage.chromeColor).toBe(THEME_DEFINITIONS.native.darkColors.sunken);
   });
 
   test("follows the keyboard's height in the app's styles", () => {

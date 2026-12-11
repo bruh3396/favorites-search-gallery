@@ -7,9 +7,10 @@ import { expectClassesStyled } from "@/testing/css_utilities";
 
 interface Setup {
   element: HTMLElement;
-  circle: HTMLButtonElement;
+  circle: HTMLElement;
   strip: HTMLElement;
   shownIndex: Signal<number>;
+  infiniteScrollEnabled: Signal<boolean>;
   folded: Signal<boolean>;
   canGoToNext: Signal<boolean>;
   canGoToPrevious: Signal<boolean>;
@@ -18,13 +19,15 @@ interface Setup {
   onFoldedChange: (folded: boolean) => void;
   goToNext: () => void;
   goToPrevious: () => void;
+  scrollToTop: () => void;
   dispose: () => void;
 }
 
-function setup({ shownIndex = 4, folded = false } = {}): Setup {
+function setup({ shownIndex = 4, infiniteScrollEnabled = false, folded = false } = {}): Setup {
   const strip = document.createElement("nav");
   const options = {
     shownIndex: new Signal(shownIndex),
+    infiniteScrollEnabled: new Signal(infiniteScrollEnabled),
     folded: new Signal(folded),
     canGoToNext: new Signal(true),
     canGoToPrevious: new Signal(true),
@@ -32,12 +35,13 @@ function setup({ shownIndex = 4, folded = false } = {}): Setup {
     previousPending: new Signal(false),
     onFoldedChange: vi.fn(),
     goToNext: vi.fn(),
-    goToPrevious: vi.fn()
+    goToPrevious: vi.fn(),
+    scrollToTop: vi.fn()
   };
   const { result: element, dispose } = render(document, () => <PostListPagerBar {...options} stripChild={strip} />);
 
   document.body.append(element);
-  return { ...options, element, strip, circle: element.querySelector<HTMLButtonElement>(`.${PostListPagerBarClass.circle}`)!, dispose };
+  return { ...options, element, strip, circle: element.querySelector<HTMLElement>(`.${PostListPagerBarClass.circle}`)!, dispose };
 }
 
 function findButton(element: HTMLElement, label: string): HTMLButtonElement {
@@ -128,6 +132,40 @@ describe("PostListPagerBar", () => {
 
     shownIndex.value = 99;
     expect([wasLong, circle.hasAttribute("data-long")]).toEqual([false, true]);
+  });
+
+  test("shows the circle and a scroll-to-top button without the pages or step buttons while scrolling infinitely", () => {
+    const { element, circle, strip } = setup({ infiniteScrollEnabled: true });
+
+    expect([isShown(strip), isShown(findButton(element, "Next Page")), isShown(circle), isShown(findButton(element, "Scroll to Top"))])
+      .toEqual([false, false, true, true]);
+  });
+
+  test("shows no scroll-to-top button while paging", () => {
+    expect(findButton(setup().element, "Scroll to Top")).toBeNull();
+  });
+
+  test("scrolls to the top from its button", () => {
+    const { element, scrollToTop } = setup({ infiniteScrollEnabled: true });
+
+    findButton(element, "Scroll to Top").click();
+    expect(vi.mocked(scrollToTop).mock.calls.length).toBe(1);
+  });
+
+  test("shows the page number as a status rather than a button while scrolling infinitely", () => {
+    const { element, circle } = setup({ infiniteScrollEnabled: true });
+
+    expect([circle.getAttribute("role"), circle.textContent, circle.getAttribute("aria-label"), findButton(element, "Page 5")])
+      .toEqual(["status", "5", "Page 5", null]);
+  });
+
+  test("swaps the circle between a button and a status as infinite scroll turns on", () => {
+    const { element, infiniteScrollEnabled } = setup();
+    const readCircleRoles = (): [boolean, boolean] => [findButton(element, "Page 5") !== null, element.querySelector("[role=status]") !== null];
+    const pagingCircleRoles = readCircleRoles();
+
+    infiniteScrollEnabled.value = true;
+    expect([pagingCircleRoles, readCircleRoles()]).toEqual([[true, false], [false, true]]);
   });
 
   test("stops following once disposed", () => {

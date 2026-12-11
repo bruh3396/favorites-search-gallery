@@ -27,6 +27,7 @@ function setup({ collapsed = false } = {}): Setup {
   const options = {
     scriptVersion: "2.0.0-dev",
     query: new Signal("landscape -ai_generated"),
+    submittedQueries: new Signal(["forest", "lake"]),
     collapsed: new Signal(collapsed),
     getTextSpans: (): [] => [],
     search: vi.fn(),
@@ -104,6 +105,47 @@ describe("PostListDock", () => {
     const event = press(textarea, "a");
 
     expect([vi.mocked(search).mock.calls.length, vi.mocked(collapse).mock.calls.length, event.defaultPrevented]).toEqual([0, 0, false]);
+  });
+
+  test("recalls older searches on ↑ and newer ones on ↓, back to the query", () => {
+    const { textarea } = setup();
+    const shownTexts: string[] = [];
+
+    for (const key of ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown"]) {
+      press(textarea, key);
+      shownTexts.push(textarea.value);
+    }
+    expect(shownTexts).toEqual(["forest", "lake", "forest", "landscape -ai_generated"]);
+  });
+
+  test("searches for a recalled search on Enter", () => {
+    const { textarea, search } = setup();
+
+    press(textarea, "ArrowUp");
+    press(textarea, "Enter");
+    expect(vi.mocked(search).mock.calls).toEqual([["forest"]]);
+  });
+
+  test("leaves ↑ and ↓ to the suggestions while they take them", () => {
+    const { textarea } = setup();
+
+    textarea.addEventListener("keydown", event => event.preventDefault(), { capture: true });
+    press(textarea, "ArrowUp");
+    expect(textarea.value).toBe("landscape -ai_generated");
+  });
+
+  test("grows to the wrapped lines of its query, up to 6", () => {
+    const { element, textarea } = setup();
+    const lineCounts: string[] = [];
+
+    textarea.style.lineHeight = "20px";
+
+    for (const scrollHeight of [20, 60, 400]) {
+      Object.defineProperty(textarea, "scrollHeight", { value: scrollHeight, configurable: true });
+      textarea.dispatchEvent(new Event("input"));
+      lineCounts.push(element.style.getPropertyValue("--fsg-SearchBox-line-count"));
+    }
+    expect(lineCounts).toEqual(["1", "3", "6"]);
   });
 
   test("collapses on Escape in the field", () => {

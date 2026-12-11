@@ -3,7 +3,6 @@ import { Favorite } from "@/core/features/favorites/favorite";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
 import { QueryExpansion } from "@/core/features/query_expansion/query_expansion";
 import { Signal } from "@/core/utils/reactive/signal";
-import { Snippet } from "@/core/domain/snippet/snippet";
 import { composeFavoritesQueryExpansion } from "@/core/app/favorites/query_expansion/favorites_query_expansion_composer";
 import { render } from "@/core/ui/h/h";
 
@@ -34,7 +33,6 @@ function setup({ favoritesByQuery = {}, rankedTerms = [], resolvePreviewUrl = ()
   const { result: element } = render(document, () => composeFavoritesQueryExpansion({
     queryExpansion,
     favoritesService: { getTagsStartingWith: () => [], countFavoritesWithTag: () => 0 },
-    snippetLibrary: { snippets: new Signal<readonly Snippet[]>([]), recordUse: vi.fn(() => Promise.resolve()) },
     tagCategoryLibrary: { get: () => undefined },
     navigator: new MemoryNavigator(),
     remoteMedia: { resolvePreviewUrl },

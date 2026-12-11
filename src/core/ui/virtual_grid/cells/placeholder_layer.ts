@@ -1,4 +1,5 @@
 import { GridLayout } from "@/core/ui/virtual_grid/layout/grid_layout";
+import { SVG_NAMESPACE } from "@/core/ui/svg/svg_namespace";
 import { findVisibleRange } from "@/core/ui/virtual_grid/viewport/visible_range_finder";
 
 export const PlaceholderLayerClass = {
@@ -6,7 +7,6 @@ export const PlaceholderLayerClass = {
   chunk: "fsg-PlaceholderLayer-chunk"
 } as const;
 
-const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const CHUNK_HEIGHT = 2_000;
 const REACH = 2_000;
 

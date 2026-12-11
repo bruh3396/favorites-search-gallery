@@ -1,6 +1,7 @@
 import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { Emitter } from "@/core/utils/reactive/emitter";
+import { FavoriteIndicator } from "@/core/ui/post_grid/tile/favorite_indicator";
 import { FavoritesActions } from "@/core/features/favorites/actions/favorites_actions";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
@@ -46,9 +47,10 @@ interface Setup {
 interface SetupOptions {
   categoryByTag?: ReadonlyMap<string, TagCategory>;
   favoritedPostIds?: readonly string[];
+  favoriteIndicator?: FavoriteIndicator;
 }
 
-function setup(posts: Post[], { categoryByTag = new Map(), favoritedPostIds = [] }: SetupOptions = {}): Setup {
+function setup(posts: Post[], { categoryByTag = new Map(), favoritedPostIds = [], favoriteIndicator = "marked" }: SetupOptions = {}): Setup {
   const { grid: postListGridPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["postList"]).postList;
   const sizeObserver = new MemorySizeObserver();
   const scheduler = new MemoryScheduler();
@@ -72,6 +74,7 @@ function setup(posts: Post[], { categoryByTag = new Map(), favoritedPostIds = []
 
   favoritesActions.markFavorited(favoritedPostIds);
   postListGridPreferences.layout.set("flow");
+  postListGridPreferences.favoriteIndicator.set(favoriteIndicator);
   const { result: element, dispose } = render(document, () => composePostListPostGrid({
     posts: new Signal<readonly Post[]>(posts),
     postListGridPreferences,
@@ -157,6 +160,15 @@ describe("composePostListPostGrid", () => {
     expect([pressedAfterAdding, readHeartPressed(element)]).toEqual(["true", "false"]);
   });
 
+  test("dims a favorited post's tile only under the dimmed indicator", () => {
+    const readDimmed = (favoriteIndicator: FavoriteIndicator, favoritedPostIds: readonly string[]): string | undefined => {
+      const { element } = setup([createPost({ id: "1" })], { favoriteIndicator, favoritedPostIds });
+      return element.querySelector<HTMLElement>(`.${TileClass.root}`)!.dataset.dimmed;
+    };
+
+    expect([readDimmed("dimmed", ["1"]), readDimmed("dimmed", []), readDimmed("marked", ["1"])]).toEqual(["true", "false", "false"]);
+  });
+
   test("prefetches the lightbox for the post the pointer rests on", () => {
     const { element, scheduler, prefetchLightbox } = setup([createPost({ id: "1" })]);
 
@@ -187,14 +199,14 @@ describe("composePostListPostGrid", () => {
     ]);
   });
 
-  test("searches the site for a tag chosen from a post's menu, in this tab", () => {
+  test("searches the site for a tag chosen from a post's menu, in a new tab", () => {
     const { element, navigator, remotePages } = setup([createPost({ id: "1", tags: "painter" })], {
       categoryByTag: new Map<string, TagCategory>([["painter", "artist"]])
     });
 
     openMenu(element);
     chooseMenuItem("painter");
-    expect([navigator.navigated, navigator.opened]).toEqual([[remotePages.searchUrl("painter")], []]);
+    expect([navigator.navigated, navigator.opened]).toEqual([[], [remotePages.searchUrl("painter")]]);
   });
 
   test("opens the post in the lightbox from its menu", () => {

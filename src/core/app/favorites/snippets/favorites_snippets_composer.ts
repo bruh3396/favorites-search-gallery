@@ -41,7 +41,7 @@ export function composeFavoritesSnippets(dependencies: FavoritesSnippetsDependen
     createForm: ({ snippet, isNameTaken, save, cancel, remove }) => h(SnippetForm, {
       snippet, isNameTaken, save, cancel, remove,
       createQueryField: ({ label, value, onValueChange }) => {
-        const { textAssist, activeDescendantElement, popupChild } = createFavoritesAutocomplete({
+        const { textAssist, activeDescendantElement, popupChild } = createFavoritesAutocomplete({ showsKeyHints: false }, {
           favoritesService, snippetLibrary, tagCategoryLibrary, navigator
         });
         return h(TextField, {

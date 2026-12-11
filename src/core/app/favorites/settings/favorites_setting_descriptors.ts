@@ -27,7 +27,7 @@ type FavoritesSetting =
 const COLOR_SCHEME_LABELS: Readonly<Record<ColorScheme, string>> = { light: "Light", dark: "Dark" };
 const COLOR_SCHEME_ICONS: Readonly<Record<ColorScheme, Icon>> = { light: "sun", dark: "moon" };
 const THEME_LABELS: Readonly<Record<Theme, string>> = {
-  rule34: "Rule34", cherry: "Cherry", cirrus: "Cirrus", dusk: "Dusk", ember: "Ember", forest: "Forest",
+  native: "Rule34", cherry: "Cherry", cirrus: "Cirrus", dusk: "Dusk", ember: "Ember", forest: "Forest",
   frost: "Frost", ink: "Ink", parchment: "Parchment", slate: "Slate", venom: "Venom", zeal: "Zeal"
 };
 const LAYOUT_LABELS: Readonly<Record<GridLayoutKind, string>> = { row: "Row", square: "Square", column: "Column", flow: "Native" };

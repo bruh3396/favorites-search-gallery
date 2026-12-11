@@ -91,6 +91,12 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
   const pinnedItems = computed(() => listPinnedItems(retainedItems.value, prefetchedItems.value, {
     shown: lightboxNavigation.isOpen.value || isMorphing.value
   }));
+
+  effect(() => {
+    const currentItem = lightboxNavigation.currentItem.value;
+
+    mediaResolver.resolve(currentItem === undefined ? pinnedItems.value : [currentItem, ...pinnedItems.value]);
+  });
   const frameSize = new Signal<Size>({ width: 0, height: 0 });
   const lightboxDecodeSize = new LightboxDecodeSize({ settleDelay: FRAME_SIZE_SETTLE_DELAY }, { scheduler, viewport, frameSize });
   const lightboxImageCache = new LightboxImageCache(
@@ -107,7 +113,7 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
   );
   const lightboxStage = new LightboxStage<T>({
     decodedLightboxImage: lightboxImageCache.decodedLightboxImage, gif: lightboxGifCache.gif, video: lightboxVideoPlayer.video,
-    remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem, pinnedItems
+    remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem
   });
   const lightboxOverlayVisibility = new LightboxOverlayVisibility({ idleDelay: OVERLAY_IDLE_DELAY, leaveDelay: OVERLAY_LEAVE_DELAY }, scheduler);
   let frame: HTMLElement | undefined;

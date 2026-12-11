@@ -6,8 +6,8 @@ import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { PopoverClass } from "@/core/ui/components/popover/popover";
 import { SearchBoxTextSpan } from "@/core/ui/components/search_box/search_box_text_span";
 import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
+import { bindHistoryRecall } from "@/core/ui/components/search_box/history_recall_binder";
 import { bindTextAssist } from "@/core/ui/components/text_assist/text_assist_binder";
-import { countTextareaLines } from "@/core/ui/textarea/textarea_line_counter";
 import { createSearchBoxInput } from "@/core/ui/components/search_box/search_box_input";
 import { fitSearchBox } from "@/core/ui/components/search_box/search_box_fitter";
 import { onCleanup } from "@/core/utils/reactive/scope";
@@ -103,22 +103,7 @@ export function SearchBox({
   textarea.addEventListener("focus", () => fitSearchBox(textarea, root, MAX_LINE_COUNT));
 
   if (historyNavigator !== undefined) {
-    textarea.addEventListener("keydown", event => {
-      if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
-        return;
-      }
-      const recalledText = recall(historyNavigator, event.key, textarea);
-
-      if (recalledText !== undefined) {
-        event.preventDefault();
-        const caret = event.key === "ArrowUp" ? 0 : recalledText.length;
-
-        text.value = recalledText;
-        textarea.setSelectionRange(caret, caret);
-        fitSearchBox(textarea, root, MAX_LINE_COUNT);
-      }
-    });
-    textarea.addEventListener("input", () => historyNavigator.stopRecalling());
+    bindHistoryRecall(textarea, { historyNavigator, text, onRecall: () => fitSearchBox(textarea, root, MAX_LINE_COUNT) });
   }
 
   if (focusRequests !== undefined) {
@@ -149,23 +134,4 @@ export function SearchBox({
   }
   root.append(field, <div className={`${PopoverClass.root} ${SearchBoxClass.popup}`}>{fieldPopupChild}</div>);
   return root;
-}
-
-function recall(historyNavigator: HistoryNavigator, key: string, textarea: HTMLTextAreaElement): string | undefined {
-  switch (key) {
-    case "ArrowUp":
-      return isWrapped(textarea) && !isCaretAt(textarea, 0) ? undefined : historyNavigator.recallOlder(textarea.value);
-    case "ArrowDown":
-      return isWrapped(textarea) && !isCaretAt(textarea, textarea.value.length) ? undefined : historyNavigator.recallNewer();
-    default:
-      return undefined;
-  }
-}
-
-function isWrapped(textarea: HTMLTextAreaElement): boolean {
-  return countTextareaLines(textarea) > 1;
-}
-
-function isCaretAt(textarea: HTMLTextAreaElement, index: number): boolean {
-  return textarea.selectionStart === index && textarea.selectionEnd === index;
 }

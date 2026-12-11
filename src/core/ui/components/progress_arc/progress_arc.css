@@ -1,0 +1,41 @@
+.fsg-ProgressArc {
+  display: inline-flex;
+  inline-size: 40px;
+  block-size: 40px;
+  animation: fsg-ProgressArc-turn 2s linear infinite;
+}
+
+.fsg-ProgressArc > svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.fsg-ProgressArc-arc {
+  fill: none;
+  stroke: var(--fsg-color-primary);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 1 200;
+  animation: fsg-ProgressArc-grow 1.5s ease-in-out infinite;
+}
+
+@keyframes fsg-ProgressArc-turn {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes fsg-ProgressArc-grow {
+  0% { stroke-dasharray: 1 200; stroke-dashoffset: 0; }
+  50% { stroke-dasharray: 89 200; stroke-dashoffset: -35; }
+  100% { stroke-dasharray: 89 200; stroke-dashoffset: -124; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fsg-ProgressArc {
+    animation-duration: 3s;
+  }
+
+  .fsg-ProgressArc-arc {
+    stroke-dasharray: 89 200;
+    animation: none;
+  }
+}

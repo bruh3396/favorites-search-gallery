@@ -23,6 +23,7 @@ interface PostGridSettings {
 
 export interface PostGridProps<T extends MediaItem> {
   posts: Readable<readonly T[]>;
+  originIndex?: VirtualGridProps<T>["originIndex"];
   changed: Occurrence<MediaItem>;
   pinnedPostIds?: Readable<ReadonlySet<string>>;
   settings: PostGridSettings;
@@ -46,6 +47,7 @@ export function PostGrid<T extends MediaItem>(props: PostGridProps<T>): HTMLElem
     readKey: post => post.id,
     readAspectRatio: post => readAspectRatio(post) ?? SQUARE_ASPECT_RATIO,
     computeLayout: computed(() => POST_GRID_LAYOUT_COMPUTERS[layout.value]),
+    originIndex: props.originIndex,
     columnCount,
     readGap: readPostGridGap,
     pinnedKeys: props.pinnedPostIds ?? new Signal<ReadonlySet<string>>(new Set()),

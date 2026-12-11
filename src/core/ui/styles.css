@@ -29,6 +29,7 @@
 @import "./app_mark/app_mark.css" layer(components);
 @import "./components/status_text/status_text.css" layer(components);
 @import "./components/progress_line/progress_line.css" layer(components);
+@import "./components/progress_arc/progress_arc.css" layer(components);
 @import "./components/page_stepper/page_stepper.css" layer(components);
 @import "./components/page_strip/page_strip.css" layer(components);
 @import "./components/cycle_tile/cycle_tile.css" layer(components);

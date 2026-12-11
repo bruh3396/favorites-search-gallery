@@ -4,7 +4,7 @@ import { Scheduler } from "@/core/utils/time/scheduler";
 import { ScrollBlock } from "@/core/ui/virtual_grid/scroll_block";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { clamp } from "@/core/utils/number/number_utilities";
-import { findTopIndex } from "@/core/ui/virtual_grid/viewport/top_index_finder";
+import { findFirstVisibleIndex } from "@/core/ui/virtual_grid/viewport/first_visible_index_finder";
 import { findVisibleRange } from "@/core/ui/virtual_grid/viewport/visible_range_finder";
 
 const SUBPIXEL_SLACK = 1;
@@ -19,11 +19,13 @@ export interface GridViewportDependencies {
 }
 
 export class GridViewport {
-  public readonly topIndex: Readable<number>;
-  public readonly lastTopIndex: Readable<number>;
+  public readonly firstVisibleIndex: Readable<number>;
+  public readonly firstIndexBelowTop: Readable<number>;
   public readonly isScrolledToEnd: Readable<boolean>;
   public readonly scrollFraction: Readable<number>;
   public readonly isScrollable: Readable<boolean>;
+  public readonly screensToStart: Readable<number>;
+  public readonly screensToEnd: Readable<number>;
   private readonly scrollRange: Readable<number>;
   private cancelFrame: (() => void) | undefined;
   private pendingScroll: (() => void) | undefined;
@@ -33,12 +35,20 @@ export class GridViewport {
   constructor(private readonly dependencies: GridViewportDependencies) {
     const { gridLayout } = dependencies;
 
-    this.topIndex = computed(() => findTopIndex(gridLayout.value, this.top.value));
-    this.lastTopIndex = computed(() => findLastTopIndex(gridLayout.value, this.top.value));
+    this.firstVisibleIndex = computed(() => findFirstVisibleIndex(gridLayout.value, this.top.value));
+    this.firstIndexBelowTop = computed(() => findFirstIndexBelow(gridLayout.value, this.top.value));
     this.isScrolledToEnd = computed(() => this.top.value > 0 && this.top.value + this.height.value >= gridLayout.value.height - SUBPIXEL_SLACK);
     this.scrollRange = computed(() => Math.max(0, gridLayout.value.height - this.height.value));
     this.scrollFraction = computed(() => (this.scrollRange.value > 0 ? clamp(this.top.value / this.scrollRange.value, 0, 1) : 0));
     this.isScrollable = computed(() => this.height.value > 0 && this.scrollRange.value > SUBPIXEL_SLACK);
+    this.screensToStart = computed(() => {
+      const height = this.height.value;
+      return height > 0 ? Math.max(0, this.top.value) / height : Infinity;
+    });
+    this.screensToEnd = computed(() => {
+      const height = this.height.value;
+      return height > 0 ? Math.max(0, gridLayout.value.height - this.top.value - height) / height : Infinity;
+    });
   }
 
   public get top(): Readable<number> {
@@ -112,7 +122,7 @@ export class GridViewport {
 
   public findIndexAtFraction(scrollFraction: number): number {
     const gridLayout = this.dependencies.gridLayout.peek();
-    return findLastTopIndex(gridLayout, clamp(scrollFraction, 0, 1) * gridLayout.height);
+    return Math.max(0, findFirstIndexBelow(gridLayout, clamp(scrollFraction, 0, 1) * gridLayout.height) - 1);
   }
 
   public hasPendingScroll(): boolean {
@@ -146,7 +156,6 @@ export class GridViewport {
   }
 }
 
-function findLastTopIndex(gridLayout: GridLayout, top: number): number {
-  const { end } = findVisibleRange(gridLayout, top + SUBPIXEL_SLACK, top + SUBPIXEL_SLACK);
-  return Math.max(0, end - 1);
+function findFirstIndexBelow(gridLayout: GridLayout, line: number): number {
+  return findVisibleRange(gridLayout, line + SUBPIXEL_SLACK, line + SUBPIXEL_SLACK).end;
 }

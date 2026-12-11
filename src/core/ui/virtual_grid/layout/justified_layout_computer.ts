@@ -26,7 +26,7 @@ export function computeJustifiedLayout(aspectRatios: readonly number[], gridFram
   let tallestCellHeight = 0;
 
   if (targetHeight <= 0) {
-    return { lefts, tops, widths, heights, height, tallestCellHeight };
+    return { lefts, tops, widths, heights, height, tallestCellHeight, rowGap: gridFrame.gap };
   }
 
   while (start < aspectRatios.length) {
@@ -45,7 +45,7 @@ export function computeJustifiedLayout(aspectRatios: readonly number[], gridFram
     top = height + gridFrame.gap;
     start = row.end;
   }
-  return { lefts, tops, widths, heights, height, tallestCellHeight };
+  return { lefts, tops, widths, heights, height, tallestCellHeight, rowGap: gridFrame.gap };
 }
 
 function closeRow(aspectRatios: readonly number[], start: number, { width, gap, targetHeight }: RowFrame): Row {

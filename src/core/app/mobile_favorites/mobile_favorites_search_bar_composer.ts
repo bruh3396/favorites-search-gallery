@@ -1,6 +1,6 @@
+import { Autocomplete, DEFAULT_AUTOCOMPLETE_CONFIGURATION } from "@/core/features/autocomplete/autocomplete";
 import { DEFAULT_TAG_SUGGESTER_CONFIGURATION, TagSuggester } from "@/core/features/autocomplete/tag_suggester";
 import { Signal, computed } from "@/core/utils/reactive/signal";
-import { Autocomplete } from "@/core/features/autocomplete/autocomplete";
 import { BackStack } from "@/core/ui/back_stack/back_stack";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
@@ -30,7 +30,7 @@ export function composeMobileFavoritesSearchBar(dependencies: MobileFavoritesSea
   const { favoritesWorkspace, favoritesService, tagCategoryLibrary, searchHistory, backStack, sizeObserver } = dependencies;
   const typing = new Signal(false);
   const text = new Signal("");
-  const autocomplete = new Autocomplete({
+  const autocomplete = new Autocomplete(DEFAULT_AUTOCOMPLETE_CONFIGURATION, {
     suggesters: [
       new MetatagSuggester(),
       new TagSuggester(DEFAULT_TAG_SUGGESTER_CONFIGURATION, {

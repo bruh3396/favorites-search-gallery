@@ -85,7 +85,7 @@ export function composeFavoritesSearchPanel(
     openLightbox, openSplitViewTab, openActiveTab, searchInMatchingTab, copyText, prefetchLightbox,
     cancelLightboxPrefetch, postActions, snippetLibrary, tagCategoryLibrary, mediaResolver, scheduler, pinnedPostIds
   } = dependencies;
-  const { textAssist, activeDescendantElement, popupChild } = createFavoritesAutocomplete({
+  const { textAssist, activeDescendantElement, popupChild } = createFavoritesAutocomplete({ showsKeyHints: true }, {
     favoritesService, snippetLibrary, tagCategoryLibrary, navigator
   });
   const { changedSearchOptionCount, matchedFavorites } = favoritesTab.search;

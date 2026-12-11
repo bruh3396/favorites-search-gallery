@@ -57,6 +57,13 @@ describe("computeJustifiedLayout", () => {
     expect([gridLayout.tops[1], gridLayout.widths[0], gridLayout.heights[0]]).toEqual([75, 300, 75]);
   });
 
+  test("reports the frame's gap as its row gap, even before the width is known", () => {
+    const gridFrame = { width: 1_000, columnCount: 5, gap: 4 };
+    const rowGaps = [computeJustifiedLayout([1], gridFrame).rowGap, computeJustifiedLayout([1], { ...gridFrame, width: 0 }).rowGap];
+
+    expect(rowGaps).toEqual([4, 4]);
+  });
+
   test("places no cell before the width is known", () => {
     const gridLayout = computeJustifiedLayout(createAspectRatios(3), { width: 0, columnCount: 3, gap: 0 });
 

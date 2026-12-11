@@ -63,7 +63,12 @@ export class QueryExpansion<Doc> {
   }
 
   public removeSeedTerm(term: string): void {
-    this.#seedTerms.value = this.#seedTerms.peek().filter(seedTerm => seedTerm !== term);
+    batch(() => {
+      this.#seedTerms.value = this.#seedTerms.peek().filter(seedTerm => seedTerm !== term);
+      const candidates = new Set(this.candidates.peek());
+
+      this.#expansionTerms.value = new Set([...this.#expansionTerms.peek()].filter(expansionTerm => candidates.has(expansionTerm)));
+    });
   }
 
   public toggleExpansionTerm(term: string): void {

@@ -25,7 +25,7 @@ export function migrateV1Preferences(localKeyedValues: LocalKeyedValues): void {
     ["shared", "favorites", "postList"]
   );
 
-  setIfValid(shared.theme, v1Preferences.appTheme === "native" ? "rule34" : v1Preferences.appTheme, isTheme);
+  setIfValid(shared.theme, v1Preferences.appTheme, isTheme);
   setIfValid(shared.postListEnabled, v1Preferences.postListEnabled, isBoolean);
   setIfValid(favorites.nativeHeaderVisible, v1Preferences.favoritesHeaderEnabled, isBoolean);
   setIfValid(favorites.grid.layout, renameV1Layout(v1Preferences.favoritesLayout), isGridLayoutKind);

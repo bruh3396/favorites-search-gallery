@@ -267,6 +267,7 @@ function startPostListApp(environment: Environment, {
   }, {
     remoteFavorites: new Rule34RemoteFavorites({ rule34Client, rule34Document, fetch, scheduler, randomSource }),
     localFavorites: new IndexedDbLocalFavorites({ ownerId: environment.favoritesOwnerId }, indexedDbClient),
+    localSnippets: new IndexedDbLocalSnippets(indexedDbClient),
     scheduler,
     visibilityObserver: new BrowserVisibilityObserver(DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION),
     sizeObserver: new BrowserSizeObserver(),

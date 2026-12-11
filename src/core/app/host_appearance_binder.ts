@@ -22,7 +22,7 @@ export function bindHostAppearance(appRoot: HTMLElement, { sharedPreferences, ho
 
     applyTheme(appRoot, themeDefinition);
 
-    if (theme === "rule34") {
+    if (theme === "native") {
       hostPage.clearTheme();
     } else {
       hostPage.setTheme(themeDefinition);

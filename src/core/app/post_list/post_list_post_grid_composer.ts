@@ -20,7 +20,7 @@ import { readPostAspectRatio } from "@/core/domain/post/post_aspect_ratio_reader
 import { repairScrapedTags } from "@/core/domain/tag/scraped_tag_repairer";
 
 export interface PostListPostGridDependencies extends Pick<
-  PostGridDependencies<Post>, "virtualGridHandle" | "scrollContainer" | "sizeObserver" | "scheduler"
+  PostGridDependencies<Post>, "originIndex" | "virtualGridHandle" | "scrollContainer" | "sizeObserver" | "scheduler"
 >, Pick<TileThumbnailBindingDependencies, "visibilityObserver" | "remoteMedia" | "paused"> {
   thumbnailLoader: Pick<ThumbnailLoader, "load" | "prefetch">;
   posts: Readable<readonly Post[]>;
@@ -29,7 +29,7 @@ export interface PostListPostGridDependencies extends Pick<
   mediaResolver: Pick<MediaResolver, "corrected" | "readMedia">;
   favoritesActions: Pick<FavoritesActions, "isFavorited" | "add" | "remove">;
   remotePages: Pick<RemotePages, "postUrl" | "searchUrl">;
-  navigator: Pick<Navigator, "navigate">;
+  navigator: Pick<Navigator, "open">;
   tagCategoryLibrary: Pick<TagCategoryLibrary, "get">;
   postActions: Pick<PostActions, "openOriginal" | "openPostPage" | "download" | "copyId">;
   openLightbox: (post: Post) => boolean;
@@ -39,7 +39,7 @@ export interface PostListPostGridDependencies extends Pick<
 
 export function composePostListPostGrid(dependencies: PostListPostGridDependencies): HTMLElement {
   const {
-    posts, postListGridPreferences, pinnedPostIds, mediaResolver, favoritesActions, remotePages, navigator, tagCategoryLibrary, postActions,
+    posts, originIndex, postListGridPreferences, pinnedPostIds, mediaResolver, favoritesActions, remotePages, navigator, tagCategoryLibrary, postActions,
     openLightbox, prefetchLightbox, cancelLightboxPrefetch,
     virtualGridHandle, scrollContainer, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused
   } = dependencies;
@@ -54,6 +54,7 @@ export function composePostListPostGrid(dependencies: PostListPostGridDependenci
   };
   return composePostGrid<Post>({
     posts,
+    originIndex,
     changed: mediaResolver.corrected,
     pinnedPostIds,
     readMedia,
@@ -85,7 +86,7 @@ export function composePostListPostGrid(dependencies: PostListPostGridDependenci
       const pivotTags = pickPivotTags(repairedTags, DEFAULT_PIVOT_TAG_PICKER_CONFIGURATION, tagCategoryLibrary.get);
       const contextMenuItems = pivotTags.map((tag, index): ContextMenuItem => ({
         label: tag, icon: "search", startsGroup: index === 0,
-        onChoose: () => navigator.navigate(remotePages.searchUrl(tag))
+        onChoose: () => navigator.open(remotePages.searchUrl(tag))
       }));
       return [
         { label: "Open in Gallery", icon: "fullscreen", onChoose: () => openLightbox(post) },

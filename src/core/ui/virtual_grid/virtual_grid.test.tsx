@@ -276,7 +276,7 @@ describe("VirtualGridHandle", () => {
       const { element, virtualGridHandle } = setup();
 
       virtualGridHandle.scrollToIndex(10);
-      expect([virtualGridHandle.topIndex.value, readMountedKeys(element).includes("10")]).toEqual([10, true]);
+      expect([virtualGridHandle.firstVisibleIndex.value, readMountedKeys(element).includes("10")]).toEqual([10, true]);
     });
 
     test("does nothing while no grid is attached", () => {
@@ -289,40 +289,43 @@ describe("VirtualGridHandle", () => {
   describe("attach", () => {
     test("stays on the later grid when an earlier one detaches", () => {
       const virtualGridHandle = new VirtualGridHandle();
-      const detachEarlier = virtualGridHandle.attach(createVirtualGridControls({ topIndex: new Signal(1) }));
+      const detachEarlier = virtualGridHandle.attach(createVirtualGridControls({ firstVisibleIndex: new Signal(1) }));
 
-      virtualGridHandle.attach(createVirtualGridControls({ topIndex: new Signal(2) }));
+      virtualGridHandle.attach(createVirtualGridControls({ firstVisibleIndex: new Signal(2) }));
       detachEarlier();
-      expect(virtualGridHandle.topIndex.value).toBe(2);
+      expect(virtualGridHandle.firstVisibleIndex.value).toBe(2);
     });
 
     test("detaches its grid", () => {
       const virtualGridHandle = new VirtualGridHandle();
 
-      virtualGridHandle.attach(createVirtualGridControls({ topIndex: new Signal(2), lastTopIndex: new Signal(2), isScrolledToEnd: new Signal(true) }))();
-      expect([virtualGridHandle.topIndex.value, virtualGridHandle.lastTopIndex.value, virtualGridHandle.isScrolledToEnd.value]).toEqual([0, 0, false]);
+      virtualGridHandle.attach(createVirtualGridControls({
+        firstVisibleIndex: new Signal(2), firstIndexBelowTop: new Signal(3), isScrolledToEnd: new Signal(true)
+      }))();
+      expect([virtualGridHandle.firstVisibleIndex.value, virtualGridHandle.firstIndexBelowTop.value, virtualGridHandle.isScrolledToEnd.value])
+        .toEqual([0, 0, false]);
     });
   });
 
-  describe("topIndex", () => {
+  describe("firstVisibleIndex", () => {
     test("follows the first cell at the top of the viewport", () => {
       const { virtualGridHandle, scrollTo } = setup();
-      const topIndexes = [virtualGridHandle.topIndex.value];
+      const firstVisibleIndexes = [virtualGridHandle.firstVisibleIndex.value];
 
       scrollTo(600);
-      topIndexes.push(virtualGridHandle.topIndex.value);
-      expect(topIndexes).toEqual([0, 10]);
+      firstVisibleIndexes.push(virtualGridHandle.firstVisibleIndex.value);
+      expect(firstVisibleIndexes).toEqual([0, 10]);
     });
   });
 
-  describe("lastTopIndex", () => {
-    test("names the last cell of the row at the top of the viewport", () => {
+  describe("firstIndexBelowTop", () => {
+    test("names the first cell that begins below the top of the viewport", () => {
       const { virtualGridHandle, scrollTo } = setup();
-      const lastTopIndexes = [virtualGridHandle.lastTopIndex.value];
+      const firstIndexesBelowTop = [virtualGridHandle.firstIndexBelowTop.value];
 
       scrollTo(550);
-      lastTopIndexes.push(virtualGridHandle.lastTopIndex.value);
-      expect(lastTopIndexes).toEqual([1, 11]);
+      firstIndexesBelowTop.push(virtualGridHandle.firstIndexBelowTop.value);
+      expect(firstIndexesBelowTop).toEqual([2, 12]);
     });
   });
 
@@ -361,6 +364,26 @@ describe("VirtualGridHandle", () => {
 
     test("reports the grid's top while no grid is attached", () => {
       expect(new VirtualGridHandle().viewportTop.value).toBe(0);
+    });
+  });
+
+  describe("screensToStart", () => {
+    test("reports none at the grid's top", () => {
+      expect(setup().virtualGridHandle.screensToStart.value).toBe(0);
+    });
+
+    test("stays endless while no grid is attached", () => {
+      expect(new VirtualGridHandle().screensToStart.value).toBe(Infinity);
+    });
+  });
+
+  describe("screensToEnd", () => {
+    test("reports some left above a grid taller than its viewport", () => {
+      expect(setup().virtualGridHandle.screensToEnd.value).toBeGreaterThan(0);
+    });
+
+    test("stays endless while no grid is attached", () => {
+      expect(new VirtualGridHandle().screensToEnd.value).toBe(Infinity);
     });
   });
 

@@ -55,6 +55,11 @@ export class PostListPager {
     }
   }
 
+  public reflect(index: number): void {
+    this.#requestedIndex.value = index;
+    this.#shownIndex.value = index;
+  }
+
   public goToNext(): Promise<void> {
     return this.step(1, this.canGoToNext);
   }

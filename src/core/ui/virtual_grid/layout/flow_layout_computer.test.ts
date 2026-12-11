@@ -24,6 +24,10 @@ describe("computeFlowLayout", () => {
     expect([[...gridLayout.tops], gridLayout.height]).toEqual([[0, 0, 120, 120, 240], 340]);
   });
 
+  test("reports its own row gap, not the frame's", () => {
+    expect(computeFlowLayout(createAspectRatios(2), { width: 210 }, FLOW_LAYOUT_CONFIGURATION).rowGap).toBe(20);
+  });
+
   test("shrinks the cell to the width when one cell doesn't fit", () => {
     const gridLayout = computeFlowLayout(createAspectRatios(2), { width: 60 }, FLOW_LAYOUT_CONFIGURATION);
 

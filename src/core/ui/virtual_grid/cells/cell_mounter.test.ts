@@ -7,7 +7,7 @@ import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_schedu
 import { PlaceholderLayer } from "@/core/ui/virtual_grid/cells/placeholder_layer";
 import { Size } from "@/core/utils/geometry/size";
 import { computeSquareLayout } from "@/core/ui/virtual_grid/layout/square_layout_computer";
-import { findTopIndex } from "@/core/ui/virtual_grid/viewport/top_index_finder";
+import { findFirstVisibleIndex } from "@/core/ui/virtual_grid/viewport/first_visible_index_finder";
 import { onCleanup } from "@/core/utils/reactive/scope";
 
 type PrefetchCells = Parameters<NonNullable<CellMounterDependencies<string>["prefetch"]>>[0];
@@ -228,17 +228,40 @@ describe("CellMounter", () => {
 
       top.value = 385;
       columnCount.value = 3;
-      expect([findTopIndex(gridLayout.peek(), scrolledTops[0]), scrolledTops]).toEqual([6, [expect.closeTo(181.5, 1)]]);
+      expect([findFirstVisibleIndex(gridLayout.peek(), scrolledTops[0]), scrolledTops]).toEqual([6, [expect.closeTo(181.5, 1)]]);
     });
 
     test("keeps a zero-height top cell on top on relayout", () => {
       const { columnCount, gridLayout, top, scrolledTops } = setup({ gap: 210 });
 
       top.value = 430;
-      const topIndex = findTopIndex(gridLayout.peek(), 430);
+      const firstVisibleIndex = findFirstVisibleIndex(gridLayout.peek(), 430);
 
       columnCount.value = 1;
-      expect(findTopIndex(gridLayout.peek(), scrolledTops[0])).toBe(topIndex);
+      expect(findFirstVisibleIndex(gridLayout.peek(), scrolledTops[0])).toBe(firstVisibleIndex);
+    });
+
+    test("keeps the top cell in place when values are added in front", () => {
+      const { values, top, scrolledTops } = setup();
+
+      top.value = 440;
+      values.value = ["a", "b", ...values.peek()];
+      expect(scrolledTops).toEqual([550]);
+    });
+
+    test("keeps the first cell in place when values are added in front at the very top", () => {
+      const { values, scrolledTops } = setup();
+
+      values.value = ["a", "b", ...values.peek()];
+      expect(scrolledTops).toEqual([110]);
+    });
+
+    test("keeps the scroll position when values are added behind", () => {
+      const { values, top, scrolledTops } = setup();
+
+      top.value = 440;
+      values.value = [...values.peek(), "20", "21"];
+      expect(scrolledTops).toEqual([]);
     });
 
     test("keeps the scroll position when the values change", () => {

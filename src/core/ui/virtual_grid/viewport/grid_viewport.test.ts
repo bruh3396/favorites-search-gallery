@@ -88,40 +88,40 @@ describe("GridViewport", () => {
 
       stopObserving();
       scrollTo(440);
-      expect(gridViewport.topIndex.value).toBe(0);
+      expect(gridViewport.firstVisibleIndex.value).toBe(0);
     });
   });
 
-  describe("topIndex", () => {
+  describe("firstVisibleIndex", () => {
     test("skips a row that ends exactly at the top of the view", () => {
       const { gridViewport, scrollTo } = setup();
 
       scrollTo(100);
-      expect(gridViewport.topIndex.value).toBe(2);
+      expect(gridViewport.firstVisibleIndex.value).toBe(2);
     });
 
     test("stays on the last cell once the view is past it", () => {
       const { gridViewport, scrollTo } = setup();
 
       scrollTo(5_000);
-      expect(gridViewport.topIndex.value).toBe(19);
+      expect(gridViewport.firstVisibleIndex.value).toBe(19);
     });
   });
 
-  describe("lastTopIndex", () => {
-    test("counts a row the scroll lands just short of", () => {
+  describe("firstIndexBelowTop", () => {
+    test("counts a row the scroll lands just short of as past the top", () => {
       const { gridViewport, scrollTo } = setup();
 
       scrollTo(549.5);
-      expect(gridViewport.lastTopIndex.value).toBe(11);
+      expect(gridViewport.firstIndexBelowTop.value).toBe(12);
     });
 
-    test("falls back to the first cell while the grid starts below the viewport's top", () => {
+    test("stays on the first cell while the grid starts below the viewport's top", () => {
       const { gridViewport, moveGrid, scrollTo } = setup();
 
       moveGrid(300);
       scrollTo(0);
-      expect(gridViewport.lastTopIndex.value).toBe(0);
+      expect(gridViewport.firstIndexBelowTop.value).toBe(0);
     });
   });
 
@@ -131,6 +131,47 @@ describe("GridViewport", () => {
 
       gridLayout.value = computeGridLayout(2);
       expect(gridViewport.isScrolledToEnd.value).toBe(false);
+    });
+  });
+
+  describe("screensToStart", () => {
+    test("counts the viewport heights scrolled past the grid's top", () => {
+      const { gridViewport, scrollTo } = setup();
+
+      scrollTo(400);
+      expect(gridViewport.screensToStart.value).toBe(2);
+    });
+
+    test("stays at 0 while the grid starts below the viewport's top", () => {
+      const { gridViewport, moveGrid, scrollTo } = setup();
+
+      moveGrid(300);
+      scrollTo(0);
+      expect(gridViewport.screensToStart.value).toBe(0);
+    });
+
+    test("stays endless before the viewport is measured", () => {
+      expect(setup({ measured: false }).gridViewport.screensToStart.value).toBe(Infinity);
+    });
+  });
+
+  describe("screensToEnd", () => {
+    test("counts the viewport heights left below the view", () => {
+      const { gridViewport, scrollTo } = setup();
+
+      scrollTo(400);
+      expect(gridViewport.screensToEnd.value).toBe(2.45);
+    });
+
+    test("stays at 0 once the view is past the grid's end", () => {
+      const { gridViewport, scrollTo } = setup();
+
+      scrollTo(5_000);
+      expect(gridViewport.screensToEnd.value).toBe(0);
+    });
+
+    test("stays endless before the viewport is measured", () => {
+      expect(setup({ measured: false }).gridViewport.screensToEnd.value).toBe(Infinity);
     });
   });
 
@@ -156,14 +197,14 @@ describe("GridViewport", () => {
       const { gridViewport } = setup({ scrollsWindow: true });
 
       gridViewport.scrollToIndex(10, "start");
-      expect(gridViewport.topIndex.value).toBe(10);
+      expect(gridViewport.firstVisibleIndex.value).toBe(10);
     });
 
     test("centers the cell in the viewport when asked", () => {
       const { gridViewport } = setup();
 
       gridViewport.scrollToIndex(10, "center");
-      expect(gridViewport.topIndex.value).toBe(8);
+      expect(gridViewport.firstVisibleIndex.value).toBe(8);
     });
 
     test("scrolls the page's root when the document names no scrolling element", () => {
@@ -171,14 +212,14 @@ describe("GridViewport", () => {
       const { gridViewport } = setup({ scrollsWindow: true });
 
       gridViewport.scrollToIndex(10, "start");
-      expect(gridViewport.topIndex.value).toBe(10);
+      expect(gridViewport.firstVisibleIndex.value).toBe(10);
     });
 
     test("ignores an index outside the values", () => {
       const { gridViewport } = setup();
 
       gridViewport.scrollToIndex(20, "start");
-      expect(gridViewport.topIndex.value).toBe(0);
+      expect(gridViewport.firstVisibleIndex.value).toBe(0);
     });
   });
 
@@ -192,7 +233,7 @@ describe("GridViewport", () => {
       measure();
       gridViewport.applyPendingScroll();
       scheduler.runFrame();
-      expect([wasScrollPending, gridViewport.topIndex.value, gridViewport.hasPendingScroll()]).toEqual([true, 10, false]);
+      expect([wasScrollPending, gridViewport.firstVisibleIndex.value, gridViewport.hasPendingScroll()]).toEqual([true, 10, false]);
     });
 
     test("leaves the view where it is with no scroll pending", () => {
@@ -201,7 +242,7 @@ describe("GridViewport", () => {
       scrollTo(440);
       gridViewport.applyPendingScroll();
       scheduler.runFrame();
-      expect(gridViewport.topIndex.value).toBe(8);
+      expect(gridViewport.firstVisibleIndex.value).toBe(8);
     });
   });
 

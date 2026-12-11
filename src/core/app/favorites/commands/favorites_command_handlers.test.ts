@@ -2,6 +2,7 @@ import { ALL_RATINGS_MASK, toRatingMask } from "@/core/domain/post/rating_mask";
 import { FavoritesCommandHandlersConfiguration, createFavoritesCommandHandlers } from "@/core/app/favorites/commands/favorites_command_handlers";
 import { Mock, describe, expect, test, vi } from "vitest";
 import { SharedPreferences, createSharedPreferences } from "@/core/app/storage/shared_preferences";
+import { Signal, computed } from "@/core/utils/reactive/signal";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { CommandHandlers } from "@/core/ui/key_bindings/command_handlers";
@@ -12,7 +13,6 @@ import { FavoritesSearch } from "@/core/features/favorites/search/favorites_sear
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
-import { Signal } from "@/core/utils/reactive/signal";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { VirtualGridPager } from "@/core/ui/virtual_grid/virtual_grid_pager";
@@ -72,18 +72,18 @@ function setup({ postCount = 0, userOwnsFavorites = true, cycleStep = 1 as Favor
   };
 }
 
-function attachGrid(favoritesWorkspace: FavoritesWorkspace): { topIndex: Signal<number>; virtualGridPager: VirtualGridPager } {
+function attachGrid(favoritesWorkspace: FavoritesWorkspace): { firstVisibleIndex: Signal<number>; virtualGridPager: VirtualGridPager } {
   const { virtualGridHandle, virtualGridPager } = favoritesWorkspace.activeFavoritesTab.peek();
-  const topIndex = new Signal(0);
+  const firstVisibleIndex = new Signal(0);
 
   virtualGridHandle.attach(createVirtualGridControls({
-    topIndex,
-    lastTopIndex: topIndex,
+    firstVisibleIndex,
+    firstIndexBelowTop: computed(() => firstVisibleIndex.value + 1),
     scrollToIndex: (index): void => {
-      topIndex.value = index;
+      firstVisibleIndex.value = index;
     }
   }));
-  return { topIndex, virtualGridPager };
+  return { firstVisibleIndex, virtualGridPager };
 }
 
 describe("createFavoritesCommandHandlers", () => {
@@ -392,11 +392,11 @@ describe("createFavoritesCommandHandlers", () => {
   test("opens the gallery on the grid's top favorite, and does nothing without results", () => {
     const emptySetup = setup();
     const filledSetup = setup({ postCount: 3 });
-    const { topIndex } = attachGrid(filledSetup.favoritesWorkspace);
+    const { firstVisibleIndex } = attachGrid(filledSetup.favoritesWorkspace);
 
     emptySetup.handlers.openGallery();
     filledSetup.activeSearch().start();
-    topIndex.value = 2;
+    firstVisibleIndex.value = 2;
     filledSetup.handlers.openGallery();
     expect(emptySetup.openLightbox).not.toHaveBeenCalled();
     expect(filledSetup.openLightbox.mock.calls).toEqual([[filledSetup.activeSearch(), filledSetup.activeSearch().matchedFavorites.peek()[2]]]);

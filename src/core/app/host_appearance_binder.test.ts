@@ -81,11 +81,11 @@ describe("bindHostAppearance", () => {
     expect([previewedThemeDefinition, hostPage.themeDefinition]).toEqual([THEME_DEFINITIONS.frost, THEME_DEFINITIONS.cherry]);
   });
 
-  test("clears the host page's theme for the rule34 theme, the site's own look", () => {
+  test("clears the host page's theme for the native theme, the site's own look", () => {
     const { hostPage, theme } = setup();
     const storedThemeDefinition = hostPage.themeDefinition;
 
-    theme.set("rule34");
+    theme.set("native");
     expect([storedThemeDefinition, hostPage.themeDefinition]).toEqual([THEME_DEFINITIONS.ink, null]);
   });
 });

@@ -312,7 +312,7 @@ describe("composeFavoritesApp", () => {
     expect(readThemeAccent(root)).toBe(`light-dark(${THEME_DEFINITIONS.forest.lightColors.accent}, ${THEME_DEFINITIONS.forest.darkColors.accent})`);
     expect(localKeyedValues.get("favorites-search-gallery")).not.toMatchObject({ preferences: { shared: { theme: "forest" } } });
     root.querySelector("[role=\"listbox\"]")!.dispatchEvent(new PointerEvent("pointerleave"));
-    expect(readThemeAccent(root)).toBe(`light-dark(${THEME_DEFINITIONS.rule34.lightColors.accent}, ${THEME_DEFINITIONS.rule34.darkColors.accent})`);
+    expect(readThemeAccent(root)).toBe(`light-dark(${THEME_DEFINITIONS.native.lightColors.accent}, ${THEME_DEFINITIONS.native.darkColors.accent})`);
   });
 
   test("applies the theme picked before on mount", () => {
@@ -353,9 +353,9 @@ describe("composeFavoritesApp", () => {
     const { defaultValue: defaultColumnCount } = APP_STORAGE_SCHEMA.preferences.postList.grid.columnCount;
 
     clickResetSettings(root);
-    expect(readThemeAccent(root)).toBe(`light-dark(${THEME_DEFINITIONS.rule34.lightColors.accent}, ${THEME_DEFINITIONS.rule34.darkColors.accent})`);
+    expect(readThemeAccent(root)).toBe(`light-dark(${THEME_DEFINITIONS.native.lightColors.accent}, ${THEME_DEFINITIONS.native.darkColors.accent})`);
     expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({
-      preferences: { shared: { theme: "rule34" }, favorites: { grid: { layout: "column" } }, postList: { grid: { columnCount: defaultColumnCount } } }
+      preferences: { shared: { theme: "native" }, favorites: { grid: { layout: "column" } }, postList: { grid: { columnCount: defaultColumnCount } } }
     });
   });
 

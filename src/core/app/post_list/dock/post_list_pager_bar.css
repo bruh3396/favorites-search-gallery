@@ -6,6 +6,7 @@
 }
 
 .fsg-PostListPagerBar-circle,
+.fsg-PostListPagerBar-topButton,
 .fsg-PostListPagerBar-island {
   box-sizing: border-box;
   block-size: 52px;
@@ -29,7 +30,6 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
-  cursor: pointer;
   transition: box-shadow var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard);
 }
 
@@ -37,7 +37,11 @@
   font-size: 13px;
 }
 
-.fsg-PostListPagerBar-circle:hover {
+button.fsg-PostListPagerBar-circle {
+  cursor: pointer;
+}
+
+button.fsg-PostListPagerBar-circle:hover {
   background: rgb(38 42 50 / 80%);
 }
 
@@ -66,6 +70,14 @@
   --fsg-IconButton-icon-size: 20px;
   --fsg-IconButton-corner: var(--fsg-shape-corner-full);
   --fsg-IconButton-color: inherit;
+}
+
+.fsg-PostListPagerBar-topButton {
+  --fsg-IconButton-size: 52px;
+  --fsg-IconButton-icon-size: 20px;
+  --fsg-IconButton-corner: var(--fsg-shape-corner-full);
+  --fsg-IconButton-color: inherit;
+  flex: none;
 }
 
 .fsg-PostListPagerBar-stepButton[data-pending]::after {

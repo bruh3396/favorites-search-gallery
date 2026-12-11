@@ -35,6 +35,10 @@ export function createPostListService(configuration: PostListServiceConfiguratio
   const isLast = (postListPage: PostListPage): boolean => postListPage.posts.length < pageSize;
   const pages = new Signal<ReadonlyMap<number, PageRecord>>(new Map([[initialPostListPage.index, { status: "loading" }]]));
   const lastIndex = computed(() => {
+    if (isLast(initialPostListPage)) {
+      return initialPostListPage.index;
+    }
+
     for (const [index, pageRecord] of pages.value) {
       if (pageRecord.status === "loaded" && pageRecord.last) {
         return index;

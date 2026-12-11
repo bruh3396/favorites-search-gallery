@@ -1,4 +1,4 @@
-import { Readable, computed, effect } from "@/core/utils/reactive/signal";
+import { Readable, computed } from "@/core/utils/reactive/signal";
 import { LightboxImageCache } from "@/core/features/lightbox/media/image/lightbox_image_cache";
 import { LightboxMediaElement } from "@/core/features/lightbox/media/lightbox_media_element";
 import { MediaItem } from "@/core/domain/media/media_item";
@@ -13,9 +13,8 @@ export interface LightboxStageDependencies<T extends MediaItem> {
   gif: Readable<HTMLImageElement | undefined>;
   video: Readable<HTMLVideoElement | undefined>;
   remoteMedia: Pick<RemoteMedia, "resolvePreviewUrl">;
-  mediaResolver: Pick<MediaResolver, "resolve" | "readMedia">;
+  mediaResolver: Pick<MediaResolver, "readMedia">;
   currentItem: Readable<T | undefined>;
-  pinnedItems: Readable<readonly T[]>;
 }
 
 export class LightboxStage<T extends MediaItem> {
@@ -25,7 +24,7 @@ export class LightboxStage<T extends MediaItem> {
   public readonly shownMedia: Readable<LightboxMediaElement | undefined>;
   public readonly mediaSize: Readable<Size | undefined>;
 
-  constructor({ decodedLightboxImage, gif, video, remoteMedia, mediaResolver, currentItem, pinnedItems }: LightboxStageDependencies<T>) {
+  constructor({ decodedLightboxImage, gif, video, remoteMedia, mediaResolver, currentItem }: LightboxStageDependencies<T>) {
     const ownerDocument = currentDocument();
 
     this.image = computed(() => decodedLightboxImage.value?.canvas);
@@ -47,11 +46,6 @@ export class LightboxStage<T extends MediaItem> {
         return currentDecodedLightboxImage.intrinsicSize;
       }
       return currentGif === undefined ? undefined : { width: currentGif.naturalWidth, height: currentGif.naturalHeight };
-    });
-    effect(() => {
-      const current = currentItem.value;
-
-      mediaResolver.resolve(current === undefined ? pinnedItems.value : [current, ...pinnedItems.value]);
     });
   }
 }

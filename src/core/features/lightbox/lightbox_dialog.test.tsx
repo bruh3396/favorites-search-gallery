@@ -30,7 +30,7 @@ function setup(detailsOpen?: Signal<boolean>): {
       detailsOpen={detailsOpen}
       lightboxOverlayVisibility={new LightboxOverlayVisibility({ idleDelay: IDLE_DELAY, leaveDelay: LEAVE_DELAY }, scheduler)}
       handlers={handlers}
-      lightboxMouseListeners={{ onWheel: vi.fn(), onMousedown: vi.fn(), onAuxclick: vi.fn() }}
+      lightboxMouseListeners={{ onWheel: vi.fn(), onMousedown: vi.fn(), onAuxclick: vi.fn(), onContextmenu: vi.fn() }}
       renderFrame={onMediaFocus => {
         focusMedia = onMediaFocus;
         return <div>frame</div>;

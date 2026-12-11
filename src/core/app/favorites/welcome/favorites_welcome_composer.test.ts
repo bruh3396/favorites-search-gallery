@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { HELP_LINKS } from "@/core/app/help_links";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
 import { Signal } from "@/core/utils/reactive/signal";
@@ -37,27 +37,7 @@ function setup(): Setup {
 }
 
 describe("composeFavoritesWelcome", () => {
-  beforeEach(() => {
-    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-      configurable: true,
-      value(this: HTMLDialogElement) {
-        this.open = true;
-      }
-    });
-    Object.defineProperty(HTMLDialogElement.prototype, "close", {
-      configurable: true,
-      value(this: HTMLDialogElement) {
-        if (this.open) {
-          this.open = false;
-          this.dispatchEvent(new Event("close"));
-        }
-      }
-    });
-  });
-
   afterEach(() => {
-    Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-    Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
     document.body.replaceChildren();
   });
 

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { Rule34Document } from "@/adapters/rule34/document/rule34_document";
 import { ThemeColors } from "@/core/boundary/theme/theme_colors";
@@ -549,14 +549,14 @@ describe("Rule34Document", () => {
   });
 
   describe("claimPostListContent", () => {
-    test("moves the gap under the header onto the content, so hiding the header keeps it", () => {
+    test("moves the gap under the header onto the post list, so hiding the header keeps it above both columns", () => {
       const header = addHeader();
 
       header.style.marginBottom = "14px";
       addPostList("1");
-      const content = createRule34Document().claimPostListContent()?.parentElement;
+      const postList = createRule34Document().claimPostListContent()?.parentElement?.parentElement;
 
-      expect([header.style.marginBottom, content?.style.paddingTop]).toEqual(["0px", "14px"]);
+      expect([header.style.marginBottom, postList?.style.paddingTop]).toEqual(["0px", "14px"]);
     });
 
     test("replaces everything in the post list but the sidebar and paginator with an empty element", () => {
@@ -581,6 +581,17 @@ describe("Rule34Document", () => {
       const claimed = createRule34Document().claimPostListContent();
 
       expect(claimed?.nextElementSibling).toBe(paginator);
+    });
+
+    test("lays the page out at full viewport width so the scrollbar overlays it", () => {
+      onTestFinished(() => {
+        document.documentElement.style.width = "";
+        document.body.style.overflowX = "";
+      });
+      addPostList("1");
+      createRule34Document().claimPostListContent();
+      expect(document.documentElement.style.width).toBe("100vw");
+      expect(document.body.style.overflowX).toBe("clip");
     });
 
     test("claims nothing when the page has no post list", () => {

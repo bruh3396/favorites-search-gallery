@@ -1,5 +1,5 @@
+import { Autocomplete, DEFAULT_AUTOCOMPLETE_CONFIGURATION } from "@/core/features/autocomplete/autocomplete";
 import { describe, expect, test, vi } from "vitest";
-import { Autocomplete } from "@/core/features/autocomplete/autocomplete";
 import { AutocompleteSuggestion } from "@/core/features/autocomplete/autocomplete_suggestion";
 import { Suggestion } from "@/core/ui/components/suggestion_list/suggestion";
 import { TextEdit } from "@/core/ui/components/text_assist/text_edit";
@@ -15,7 +15,7 @@ interface Setup {
 
 function setup(): Setup {
   const suggest = vi.fn((prefix: string) => WORDS.filter(word => word.startsWith(prefix)).map(text => ({ text })));
-  const autocomplete = new Autocomplete({ suggesters: [{ suggest }] });
+  const autocomplete = new Autocomplete(DEFAULT_AUTOCOMPLETE_CONFIGURATION, { suggesters: [{ suggest }] });
   const textEdits: TextEdit[] = [];
 
   autocomplete.textEdits.on(textEdit => textEdits.push(textEdit));
@@ -44,7 +44,7 @@ describe("Autocomplete", () => {
     });
 
     test("lists each suggester's suggestions in suggester order", () => {
-      const autocomplete = new Autocomplete({
+      const autocomplete = new Autocomplete(DEFAULT_AUTOCOMPLETE_CONFIGURATION, {
         suggesters: [{ suggest: (): Suggestion[] => [{ text: "cat" }] }, { suggest: (): Suggestion[] => [{ text: "cab" }] }]
       });
 
@@ -54,7 +54,7 @@ describe("Autocomplete", () => {
 
     test("adds a late suggester's suggestions once they arrive, keeping suggester order", async() => {
       const late = Promise.withResolvers<Suggestion[]>();
-      const autocomplete = new Autocomplete({
+      const autocomplete = new Autocomplete(DEFAULT_AUTOCOMPLETE_CONFIGURATION, {
         suggesters: [{ suggest: (): Promise<Suggestion[]> => late.promise }, { suggest: (): Suggestion[] => [{ text: "cab" }] }]
       });
 
@@ -71,7 +71,7 @@ describe("Autocomplete", () => {
     ])("drops late suggestions once %s", async(_, moveOn) => {
       const late = Promise.withResolvers<Suggestion[]>();
       const suggest = (prefix: string): Promise<Suggestion[]> | Suggestion[] => (prefix === "ca" ? late.promise : []);
-      const autocomplete = new Autocomplete({ suggesters: [{ suggest }] });
+      const autocomplete = new Autocomplete(DEFAULT_AUTOCOMPLETE_CONFIGURATION, { suggesters: [{ suggest }] });
 
       type(autocomplete, "ca");
       moveOn(autocomplete);
@@ -80,8 +80,56 @@ describe("Autocomplete", () => {
       expect(listTexts(autocomplete)).toEqual([]);
     });
 
+    test("keeps a late suggester's previous suggestions that still match while its next ones are on the way", async() => {
+      const late = Promise.withResolvers<Suggestion[]>();
+      const suggest = (prefix: string): Promise<Suggestion[]> | Suggestion[] => (prefix === "c" ? [{ text: "cat" }, { text: "cow" }] : late.promise);
+      const autocomplete = new Autocomplete(DEFAULT_AUTOCOMPLETE_CONFIGURATION, { suggesters: [{ suggest }] });
+
+      type(autocomplete, "c");
+      type(autocomplete, "ca");
+      const waitingTexts = listTexts(autocomplete);
+
+      late.resolve([{ text: "cat" }, { text: "cab" }]);
+      await flushMicrotasks();
+      expect([waitingTexts, listTexts(autocomplete)]).toEqual([["cat"], ["cat", "cab"]]);
+    });
+
+    test("tells kept suggestions how much of them is now typed", () => {
+      const suggest = (prefix: string): Promise<Suggestion[]> | Suggestion[] => (prefix === "c" ? [{ text: "cat" }] : new Promise(() => undefined));
+      const autocomplete = new Autocomplete(DEFAULT_AUTOCOMPLETE_CONFIGURATION, { suggesters: [{ suggest }] });
+
+      type(autocomplete, "c");
+      type(autocomplete, "ca");
+      expect(autocomplete.suggestions.value.map(suggestion => suggestion.matchedLength)).toEqual([2]);
+    });
+
+    test.each([
+      ["the list closed", (autocomplete: Autocomplete): void => autocomplete.close()],
+      ["the word was cleared", (autocomplete: Autocomplete): void => type(autocomplete, "")]
+    ])("keeps no previous suggestions once %s", (_, moveOn) => {
+      const suggest = (prefix: string): Promise<Suggestion[]> | Suggestion[] => (prefix === "c" ? [{ text: "cat" }] : new Promise(() => undefined));
+      const autocomplete = new Autocomplete(DEFAULT_AUTOCOMPLETE_CONFIGURATION, { suggesters: [{ suggest }] });
+
+      type(autocomplete, "c");
+      moveOn(autocomplete);
+      type(autocomplete, "ca");
+      expect(listTexts(autocomplete)).toEqual([]);
+    });
+
+    test("drops a late suggester's kept suggestions when it fails", async() => {
+      const late = Promise.withResolvers<Suggestion[]>();
+      const suggest = (prefix: string): Promise<Suggestion[]> | Suggestion[] => (prefix === "c" ? [{ text: "cat" }] : late.promise);
+      const autocomplete = new Autocomplete(DEFAULT_AUTOCOMPLETE_CONFIGURATION, { suggesters: [{ suggest }] });
+
+      type(autocomplete, "c");
+      type(autocomplete, "ca");
+      late.reject(new Error("offline"));
+      await flushMicrotasks();
+      expect(listTexts(autocomplete)).toEqual([]);
+    });
+
     test("keeps the other suggestions when a late suggester fails", async() => {
-      const autocomplete = new Autocomplete({
+      const autocomplete = new Autocomplete(DEFAULT_AUTOCOMPLETE_CONFIGURATION, {
         suggesters: [{ suggest: (): Promise<Suggestion[]> => Promise.reject(new Error("offline")) }, { suggest: (): Suggestion[] => [{ text: "cab" }] }]
       });
 
@@ -191,6 +239,21 @@ describe("Autocomplete", () => {
       expect(highlightedIndices).toEqual([1, 2, 0, 2]);
     });
 
+    test("swaps the arrows for a list that opens upward, so ↑ moves away from the field", () => {
+      const autocomplete = new Autocomplete({ direction: "up" }, {
+        suggesters: [{ suggest: (): Suggestion[] => [{ text: "cat" }, { text: "cab" }, { text: "cap" }] }]
+      });
+      const highlightedIndices: (number | null)[] = [];
+
+      type(autocomplete, "ca");
+
+      for (const key of ["ArrowUp", "ArrowUp", "ArrowDown"]) {
+        press(autocomplete, key);
+        highlightedIndices.push(autocomplete.highlightedIndex.value);
+      }
+      expect(highlightedIndices).toEqual([1, 2, 1]);
+    });
+
     test("starts past the first row on ArrowDown, since that row already shows as Tab's pick", () => {
       const { autocomplete } = setup();
 
@@ -272,7 +335,7 @@ describe("Autocomplete", () => {
 
     test("accepts the wildcard form of the first row on Shift+Tab", () => {
       const suggest = (): AutocompleteSuggestion[] => [{ text: "cat", acceptedText: "cat ", wildcardText: "*cat* " }];
-      const autocomplete = new Autocomplete({ suggesters: [{ suggest }] });
+      const autocomplete = new Autocomplete(DEFAULT_AUTOCOMPLETE_CONFIGURATION, { suggesters: [{ suggest }] });
       const textEdits: TextEdit[] = [];
 
       autocomplete.textEdits.on(textEdit => textEdits.push(textEdit));
@@ -291,7 +354,9 @@ describe("Autocomplete", () => {
 
     test("tells the suggestion it was accepted on Shift+Tab", () => {
       const onAccept = vi.fn();
-      const autocomplete = new Autocomplete({ suggesters: [{ suggest: (): Suggestion[] => [{ text: "no ai", onAccept }] }] });
+      const autocomplete = new Autocomplete(DEFAULT_AUTOCOMPLETE_CONFIGURATION, {
+        suggesters: [{ suggest: (): Suggestion[] => [{ text: "no ai", onAccept }] }]
+      });
 
       type(autocomplete, "no");
       press(autocomplete, "Tab", { shiftKey: true });

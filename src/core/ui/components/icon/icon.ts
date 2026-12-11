@@ -1,7 +1,7 @@
 import { Reactive, currentDocument } from "@/core/ui/h/h";
+import { SVG_NAMESPACE } from "@/core/ui/svg/svg_namespace";
 import { effect } from "@/core/utils/reactive/signal";
 
-const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const HEART_TOP_PATH = "a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5";
 const HEART_PATH = `M2 9.5${HEART_TOP_PATH}c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5`;
 const SIGNAL_LOW_PATH = "M6 20v-4";
@@ -15,6 +15,7 @@ const ICON_PATHS = {
   appWindow: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM2 8h20M6 4v4M10 4v4",
   arrowDownUp: "M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4",
   arrowRightToLine: "M17 12H3M11 18l6-6l-6-6M21 5v14",
+  arrowUp: "M12 19V5M5 12l7-7 7 7",
   arrowUpLeft: "M17 17L7 7M7 15V7h8",
   bookmark: "M19 21l-7-4l-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z",
   check: "M20 6L9 17l-5-5",

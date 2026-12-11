@@ -51,13 +51,6 @@ describe("createLightboxMouseListeners", () => {
     expect(handlers.dismiss).not.toHaveBeenCalled();
   });
 
-  test("dismisses on right mousedown", () => {
-    const { handlers, lightboxMouseListeners } = setup();
-
-    lightboxMouseListeners.onMousedown(new MouseEvent("mousedown", { button: 2, cancelable: true }));
-    expect(handlers.dismiss).toHaveBeenCalledOnce();
-  });
-
   test("opens the post page on middle click", () => {
     const { handlers, lightboxMouseListeners } = setup();
     const event = new MouseEvent("auxclick", { button: 1, cancelable: true });
@@ -74,36 +67,21 @@ describe("createLightboxMouseListeners", () => {
     expect(handlers.openPostPage).not.toHaveBeenCalled();
   });
 
-  test("blocks only the contextmenu that follows a right mousedown", () => {
-    const { lightboxMouseListeners } = setup();
-    const following = createContextmenuEvent();
-    const later = createContextmenuEvent();
-
-    lightboxMouseListeners.onMousedown(new MouseEvent("mousedown", { button: 2, view: window }));
-    window.dispatchEvent(following);
-    window.dispatchEvent(later);
-    expect([following.defaultPrevented, later.defaultPrevented]).toEqual([true, false]);
-  });
-
-  test("keeps the contextmenu that follows a right mousedown from reaching the element under the pointer", () => {
-    const { lightboxMouseListeners } = setup();
-    const tile = document.body.appendChild(document.createElement("div"));
-    const onContextmenu = vi.fn();
-
-    tile.addEventListener("contextmenu", onContextmenu);
-    lightboxMouseListeners.onMousedown(new MouseEvent("mousedown", { button: 2, view: window }));
-    tile.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
-    tile.remove();
-    expect(onContextmenu).not.toHaveBeenCalled();
-  });
-
-  test("stops blocking the contextmenu after another mousedown", () => {
-    const { lightboxMouseListeners } = setup();
+  test("dismisses on contextmenu without opening the browser menu", () => {
+    const { handlers, lightboxMouseListeners } = setup();
     const event = createContextmenuEvent();
 
-    lightboxMouseListeners.onMousedown(new MouseEvent("mousedown", { button: 2, view: window }));
-    window.dispatchEvent(new MouseEvent("mousedown"));
-    window.dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(false);
+    lightboxMouseListeners.onContextmenu(event);
+    expect(handlers.dismiss).toHaveBeenCalledOnce();
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  test("stays open on a contextmenu an element inside already handled", () => {
+    const { handlers, lightboxMouseListeners } = setup();
+    const event = createContextmenuEvent();
+
+    event.preventDefault();
+    lightboxMouseListeners.onContextmenu(event);
+    expect(handlers.dismiss).not.toHaveBeenCalled();
   });
 });

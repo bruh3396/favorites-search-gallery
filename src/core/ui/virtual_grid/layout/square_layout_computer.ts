@@ -19,6 +19,7 @@ export function computeSquareLayout(aspectRatios: readonly number[], gridFrame: 
     widths: new Float64Array(aspectRatios.length).fill(side),
     heights: new Float64Array(aspectRatios.length).fill(side),
     height: rowCount === 0 ? 0 : (rowCount * side) + ((rowCount - 1) * gap),
-    tallestCellHeight: rowCount === 0 ? 0 : side
+    tallestCellHeight: rowCount === 0 ? 0 : side,
+    rowGap: gap
   };
 }

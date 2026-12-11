@@ -5,14 +5,14 @@ import { VirtualGridPager } from "@/core/ui/virtual_grid/virtual_grid_pager";
 
 const COLUMN_COUNT = 3;
 
-class FakeVirtualGridHandle implements Pick<VirtualGridHandle, "lastTopIndex" | "isScrolledToEnd" | "scrollToIndex"> {
-  public readonly lastTopIndex = new Signal(COLUMN_COUNT - 1);
+class FakeVirtualGridHandle implements Pick<VirtualGridHandle, "firstIndexBelowTop" | "isScrolledToEnd" | "scrollToIndex"> {
+  public readonly firstIndexBelowTop = new Signal(COLUMN_COUNT);
   public readonly isScrolledToEnd = new Signal(false);
   public scrolledIndex = 0;
 
   public scrollToIndex(index: number): void {
     this.scrolledIndex = index;
-    this.lastTopIndex.value = (Math.floor(index / COLUMN_COUNT) * COLUMN_COUNT) + COLUMN_COUNT - 1;
+    this.firstIndexBelowTop.value = (Math.floor(index / COLUMN_COUNT) * COLUMN_COUNT) + COLUMN_COUNT;
   }
 }
 
@@ -47,10 +47,10 @@ describe("VirtualGridPager", () => {
   });
 
   describe("pageNumber", () => {
-    test("reports the page holding the last item starting at the grid's top", () => {
+    test("reports the page holding the last item that begins above the grid's top", () => {
       const { virtualGridPager, fakeVirtualGridHandle } = setup();
-      const pageNumbers = [3, 4, 9].map(lastTopIndex => {
-        fakeVirtualGridHandle.lastTopIndex.value = lastTopIndex;
+      const pageNumbers = [4, 5, 10].map(firstIndexBelowTop => {
+        fakeVirtualGridHandle.firstIndexBelowTop.value = firstIndexBelowTop;
         return virtualGridPager.pageNumber.value;
       });
 
@@ -60,7 +60,7 @@ describe("VirtualGridPager", () => {
     test("jumps to the last page once the grid is scrolled to its end", () => {
       const { virtualGridPager, fakeVirtualGridHandle } = setup();
 
-      fakeVirtualGridHandle.lastTopIndex.value = 5;
+      fakeVirtualGridHandle.firstIndexBelowTop.value = 6;
       fakeVirtualGridHandle.isScrolledToEnd.value = true;
       expect(virtualGridPager.pageNumber.value).toBe(3);
     });
@@ -68,7 +68,7 @@ describe("VirtualGridPager", () => {
     test("stays within the pages when the items shrink below the top item", () => {
       const { virtualGridPager, itemCount, fakeVirtualGridHandle } = setup();
 
-      fakeVirtualGridHandle.lastTopIndex.value = 9;
+      fakeVirtualGridHandle.firstIndexBelowTop.value = 10;
       itemCount.value = 2;
       expect(virtualGridPager.pageNumber.value).toBe(1);
     });
