@@ -10,6 +10,7 @@ import { Rule34Document } from "@/adapters/rule34/document/rule34_document";
 import { Rule34Fetch } from "@/adapters/rule34/client/rule34_fetch";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { isRetryableRule34Error } from "@/adapters/rule34/client/rule34_error";
+import { parseRule34AccountOptions } from "@/adapters/rule34/client/rule34_account_options_parser";
 import { parseRule34FavoritesPage } from "@/adapters/rule34/client/rule34_favorites_page_parser";
 import { parseRule34PostListPage } from "@/adapters/rule34/client/rule34_post_list_page_parser";
 import { parseRule34PostPage } from "@/adapters/rule34/client/rule34_post_page_parser";
@@ -57,20 +58,20 @@ export class Rule34Client {
     return createPostListPage(posts);
   }
 
-  public postPageUrl(postId: string): string {
-    return RULE34_URLS.postPage(postId);
+  public postUrl(postId: string): string {
+    return RULE34_URLS.post(postId);
   }
 
-  public postListUrl(searchQuery: string): string {
-    return RULE34_URLS.postList(searchQuery);
+  public postListUrl(searchQuery: string, pageIndex = 0): string {
+    return RULE34_URLS.postList(searchQuery, pageIndex);
   }
 
-  public postListPageUrl(searchQuery: string, pageIndex: number): string {
-    return RULE34_URLS.postListPage(searchQuery, pageIndex);
+  public wikiUrl(tag: string): string {
+    return RULE34_URLS.wiki(tag);
   }
 
-  public wikiPageUrl(tag: string): string {
-    return RULE34_URLS.wikiPage(tag);
+  public accountOptionsUrl(): string {
+    return RULE34_URLS.accountOptions();
   }
 
   public async fetchFavoritesPage(userId: string, pageIndex: number): Promise<Post[]> {
@@ -79,16 +80,27 @@ export class Rule34Client {
   }
 
   public async fetchFavoriteCount(userId: string): Promise<number> {
-    const html = await this.rateLimiter.run(() => this.fetchHtml(RULE34_URLS.profilePage(userId)));
+    const html = await this.rateLimiter.run(() => this.fetchHtml(RULE34_URLS.profile(userId)));
     return parseRule34ProfileFavoriteCount(html);
   }
 
   public fetchUserId(): Promise<string> {
-    return this.userIdRetrier.retry(async() => parseRule34UserId(await this.fetchHtml(RULE34_URLS.accountHomePage())));
+    return this.userIdRetrier.retry(async() => parseRule34UserId(await this.fetchHtml(RULE34_URLS.accountHome())));
+  }
+
+  public async fetchApiCredentials(): Promise<string | undefined> {
+    const accountOptionsUrl = RULE34_URLS.accountOptions();
+    const rule34AccountOptions = parseRule34AccountOptions(await this.fetchHtml(accountOptionsUrl));
+
+    if (rule34AccountOptions === undefined || new URLSearchParams(rule34AccountOptions.apiCredentials).get("api_key") !== "") {
+      return rule34AccountOptions?.apiCredentials;
+    }
+    const html = await this.fetchHtml(accountOptionsUrl, { method: "POST", body: rule34AccountOptions.apiKeyGenerationForm });
+    return parseRule34AccountOptions(html)?.apiCredentials;
   }
 
   public async fetchPostListPage(searchQuery: string, pageIndex: number): Promise<PostListPage> {
-    const html = await this.fetchHtml(RULE34_URLS.postListPage(searchQuery, pageIndex));
+    const html = await this.fetchHtml(RULE34_URLS.postList(searchQuery, pageIndex));
     const { posts, paginator } = parseRule34PostListPage(new DOMParser().parseFromString(html, "text/html"), this.dependencies.mintMedia);
 
     this.dependencies.rule34Document.keepPaginator(pageIndex, paginator);
@@ -97,7 +109,7 @@ export class Rule34Client {
 
   public async fetchPostPage(postId: string): Promise<CategorizedPost> {
     await Promise.all(this.favoritesFetches);
-    const html = await this.rateLimiter.run(() => this.fetchHtml(RULE34_URLS.postPage(postId)));
+    const html = await this.rateLimiter.run(() => this.fetchHtml(RULE34_URLS.post(postId)));
     return parseRule34PostPage(html, this.dependencies.mintMedia);
   }
 
@@ -110,8 +122,8 @@ export class Rule34Client {
     return running;
   }
 
-  private async fetchHtml(url: string): Promise<string> {
-    return (await sendRule34Request(this.dependencies.fetch, url)).text();
+  private async fetchHtml(url: string, init?: RequestInit): Promise<string> {
+    return (await sendRule34Request(this.dependencies.fetch, url, init)).text();
   }
 }
 

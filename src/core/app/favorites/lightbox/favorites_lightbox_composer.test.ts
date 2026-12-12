@@ -218,7 +218,7 @@ describe("composeFavoritesLightbox", () => {
     clickByText(view, "button", "Undo (3)");
     const undoneRestartCount = countRestarts();
 
-    clickByText(view, "button", "Clear Filters");
+    clickByText(view, "button", "Clear");
     expect([filteredRestartCount, removedRestartCount, undoneRestartCount, countRestarts()]).toEqual([2, 3, 4, 5]);
   });
 
@@ -265,13 +265,25 @@ describe("composeFavoritesLightbox", () => {
     expect([flippedShownId, readActiveQuery(favoritesWorkspace), readShownId(view, copyId)]).toEqual(["3", "solo", "1"]);
   });
 
+  test("undoes every change, returning to the origin and the favorite shown before the first", async() => {
+    const { favoritesWorkspace, view, copyId, openAt } = setup(["solo smile", "solo", "duo"]);
+
+    openAt(0);
+    await chooseTagItem(view, "solo", "Include2");
+    await chooseTagItem(view, "smile", "Exclude1");
+    const excludedShownId = readShownId(view, copyId);
+
+    clickByText(view, "button", "Undo All");
+    expect([excludedShownId, readActiveQuery(favoritesWorkspace), readShownId(view, copyId)]).toEqual(["2", "", "1"]);
+  });
+
   test("clears the filters, staying on the favorite it shows", async() => {
     const { favoritesWorkspace, view, copyId, openAt } = setup(["solo smile", "solo", "duo"]);
 
     openAt(0);
     await chooseTagItem(view, "solo", "Include2");
     await chooseTagItem(view, "smile", "Include1");
-    clickByText(view, "button", "Clear Filters");
+    clickByText(view, "button", "Clear");
     expect([readActiveQuery(favoritesWorkspace), readShownId(view, copyId)]).toEqual(["", "1"]);
   });
 

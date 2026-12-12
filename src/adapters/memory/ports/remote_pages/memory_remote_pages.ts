@@ -16,6 +16,14 @@ export class MemoryRemotePages implements RemotePages {
     return `#wiki-${encodeURIComponent(tag)}`;
   }
 
+  public accountOptionsUrl(): string {
+    return "#account-options";
+  }
+
+  public fetchApiCredentials(): Promise<string | undefined> {
+    return Promise.resolve(undefined);
+  }
+
   public postExists(postId: string): Promise<boolean> {
     return Promise.resolve(this.memoryClient.readPost(postId) !== undefined);
   }

@@ -128,6 +128,10 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
       undo: (): void => {
         recordSearchedTag(undefined);
         reopen(readFavoritesLightboxSearch().undo()!);
+      },
+      undoAll: (): void => {
+        recordSearchedTag(undefined);
+        reopen(readFavoritesLightboxSearch().undoAll()!);
       }
     }),
     favorite: {

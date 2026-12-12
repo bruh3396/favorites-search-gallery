@@ -11,24 +11,32 @@ describe("RULE34_URLS", () => {
   });
 
   test("addresses a tag's wiki search, encoding its tag", () => {
-    expect(RULE34_URLS.wikiPage("hatsune_miku_(cosplay)")).toBe("https://rule34.xxx/index.php?page=wiki&s=list&search=hatsune_miku_(cosplay)");
-    expect(RULE34_URLS.wikiPage("a&b")).toBe("https://rule34.xxx/index.php?page=wiki&s=list&search=a%26b");
+    expect(RULE34_URLS.wiki("hatsune_miku_(cosplay)")).toBe("https://rule34.xxx/index.php?page=wiki&s=list&search=hatsune_miku_(cosplay)");
+    expect(RULE34_URLS.wiki("a&b")).toBe("https://rule34.xxx/index.php?page=wiki&s=list&search=a%26b");
   });
 
   test("addresses a page of a search by its post offset", () => {
-    expect(RULE34_URLS.postListPage("apple banana", 2)).toBe("https://rule34.xxx/index.php?page=post&s=list&tags=apple%20banana&pid=84");
+    expect(RULE34_URLS.postList("apple banana", 2)).toBe("https://rule34.xxx/index.php?page=post&s=list&tags=apple%20banana&pid=84");
   });
 
-  test("addresses a post's page", () => {
-    expect(RULE34_URLS.postPage("42")).toBe("https://rule34.xxx/index.php?page=post&s=view&id=42");
+  test("addresses a search's first page without an offset", () => {
+    expect(RULE34_URLS.postList("apple", 0)).toBe(RULE34_URLS.postList("apple"));
+  });
+
+  test("addresses a post", () => {
+    expect(RULE34_URLS.post("42")).toBe("https://rule34.xxx/index.php?page=post&s=view&id=42");
   });
 
   test("addresses a user's profile", () => {
-    expect(RULE34_URLS.profilePage("9")).toBe("https://rule34.xxx/index.php?page=account&s=profile&id=9");
+    expect(RULE34_URLS.profile("9")).toBe("https://rule34.xxx/index.php?page=account&s=profile&id=9");
   });
 
   test("addresses the logged-in user's account home", () => {
-    expect(RULE34_URLS.accountHomePage()).toBe("https://rule34.xxx/index.php?page=account&s=home");
+    expect(RULE34_URLS.accountHome()).toBe("https://rule34.xxx/index.php?page=account&s=home");
+  });
+
+  test("addresses the logged-in user's account options", () => {
+    expect(RULE34_URLS.accountOptions()).toBe("https://rule34.xxx/index.php?page=account&s=options");
   });
 
   test("addresses adding, upvoting, and removing a favorite", () => {
@@ -38,6 +46,11 @@ describe("RULE34_URLS", () => {
   });
 
   test("addresses the tag autocomplete, encoding its query", () => {
-    expect(RULE34_URLS.autocomplete("a&b")).toBe("https://ac.rule34.xxx/public/autocomplete.php?q=a%26b");
+    expect(RULE34_URLS.autocomplete("a b")).toBe("https://ac.rule34.xxx/public/autocomplete.php?q=a%20b");
+  });
+
+  test("escapes the autocomplete query as the site stores tag names", () => {
+    expect(RULE34_URLS.autocomplete("don't")).toBe(`https://ac.rule34.xxx/public/autocomplete.php?q=${encodeURIComponent("don&#039;t")}`);
+    expect(RULE34_URLS.autocomplete("<3&\"")).toBe(`https://ac.rule34.xxx/public/autocomplete.php?q=${encodeURIComponent("&lt;3&amp;&quot;")}`);
   });
 });

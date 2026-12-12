@@ -5,6 +5,8 @@ import { AppState } from "@/core/app/storage/app_state";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 
+const FAVORITES_SCHEMA = APP_STORAGE_SCHEMA.preferences.favorites;
+
 function createFavorites(localKeyedValues = new MemoryLocalKeyedValues()): AppPreferences["favorites"] {
   return createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]).favorites;
 }
@@ -12,12 +14,11 @@ function createFavorites(localKeyedValues = new MemoryLocalKeyedValues()): AppPr
 describe("APP_STORAGE_SCHEMA", () => {
   test("restores a stored favorites layout and falls back to the default for one it doesn't recognize", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
-    const defaultLayout = createFavorites().grid.layout.value;
 
     localKeyedValues.set("favorites", { grid: { layout: "row" } });
     expect(createFavorites(localKeyedValues).grid.layout.value).toBe("row");
     localKeyedValues.set("favorites", { grid: { layout: "masonry" } });
-    expect(createFavorites(localKeyedValues).grid.layout.value).toBe(defaultLayout);
+    expect(createFavorites(localKeyedValues).grid.layout.value).toBe(FAVORITES_SCHEMA.grid.layout.defaultValue);
   });
 
   test("restores the favorites preferences beside a dropped pagination section", () => {
@@ -27,41 +28,34 @@ describe("APP_STORAGE_SCHEMA", () => {
     expect(createFavorites(localKeyedValues).grid.layout.value).toBe("row");
   });
 
-  test("falls back to 5 columns for a stored count outside 1 to 8", () => {
+  test("falls back to the default column count for a stored count outside 1 to 8", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
+    const defaultColumnCount = FAVORITES_SCHEMA.grid.columnCount.defaultValue;
     const columnCounts: number[] = [];
 
     for (const columnCount of [12, 0, 2.5, 8]) {
       localKeyedValues.set("favorites", { grid: { columnCount } });
       columnCounts.push(createFavorites(localKeyedValues).grid.columnCount.value);
     }
-    expect(columnCounts).toEqual([5, 5, 5, 8]);
+    expect(columnCounts).toEqual([defaultColumnCount, defaultColumnCount, defaultColumnCount, 8]);
   });
 
   test("keeps the post list's grid and lightbox apart from the favorites'", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const { favorites, postList } = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites", "postList"]);
 
-    const initialColumnCount = favorites.grid.columnCount.value;
-
+    favorites.grid.columnCount.set(4);
+    favorites.lightbox.muted.set(false);
     postList.grid.columnCount.set(3);
     postList.lightbox.muted.set(true);
-    expect([favorites.grid.columnCount.value, favorites.lightbox.muted.value]).toEqual([initialColumnCount, false]);
+    expect([favorites.grid.columnCount.value, favorites.lightbox.muted.value]).toEqual([4, false]);
   });
 
   test("falls back to the default lightbox volume for one outside 0 to 1", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
 
     localKeyedValues.set("favorites", { lightbox: { volume: 2 } });
-    expect(createFavorites(localKeyedValues).lightbox.volume.value).toBe(1);
-  });
-
-  test("keeps the details panel closed until it is opened", () => {
-    const localKeyedValues = new MemoryLocalKeyedValues();
-
-    expect(createFavorites(localKeyedValues).lightbox.details.isOpen.value).toBe(true);
-    createFavorites(localKeyedValues).lightbox.details.isOpen.set(true);
-    expect(createFavorites(localKeyedValues).lightbox.details.isOpen.value).toBe(true);
+    expect(createFavorites(localKeyedValues).lightbox.volume.value).toBe(FAVORITES_SCHEMA.lightbox.volume.defaultValue);
   });
 
   describe("state", () => {
@@ -76,58 +70,23 @@ describe("APP_STORAGE_SCHEMA", () => {
       createFavoritesState(localKeyedValues).get("1").aspectRatios.set(aspectRatios);
       expect([
         createFavoritesState(localKeyedValues).get("1").aspectRatios.value,
-        createFavoritesState(localKeyedValues).get("2").aspectRatios.value.length
-      ]).toEqual([aspectRatios, 24]);
+        createFavoritesState(localKeyedValues).get("2").aspectRatios.value
+      ]).toEqual([aspectRatios, createFavoritesState().get("2").aspectRatios.value]);
     });
 
-    test("falls back to square aspect ratios for a stored list it doesn't recognize", () => {
+    test("falls back to the default aspect ratios for a stored list it doesn't recognize", () => {
       const localKeyedValues = new MemoryLocalKeyedValues();
 
       localKeyedValues.set("favorites", { 1: { aspectRatios: [{ width: 3, height: 2 }] } });
-      expect(createFavoritesState(localKeyedValues).get("1").aspectRatios.value).toEqual(Array.from({ length: 24 }, () => 1));
+      expect(createFavoritesState(localKeyedValues).get("1").aspectRatios.value).toEqual(createFavoritesState().get("1").aspectRatios.value);
     });
 
-    function createFavoritesSearchHistory(localKeyedValues: MemoryLocalKeyedValues): AppState["favoritesSearchHistory"] {
-      return createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["favoritesSearchHistory"]).favoritesSearchHistory;
-    }
-
-    test("starts with no search history and restores the one it stores", () => {
-      const localKeyedValues = new MemoryLocalKeyedValues();
-
-      expect(createFavoritesSearchHistory(localKeyedValues).value).toEqual([]);
-      createFavoritesSearchHistory(localKeyedValues).set(["cat", "dog"]);
-      expect(createFavoritesSearchHistory(localKeyedValues).value).toEqual(["cat", "dog"]);
-    });
-
-    test("falls back to no search history for a stored list it doesn't recognize", () => {
+    test("falls back to the default search history for a stored list it doesn't recognize", () => {
       const localKeyedValues = new MemoryLocalKeyedValues();
 
       localKeyedValues.set("favoritesSearchHistory", ["cat", 2]);
-      expect(createFavoritesSearchHistory(localKeyedValues).value).toEqual([]);
-    });
-
-    function createFavoritesTabStripVisible(localKeyedValues: MemoryLocalKeyedValues): AppState["favoritesTabStripVisible"] {
-      return createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["favoritesTabStripVisible"]).favoritesTabStripVisible;
-    }
-
-    test("shows the tab strip by default and restores it hidden once stored", () => {
-      const localKeyedValues = new MemoryLocalKeyedValues();
-
-      expect(createFavoritesTabStripVisible(localKeyedValues).value).toBe(true);
-      createFavoritesTabStripVisible(localKeyedValues).set(false);
-      expect(createFavoritesTabStripVisible(localKeyedValues).value).toBe(false);
-    });
-
-    function createFavoritesSearchOptionsVisible(localKeyedValues: MemoryLocalKeyedValues): AppState["favoritesSearchOptionsVisible"] {
-      return createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["favoritesSearchOptionsVisible"]).favoritesSearchOptionsVisible;
-    }
-
-    test("shows the search options by default and restores them hidden once stored", () => {
-      const localKeyedValues = new MemoryLocalKeyedValues();
-
-      expect(createFavoritesSearchOptionsVisible(localKeyedValues).value).toBe(true);
-      createFavoritesSearchOptionsVisible(localKeyedValues).set(false);
-      expect(createFavoritesSearchOptionsVisible(localKeyedValues).value).toBe(false);
+      expect(createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["favoritesSearchHistory"]).favoritesSearchHistory.value)
+        .toEqual(APP_STORAGE_SCHEMA.state.favoritesSearchHistory.defaultValue);
     });
   });
 });

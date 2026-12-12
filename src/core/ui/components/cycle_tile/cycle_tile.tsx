@@ -1,15 +1,9 @@
-import { Icon, createIcon } from "@/core/ui/components/icon/icon";
 import { ControlChoice } from "@/core/ui/components/control/control_choice";
 import { ControlProps } from "@/core/ui/components/control/control_props";
+import { Icon } from "@/core/ui/components/icon/icon";
+import { TileButton } from "@/core/ui/components/tile_button/tile_button";
 import { computed } from "@/core/utils/reactive/signal";
 import { h } from "@/core/ui/h/h";
-
-export const CycleTileClass = {
-  root: "fsg-CycleTile",
-  icon: "fsg-CycleTile-icon",
-  label: "fsg-CycleTile-label",
-  value: "fsg-CycleTile-value"
-} as const;
 
 export interface CycleTileProps<Value> extends Pick<ControlProps<Value>, "value" | "onValueChange"> {
   icon: Icon;
@@ -22,16 +16,12 @@ export function CycleTile<Value>({ icon, label, controlChoices, value, offValue,
   const selectedIndex = computed(() => Math.max(controlChoices.findIndex(controlChoice => controlChoice.value === value.value), 0));
   const selectedChoice = computed(() => controlChoices[selectedIndex.value]);
   return (
-    <button
-      className={CycleTileClass.root}
-      type="button"
-      aria-label={computed(() => `${label}: ${selectedChoice.value.label}`)}
-      data-lit={computed(() => (offValue !== undefined && value.value === offValue ? null : ""))}
+    <TileButton
+      icon={computed(() => selectedChoice.value.icon ?? icon)}
+      label={label}
+      value={computed(() => selectedChoice.value.label)}
+      lit={computed(() => offValue === undefined || value.value !== offValue)}
       onClick={() => onValueChange(controlChoices[(selectedIndex.peek() + 1) % controlChoices.length].value)}
-    >
-      {createIcon(computed(() => selectedChoice.value.icon ?? icon), CycleTileClass.icon)}
-      <span className={CycleTileClass.label}>{label}</span>
-      <span className={CycleTileClass.value}>{computed(() => selectedChoice.value.label)}</span>
-    </button>
+    />
   );
 }

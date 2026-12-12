@@ -1,4 +1,4 @@
-.fsg-CycleTile {
+.fsg-TileButton {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -17,20 +17,20 @@
   transition: background-color var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard);
 }
 
-.fsg-CycleTile:hover {
+.fsg-TileButton:hover {
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
-.fsg-CycleTile[data-lit] {
+.fsg-TileButton[data-lit] {
   background: color-mix(in srgb, currentColor 18%, transparent);
 }
 
-.fsg-CycleTile:focus-visible {
+.fsg-TileButton:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
 
-.fsg-CycleTile-icon {
+.fsg-TileButton-icon {
   inline-size: 20px;
   block-size: 20px;
   fill: none;
@@ -40,26 +40,26 @@
   stroke-linejoin: round;
 }
 
-.fsg-CycleTile-label,
-.fsg-CycleTile-icon {
+.fsg-TileButton-label,
+.fsg-TileButton-icon {
   opacity: 0.8;
 }
 
-.fsg-CycleTile-value {
+.fsg-TileButton-value {
   font-size: 11px;
   opacity: 0.6;
 }
 
-.fsg-CycleTile[data-lit] :is(.fsg-CycleTile-label, .fsg-CycleTile-icon) {
+.fsg-TileButton[data-lit] :is(.fsg-TileButton-label, .fsg-TileButton-icon) {
   opacity: 1;
 }
 
-.fsg-CycleTile[data-lit] .fsg-CycleTile-value {
+.fsg-TileButton[data-lit] .fsg-TileButton-value {
   opacity: 0.87;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fsg-CycleTile {
+  .fsg-TileButton {
     transition: none;
   }
 }

@@ -75,6 +75,8 @@ function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], la
   const favoritesSearchIndex = new FavoritesSearchIndex(new StringInterner());
   const { grid: favoritesGridPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
   const { favoritesSearchOptionsVisible } = createStoredTree(APP_STORAGE_SCHEMA.state, new MemoryLocalKeyedValues(), ["favoritesSearchOptionsVisible"]);
+
+  favoritesSearchOptionsVisible.set(true);
   const watched = new Set<Element>();
   const scrollContainers: (Element | null)[] = [];
   const visibilityObserver: VisibilityObserver = {

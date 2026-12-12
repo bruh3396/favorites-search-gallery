@@ -19,6 +19,15 @@ describe("UndoStack", () => {
     expect(undoStack.pop()).toBeUndefined();
   });
 
+  test("unwinds to the first state pushed, emptying itself", () => {
+    const undoStack = new UndoStack<string>();
+
+    undoStack.push("first");
+    undoStack.push("second");
+    undoStack.push("third");
+    expect([undoStack.unwind(), undoStack.size.peek(), undoStack.unwind()]).toEqual(["first", 0, undefined]);
+  });
+
   test("counts its states as they change, unchanged by popping when empty", () => {
     const undoStack = new UndoStack<string>();
     const sizes: number[] = [];

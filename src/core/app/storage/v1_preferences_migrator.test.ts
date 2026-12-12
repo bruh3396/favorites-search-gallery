@@ -46,13 +46,12 @@ describe("migrateV1Preferences", () => {
     migrateV1Preferences(localKeyedValues);
 
     expect(readPreferences(localKeyedValues)).toEqual({
+      ...DEFAULT_PREFERENCES,
       theme: "dusk",
       postListEnabled: true,
       favoritesNativeHeaderVisible: false,
       favoritesLayout: "row",
-      postListLayout: "square",
-      favoritesThumbnailQuality: "high",
-      postListThumbnailQuality: "high"
+      postListLayout: "square"
     });
   });
 

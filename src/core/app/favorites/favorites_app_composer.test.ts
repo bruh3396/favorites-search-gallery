@@ -41,6 +41,7 @@ import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { ToastClass } from "@/core/ui/components/toast/toast";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
+import { buildAppStoredValues } from "@/core/app/storage/testing/app_stored_values_builder";
 import { composeFavoritesApp } from "@/core/app/favorites/favorites_app_composer";
 import { createPost } from "@/testing/post";
 import { createSnippet } from "@/testing/snippet";
@@ -194,10 +195,11 @@ describe("composeFavoritesApp", () => {
 
   test("uses the column count kept in the favorites preferences, not the post list's", async() => {
     const localKeyedValues = new MemoryLocalKeyedValues();
+    const { favorites, postList } = buildAppStoredValues(localKeyedValues).preferences;
 
-    localKeyedValues.set("favorites-search-gallery", {
-      preferences: { favorites: { grid: { layout: "column", columnCount: 4 } }, postList: { grid: { columnCount: 7 } } }
-    });
+    favorites.grid.layout.set("column");
+    favorites.grid.columnCount.set(4);
+    postList.grid.columnCount.set(7);
     const root = mount(localKeyedValues, [createPost({ id: "1", width: 100, height: 100 })]);
 
     await flushMicrotasks();
@@ -218,8 +220,10 @@ describe("composeFavoritesApp", () => {
 
   test("lays the grid out in the layout picked in the Settings tool", async() => {
     const localKeyedValues = new MemoryLocalKeyedValues();
+    const { grid } = buildAppStoredValues(localKeyedValues).preferences.favorites;
 
-    localKeyedValues.set("favorites-search-gallery", { preferences: { favorites: { grid: { layout: "column", columnCount: 4 } } } });
+    grid.layout.set("column");
+    grid.columnCount.set(4);
     const root = mount(localKeyedValues, [createPost({ id: "1", width: 100, height: 100 })]);
 
     await flushMicrotasks();
@@ -236,6 +240,8 @@ describe("composeFavoritesApp", () => {
 
   test("stores the always-shown tile heart when it is picked in the Settings tool", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
+
+    buildAppStoredValues(localKeyedValues).preferences.favorites.grid.tileHeartVisibility.set("off");
     const root = mount(localKeyedValues);
 
     root.querySelector<HTMLButtonElement>(`.${ActivityBarClass.item}[aria-label="Settings"]`)!.click();
@@ -243,22 +249,27 @@ describe("composeFavoritesApp", () => {
 
     [...tilesSection.querySelectorAll<HTMLButtonElement>(`.${SegmentedClass.option}`)].find(option => option.textContent === "Always")!.click();
 
-    expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({ preferences: { favorites: { grid: { tileHeartVisibility: "always" } } } });
+    expect(buildAppStoredValues(localKeyedValues).preferences.favorites.grid.tileHeartVisibility.value).toBe("always");
   });
 
   test("stores the post list on with the preferences both apps read when it is switched on in the Settings tool", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
+
+    buildAppStoredValues(localKeyedValues).preferences.shared.postListEnabled.set(false);
     const root = mount(localKeyedValues);
 
     root.querySelector<HTMLButtonElement>(`.${ActivityBarClass.item}[aria-label="Settings"]`)!.click();
     clickSettingsSwitch(root, "Enhanced Posts Page");
 
-    expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({ preferences: { shared: { postListEnabled: true } } });
+    expect(buildAppStoredValues(localKeyedValues).preferences.shared.postListEnabled.value).toBe(true);
   });
 
   test("hides the native header when it is switched off from the activity bar", () => {
+    const localKeyedValues = new MemoryLocalKeyedValues();
     const hostPage = new MemoryHostPage(true);
-    const root = mount(new MemoryLocalKeyedValues(), [], { hostPage });
+
+    buildAppStoredValues(localKeyedValues).preferences.favorites.nativeHeaderVisible.set(true);
+    const root = mount(localKeyedValues, [], { hostPage });
     const wasVisible = hostPage.headerVisible;
 
     root.querySelector<HTMLButtonElement>("button[aria-label=\"Site Header\"]")!.click();
@@ -266,7 +277,10 @@ describe("composeFavoritesApp", () => {
   });
 
   test("marks the app as below the native header until the header is switched off from the activity bar", () => {
-    const root = mount(new MemoryLocalKeyedValues(), [], { hostPage: new MemoryHostPage(true) });
+    const localKeyedValues = new MemoryLocalKeyedValues();
+
+    buildAppStoredValues(localKeyedValues).preferences.favorites.nativeHeaderVisible.set(true);
+    const root = mount(localKeyedValues, [], { hostPage: new MemoryHostPage(true) });
     const app = root.querySelector(`.${FavoritesAppClass.root}`)!;
     const wasMarked = app.hasAttribute("data-native-header-visible");
 
@@ -298,25 +312,27 @@ describe("composeFavoritesApp", () => {
     openThemeMenu(root);
     findThemeOption(root, "Cherry").click();
     expect(readThemeAccent(root)).toBe(`light-dark(${THEME_DEFINITIONS.cherry.lightColors.accent}, ${THEME_DEFINITIONS.cherry.darkColors.accent})`);
-    expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({ preferences: { shared: { theme: "cherry" } } });
+    expect(buildAppStoredValues(localKeyedValues).preferences.shared.theme.value).toBe("cherry");
   });
 
   test("previews a hovered theme without storing it, and restores the picked one when the pointer leaves", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
+
+    buildAppStoredValues(localKeyedValues).preferences.shared.theme.set("cherry");
     const root = mount(localKeyedValues);
 
     openThemeMenu(root);
     findThemeOption(root, "Forest").dispatchEvent(new PointerEvent("pointermove"));
     expect(readThemeAccent(root)).toBe(`light-dark(${THEME_DEFINITIONS.forest.lightColors.accent}, ${THEME_DEFINITIONS.forest.darkColors.accent})`);
-    expect(localKeyedValues.get("favorites-search-gallery")).not.toMatchObject({ preferences: { shared: { theme: "forest" } } });
+    expect(buildAppStoredValues(localKeyedValues).preferences.shared.theme.value).toBe("cherry");
     root.querySelector("[role=\"listbox\"]")!.dispatchEvent(new PointerEvent("pointerleave"));
-    expect(readThemeAccent(root)).toBe(`light-dark(${THEME_DEFINITIONS.native.lightColors.accent}, ${THEME_DEFINITIONS.native.darkColors.accent})`);
+    expect(readThemeAccent(root)).toBe(`light-dark(${THEME_DEFINITIONS.cherry.lightColors.accent}, ${THEME_DEFINITIONS.cherry.darkColors.accent})`);
   });
 
   test("applies the theme picked before on mount", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
 
-    localKeyedValues.set("favorites-search-gallery", { preferences: { shared: { theme: "forest" } } });
+    buildAppStoredValues(localKeyedValues).preferences.shared.theme.set("forest");
     const app = mount(localKeyedValues).querySelector<HTMLElement>(`.${AppRootClass.root}`)!;
 
     expect(app.style.getPropertyValue("--fsg-theme-surface"))
@@ -334,7 +350,7 @@ describe("composeFavoritesApp", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const hostPage = new MemoryHostPage(true);
 
-    localKeyedValues.set("favorites-search-gallery", { preferences: { favorites: { nativeHeaderVisible: false } } });
+    buildAppStoredValues(localKeyedValues).preferences.favorites.nativeHeaderVisible.set(false);
     const app = mount(localKeyedValues, [], { hostPage }).querySelector(`.${FavoritesAppClass.root}`)!;
 
     expect([hostPage.headerVisible, app.hasAttribute("data-native-header-visible")]).toEqual([false, false]);
@@ -342,53 +358,54 @@ describe("composeFavoritesApp", () => {
 
   test("puts every preference back to its default, live and in storage, once the reset is confirmed", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
+    const seededPreferences = buildAppStoredValues(localKeyedValues).preferences;
 
-    localKeyedValues.set("favorites-search-gallery", {
-      preferences: { shared: { theme: "forest" }, favorites: { grid: { layout: "flow" } }, postList: { grid: { columnCount: 7 } } }
-    });
+    seededPreferences.shared.theme.set("forest");
+    seededPreferences.favorites.grid.layout.set("flow");
+    seededPreferences.postList.grid.columnCount.set(7);
     const root = mount(localKeyedValues);
-
-    const { defaultValue: defaultColumnCount } = APP_STORAGE_SCHEMA.preferences.postList.grid.columnCount;
+    const { shared, favorites, postList } = APP_STORAGE_SCHEMA.preferences;
+    const { lightColors: lightThemeColors, darkColors: darkThemeColors } = THEME_DEFINITIONS[shared.theme.defaultValue];
 
     clickResetSettings(root);
-    expect(readThemeAccent(root)).toBe(`light-dark(${THEME_DEFINITIONS.native.lightColors.accent}, ${THEME_DEFINITIONS.native.darkColors.accent})`);
-    expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({
-      preferences: { shared: { theme: "native" }, favorites: { grid: { layout: "column" } }, postList: { grid: { columnCount: defaultColumnCount } } }
-    });
+    const resetPreferences = buildAppStoredValues(localKeyedValues).preferences;
+
+    expect(readThemeAccent(root)).toBe(`light-dark(${lightThemeColors.accent}, ${darkThemeColors.accent})`);
+    expect([resetPreferences.shared.theme.value, resetPreferences.favorites.grid.layout.value, resetPreferences.postList.grid.columnCount.value])
+      .toEqual([shared.theme.defaultValue, favorites.grid.layout.defaultValue, postList.grid.columnCount.defaultValue]);
   });
 
   test("changes nothing when the reset is declined", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const confirmer = new MemoryConfirmer(false);
 
-    localKeyedValues.set("favorites-search-gallery", { preferences: { shared: { theme: "forest" } } });
+    buildAppStoredValues(localKeyedValues).preferences.shared.theme.set("forest");
     clickResetSettings(mount(localKeyedValues, [], { confirmer }));
     expect(confirmer.questions).toHaveLength(1);
-    expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({ preferences: { shared: { theme: "forest" } } });
+    expect(buildAppStoredValues(localKeyedValues).preferences.shared.theme.value).toBe("forest");
   });
 
   test("keeps the site's color scheme, the open settings drawer and the app's state through a reset", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const hostPage = new MemoryHostPage();
-    const sizes = [{ width: 4, height: 3 }];
+    const aspectRatios = [4 / 3];
 
     hostPage.colorScheme = "dark";
-    localKeyedValues.set("favorites-search-gallery", { state: { favorites: { 1: { sizes } } } });
+    buildAppStoredValues(localKeyedValues).state.favorites.get("1").aspectRatios.set(aspectRatios);
     const root = mount(localKeyedValues, [], { hostPage });
 
     clickResetSettings(root);
+    const { preferences, state } = buildAppStoredValues(localKeyedValues);
+
     expect(hostPage.colorScheme).toBe("dark");
     expect(root.querySelector("button[aria-label=\"Reset Settings\"]")?.closest("[hidden]")).toBe(null);
-    expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({
-      preferences: { favorites: { activeTool: "settings" } },
-      state: { favorites: { 1: { sizes } } }
-    });
+    expect([preferences.favorites.activeTool.value, state.favorites.get("1").aspectRatios.value]).toEqual(["settings", aspectRatios]);
   });
 
   test("lists the keys of each command in the Keyboard Shortcuts tool, the user's own in place of the defaults", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
 
-    localKeyedValues.set("favorites-search-gallery", { preferences: { favorites: { keyBindingOverrides: { toggleZen: ["x"] } } } });
+    buildAppStoredValues(localKeyedValues).preferences.favorites.keyBindingOverrides.set({ toggleZen: ["x"] });
     const root = mount(localKeyedValues);
 
     root.querySelector<HTMLButtonElement>(`.${ActivityBarClass.item}[aria-label="Keyboard Shortcuts"]`)!.click();
@@ -398,16 +415,15 @@ describe("composeFavoritesApp", () => {
   test("puts every shortcut back to its default once the reset is confirmed, and keeps them through a settings reset", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
 
-    localKeyedValues.set("favorites-search-gallery", {
-      preferences: { shared: { lightboxKeyBindingOverrides: { showNext: ["n"] } }, favorites: { keyBindingOverrides: { toggleZen: ["x"] } } }
-    });
+    const seededPreferences = buildAppStoredValues(localKeyedValues).preferences;
+
+    seededPreferences.shared.lightboxKeyBindingOverrides.set({ showNext: ["n"] });
+    seededPreferences.favorites.keyBindingOverrides.set({ toggleZen: ["x"] });
     const root = mount(localKeyedValues);
 
     clickResetSettings(root);
-    const { preferences } = localKeyedValues.get("favorites-search-gallery") as {
-      preferences: { shared: { lightboxKeyBindingOverrides: unknown }; favorites: { keyBindingOverrides: unknown } };
-    };
-    const keptKeyBindingOverrides = [preferences.favorites.keyBindingOverrides, preferences.shared.lightboxKeyBindingOverrides];
+    const { preferences } = buildAppStoredValues(localKeyedValues);
+    const keptKeyBindingOverrides = [preferences.favorites.keyBindingOverrides.value, preferences.shared.lightboxKeyBindingOverrides.value];
 
     root.querySelector<HTMLButtonElement>(`.${ActivityBarClass.item}[aria-label="Keyboard Shortcuts"]`)!.click();
     root.querySelector<HTMLButtonElement>("button[aria-label=\"Reset Keyboard Shortcuts\"]")!.click();
@@ -449,15 +465,17 @@ describe("composeFavoritesApp", () => {
     const scheduler = new MemoryScheduler();
     const posts = [createPost({ id: "1", width: 300, height: 200 }), createPost({ id: "2", width: 100, height: 400 })];
 
+    const readAspectRatios = (): readonly number[] => buildAppStoredValues(localKeyedValues).state.favorites.get("1").aspectRatios.value;
+    const unrecordedAspectRatios = readAspectRatios();
+
     mount(localKeyedValues, posts, { scheduler });
     await flushMicrotasks();
-    expect(localKeyedValues.get("favorites-search-gallery")).not.toHaveProperty(["state", "favorites", "1", "aspectRatios"]);
+    const settlingAspectRatios = [readAspectRatios()];
+
     scheduler.advance(499);
-    expect(localKeyedValues.get("favorites-search-gallery")).not.toHaveProperty(["state", "favorites", "1", "aspectRatios"]);
+    settlingAspectRatios.push(readAspectRatios());
     scheduler.advance(1);
-    expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({
-      state: { favorites: { 1: { aspectRatios: [1.5, 0.25] } } }
-    });
+    expect([settlingAspectRatios, readAspectRatios()]).toEqual([[unrecordedAspectRatios, unrecordedAspectRatios], [1.5, 0.25]]);
   });
 
   test("stops watching a tab's tiles once another tab is shown", async() => {
@@ -518,7 +536,10 @@ describe("composeFavoritesApp", () => {
   });
 
   test("hides and shows the tab strip from the Tabs toggle, keeping the shown panel", () => {
-    const root = mount();
+    const localKeyedValues = new MemoryLocalKeyedValues();
+
+    buildAppStoredValues(localKeyedValues).state.favoritesTabStripVisible.set(true);
+    const root = mount(localKeyedValues);
     const queryPanel = (): Element | null => root.querySelector(`.${FavoritesSearchPanelClass.root}`);
     const isStripHidden = (): boolean => root.querySelector("[role=tablist]")!.closest("[hidden]") !== null;
     const toggle = root.querySelector<HTMLButtonElement>("button[aria-label=\"Tabs\"]")!;
@@ -559,7 +580,7 @@ describe("composeFavoritesApp", () => {
   test("draws the skeleton recorded for the favorites' owner", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
 
-    localKeyedValues.set("favorites-search-gallery", { state: { favorites: { 1: { aspectRatios: [4 / 3] } } } });
+    buildAppStoredValues(localKeyedValues).state.favorites.get("1").aspectRatios.set([4 / 3]);
     const shapes = readShapes(querySkeleton(mount(localKeyedValues)));
 
     expect(shapes).not.toHaveLength(0);
@@ -569,7 +590,7 @@ describe("composeFavoritesApp", () => {
   test("draws the default skeleton when only another owner's skeleton is recorded", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
 
-    localKeyedValues.set("favorites-search-gallery", { state: { favorites: { 2: { aspectRatios: [4 / 3] } } } });
+    buildAppStoredValues(localKeyedValues).state.favorites.get("2").aspectRatios.set([4 / 3]);
     const shapes = readShapes(querySkeleton(mount(localKeyedValues)));
 
     expect(shapes).not.toHaveLength(0);
@@ -592,7 +613,10 @@ describe("composeFavoritesApp", () => {
   test("morphs the lightbox's media into its favorite's tile on close", async() => {
     const scheduler = new MemoryScheduler();
     const posts = [createPost({ id: "1", media: { kind: "image", locator: "data:image/png;base64,AA==" } })];
-    const root = mount(new MemoryLocalKeyedValues(), posts, { scheduler });
+    const localKeyedValues = new MemoryLocalKeyedValues();
+
+    buildAppStoredValues(localKeyedValues).preferences.favorites.lightbox.mode.set("full");
+    const root = mount(localKeyedValues, posts, { scheduler });
 
     vi.spyOn(HTMLCanvasElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 100));
     onTestFinished(() => {
@@ -632,7 +656,7 @@ describe("composeFavoritesApp", () => {
   test("opens the lightbox bare in simple mode", async() => {
     const localKeyedValues = new MemoryLocalKeyedValues();
 
-    localKeyedValues.set("favorites-search-gallery", { preferences: { favorites: { lightbox: { mode: "simple" } } } });
+    buildAppStoredValues(localKeyedValues).preferences.favorites.lightbox.mode.set("simple");
     const root = mount(localKeyedValues, [createPost({ id: "1", media: { kind: "image", locator: "images/1" } })]);
 
     await flushMicrotasks();
@@ -672,7 +696,10 @@ describe("composeFavoritesApp", () => {
 
   test("saves the lightbox favorite's original, named by its id, from the download key", async() => {
     const fileSaver = new MemoryFileSaver();
-    const root = mount(new MemoryLocalKeyedValues(), [createPost({ id: "1", media: { kind: "image", locator: "images/1" } })], { fileSaver });
+    const localKeyedValues = new MemoryLocalKeyedValues();
+
+    buildAppStoredValues(localKeyedValues).preferences.favorites.lightbox.mode.set("full");
+    const root = mount(localKeyedValues, [createPost({ id: "1", media: { kind: "image", locator: "images/1" } })], { fileSaver });
 
     await flushMicrotasks();
     root.querySelector<HTMLAnchorElement>(`.${VirtualGridClass.root} .${TileClass.link}`)!.click();

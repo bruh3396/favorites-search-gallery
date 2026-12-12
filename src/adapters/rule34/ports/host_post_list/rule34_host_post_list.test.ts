@@ -23,7 +23,7 @@ function setup(): Setup {
   const readPostListPage = vi.fn((): PostListPage => LANDING_PAGE);
   const rule34Client = {
     readPostListPage,
-    postListPageUrl: (searchQuery: string, pageIndex: number): string => `https://example.com/?tags=${searchQuery}&page=${pageIndex}`
+    postListUrl: (searchQuery: string, pageIndex = 0): string => `https://example.com/?tags=${searchQuery}&page=${pageIndex}`
   };
   const rule34Document: Rule34Document = {
     readSearchQuery: (): string => "apple banana",

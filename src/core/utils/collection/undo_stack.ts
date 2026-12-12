@@ -21,4 +21,11 @@ export class UndoStack<T> {
     this.states.value = currentStates.slice(0, -1);
     return currentStates.at(-1);
   }
+
+  public unwind(): T | undefined {
+    const currentStates = this.states.peek();
+
+    this.states.value = [];
+    return currentStates[0];
+  }
 }

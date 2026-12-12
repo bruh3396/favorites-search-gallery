@@ -1,14 +1,16 @@
 .fsg-PostListFeedEdge {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 12px;
   min-block-size: 112px;
   padding-inline: 16px;
 }
 
 .fsg-PostListFeedEdge-end {
   display: flex;
-  flex: 1;
+  align-self: stretch;
   gap: 12px;
   align-items: center;
   margin: 0;

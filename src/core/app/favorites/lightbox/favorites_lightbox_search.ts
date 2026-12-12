@@ -89,12 +89,22 @@ export class FavoritesLightboxSearch {
 
   public undo(): Favorite | undefined {
     const searchState = this.undoStack.pop();
+    return searchState === undefined ? undefined : this.restore(searchState);
+  }
 
-    if (searchState === undefined) {
-      return undefined;
-    }
-    const { anchor, filters, favorite } = searchState;
+  public undoAll(): Favorite | undefined {
+    const searchState = this.undoStack.unwind();
+    return searchState === undefined ? undefined : this.restore(searchState);
+  }
 
+  public countFilteredFavorites(exactSearchTerm: ExactSearchTerm): number {
+    const { favoritesWorkspace } = this.dependencies;
+    const { favoritesSearchOptions } = this.#anchor.peek() ?? this.createAnchor(favoritesWorkspace.activeTabId.peek());
+    const filters = addToFilters(this.#filters.peek(), exactSearchTerm);
+    return favoritesWorkspace.countMatchedFavorites(buildAnchoredSearchOptions(favoritesSearchOptions, filters));
+  }
+
+  private restore({ anchor, filters, favorite }: SearchState): Favorite {
     if (anchor === null) {
       this.returnToOrigin();
       return favorite;
@@ -108,13 +118,6 @@ export class FavoritesLightboxSearch {
       this.showInScratchTab(buildAnchoredSearchOptions(anchor.favoritesSearchOptions, filters));
     }
     return favorite;
-  }
-
-  public countFilteredFavorites(exactSearchTerm: ExactSearchTerm): number {
-    const { favoritesWorkspace } = this.dependencies;
-    const { favoritesSearchOptions } = this.#anchor.peek() ?? this.createAnchor(favoritesWorkspace.activeTabId.peek());
-    const filters = addToFilters(this.#filters.peek(), exactSearchTerm);
-    return favoritesWorkspace.countMatchedFavorites(buildAnchoredSearchOptions(favoritesSearchOptions, filters));
   }
 
   private recordState(favorite: Favorite): void {

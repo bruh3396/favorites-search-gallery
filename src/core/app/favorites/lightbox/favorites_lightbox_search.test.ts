@@ -323,6 +323,28 @@ describe("FavoritesLightboxSearch", () => {
     });
   });
 
+  describe("undoAll", () => {
+    test("returns to the origin and the favorite shown before the first change, closing the tab it opened", () => {
+      const { favoritesWorkspace, favoritesLightboxSearch } = setup();
+
+      favoritesLightboxSearch.addFilter(createTagTerm("banana"), FIRST_SHOWN_FAVORITE);
+      favoritesLightboxSearch.addFilter(createTagTerm("cherry"), SECOND_SHOWN_FAVORITE);
+      favoritesLightboxSearch.search("durian", SECOND_SHOWN_FAVORITE);
+      const restoredFavorite = favoritesLightboxSearch.undoAll();
+
+      expect([
+        restoredFavorite, readQueries(favoritesWorkspace), readActiveIndex(favoritesWorkspace),
+        favoritesLightboxSearch.anchorQuery.peek(), readFilterLiterals(favoritesLightboxSearch), favoritesLightboxSearch.undoCount.peek()
+      ]).toEqual([FIRST_SHOWN_FAVORITE, ["apple"], 0, null, [], 0]);
+    });
+
+    test("returns nothing with nothing to undo", () => {
+      const { favoritesLightboxSearch } = setup();
+
+      expect(favoritesLightboxSearch.undoAll()).toBeUndefined();
+    });
+  });
+
   describe("countFilteredFavorites", () => {
     test("counts the active tab's results with the filter", () => {
       const { favoritesWorkspace, favoritesLightboxSearch } = setup([""]);

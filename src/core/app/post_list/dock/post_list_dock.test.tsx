@@ -11,6 +11,10 @@ interface Setup {
   element: HTMLElement;
   textarea: HTMLTextAreaElement;
   settings: HTMLElement;
+  tile: HTMLElement;
+  view: HTMLElement;
+  settingsViewOpen: Signal<boolean>;
+  closeSettingsView: () => void;
   query: Signal<string>;
   collapsed: Signal<boolean>;
   search: (query: string) => void;
@@ -24,6 +28,8 @@ interface Setup {
 
 function setup({ collapsed = false } = {}): Setup {
   const settingsChild = document.createElement("button");
+  const settingsViewChild = document.createElement("button");
+  const settingsViewOpen = new Signal(false);
   const options = {
     scriptVersion: "2.0.0-dev",
     query: new Signal("landscape -ai_generated"),
@@ -31,6 +37,10 @@ function setup({ collapsed = false } = {}): Setup {
     collapsed: new Signal(collapsed),
     getTextSpans: (): [] => [],
     search: vi.fn(),
+    settingsViewOpen,
+    closeSettingsView: vi.fn(() => {
+      settingsViewOpen.value = false;
+    }),
     collapse: vi.fn(),
     expand: vi.fn(),
     addColumn: vi.fn(),
@@ -42,6 +52,7 @@ function setup({ collapsed = false } = {}): Setup {
     <PostListDock
       {...options}
       settingsChild={settingsChild}
+      settingsViewChild={settingsViewChild}
       fieldPopupChild={null}
       textAssist={textAssist}
       activeDescendantElement={new Signal<HTMLElement | null>(null)}
@@ -54,6 +65,8 @@ function setup({ collapsed = false } = {}): Setup {
     element,
     textarea: element.querySelector("textarea")!,
     settings: element.querySelector<HTMLElement>("[role=group]")!,
+    tile: settingsChild,
+    view: settingsViewChild,
     dispose
   };
 }
@@ -71,6 +84,10 @@ function press(target: EventTarget, key: string): KeyboardEvent {
 
 function isShown(element: HTMLElement): boolean {
   return element.closest("[hidden]") === null;
+}
+
+function isUsable(element: HTMLElement): boolean {
+  return isShown(element) && element.closest("[inert]") === null;
 }
 
 afterEach(() => {
@@ -215,6 +232,51 @@ describe("PostListDock", () => {
     gear.click();
     press(settings.querySelector("button")!, "Escape");
     expect([isShown(settings), document.activeElement === gear]).toEqual([false, true]);
+  });
+
+  test("puts the view over the tiles while it's open, leaving only the uncovered one usable", () => {
+    const { element, tile, view, settingsViewOpen } = setup();
+
+    findButton(element, "Settings").click();
+    const usableBefore = [isUsable(tile), isUsable(view)];
+
+    settingsViewOpen.value = true;
+    expect([usableBefore, [isUsable(tile), isUsable(view)]]).toEqual([[true, false], [false, true]]);
+  });
+
+  test("marks whichever of the tiles and the view is covered, for styling", () => {
+    const { element, tile, view, settingsViewOpen } = setup();
+
+    findButton(element, "Settings").click();
+    settingsViewOpen.value = true;
+    expect([tile.closest("[data-covered]") !== null, view.closest("[data-covered]") !== null]).toEqual([true, false]);
+  });
+
+  test("goes back from the view to the tiles on Escape, keeping the settings open", () => {
+    const { element, settings, view, settingsViewOpen, closeSettingsView } = setup();
+
+    findButton(element, "Settings").click();
+    settingsViewOpen.value = true;
+    press(view, "Escape");
+    expect(closeSettingsView).toHaveBeenCalledOnce();
+    expect(isShown(settings)).toBe(true);
+  });
+
+  test("opens the settings when a view opens", () => {
+    const { settings, settingsViewOpen } = setup();
+
+    settingsViewOpen.value = true;
+    expect(isShown(settings)).toBe(true);
+  });
+
+  test("closes the view when the settings close, so they reopen on the tiles", () => {
+    const { element, settingsViewOpen, closeSettingsView } = setup();
+    const gear = findButton(element, "Settings");
+
+    gear.click();
+    settingsViewOpen.value = true;
+    gear.click();
+    expect(closeSettingsView).toHaveBeenCalledOnce();
   });
 
   test("closes the settings when the dock collapses", () => {

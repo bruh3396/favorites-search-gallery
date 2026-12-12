@@ -13,9 +13,11 @@ import { PostListPage } from "@/core/domain/post_list/post_list_page";
 import { PostListPager } from "@/core/app/post_list/post_list_pager";
 import { Signal } from "@/core/utils/reactive/signal";
 import { composePostListOverlay } from "@/core/app/post_list/post_list_overlay_composer";
+import { createApiConnection } from "@/core/features/api_connection/api_connection";
 import { createPostListService } from "@/core/features/post_list/post_list_service";
 import { createPosts } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
+import { createStoredValue } from "@/testing/stored_value";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 import { render } from "@/core/ui/h/h";
 
@@ -44,6 +46,10 @@ async function setup(): Promise<Setup> {
   const localKeyedValues = new MemoryLocalKeyedValues();
   const { postList: postListPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["postList"]);
   const appState = createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["postListDockCollapsed", "postListPageStripVisible", "postListSearchHistory"]);
+
+  postListPreferences.infiniteScrollEnabled.set(false);
+  appState.postListDockCollapsed.set(false);
+  appState.postListPageStripVisible.set(true);
   const fetches = new Map<number, PendingFetch>();
   const remotePostList = {
     fetchPage: (_searchQuery: string, index: number, onRetry: () => void): Promise<PostListPage> => {
@@ -66,10 +72,28 @@ async function setup(): Promise<Setup> {
   const viewportTop = new Signal(0);
   const isScrolledToEnd = new Signal(false);
   const scrollToFraction = vi.fn<(scrollFraction: number) => void>();
+  const remotePages = new MemoryRemotePages(new MemoryClient([]));
+  const apiConnection = createApiConnection({
+    apiCredentials: createStoredValue(""),
+    remoteApiAccess: { verify: () => Promise.resolve("accepted") },
+    remotePages
+  });
+  const apiViewOpen = new Signal(false);
   const { result: element } = render(document, () => composePostListOverlay({ scriptVersion: "2.0.0" }, {
     virtualGridHandle: { viewportTop, isScrolledToEnd, scrollToFraction },
     postListPager, postListService, hostPostList, navigator, postListPreferences,
-    remotePages: new MemoryRemotePages(new MemoryClient([])),
+    remotePages,
+    apiConnection,
+    apiViewOpen,
+    createApiPrompt: () => {
+      const apiPromptButton = document.createElement("button");
+
+      apiPromptButton.textContent = "Connect API for Faster Loading";
+      apiPromptButton.addEventListener("click", () => {
+        apiViewOpen.value = true;
+      });
+      return apiPromptButton;
+    },
     postListDockCollapsed: appState.postListDockCollapsed,
     postListPageStripVisible: appState.postListPageStripVisible,
     remoteTagSuggestions: new MemoryRemoteTagSuggestions({
@@ -198,13 +222,21 @@ describe("composePostListOverlay", () => {
     const { element, postListPreferences } = await setup();
     const { grid, lightbox, infiniteScrollEnabled, nativeSidebarVisible, nativeHeaderMode } = postListPreferences;
 
+    grid.layout.set("column");
+    grid.thumbnailQuality.set("medium");
+    grid.favoriteIndicator.set("marked");
+    grid.tileHeartVisibility.set("off");
+    lightbox.mode.set("full");
+    nativeSidebarVisible.set(true);
+    nativeHeaderMode.set("shown");
+
     for (const label of ["Layout", "Quality", "Favorites", "Heart", "Gallery", "Infinite", "Sidebar", "Header"]) {
       findTile(element, label).click();
     }
     expect([
       grid.layout.value, grid.thumbnailQuality.value, grid.favoriteIndicator.value, grid.tileHeartVisibility.value, lightbox.mode.value,
       infiniteScrollEnabled.value, nativeSidebarVisible.value, nativeHeaderMode.value
-    ]).toEqual(["row", "low", "dimmed", "hover", "off", true, false, "hidden"]);
+    ]).toEqual(["row", "high", "dimmed", "hover", "off", true, false, "hidden"]);
   });
 
   test("stores the collapse, hiding the pager bar until expanded", async() => {
@@ -357,5 +389,55 @@ describe("composePostListOverlay", () => {
     findButton(element.querySelector("nav")!, "Page 3").click();
     await flushMicrotasks();
     expect(postListPager.shownIndex.value).toBe(2);
+  });
+
+  test("opens the API view from the loading status, expanding the dock", async() => {
+    const { element, postListPager, appState } = await setup();
+    const field = element.querySelector<HTMLInputElement>("input[aria-label='API Credentials']")!;
+
+    appState.postListDockCollapsed.set(true);
+    postListPager.goToNext().catch(console.error);
+    await flushMicrotasks();
+    [...element.querySelectorAll("button")].find(button => button.textContent === "Connect API for Faster Loading")!.click();
+    expect([appState.postListDockCollapsed.value, field.closest("[hidden], [inert]") === null]).toEqual([false, true]);
+  });
+
+  test("connects the API automatically from its tile's view, saying to log in when there is no key", async() => {
+    const { element } = await setup();
+
+    findButton(element, "Settings").click();
+    findTile(element, "API").click();
+    [...element.querySelectorAll("button")].find(button => button.textContent === "Connect Automatically")!.click();
+    await flushMicrotasks();
+    expect(element.textContent).toContain("Log in to Rule34 first.");
+  });
+
+  test("connects the API from its tile's view by pasting credentials", async() => {
+    const { element } = await setup();
+    const field = element.querySelector<HTMLInputElement>("input[aria-label='API Credentials']")!;
+    const pasteEvent = new Event("paste", { bubbles: true, cancelable: true });
+
+    findButton(element, "Settings").click();
+    findTile(element, "API").click();
+    const wasFieldShown = field.closest("[hidden], [inert]") === null;
+
+    Object.assign(pasteEvent, { clipboardData: { getData: (): string => "&api_key=abc123&user_id=7" } });
+    field.dispatchEvent(pasteEvent);
+    await flushMicrotasks();
+    expect([wasFieldShown, findTile(element, "API").getAttribute("aria-label")]).toEqual([true, "API: On"]);
+  });
+
+  test("disconnects the API from its tile's view", async() => {
+    const { element } = await setup();
+    const field = element.querySelector<HTMLInputElement>("input[aria-label='API Credentials']")!;
+    const pasteEvent = new Event("paste", { bubbles: true, cancelable: true });
+
+    findButton(element, "Settings").click();
+    findTile(element, "API").click();
+    Object.assign(pasteEvent, { clipboardData: { getData: (): string => "&api_key=abc123&user_id=7" } });
+    field.dispatchEvent(pasteEvent);
+    await flushMicrotasks();
+    [...element.querySelectorAll("button")].find(button => button.textContent === "Disconnect")!.click();
+    expect(findTile(element, "API").getAttribute("aria-label")).toBe("API: Off");
   });
 });

@@ -26,6 +26,7 @@ import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TagSuggesterClass } from "@/core/features/autocomplete/tag_suggester";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
+import { buildAppStoredValues } from "@/core/app/storage/testing/app_stored_values_builder";
 import { composeMobileFavoritesApp } from "@/core/app/mobile_favorites/mobile_favorites_app_composer";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
@@ -36,7 +37,7 @@ interface Setup {
   history: MemoryHistory;
 }
 
-function mount(posts: Post[] = [], remoteTagDictionary = new MemoryRemoteTagDictionary()): Setup {
+function mount(posts: Post[] = [], remoteTagDictionary = new MemoryRemoteTagDictionary(), localKeyedValues = new MemoryLocalKeyedValues()): Setup {
   const container = document.createElement("div");
   const memoryClient = new MemoryClient(posts);
   const hostPage = new MemoryHostPage(true);
@@ -58,7 +59,7 @@ function mount(posts: Post[] = [], remoteTagDictionary = new MemoryRemoteTagDict
     viewport,
     scheduler: new MemoryScheduler(),
     randomSource: new MemoryRandomSource(),
-    storedValueStorage: new MemoryLocalKeyedValues(),
+    storedValueStorage: localKeyedValues,
     hostPage,
     history
   }).mount(container);
@@ -88,9 +89,12 @@ describe("composeMobileFavoritesApp", () => {
   });
 
   test("colors the browser's chrome with the theme's sunken color", () => {
-    const { hostPage } = mount();
+    const localKeyedValues = new MemoryLocalKeyedValues();
 
-    expect(hostPage.chromeColor).toBe(THEME_DEFINITIONS.native.darkColors.sunken);
+    buildAppStoredValues(localKeyedValues).preferences.shared.theme.set("cherry");
+    const { hostPage } = mount([], new MemoryRemoteTagDictionary(), localKeyedValues);
+
+    expect(hostPage.chromeColor).toBe(THEME_DEFINITIONS.cherry.darkColors.sunken);
   });
 
   test("follows the keyboard's height in the app's styles", () => {

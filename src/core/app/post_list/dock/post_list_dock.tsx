@@ -20,6 +20,8 @@ export const PostListDockClass = {
   popup: "fsg-PostListDock-popup",
   expandButton: "fsg-PostListDock-expandButton",
   settings: "fsg-PostListDock-settings",
+  settingsTiles: "fsg-PostListDock-settingsTiles",
+  settingsView: "fsg-PostListDock-settingsView",
   credit: "fsg-PostListDock-credit",
   creditLogo: "fsg-PostListDock-creditLogo",
   creditVersion: "fsg-PostListDock-creditVersion"
@@ -33,11 +35,14 @@ export interface PostListDockProps {
   submittedQueries: Readable<readonly string[]>;
   collapsed: Readable<boolean>;
   settingsChild: Child;
+  settingsViewChild: Child;
+  settingsViewOpen: Readable<boolean>;
   fieldPopupChild: Child;
   textAssist: TextAssist;
   activeDescendantElement: Readable<HTMLElement | null>;
   getTextSpans: (text: string) => readonly SearchBoxTextSpan[];
   search: (query: string) => void;
+  closeSettingsView: () => void;
   collapse: () => void;
   expand: () => void;
   addColumn: () => void;
@@ -46,8 +51,8 @@ export interface PostListDockProps {
 }
 
 export function PostListDock({
-  scriptVersion, query, submittedQueries, collapsed, settingsChild, fieldPopupChild, textAssist, activeDescendantElement, getTextSpans,
-  search, collapse, expand, addColumn, removeColumn, onFocusedChange
+  scriptVersion, query, submittedQueries, collapsed, settingsChild, settingsViewChild, settingsViewOpen, fieldPopupChild, textAssist,
+  activeDescendantElement, getTextSpans, search, closeSettingsView, collapse, expand, addColumn, removeColumn, onFocusedChange
 }: PostListDockProps): HTMLElement {
   const text = new Signal("");
   const settingsOpen = new Signal(false);
@@ -67,11 +72,24 @@ export function PostListDock({
   const root = (
     <div className={PostListDockClass.root}>
       <div className={PostListDockClass.settings} role="group" aria-label="Settings" hidden={computed(() => !settingsOpen.value)}>
-        {settingsChild}
-        <div className={PostListDockClass.credit}>
-          {createIcon("logo", PostListDockClass.creditLogo)}
-          Favorites Search Gallery
-          <span className={PostListDockClass.creditVersion}>{scriptVersion.split("-")[0]}</span>
+        <div
+          className={PostListDockClass.settingsTiles}
+          inert={settingsViewOpen}
+          data-covered={computed(() => (settingsViewOpen.value ? "" : null))}
+        >
+          {settingsChild}
+          <div className={PostListDockClass.credit}>
+            {createIcon("logo", PostListDockClass.creditLogo)}
+            Favorites Search Gallery
+            <span className={PostListDockClass.creditVersion}>{scriptVersion.split("-")[0]}</span>
+          </div>
+        </div>
+        <div
+          className={PostListDockClass.settingsView}
+          inert={computed(() => !settingsViewOpen.value)}
+          data-covered={computed(() => (settingsViewOpen.value ? null : ""))}
+        >
+          {settingsViewChild}
         </div>
       </div>
       <div className={PostListDockClass.popup}>{fieldPopupChild}</div>
@@ -102,6 +120,16 @@ export function PostListDock({
       settingsOpen.value = false;
     }
     expandButton.hidden = !collapsed.value;
+  });
+  effect(() => {
+    if (settingsViewOpen.value) {
+      settingsOpen.value = true;
+    }
+  });
+  effect(() => {
+    if (!settingsOpen.value && settingsViewOpen.peek()) {
+      closeSettingsView();
+    }
   });
   effect(() => {
     settingsButton.setAttribute("aria-expanded", String(settingsOpen.value));
@@ -144,8 +172,14 @@ export function PostListDock({
   root.addEventListener("focusin", event => reportFocus(event.target));
   root.addEventListener("focusout", event => reportFocus(event.relatedTarget));
   root.addEventListener("keydown", event => {
-    if (event.key === "Escape" && !event.defaultPrevented && settingsOpen.peek()) {
-      event.preventDefault();
+    if (event.key !== "Escape" || event.defaultPrevented || !settingsOpen.peek()) {
+      return;
+    }
+    event.preventDefault();
+
+    if (settingsViewOpen.peek()) {
+      closeSettingsView();
+    } else {
       settingsOpen.value = false;
       settingsButton.focus();
     }

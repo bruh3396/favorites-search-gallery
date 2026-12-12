@@ -32,7 +32,7 @@
 @import "./components/progress_arc/progress_arc.css" layer(components);
 @import "./components/page_stepper/page_stepper.css" layer(components);
 @import "./components/page_strip/page_strip.css" layer(components);
-@import "./components/cycle_tile/cycle_tile.css" layer(components);
+@import "./components/tile_button/tile_button.css" layer(components);
 @import "./components/scroll_scrubber/scroll_scrubber.css" layer(components);
 @import "./components/floating_pill/floating_pill.css" layer(components);
 @import "./components/search_box/search_box.css" layer(components);

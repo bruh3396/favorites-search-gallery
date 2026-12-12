@@ -16,6 +16,7 @@ const ICON_PATHS = {
   arrowRightToLine: "M17 12H3M11 18l6-6l-6-6M21 5v14",
   arrowUp: "M12 19V5M5 12l7-7 7 7",
   arrowUpLeft: "M17 17L7 7M7 15V7h8",
+  bolt: "M13 3L5 13h6l-1 8l8-10h-6z",
   bookmark: "M19 21l-7-4l-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z",
   check: "M20 6L9 17l-5-5",
   chevronDown: "M6 9l6 6l6-6",

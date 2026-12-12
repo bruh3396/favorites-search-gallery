@@ -52,6 +52,9 @@ function setup(): Setup {
   const localKeyedValues = new MemoryLocalKeyedValues();
   const { favorites: favoritesPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]);
   const { favoritesTabStripVisible } = createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["favoritesTabStripVisible"]);
+
+  favoritesPreferences.nativeHeaderVisible.set(true);
+  favoritesTabStripVisible.set(true);
   const tabs = new Signal<readonly Tab<unknown>[]>(createTabs(1));
   const keyBindings: Setup["keyBindings"] = new Signal({
     toggleHeader: ["h"], toggleTabs: ["t"], toggleSplitViewTab: [], toggleZen: ["z"], openNewTab: ["n"], toggleSettings: [","],

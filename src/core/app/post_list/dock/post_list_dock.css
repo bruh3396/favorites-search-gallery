@@ -106,15 +106,31 @@
   inset-inline-end: 0;
   inset-block-end: calc(100% + 10px);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  inline-size: 420px;
+  inline-size: 340px;
   padding: 8px;
   border-radius: 22px;
 }
 
 .fsg-PostListDock-settings[hidden] {
   display: none;
+}
+
+.fsg-PostListDock-settingsTiles {
+  display: grid;
+  grid-area: 1 / 1;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.fsg-PostListDock-settingsView {
+  display: flex;
+  grid-area: 1 / 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+:is(.fsg-PostListDock-settingsTiles, .fsg-PostListDock-settingsView)[data-covered] {
+  visibility: hidden;
 }
 
 .fsg-PostListDock-credit {

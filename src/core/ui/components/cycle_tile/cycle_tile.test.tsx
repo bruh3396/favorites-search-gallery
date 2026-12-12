@@ -1,11 +1,10 @@
-import { CycleTile, CycleTileClass } from "@/core/ui/components/cycle_tile/cycle_tile";
 import { Icon, createIcon } from "@/core/ui/components/icon/icon";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import CYCLE_TILE_CSS from "@/core/ui/components/cycle_tile/cycle_tile.css?inline";
 import { ControlChoice } from "@/core/ui/components/control/control_choice";
+import { CycleTile } from "@/core/ui/components/cycle_tile/cycle_tile";
 import { Signal } from "@/core/utils/reactive/signal";
-import { expectClassesStyled } from "@/testing/css_utilities";
+import { TileButtonClass } from "@/core/ui/components/tile_button/tile_button";
 
 type Value = "off" | "hover" | "always";
 
@@ -52,7 +51,7 @@ describe("CycleTile", () => {
   test("shows its label and the chosen value", () => {
     const { element } = setup({ value: "hover" });
 
-    expect([readText(element, CycleTileClass.label), readText(element, CycleTileClass.value), element.getAttribute("aria-label")])
+    expect([readText(element, TileButtonClass.label), readText(element, TileButtonClass.value), element.getAttribute("aria-label")])
       .toEqual(["Heart", "Hover", "Heart: Hover"]);
   });
 
@@ -74,7 +73,7 @@ describe("CycleTile", () => {
     const { element, value } = setup();
 
     value.value = "always";
-    expect(readText(element, CycleTileClass.value)).toBe("Always");
+    expect(readText(element, TileButtonClass.value)).toBe("Always");
   });
 
   test("shows the chosen value's own icon, else its own", () => {
@@ -106,10 +105,7 @@ describe("CycleTile", () => {
 
     dispose();
     value.value = "always";
-    expect(readText(element, CycleTileClass.value)).toBe("Off");
+    expect(readText(element, TileButtonClass.value)).toBe("Off");
   });
 
-  test("styles every class it sets", () => {
-    expectClassesStyled(CycleTileClass, CYCLE_TILE_CSS);
-  });
 });

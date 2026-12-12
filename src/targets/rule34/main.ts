@@ -35,6 +35,7 @@ import { RULE34_PAGE_SIZE } from "@/adapters/rule34/client/rule34_page_size";
 import { RandomSource } from "@/core/utils/random/random_source";
 import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { Rule34ApiClient } from "@/adapters/rule34_api/client/rule34_api_client";
+import { Rule34ApiRemoteApiAccess } from "@/adapters/rule34_api/ports/remote_api_access/rule34_api_remote_api_access";
 import { Rule34ApiRemotePostList } from "@/adapters/rule34_api/ports/remote_post_list/rule34_api_remote_post_list";
 import { Rule34CdnClient } from "@/adapters/rule34_cdn/client/rule34_cdn_client";
 import { Rule34CdnRemoteMedia } from "@/adapters/rule34_cdn/ports/remote_media/rule34_cdn_remote_media";
@@ -264,14 +265,21 @@ function startPostListApp(environment: Environment, {
   if (!sharedPreferences.postListEnabled.peek()) {
     return;
   }
+  const { apiCredentials } = sharedPreferences;
+  const rule34ApiClient = new Rule34ApiClient({ fetch, mintMedia });
   const remotePostList = new FallbackRemotePostList({
     primaryRemotePostList: new Rule34ApiRemotePostList({
       pageSize: RULE34_PAGE_SIZE.postList,
       blacklistedTags: environment.blacklistedTags,
       isAiFilterEnabled: rule34Document.isAiFilterEnabled()
     }, {
-      rule34ApiClient: new Rule34ApiClient({ fetch, mintMedia }),
-      readRule34ApiCredentials: (): undefined => undefined,
+      rule34ApiClient,
+      readApiCredentials: (): string => apiCredentials.peek(),
+      onRejected: (rejectedApiCredentials): void => {
+        if (apiCredentials.peek() === rejectedApiCredentials) {
+          apiCredentials.set("");
+        }
+      },
       scheduler
     }),
     fallbackRemotePostList: new Rule34RemotePostList({ rule34Client, scheduler })
@@ -293,6 +301,8 @@ function startPostListApp(environment: Environment, {
     remoteMedia: new Rule34CdnRemoteMedia(rule34CdnClient),
     remotePages: new Rule34RemotePages({ rule34Client, scheduler, randomSource }),
     remotePostList,
+    remoteApiAccess: new Rule34ApiRemoteApiAccess({ rule34ApiClient }),
+    apiCredentials,
     hostPostList,
     storedValueStorage: localKeyedValues,
     navigator: new BrowserNavigator(),

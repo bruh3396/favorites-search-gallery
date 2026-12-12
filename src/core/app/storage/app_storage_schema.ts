@@ -30,7 +30,7 @@ const isFavoritesColumnCount = createColumnCountGuard(FAVORITES_SETTING_RANGES.c
 const POST_GRID = {
   layout: createStoredValueDefinition<GridLayoutKind>("column", createOneOfGuard(GRID_LAYOUT_KINDS)),
   columnCount: createStoredValueDefinition(5, isFavoritesColumnCount),
-  thumbnailQuality: createStoredValueDefinition<ThumbnailQuality>("high", createOneOfGuard(THUMBNAIL_QUALITIES)),
+  thumbnailQuality: createStoredValueDefinition<ThumbnailQuality>("medium", createOneOfGuard(THUMBNAIL_QUALITIES)),
   tileHeartVisibility: createStoredValueDefinition<TileHeartVisibility>("off", createOneOfGuard(TILE_HEART_VISIBILITIES))
 };
 
@@ -50,6 +50,7 @@ export const APP_STORAGE_SCHEMA = {
   preferences: {
     shared: {
       postListEnabled: createStoredValueDefinition(false),
+      apiCredentials: createStoredValueDefinition(""),
       theme: createStoredValueDefinition<Theme>(DEFAULT_THEME, createOneOfGuard(THEMES)),
       glassEnabled: createStoredValueDefinition(false),
       lightboxKeyBindingOverrides: createStoredValueDefinition<KeyBindingOverrides<LightboxCommand>>({}, isKeyBindingOverrides)

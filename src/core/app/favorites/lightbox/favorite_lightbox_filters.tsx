@@ -18,6 +18,7 @@ export const FavoriteLightboxFiltersClass = {
 } as const;
 
 const CLEARABLE_FILTER_COUNT = 2;
+const UNDOABLE_ALL_COUNT = 2;
 
 export interface FavoriteLightboxFiltersProps {
   anchorQuery: Readable<string | null>;
@@ -27,10 +28,11 @@ export interface FavoriteLightboxFiltersProps {
   clearFilters: () => void;
   undoCount: Readable<number>;
   undo: () => void;
+  undoAll: () => void;
 }
 
 export function FavoriteLightboxFilters({
-  anchorQuery, filters, tagCategoryLibrary, removeFilter, clearFilters, undoCount, undo
+  anchorQuery, filters, tagCategoryLibrary, removeFilter, clearFilters, undoCount, undo, undoAll
 }: FavoriteLightboxFiltersProps): HTMLElement {
   const root = <ul className={FavoriteLightboxFiltersClass.root} /> as HTMLElement;
   const createFiltersScope = captureScope();
@@ -71,7 +73,7 @@ export function FavoriteLightboxFilters({
         <li>
           <button type="button" className={FavoriteLightboxFiltersClass.action} onClick={clearFilters}>
             {createIcon("close", FavoriteLightboxFiltersClass.icon)}
-            Clear Filters
+            Clear
           </button>
         </li> as HTMLElement
       ]),
@@ -80,6 +82,14 @@ export function FavoriteLightboxFilters({
           <button type="button" className={FavoriteLightboxFiltersClass.action} onClick={undo}>
             {createIcon("undo", FavoriteLightboxFiltersClass.icon)}
             {currentUndoCount > 1 ? `Undo (${currentUndoCount})` : "Undo"}
+          </button>
+        </li> as HTMLElement
+      ]),
+      ...(currentUndoCount < UNDOABLE_ALL_COUNT ? [] : [
+        <li>
+          <button type="button" className={FavoriteLightboxFiltersClass.action} onClick={undoAll}>
+            {createIcon("rotateCcw", FavoriteLightboxFiltersClass.icon)}
+            Undo All
           </button>
         </li> as HTMLElement
       ])

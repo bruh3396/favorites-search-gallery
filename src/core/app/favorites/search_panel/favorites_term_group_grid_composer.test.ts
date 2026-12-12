@@ -18,6 +18,7 @@ import { StringInterner } from "@/core/utils/string/string_interner";
 import { TermGroupCellClass } from "@/core/app/favorites/search_panel/term_group_cell";
 import { TermGroupSortKey } from "@/core/app/favorites/workspace/term_group_sort_key";
 import { ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
+import { ThumbnailQuality } from "@/core/features/thumbnails/thumbnail_quality";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
@@ -52,9 +53,13 @@ interface SetupOptions {
   artists?: readonly string[];
   viewportHeight?: number;
   columnCount?: number;
+  thumbnailQuality?: ThumbnailQuality;
 }
 
-function setup(posts: Post[] = POSTS, { query = "", artists = ARTISTS, viewportHeight = SHOWN_SIZE.height, columnCount }: SetupOptions = {}): Setup {
+function setup(
+  posts: Post[] = POSTS,
+  { query = "", artists = ARTISTS, viewportHeight = SHOWN_SIZE.height, columnCount, thumbnailQuality }: SetupOptions = {}
+): Setup {
   const favoritesSearchIndex = new FavoritesSearchIndex(new StringInterner());
 
   favoritesSearchIndex.rebuild(new FavoritesCollection(new StringInterner()).append(posts));
@@ -65,6 +70,10 @@ function setup(posts: Post[] = POSTS, { query = "", artists = ARTISTS, viewportH
 
   if (columnCount !== undefined) {
     favoritesGridPreferences.columnCount.set(columnCount);
+  }
+
+  if (thumbnailQuality !== undefined) {
+    favoritesGridPreferences.thumbnailQuality.set(thumbnailQuality);
   }
   const sizeObserver = new MemorySizeObserver();
   const scrollContainer = document.createElement("div");
@@ -232,7 +241,7 @@ describe("composeFavoritesTermGroupGrid", () => {
   test("prefetches the thumbnails of the cells ahead of the viewport at few enough columns", () => {
     const artists = Array.from({ length: 60 }, (_, index) => `artist_${index}`);
     const posts = artists.map((artist, index) => createPost({ id: String(index), tags: artist, media: { kind: "image", locator: artist } }));
-    const { thumbnailPrefetch } = setup(posts, { artists, viewportHeight: 1, columnCount: 4 });
+    const { thumbnailPrefetch } = setup(posts, { artists, viewportHeight: 1, columnCount: 4, thumbnailQuality: "high" });
     const prefetchedLocators = thumbnailPrefetch.mock.calls.flatMap(([thumbnailRequests]) => thumbnailRequests.map(({ media }) => media.locator));
 
     expect(prefetchedLocators.length > 0 && prefetchedLocators.every(locator => artists.includes(locator))).toBe(true);

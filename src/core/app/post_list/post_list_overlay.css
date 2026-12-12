@@ -20,7 +20,7 @@
 
 .fsg-PostListOverlay-side {
   position: absolute;
-  inset-inline-start: calc(100% + 12px);
+  inset-inline-start: calc(100% + 8px);
   inset-block-end: 0;
   inline-size: max-content;
 }

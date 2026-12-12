@@ -1,3 +1,4 @@
+import { Child, h } from "@/core/ui/h/h";
 import { FAVORITE_INDICATORS, FavoriteIndicator } from "@/core/ui/post_grid/tile/favorite_indicator";
 import { LIGHTBOX_MODES, LIGHTBOX_MODE_DEFINITIONS, LightboxMode } from "@/core/features/lightbox/lightbox_mode";
 import { NATIVE_HEADER_MODES, NativeHeaderMode } from "@/core/app/post_list/native_header_mode";
@@ -6,6 +7,7 @@ import { ScrollHeading, ScrollHeadingConfiguration, updateScrollHeading } from "
 import { Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { THUMBNAIL_QUALITIES, THUMBNAIL_QUALITY_DEFINITIONS, ThumbnailQuality } from "@/core/features/thumbnails/thumbnail_quality";
 import { TILE_HEART_VISIBILITIES, TILE_HEART_VISIBILITY_DEFINITIONS, TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";
+import { ApiConnection } from "@/core/features/api_connection/api_connection";
 import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { ControlChoice } from "@/core/ui/components/control/control_choice";
 import { CycleTile } from "@/core/ui/components/cycle_tile/cycle_tile";
@@ -15,6 +17,8 @@ import { Icon } from "@/core/ui/components/icon/icon";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { POST_LIST_SETTING_RANGES } from "@/core/app/post_list/post_list_setting_ranges";
 import { PageStrip } from "@/core/ui/components/page_strip/page_strip";
+import { PostListApiTile } from "@/core/app/post_list/dock/post_list_api_tile";
+import { PostListApiView } from "@/core/app/post_list/dock/post_list_api_view";
 import { PostListDock } from "@/core/app/post_list/dock/post_list_dock";
 import { PostListOverlay } from "@/core/app/post_list/post_list_overlay";
 import { PostListPager } from "@/core/app/post_list/post_list_pager";
@@ -25,7 +29,6 @@ import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { SearchHistory } from "@/core/utils/collection/search_history";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
-import { h } from "@/core/ui/h/h";
 import { scanSearchBoxTextSpans } from "@/core/app/search_box_text_span_scanner";
 
 export interface PostListOverlayConfiguration {
@@ -39,7 +42,10 @@ export interface PostListOverlayDependencies {
   >;
   postListService: Pick<PostListService, "pages" | "lastIndex">;
   hostPostList: Pick<HostPostList, "searchQuery" | "pageUrl">;
-  remotePages: Pick<RemotePages, "searchUrl">;
+  remotePages: Pick<RemotePages, "searchUrl" | "accountOptionsUrl">;
+  apiConnection: Pick<ApiConnection, "status" | "connect" | "connectAutomatically" | "disconnect">;
+  apiViewOpen: Signal<boolean>;
+  createApiPrompt: () => Child;
   navigator: Pick<Navigator, "navigate">;
   postListPreferences: Pick<AppPreferences["postList"], "grid" | "lightbox" | "infiniteScrollEnabled" | "nativeSidebarVisible" | "nativeHeaderMode">;
   postListDockCollapsed: StoredValue<boolean>;
@@ -66,8 +72,8 @@ const SCROLL_HEADING_CONFIGURATION: ScrollHeadingConfiguration = { turnDistance:
 
 export function composePostListOverlay(configuration: PostListOverlayConfiguration, dependencies: PostListOverlayDependencies): HTMLElement {
   const {
-    postListPager, postListService, hostPostList, remotePages, navigator, postListPreferences, postListDockCollapsed, postListPageStripVisible,
-    virtualGridHandle, remoteTagSuggestions, snippetLibrary, scheduler, searchHistory
+    postListPager, postListService, hostPostList, remotePages, apiConnection, apiViewOpen, createApiPrompt, navigator, postListPreferences,
+    postListDockCollapsed, postListPageStripVisible, virtualGridHandle, remoteTagSuggestions, snippetLibrary, scheduler, searchHistory
   } = dependencies;
   const { viewportTop, isScrolledToEnd } = virtualGridHandle;
   const scrollHeading = new Signal<ScrollHeading>({ isScrollingDown: false, turnPosition: 0 });
@@ -75,8 +81,24 @@ export function composePostListOverlay(configuration: PostListOverlayConfigurati
   const collapsed = computed(() => postListDockCollapsed.value ||
     (scrollHeading.value.isScrollingDown && viewportTop.value > 0 && !isScrolledToEnd.value && !dockFocused.value));
 
+  const openApiView = (): void => {
+    apiViewOpen.value = true;
+  };
+  const closeApiView = (): void => {
+    apiViewOpen.value = false;
+  };
+  const expand = (): void => {
+    postListDockCollapsed.set(false);
+    scrollHeading.value = { isScrollingDown: false, turnPosition: viewportTop.peek() };
+  };
+
   effect(() => {
     scrollHeading.value = updateScrollHeading(scrollHeading.peek(), viewportTop.value, SCROLL_HEADING_CONFIGURATION);
+  });
+  effect(() => {
+    if (apiViewOpen.value) {
+      expand();
+    }
   });
   const { textAssist, activeDescendantElement, popupChild } = createPostListAutocomplete({ remoteTagSuggestions, snippetLibrary, scheduler });
   const { grid } = postListPreferences;
@@ -95,7 +117,8 @@ export function composePostListOverlay(configuration: PostListOverlayConfigurati
         return status === "loading" || status === "retrying" ? status : null;
       }),
       pageNumber: computed(() => shownOrAwaitedIndex.value + 1),
-      pageUrl: computed(() => hostPostList.pageUrl(shownOrAwaitedIndex.value))
+      pageUrl: computed(() => hostPostList.pageUrl(shownOrAwaitedIndex.value)),
+      promptChild: createApiPrompt()
     }),
     dockChild: h(PostListDock, {
       scriptVersion: configuration.scriptVersion,
@@ -106,16 +129,19 @@ export function composePostListOverlay(configuration: PostListOverlayConfigurati
       textAssist,
       activeDescendantElement,
       settingsChild: [
-        h(CycleTile<GridLayoutKind>, {
-          icon: "layoutColumn", label: "Layout", controlChoices: LAYOUT_CHOICES,
-          value: grid.layout, onValueChange: value => grid.layout.set(value)
+        h(CycleTile<LightboxMode>, {
+          icon: "image", label: "Gallery",
+          controlChoices: LIGHTBOX_MODES.map(value => ({ value, label: LIGHTBOX_MODE_DEFINITIONS[value].label })), offValue: "off",
+          value: postListPreferences.lightbox.mode, onValueChange: value => postListPreferences.lightbox.mode.set(value)
         }),
-        h(CycleTile<ThumbnailQuality>, {
-          icon: "signalHigh", label: "Quality",
-          controlChoices: THUMBNAIL_QUALITIES.map(value => ({
-            value, label: THUMBNAIL_QUALITY_DEFINITIONS[value].label, icon: THUMBNAIL_QUALITY_ICONS[value]
-          })),
-          value: grid.thumbnailQuality, onValueChange: value => grid.thumbnailQuality.set(value)
+        h(CycleTile<NativeHeaderMode>, {
+          icon: "panelTop", label: "Header",
+          controlChoices: NATIVE_HEADER_MODES.map(value => ({ value, label: NATIVE_HEADER_MODE_LABELS[value] })), offValue: "hidden",
+          value: postListPreferences.nativeHeaderMode, onValueChange: value => postListPreferences.nativeHeaderMode.set(value)
+        }),
+        h(CycleTile<boolean>, {
+          icon: "panelLeft", label: "Sidebar", controlChoices: NATIVE_SIDEBAR_VISIBLE_CHOICES, offValue: false,
+          value: postListPreferences.nativeSidebarVisible, onValueChange: value => postListPreferences.nativeSidebarVisible.set(value)
         }),
         h(CycleTile<FavoriteIndicator>, {
           icon: "heartFilled", label: "Favorites",
@@ -127,35 +153,44 @@ export function composePostListOverlay(configuration: PostListOverlayConfigurati
           controlChoices: TILE_HEART_VISIBILITIES.map(value => ({ value, label: TILE_HEART_VISIBILITY_DEFINITIONS[value].label })), offValue: "off",
           value: grid.tileHeartVisibility, onValueChange: value => grid.tileHeartVisibility.set(value)
         }),
-        h(CycleTile<LightboxMode>, {
-          icon: "image", label: "Gallery",
-          controlChoices: LIGHTBOX_MODES.map(value => ({ value, label: LIGHTBOX_MODE_DEFINITIONS[value].label })), offValue: "off",
-          value: postListPreferences.lightbox.mode, onValueChange: value => postListPreferences.lightbox.mode.set(value)
+        h(CycleTile<ThumbnailQuality>, {
+          icon: "signalHigh", label: "Quality",
+          controlChoices: THUMBNAIL_QUALITIES.map(value => ({
+            value, label: THUMBNAIL_QUALITY_DEFINITIONS[value].label, icon: THUMBNAIL_QUALITY_ICONS[value]
+          })),
+          value: grid.thumbnailQuality, onValueChange: value => grid.thumbnailQuality.set(value)
+        }),
+        h(CycleTile<GridLayoutKind>, {
+          icon: "layoutColumn", label: "Layout", controlChoices: LAYOUT_CHOICES,
+          value: grid.layout, onValueChange: value => grid.layout.set(value)
         }),
         h(CycleTile<boolean>, {
           icon: "infinite", label: "Infinite", controlChoices: INFINITE_SCROLL_CHOICES, offValue: false,
           value: postListPreferences.infiniteScrollEnabled, onValueChange: value => postListPreferences.infiniteScrollEnabled.set(value)
         }),
-        h(CycleTile<boolean>, {
-          icon: "panelLeft", label: "Sidebar", controlChoices: NATIVE_SIDEBAR_VISIBLE_CHOICES, offValue: false,
-          value: postListPreferences.nativeSidebarVisible, onValueChange: value => postListPreferences.nativeSidebarVisible.set(value)
-        }),
-        h(CycleTile<NativeHeaderMode>, {
-          icon: "panelTop", label: "Header",
-          controlChoices: NATIVE_HEADER_MODES.map(value => ({ value, label: NATIVE_HEADER_MODE_LABELS[value] })), offValue: "hidden",
-          value: postListPreferences.nativeHeaderMode, onValueChange: value => postListPreferences.nativeHeaderMode.set(value)
-        })
+        h(PostListApiTile, { status: apiConnection.status, openApiView })
       ],
+      settingsViewChild: h(PostListApiView, {
+        status: apiConnection.status,
+        accountOptionsUrl: remotePages.accountOptionsUrl(),
+        connect: pastedText => {
+          apiConnection.connect(pastedText).catch(console.error);
+        },
+        connectAutomatically: () => {
+          apiConnection.connectAutomatically().catch(console.error);
+        },
+        disconnect: () => apiConnection.disconnect(),
+        close: closeApiView
+      }),
+      settingsViewOpen: apiViewOpen,
+      closeSettingsView: closeApiView,
       getTextSpans: scanSearchBoxTextSpans,
       search: query => {
         searchHistory.record(query);
         navigator.navigate(remotePages.searchUrl(query));
       },
       collapse: () => postListDockCollapsed.set(true),
-      expand: () => {
-        postListDockCollapsed.set(false);
-        scrollHeading.value = { isScrollingDown: false, turnPosition: viewportTop.peek() };
-      },
+      expand,
       addColumn: () => setColumnCount(grid.columnCount.peek() + 1),
       removeColumn: () => setColumnCount(grid.columnCount.peek() - 1),
       onFocusedChange: focused => {

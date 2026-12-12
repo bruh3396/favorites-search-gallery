@@ -110,6 +110,8 @@ describe("createFavoritesCommandHandlers", () => {
   test("cycles thumbnail quality through high, low and medium", () => {
     const { handlers, favoritesPreferences } = setup();
     const { thumbnailQuality } = favoritesPreferences.grid;
+
+    thumbnailQuality.set("high");
     const thumbnailQualities = [thumbnailQuality.peek()];
 
     for (let step = 0; step < 3; step += 1) {
@@ -122,6 +124,8 @@ describe("createFavoritesCommandHandlers", () => {
   test("cycles tile hearts through off, hover and always", () => {
     const { handlers, favoritesPreferences } = setup();
     const { tileHeartVisibility } = favoritesPreferences.grid;
+
+    tileHeartVisibility.set("off");
     const tileHeartVisibilities = [tileHeartVisibility.peek()];
 
     for (let step = 0; step < 3; step += 1) {
@@ -134,6 +138,8 @@ describe("createFavoritesCommandHandlers", () => {
   test("cycles backward with a backward step, wrapping around", () => {
     const { handlers, favoritesPreferences } = setup({ cycleStep: -1 });
     const { thumbnailQuality } = favoritesPreferences.grid;
+
+    thumbnailQuality.set("high");
     const thumbnailQualities = [thumbnailQuality.peek()];
 
     for (let step = 0; step < 3; step += 1) {
@@ -304,6 +310,8 @@ describe("createFavoritesCommandHandlers", () => {
 
   test("cycles the layout through the settings' layouts", () => {
     const { handlers, favoritesPreferences } = setup();
+
+    favoritesPreferences.grid.layout.set("column");
     const layouts = Array.from({ length: 4 }, () => {
       handlers.cycleLayout();
       return favoritesPreferences.grid.layout.peek();
@@ -382,6 +390,8 @@ describe("createFavoritesCommandHandlers", () => {
   test("cycles the theme, the color scheme and the gallery mode", () => {
     const { handlers, sharedPreferences, favoritesPreferences } = setup();
 
+    sharedPreferences.theme.set("native");
+    favoritesPreferences.lightbox.mode.set("full");
     handlers.cycleTheme();
     handlers.toggleColorScheme();
     handlers.cycleGalleryMode();

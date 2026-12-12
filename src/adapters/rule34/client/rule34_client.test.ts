@@ -40,6 +40,18 @@ const PROFILE_PAGE = "<a href=\"https://rule34.xxx/index.php?page=favorites&s=vi
 
 const ACCOUNT_HOME_PAGE = "<div id=\"user-index\"><h4><a href=\"index.php?page=account&amp;s=profile&amp;id=9\">» My Profile</a></h4></div>";
 
+function createAccountOptionsPage(apiKey: string): string {
+  return `
+    <form method="post">
+      <textarea name="tags">apple</textarea>
+      <textarea>&amp;api_key=${apiKey}&amp;user_id=9</textarea>
+      <input type="checkbox" name="generate_api_key">
+      <input type="hidden" name="csrf" value="token123">
+      <input type="submit" name="submit" value="Save">
+    </form>
+  `;
+}
+
 function createThumb(postId: string): string {
   return `<span class="thumb" id="s${postId}"><a id="p${postId}"><img src="https://example.com/thumbnail_${postId}.jpg" title="apple"></a></span>`;
 }
@@ -71,7 +83,7 @@ describe("Rule34Client", () => {
       const { rule34Client, fetch } = setup();
       const { post, tagCategories } = await rule34Client.fetchPostPage("42");
 
-      expect(fetch).toHaveBeenCalledWith(RULE34_URLS.postPage("42"), {});
+      expect(fetch).toHaveBeenCalledWith(RULE34_URLS.post("42"), {});
       expect(post).toMatchObject({ id: "42", width: 1_920, height: 1_080, status: "deleted" });
       expect(tagCategories).toEqual(new Map([["alice", "character"], ["bob", "artist"]]));
     });
@@ -89,9 +101,9 @@ describe("Rule34Client", () => {
     });
   });
 
-  describe("postPageUrl", () => {
-    test("links a post's page", () => {
-      expect(setup().rule34Client.postPageUrl("42")).toBe(RULE34_URLS.postPage("42"));
+  describe("postUrl", () => {
+    test("links a post", () => {
+      expect(setup().rule34Client.postUrl("42")).toBe(RULE34_URLS.post("42"));
     });
   });
 
@@ -99,17 +111,21 @@ describe("Rule34Client", () => {
     test("links the site's search for a query", () => {
       expect(setup().rule34Client.postListUrl("apple")).toBe(RULE34_URLS.postList("apple"));
     });
-  });
 
-  describe("postListPageUrl", () => {
     test("links one page of the site's search for a query", () => {
-      expect(setup().rule34Client.postListPageUrl("apple", 3)).toBe(RULE34_URLS.postListPage("apple", 3));
+      expect(setup().rule34Client.postListUrl("apple", 3)).toBe(RULE34_URLS.postList("apple", 3));
     });
   });
 
-  describe("wikiPageUrl", () => {
+  describe("wikiUrl", () => {
     test("links the site's wiki search for a tag", () => {
-      expect(setup().rule34Client.wikiPageUrl("apple")).toBe(RULE34_URLS.wikiPage("apple"));
+      expect(setup().rule34Client.wikiUrl("apple")).toBe(RULE34_URLS.wiki("apple"));
+    });
+  });
+
+  describe("accountOptionsUrl", () => {
+    test("links the logged-in user's account options", () => {
+      expect(setup().rule34Client.accountOptionsUrl()).toBe(RULE34_URLS.accountOptions());
     });
   });
 
@@ -127,7 +143,36 @@ describe("Rule34Client", () => {
       const { rule34Client, fetch } = setup(() => Promise.resolve(new Response(PROFILE_PAGE)));
 
       expect(await rule34Client.fetchFavoriteCount("9")).toBe(1_234);
-      expect(fetch).toHaveBeenCalledWith(RULE34_URLS.profilePage("9"), {});
+      expect(fetch).toHaveBeenCalledWith(RULE34_URLS.profile("9"), {});
+    });
+  });
+
+  describe("fetchApiCredentials", () => {
+    test("reads an existing key without generating one", async() => {
+      const { rule34Client, fetch } = setup(() => Promise.resolve(new Response(createAccountOptionsPage("abc123"))));
+
+      expect(await rule34Client.fetchApiCredentials()).toBe("&api_key=abc123&user_id=9");
+      expect(fetch).toHaveBeenCalledExactlyOnceWith(RULE34_URLS.accountOptions(), {});
+    });
+
+    test("generates a key when there is none, posting the settings back, and reads it from the reply", async() => {
+      const { rule34Client, fetch } = setup();
+
+      fetch
+        .mockResolvedValueOnce(new Response(createAccountOptionsPage("")))
+        .mockResolvedValueOnce(new Response(createAccountOptionsPage("def456")));
+      expect(await rule34Client.fetchApiCredentials()).toBe("&api_key=def456&user_id=9");
+      const [url, init] = fetch.mock.calls[1];
+      const expectedBody = "tags=apple&csrf=token123&submit=Save&generate_api_key=on";
+
+      expect([url, init?.method, String(init?.body)]).toEqual([RULE34_URLS.accountOptions(), "POST", expectedBody]);
+    });
+
+    test("finds nothing when logged out", async() => {
+      const { rule34Client, fetch } = setup(() => Promise.resolve(new Response("<form></form>")));
+
+      expect(await rule34Client.fetchApiCredentials()).toBeUndefined();
+      expect(fetch).toHaveBeenCalledOnce();
     });
   });
 
@@ -136,7 +181,7 @@ describe("Rule34Client", () => {
       const { rule34Client, fetch } = setup(() => Promise.resolve(new Response(ACCOUNT_HOME_PAGE)));
 
       expect(await rule34Client.fetchUserId()).toBe("9");
-      expect(fetch).toHaveBeenCalledWith(RULE34_URLS.accountHomePage(), {});
+      expect(fetch).toHaveBeenCalledWith(RULE34_URLS.accountHome(), {});
     });
 
     test("retries a refused page a second apart and reads the user once it goes through", async() => {

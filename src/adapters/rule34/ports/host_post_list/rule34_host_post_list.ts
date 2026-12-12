@@ -5,7 +5,7 @@ import { Rule34Client } from "@/adapters/rule34/client/rule34_client";
 import { Rule34Document } from "@/adapters/rule34/document/rule34_document";
 
 export interface Rule34HostPostListDependencies {
-  rule34Client: Pick<Rule34Client, "readPostListPage" | "postListPageUrl">;
+  rule34Client: Pick<Rule34Client, "readPostListPage" | "postListUrl">;
   rule34Document: Pick<Rule34Document, "readSearchQuery" | "readPostListPageIndex" | "reflectPostListPage" | "setPaginatorVisible" | "setSidebarVisible">;
 }
 
@@ -26,7 +26,7 @@ export class Rule34HostPostList implements HostPostList {
   }
 
   public pageUrl(index: number): string {
-    return this.dependencies.rule34Client.postListPageUrl(this.searchQuery, index);
+    return this.dependencies.rule34Client.postListUrl(this.searchQuery, index);
   }
 
   public reflectPage(index: number): void {

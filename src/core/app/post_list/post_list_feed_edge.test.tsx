@@ -22,6 +22,17 @@ function readShown(element: HTMLElement): [boolean, boolean] {
 }
 
 describe("PostListFeedEdge", () => {
+  test("shows its prompt only while more posts load", () => {
+    const status = new Signal<PostListFeedEdgeProps["status"]["value"]>("loading");
+    const prompt = document.createElement("button");
+
+    render(document, () => <PostListFeedEdge status={status} promptChild={prompt} />);
+    const wasShownWhileLoading = prompt.closest("[hidden]") === null;
+
+    status.value = "end";
+    expect([wasShownWhileLoading, prompt.closest("[hidden]") === null]).toEqual([true, false]);
+  });
+
   test("shows a progress bar while more posts load", () => {
     expect(readShown(setup("loading").element)).toEqual([true, false]);
   });

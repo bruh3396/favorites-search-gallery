@@ -1,0 +1,157 @@
+.fsg-PostListApiView {
+  --fsg-IconButton-size: 36px;
+  --fsg-IconButton-icon-size: 18px;
+  --fsg-IconButton-corner: var(--fsg-shape-corner-full);
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-block-size: 0;
+  padding: 2px 4px 4px;
+  font-size: 13px;
+}
+
+.fsg-PostListApiView-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  block-size: 36px;
+  margin-inline-start: -8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fsg-PostListApiView-connected {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.fsg-PostListApiView-connected[hidden],
+.fsg-PostListApiView-form[hidden] {
+  display: none;
+}
+
+.fsg-PostListApiView-connected > button {
+  align-self: stretch;
+  margin-block-start: auto;
+}
+
+.fsg-PostListApiView-connectedMark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 56px;
+  block-size: 56px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--fsg-color-gain) 14%, transparent);
+  color: var(--fsg-color-gain);
+}
+
+.fsg-PostListApiView-connectedMark > svg {
+  inline-size: 26px;
+  block-size: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fsg-PostListApiView-connectedTitle {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.fsg-PostListApiView-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fsg-PostListApiView-field {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 40px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+  border-radius: 20px;
+  background: rgb(0 0 0 / 25%);
+  color: inherit;
+  font: 12px ui-monospace, Consolas, monospace;
+}
+
+.fsg-PostListApiView-field::placeholder {
+  color: color-mix(in srgb, currentColor 40%, transparent);
+  font-family: var(--fsg-font-family);
+  font-size: 13px;
+}
+
+.fsg-PostListApiView-field[aria-invalid="true"] {
+  border-color: color-mix(in srgb, var(--fsg-color-error) 60%, transparent);
+}
+
+.fsg-PostListApiView-field:disabled {
+  opacity: 0.5;
+}
+
+.fsg-PostListApiView-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: fsg-PostListApiView-step;
+}
+
+.fsg-PostListApiView-steps[hidden] {
+  display: none;
+}
+
+.fsg-PostListApiView-steps > li {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  color: color-mix(in srgb, currentColor 75%, transparent);
+  font-size: 12px;
+  counter-increment: fsg-PostListApiView-step;
+}
+
+.fsg-PostListApiView-steps > li::before {
+  content: counter(fsg-PostListApiView-step);
+}
+
+.fsg-PostListApiView-steps a {
+  color: var(--fsg-color-primary);
+  text-underline-offset: 2px;
+}
+
+.fsg-PostListApiView-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 18px;
+  text-align: center;
+  font-size: 12.5px;
+}
+
+.fsg-PostListApiView-status[data-tone="off"] {
+  display: none;
+}
+
+.fsg-PostListApiView-status .fsg-ProgressArc {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.fsg-PostListApiView-status[data-tone="failed"] {
+  color: var(--fsg-color-error);
+}

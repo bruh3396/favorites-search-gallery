@@ -7,7 +7,7 @@ import { Scheduler } from "@/core/utils/time/scheduler";
 import { createExponentialBackoff } from "@/core/utils/async/exponential_backoff";
 
 export interface Rule34RemotePagesDependencies {
-  rule34Client: Pick<Rule34Client, "postPageUrl" | "postListUrl" | "wikiPageUrl" | "fetchPostPage">;
+  rule34Client: Pick<Rule34Client, "postUrl" | "postListUrl" | "wikiUrl" | "accountOptionsUrl" | "fetchApiCredentials" | "fetchPostPage">;
   scheduler: Scheduler;
   randomSource: RandomSource;
 }
@@ -27,7 +27,7 @@ export class Rule34RemotePages implements RemotePages {
   }
 
   public postUrl(postId: string): string {
-    return this.dependencies.rule34Client.postPageUrl(postId);
+    return this.dependencies.rule34Client.postUrl(postId);
   }
 
   public searchUrl(query: string): string {
@@ -35,7 +35,15 @@ export class Rule34RemotePages implements RemotePages {
   }
 
   public wikiUrl(tag: string): string {
-    return this.dependencies.rule34Client.wikiPageUrl(tag);
+    return this.dependencies.rule34Client.wikiUrl(tag);
+  }
+
+  public accountOptionsUrl(): string {
+    return this.dependencies.rule34Client.accountOptionsUrl();
+  }
+
+  public fetchApiCredentials(): Promise<string | undefined> {
+    return this.dependencies.rule34Client.fetchApiCredentials();
   }
 
   public postExists(postId: string): Promise<boolean> {

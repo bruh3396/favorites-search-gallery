@@ -5,6 +5,7 @@ import { Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
 import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
 import { AppRoot } from "@/core/ui/app_root/app_root";
+import { Button } from "@/core/ui/components/button/button";
 import { Clipboard } from "@/core/boundary/ports/clipboard/clipboard";
 import { ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { DEFAULT_APP_FONT } from "@/core/ui/fonts/default_app_font";
@@ -21,6 +22,7 @@ import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { MediaSequence } from "@/core/features/lightbox/navigation/media_sequence";
 import { MountableApp } from "@/core/app/mountable_app";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
+import POST_LIST_API_VIEW_CSS from "@/core/app/post_list/dock/post_list_api_view.css?inline";
 import POST_LIST_APP_CSS from "@/core/app/post_list/post_list_app.css?inline";
 import POST_LIST_DOCK_CSS from "@/core/app/post_list/dock/post_list_dock.css?inline";
 import POST_LIST_FEED_EDGE_CSS from "@/core/app/post_list/post_list_feed_edge.css?inline";
@@ -34,6 +36,7 @@ import { PostListFeed } from "@/core/app/post_list/post_list_feed";
 import { PostListFeedSequence } from "@/core/app/post_list/post_list_feed_sequence";
 import { PostListPager } from "@/core/app/post_list/post_list_pager";
 import { PostListSequence } from "@/core/app/post_list/post_list_sequence";
+import { RemoteApiAccess } from "@/core/boundary/ports/remote_api_access/remote_api_access";
 import { RemoteFavorites } from "@/core/boundary/ports/remote_favorites/remote_favorites";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
@@ -46,6 +49,7 @@ import { SILENT_THUMBNAIL_EVENTS } from "@/core/boundary/ports/thumbnail_events/
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
+import { StoredValue } from "@/core/utils/storage/stored_value";
 import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
 import TAG_SUGGESTER_CSS from "@/core/features/autocomplete/tag_suggester.css?inline";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
@@ -61,6 +65,7 @@ import { bindHostAppearance } from "@/core/app/host_appearance_binder";
 import { composePostListLightbox } from "@/core/app/post_list/lightbox/post_list_lightbox_composer";
 import { composePostListOverlay } from "@/core/app/post_list/post_list_overlay_composer";
 import { composePostListPostGrid } from "@/core/app/post_list/post_list_post_grid_composer";
+import { createApiConnection } from "@/core/features/api_connection/api_connection";
 import { createAppStorage } from "@/core/app/storage/app_storage";
 import { createCompletedFlag } from "@/core/app/one_time_actions/completed_flag";
 import { createPostListService } from "@/core/features/post_list/post_list_service";
@@ -87,6 +92,8 @@ export interface PostListAppDependencies {
   remoteMedia: RemoteMedia;
   remotePages: RemotePages;
   remotePostList: RemotePostList;
+  remoteApiAccess: RemoteApiAccess;
+  apiCredentials: StoredValue<string>;
   hostPostList: HostPostList;
   storedValueStorage: StoredValueStorage;
   navigator: Navigator;
@@ -101,8 +108,9 @@ export interface PostListAppDependencies {
 
 export function composePostListApp(configuration: PostListAppConfiguration, dependencies: PostListAppDependencies): MountableApp {
   const {
-    visibilityObserver, sizeObserver, viewport, scheduler, remoteMedia, remotePages, remotePostList, hostPostList, storedValueStorage, navigator, fileSaver,
-    hostPage, remoteFavorites, localFavorites, localSnippets, clipboard, localTagCategories, remoteTagDictionary, remoteTagCategories, remoteTagSuggestions
+    visibilityObserver, sizeObserver, viewport, scheduler, remoteMedia, remotePages, remotePostList, remoteApiAccess, apiCredentials,
+    hostPostList, storedValueStorage, navigator, fileSaver, hostPage, remoteFavorites, localFavorites, localSnippets, clipboard, localTagCategories,
+    remoteTagDictionary, remoteTagCategories, remoteTagSuggestions
   } = dependencies;
   const appStorage = createAppStorage(storedValueStorage);
   const sharedPreferences = createSharedPreferences(appStorage.preferences, configuration.colorScheme, hostPage);
@@ -117,6 +125,14 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
   const { grid: postListGridPreferences } = postListPreferences;
   const { pageSize, searchQuery, initialPageIndex } = hostPostList;
   const initialPostListPage = hostPostList.readInitialPage();
+  const apiConnection = createApiConnection({ apiCredentials, remoteApiAccess, remotePages });
+  const apiViewOpen = new Signal(false);
+  const createApiPrompt = (): HTMLElement => h("div", { hidden: computed(() => !apiConnection.connectable.value) }, h(Button, {
+    icon: "bolt", label: "Connect API for Faster Loading", emphasis: "filled",
+    onClick: () => {
+      apiViewOpen.value = true;
+    }
+  }));
   const postListService = createPostListService({ initialPageIndex, initialPostListPage, searchQuery }, { remotePostList, remoteMedia });
   const postListPager = new PostListPager({ initialPageIndex }, { postListService });
   const postListSequence = new PostListSequence({ pageSize }, { postListService, postListPager });
@@ -177,13 +193,14 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
       virtualGridHandle, scrollContainer: null, sizeObserver, scheduler, visibilityObserver, remoteMedia, thumbnailLoader, paused
     }),
     feedEnd: h("div", { hidden: computed(() => !infiniteScrollEnabled.value) }, h(PostListFeedEdge, {
-      status: computed(() => (postListFeed.reachedEnd.value ? "end" : "loading"))
+      status: computed(() => (postListFeed.reachedEnd.value ? "end" : "loading")),
+      promptChild: createApiPrompt()
     })),
     lightboxView: lightbox.createView(),
     waiting: computed(() => postListPager.awaitedIndex.value !== null),
     overlay: composePostListOverlay({ scriptVersion: configuration.scriptVersion }, {
-      postListPager, postListService, hostPostList, remotePages, navigator, postListPreferences, postListDockCollapsed, postListPageStripVisible,
-      virtualGridHandle, remoteTagSuggestions, snippetLibrary, scheduler, searchHistory
+      postListPager, postListService, hostPostList, remotePages, apiConnection, apiViewOpen, createApiPrompt, navigator, postListPreferences,
+      postListDockCollapsed, postListPageStripVisible, virtualGridHandle, remoteTagSuggestions, snippetLibrary, scheduler, searchHistory
     })
   });
   return {
@@ -194,7 +211,7 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
         appFont: DEFAULT_APP_FONT,
         styles: [
           UI_CSS, LIGHTBOX_CSS, POST_LIST_APP_CSS, POST_LIST_FEED_EDGE_CSS, POST_LIST_OVERLAY_CSS, POST_LIST_DOCK_CSS,
-          POST_LIST_PAGER_BAR_CSS, POST_LIST_WAIT_STATUS_CSS, TAG_SUGGESTER_CSS
+          POST_LIST_PAGER_BAR_CSS, POST_LIST_WAIT_STATUS_CSS, POST_LIST_API_VIEW_CSS, TAG_SUGGESTER_CSS
         ]
       }, container.ownerDocument);
 

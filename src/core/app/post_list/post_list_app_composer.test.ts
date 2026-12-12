@@ -28,8 +28,10 @@ import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { TileHeartClass } from "@/core/ui/post_grid/tile/tile_heart";
 import { TokenClass } from "@/core/ui/components/token/token";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
+import { buildAppStoredValues } from "@/core/app/storage/testing/app_stored_values_builder";
 import { composePostListApp } from "@/core/app/post_list/post_list_app_composer";
 import { createPost } from "@/testing/post";
+import { createStoredValue } from "@/testing/stored_value";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 interface MountOverrides {
@@ -43,10 +45,10 @@ interface MountOverrides {
   scheduler?: MemoryScheduler;
 }
 
-function createInfiniteScrollValues(): MemoryLocalKeyedValues {
+function createLocalKeyedValues(infiniteScrollEnabled: boolean): MemoryLocalKeyedValues {
   const localKeyedValues = new MemoryLocalKeyedValues();
 
-  localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { infiniteScrollEnabled: true } } });
+  buildAppStoredValues(localKeyedValues).preferences.postList.infiniteScrollEnabled.set(infiniteScrollEnabled);
   return localKeyedValues;
 }
 
@@ -93,6 +95,8 @@ async function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Pos
     remoteMedia: new MemoryRemoteMedia(),
     remotePages: new MemoryRemotePages(new MemoryClient(posts)),
     remotePostList,
+    remoteApiAccess: { verify: () => Promise.resolve("accepted") },
+    apiCredentials: createStoredValue(""),
     hostPostList,
     storedValueStorage: localKeyedValues,
     navigator: new MemoryNavigator(),
@@ -131,8 +135,10 @@ describe("composePostListApp", () => {
 
   test("lays the grid out in the layout kept in the post list preferences, not the favorites'", async() => {
     const localKeyedValues = new MemoryLocalKeyedValues();
+    const { postList, favorites } = buildAppStoredValues(localKeyedValues).preferences;
 
-    localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { grid: { layout: "flow" } }, favorites: { grid: { layout: "square" } } } });
+    postList.grid.layout.set("flow");
+    favorites.grid.layout.set("square");
     const cell = (await mount(localKeyedValues, [createPost({ id: "1", width: 100, height: 100 })])).querySelector<HTMLElement>(`.${VirtualGridClass.cell}`)!;
 
     expect(cell.style.width).toBe("200px");
@@ -162,7 +168,7 @@ describe("composePostListApp", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const posts = [createPost({ id: "1" })];
 
-    localKeyedValues.set("favorites-search-gallery", { state: { favorites: { 7: { newFavoritePostIds: ["1"] } } } });
+    buildAppStoredValues(localKeyedValues).state.favorites.get("7").newFavoritePostIds.set(["1"]);
     (await mount(localKeyedValues, posts)).querySelector<HTMLButtonElement>(`.${TileHeartClass.button}`)!.click();
     await flushMicrotasks();
     const heart = (await mount(localKeyedValues, posts)).querySelector(`.${TileHeartClass.button}`)!;
@@ -190,7 +196,7 @@ describe("composePostListApp", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
 
-    localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { lightbox: { mode: "off" } } } });
+    buildAppStoredValues(localKeyedValues).preferences.postList.lightbox.mode.set("off");
     const root = await mount(localKeyedValues, [createPost({ id: "1", media: { kind: "image", locator: "images/1" } })]);
 
     root.querySelector(`.${TileClass.link}`)!.dispatchEvent(click);
@@ -225,7 +231,7 @@ describe("composePostListApp", () => {
   });
 
   test("shows no feed edges while paging", async() => {
-    const root = await mount(new MemoryLocalKeyedValues(), [], {
+    const root = await mount(createLocalKeyedValues(false), [], {
       remotePostList: createPendingRemotePostList(), hostPostList: createHostPostList(2, [createPost({ id: "1" })], 1)
     });
 
@@ -234,7 +240,7 @@ describe("composePostListApp", () => {
 
   test("shows more posts loading below, and above only past the first page, while scrolling infinitely", async() => {
     const posts = [createPost({ id: "1" })];
-    const mountAt = (initialPageIndex: number): Promise<ShadowRoot> => mount(createInfiniteScrollValues(), [], {
+    const mountAt = (initialPageIndex: number): Promise<ShadowRoot> => mount(createLocalKeyedValues(true), [], {
       remotePostList: createPendingRemotePostList(), hostPostList: createHostPostList(initialPageIndex, posts, 1)
     });
     const firstPageRoot = await mountAt(0);
@@ -244,7 +250,7 @@ describe("composePostListApp", () => {
   });
 
   test("says the results ended once the last page is in the feed", async() => {
-    const root = await mount(createInfiniteScrollValues(), [createPost({ id: "1" })]);
+    const root = await mount(createLocalKeyedValues(true), [createPost({ id: "1" })]);
     const feedEnd = root.querySelectorAll<HTMLElement>(`.${PostListFeedEdgeClass.root}`)[1];
 
     expect([feedEnd.parentElement!.hidden, feedEnd.querySelector<HTMLElement>(`.${PostListFeedEdgeClass.end}`)!.hidden]).toEqual([false, false]);
@@ -254,7 +260,7 @@ describe("composePostListApp", () => {
     const readFetchedIndexes = async(turnsInfiniteScrollOff: boolean): Promise<number[]> => {
       const fetchedIndexes: number[] = [];
       const scheduler = new MemoryScheduler();
-      const root = await mount(createInfiniteScrollValues(), [], {
+      const root = await mount(createLocalKeyedValues(true), [], {
         scheduler,
         hostPostList: createHostPostList(0, [createPost({ id: "1" })], 1),
         remotePostList: {
@@ -280,32 +286,25 @@ describe("composePostListApp", () => {
     const pagingHostPostList = createMemoryHostPostList();
     const infiniteHostPostList = createMemoryHostPostList();
 
-    await mount(new MemoryLocalKeyedValues(), [], { hostPostList: pagingHostPostList });
-    await mount(createInfiniteScrollValues(), [], { hostPostList: infiniteHostPostList });
+    await mount(createLocalKeyedValues(false), [], { hostPostList: pagingHostPostList });
+    await mount(createLocalKeyedValues(true), [], { hostPostList: infiniteHostPostList });
     expect([pagingHostPostList.paginatorVisible, infiniteHostPostList.paginatorVisible]).toEqual([true, false]);
   });
 
-  test("shows the site's sidebar by default", async() => {
-    const hostPostList = createMemoryHostPostList();
-
-    await mount(new MemoryLocalKeyedValues(), [], { hostPostList });
-    expect(hostPostList.sidebarVisible).toBe(true);
-  });
-
-  test("hides the site's sidebar when the post list preferences say so", async() => {
+  test.each([true, false])("shows the site's sidebar only while the post list preferences say so (%s)", async nativeSidebarVisible => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const hostPostList = createMemoryHostPostList();
 
-    localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { nativeSidebarVisible: false } } });
+    buildAppStoredValues(localKeyedValues).preferences.postList.nativeSidebarVisible.set(nativeSidebarVisible);
     await mount(localKeyedValues, [], { hostPostList });
-    expect(hostPostList.sidebarVisible).toBe(false);
+    expect(hostPostList.sidebarVisible).toBe(nativeSidebarVisible);
   });
 
   test("pins the site's header when the post list preferences make it sticky", async() => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const hostPage = new MemoryHostPage(true);
 
-    localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { nativeHeaderMode: "sticky" } } });
+    buildAppStoredValues(localKeyedValues).preferences.postList.nativeHeaderMode.set("sticky");
     await mount(localKeyedValues, [], { hostPage });
     expect([hostPage.headerVisible, hostPage.headerSticky]).toEqual([true, true]);
   });
@@ -314,7 +313,7 @@ describe("composePostListApp", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const hostPage = new MemoryHostPage(true);
 
-    localKeyedValues.set("favorites-search-gallery", { preferences: { postList: { nativeHeaderMode: "hidden" } } });
+    buildAppStoredValues(localKeyedValues).preferences.postList.nativeHeaderMode.set("hidden");
     await mount(localKeyedValues, [], { hostPage });
     expect([hostPage.headerVisible, hostPage.headerSticky]).toEqual([false, false]);
   });

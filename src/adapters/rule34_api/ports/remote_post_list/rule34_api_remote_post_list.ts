@@ -9,6 +9,7 @@ import { Rule34ApiError } from "@/adapters/rule34_api/client/rule34_api_error";
 import { Rule34ApiPostBatch } from "@/adapters/rule34_api/client/rule34_api_post_batch";
 import { Rule34ApiPostBatchRequest } from "@/adapters/rule34_api/client/rule34_api_post_batch_request";
 import { Scheduler } from "@/core/utils/time/scheduler";
+import { parseRule34ApiCredentials } from "@/adapters/rule34_api/client/rule34_api_credentials_parser";
 import { parseSearchQuery } from "@/core/domain/search/syntax/parsers/search_query_parser";
 
 export interface Rule34ApiRemotePostListConfiguration {
@@ -19,7 +20,8 @@ export interface Rule34ApiRemotePostListConfiguration {
 
 export interface Rule34ApiRemotePostListDependencies {
   rule34ApiClient: Pick<Rule34ApiClient, "fetchPostBatch">;
-  readRule34ApiCredentials: () => Rule34ApiCredentials | undefined;
+  readApiCredentials: () => string;
+  onRejected: (apiCredentials: string) => void;
   scheduler: Scheduler;
 }
 
@@ -33,7 +35,7 @@ export class Rule34ApiRemotePostList implements RemotePostList {
   private readonly pagesPerBatch: number;
   private readonly cachedBatches = new Map<number, Promise<Rule34ApiPostBatch>>();
   private cachedSearchQuery = "";
-  private rejectedRule34ApiCredentials?: Rule34ApiCredentials;
+  private rejectedApiCredentials?: string;
 
   constructor(private readonly configuration: Rule34ApiRemotePostListConfiguration, private readonly dependencies: Rule34ApiRemotePostListDependencies) {
     this.rateLimiter = new RateLimiter(BATCH_RATE_LIMIT, dependencies.scheduler);
@@ -41,9 +43,10 @@ export class Rule34ApiRemotePostList implements RemotePostList {
   }
 
   public async fetchPage(searchQuery: string, index: number, onRetry: () => void): Promise<PostListPage> {
-    const rule34ApiCredentials = this.dependencies.readRule34ApiCredentials();
+    const apiCredentials = this.dependencies.readApiCredentials();
+    const rule34ApiCredentials = parseRule34ApiCredentials(apiCredentials);
 
-    if (rule34ApiCredentials === undefined || this.wasPreviouslyRejected(rule34ApiCredentials)) {
+    if (rule34ApiCredentials === undefined || rule34ApiCredentials.apiKey === "" || apiCredentials === this.rejectedApiCredentials) {
       throw new PostListUnavailableError();
     }
     const rule34ApiPostBatchRequest = {
@@ -51,12 +54,12 @@ export class Rule34ApiRemotePostList implements RemotePostList {
       index: Math.floor(index / this.pagesPerBatch),
       size: this.pagesPerBatch * this.configuration.pageSize
     };
-    const rule34ApiPostBatch = await this.fetchBatch(rule34ApiCredentials, rule34ApiPostBatchRequest, onRetry);
+    const rule34ApiPostBatch = await this.fetchBatch(rule34ApiCredentials, rule34ApiPostBatchRequest, onRetry).catch(() => {
+      this.rejectedApiCredentials = apiCredentials;
+      this.dependencies.onRejected(apiCredentials);
+      throw new PostListUnavailableError();
+    });
     return this.slicePage(rule34ApiPostBatch, index);
-  }
-
-  private wasPreviouslyRejected({ apiKey, userId }: Rule34ApiCredentials): boolean {
-    return this.rejectedRule34ApiCredentials?.apiKey === apiKey && this.rejectedRule34ApiCredentials.userId === userId;
   }
 
   private fetchBatch(
@@ -110,8 +113,7 @@ export class Rule34ApiRemotePostList implements RemotePostList {
         return await this.dependencies.rule34ApiClient.fetchPostBatch(rule34ApiCredentials, rule34ApiPostBatchRequest);
       } catch (error) {
         if (error instanceof Rule34ApiError && error.reason === "rejected") {
-          this.rejectedRule34ApiCredentials = rule34ApiCredentials;
-          throw new PostListUnavailableError();
+          throw error;
         }
 
         if (!(error instanceof Rule34ApiError)) {

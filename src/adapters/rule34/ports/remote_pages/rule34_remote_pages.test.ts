@@ -14,9 +14,11 @@ function createRemotePages(fetchPostPage: FetchPostPage = () => Promise.resolve(
 })): Rule34RemotePages {
   return new Rule34RemotePages({
     rule34Client: {
-      postPageUrl: (postId: string): string => `post:${postId}`,
+      postUrl: (postId: string): string => `post:${postId}`,
       postListUrl: (query: string): string => `list:${query}`,
-      wikiPageUrl: (tag: string): string => `wiki:${tag}`,
+      wikiUrl: (tag: string): string => `wiki:${tag}`,
+      accountOptionsUrl: (): string => "options",
+      fetchApiCredentials: (): Promise<string | undefined> => Promise.resolve("&api_key=abc123&user_id=7"),
       fetchPostPage
     },
     scheduler: new MemoryScheduler(),
@@ -35,6 +37,14 @@ describe("Rule34RemotePages", () => {
 
   test("gives a tag's wiki URL as a wiki page", () => {
     expect(createRemotePages().wikiUrl("apple")).toBe("wiki:apple");
+  });
+
+  test("gives the account options URL as the account options page", () => {
+    expect(createRemotePages().accountOptionsUrl()).toBe("options");
+  });
+
+  test("fetches the API credentials from the account options page", async() => {
+    expect(await createRemotePages().fetchApiCredentials()).toBe("&api_key=abc123&user_id=7");
   });
 
   test("says a post exists when its post page loads", async() => {

@@ -15,6 +15,7 @@ interface Setup {
   clearFilters: Mock<() => void>;
   undoCount: Signal<number>;
   undo: Mock<() => void>;
+  undoAll: Mock<() => void>;
   readTerms: () => string[];
   readCategories: () => string[];
   clickButton: (label: string) => void;
@@ -35,10 +36,11 @@ function setup(literals: readonly string[], getMany: () => Promise<ReadonlyMap<s
   const clearFilters: Mock<() => void> = vi.fn();
   const undoCount = new Signal(0);
   const undo: Mock<() => void> = vi.fn();
+  const undoAll: Mock<() => void> = vi.fn();
   const { result: element, dispose } = render(document, () => (
     <FavoriteLightboxFilters
       anchorQuery={anchorQuery} filters={filters} tagCategoryLibrary={{ getMany }} removeFilter={removeFilter} clearFilters={clearFilters}
-      undoCount={undoCount} undo={undo}
+      undoCount={undoCount} undo={undo} undoAll={undoAll}
     />
   ));
 
@@ -53,7 +55,7 @@ function setup(literals: readonly string[], getMany: () => Promise<ReadonlyMap<s
   const clickButton = (label: string): void => {
     [...element.querySelectorAll("button")].find(button => (button.getAttribute("aria-label") ?? button.textContent) === label)!.click();
   };
-  return { anchorQuery, filters, removeFilter, clearFilters, undoCount, undo, readTerms, readCategories, clickButton };
+  return { anchorQuery, filters, removeFilter, clearFilters, undoCount, undo, undoAll, readTerms, readCategories, clickButton };
 }
 
 describe("FavoriteLightboxFilters", () => {
@@ -65,7 +67,7 @@ describe("FavoriteLightboxFilters", () => {
     const { filters, readTerms } = setup(["solo"]);
 
     filters.value = createFilters(["solo", "-smile"]);
-    expect(readTerms()).toEqual(["solo", "-smile", "Clear Filters"]);
+    expect(readTerms()).toEqual(["solo", "-smile", "Clear"]);
   });
 
   test("marks each term with its tag's category", async() => {
@@ -108,7 +110,7 @@ describe("FavoriteLightboxFilters", () => {
     expect(readTerms()).toEqual(["solo"]);
   });
 
-  test("offers undoing once there is a change to undo, counting them from two", () => {
+  test("offers undoing once there is a change to undo, counting them and undoing all from two", () => {
     const { undoCount, readTerms } = setup([]);
     const shownTerms = [readTerms()];
 
@@ -116,7 +118,7 @@ describe("FavoriteLightboxFilters", () => {
     shownTerms.push(readTerms());
     undoCount.value = 3;
     shownTerms.push(readTerms());
-    expect(shownTerms).toEqual([[], ["Undo"], ["Undo (3)"]]);
+    expect(shownTerms).toEqual([[], ["Undo"], ["Undo (3)", "Undo All"]]);
   });
 
   test("undoes the last change", () => {
@@ -127,10 +129,18 @@ describe("FavoriteLightboxFilters", () => {
     expect(undo).toHaveBeenCalledOnce();
   });
 
+  test("undoes every change", () => {
+    const { undoCount, undoAll, clickButton } = setup([]);
+
+    undoCount.value = 2;
+    clickButton("Undo All");
+    expect(undoAll).toHaveBeenCalledOnce();
+  });
+
   test("clears the filters", () => {
     const { clearFilters, clickButton } = setup(["solo", "-smile"]);
 
-    clickButton("Clear Filters");
+    clickButton("Clear");
     expect(clearFilters).toHaveBeenCalledOnce();
   });
 });

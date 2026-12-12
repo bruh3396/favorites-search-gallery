@@ -19,6 +19,22 @@ describe("parseRule34Autocomplete", () => {
     ]);
   });
 
+  test("unescapes the HTML-escaped tag names", () => {
+    expect(parseRule34Autocomplete([
+      { value: "don&#039;t_starve" },
+      { value: "&gt;_&lt;" },
+      { value: "&amp;_love" },
+      { value: "&quot;a&quot;" },
+      { value: "&amp;lt;" }
+    ])).toEqual([
+      { tagName: "don't_starve" },
+      { tagName: ">_<" },
+      { tagName: "&_love" },
+      { tagName: "\"a\"" },
+      { tagName: "&lt;" }
+    ]);
+  });
+
   test.each([
     ["a body that isn't a list", { value: "solo" }],
     ["entries without a tag", [{ label: "solo (1)" }, null, "solo"]]

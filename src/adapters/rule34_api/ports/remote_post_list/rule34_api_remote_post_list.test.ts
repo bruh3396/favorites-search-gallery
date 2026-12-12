@@ -15,7 +15,8 @@ interface Setup {
   remotePostList: Rule34ApiRemotePostList;
   scheduler: MemoryScheduler;
   fetchPostBatch: FetchPostBatch;
-  readRule34ApiCredentials: Mock<() => Rule34ApiCredentials | undefined>;
+  readApiCredentials: Mock<() => string>;
+  onRejected: Mock<(apiCredentials: string) => void>;
 }
 
 interface SetupOptions {
@@ -26,6 +27,8 @@ interface SetupOptions {
 
 const PAGE_SIZE = 42;
 const BATCH_SIZE = 966;
+const API_CREDENTIALS = "&api_key=abc123&user_id=7";
+const OTHER_API_CREDENTIALS = "&api_key=def456&user_id=7";
 const RULE34_API_CREDENTIALS: Rule34ApiCredentials = { apiKey: "abc123", userId: "7" };
 const OTHER_RULE34_API_CREDENTIALS: Rule34ApiCredentials = { apiKey: "def456", userId: "7" };
 const SEARCH_QUERY = "apple";
@@ -39,12 +42,13 @@ function setup({
   fetchPostBatch = vi.fn(() => Promise.resolve(createPostBatch(BATCH_SIZE * 3))), blacklistedTags = [], isAiFilterEnabled = false
 }: SetupOptions = {}): Setup {
   const scheduler = new MemoryScheduler();
-  const readRule34ApiCredentials = vi.fn((): Rule34ApiCredentials | undefined => RULE34_API_CREDENTIALS);
+  const readApiCredentials = vi.fn(() => API_CREDENTIALS);
+  const onRejected = vi.fn<(apiCredentials: string) => void>();
   const remotePostList = new Rule34ApiRemotePostList(
     { pageSize: PAGE_SIZE, blacklistedTags, isAiFilterEnabled },
-    { rule34ApiClient: { fetchPostBatch }, readRule34ApiCredentials, scheduler }
+    { rule34ApiClient: { fetchPostBatch }, readApiCredentials, onRejected, scheduler }
   );
-  return { remotePostList, scheduler, fetchPostBatch, readRule34ApiCredentials };
+  return { remotePostList, scheduler, fetchPostBatch, readApiCredentials, onRejected };
 }
 
 function createFailingFetch(...errors: Error[]): FetchPostBatch {
@@ -139,28 +143,37 @@ describe("Rule34ApiRemotePostList", () => {
     });
 
     test("refuses without credentials, asking nothing", async() => {
-      const { remotePostList, fetchPostBatch, readRule34ApiCredentials } = setup();
+      const { remotePostList, fetchPostBatch, readApiCredentials } = setup();
 
-      readRule34ApiCredentials.mockReturnValue(undefined);
+      readApiCredentials.mockReturnValue("");
       await expect(remotePostList.fetchPage(SEARCH_QUERY, 0, ignoreRetry)).rejects.toBeInstanceOf(PostListUnavailableError);
       expect(fetchPostBatch).not.toHaveBeenCalled();
     });
 
-    test("refuses once the key is rejected, and stops asking with that key", async() => {
-      const { remotePostList, fetchPostBatch } = setup({ fetchPostBatch: createFailingFetch(new Rule34ApiError("rejected")) });
+    test("refuses credentials with an empty key, asking nothing", async() => {
+      const { remotePostList, fetchPostBatch, readApiCredentials } = setup();
+
+      readApiCredentials.mockReturnValue("&api_key=&user_id=7");
+      await expect(remotePostList.fetchPage(SEARCH_QUERY, 0, ignoreRetry)).rejects.toBeInstanceOf(PostListUnavailableError);
+      expect(fetchPostBatch).not.toHaveBeenCalled();
+    });
+
+    test("refuses once the key is rejected, reports it, and stops asking with that key", async() => {
+      const { remotePostList, fetchPostBatch, onRejected } = setup({ fetchPostBatch: createFailingFetch(new Rule34ApiError("rejected")) });
 
       await expect(remotePostList.fetchPage(SEARCH_QUERY, 0, ignoreRetry)).rejects.toBeInstanceOf(PostListUnavailableError);
       await expect(remotePostList.fetchPage(SEARCH_QUERY, 30, ignoreRetry)).rejects.toBeInstanceOf(PostListUnavailableError);
       expect(fetchPostBatch).toHaveBeenCalledOnce();
+      expect(onRejected).toHaveBeenCalledExactlyOnceWith(API_CREDENTIALS);
     });
 
     test("tries a new key after one was rejected", async() => {
-      const { remotePostList, scheduler, fetchPostBatch, readRule34ApiCredentials } = setup({
+      const { remotePostList, scheduler, fetchPostBatch, readApiCredentials } = setup({
         fetchPostBatch: createFailingFetch(new Rule34ApiError("rejected"))
       });
 
       await expect(remotePostList.fetchPage(SEARCH_QUERY, 0, ignoreRetry)).rejects.toBeInstanceOf(PostListUnavailableError);
-      readRule34ApiCredentials.mockReturnValue(OTHER_RULE34_API_CREDENTIALS);
+      readApiCredentials.mockReturnValue(OTHER_API_CREDENTIALS);
       const fetched = remotePostList.fetchPage(SEARCH_QUERY, 0, ignoreRetry);
 
       await advanceAndSettle(scheduler, 1_000);
@@ -173,7 +186,7 @@ describe("Rule34ApiRemotePostList", () => {
       const fetchPostBatch = createFailingFetch().mockImplementationOnce(() => new Promise((_, reject) => {
         rejectOlderBatch = reject;
       }));
-      const { remotePostList, scheduler, readRule34ApiCredentials } = setup({ fetchPostBatch });
+      const { remotePostList, scheduler, readApiCredentials } = setup({ fetchPostBatch });
       const olderFetched = remotePostList.fetchPage(SEARCH_QUERY, 0, ignoreRetry);
       const newerFetched = remotePostList.fetchPage("banana", 0, ignoreRetry);
 
@@ -182,7 +195,7 @@ describe("Rule34ApiRemotePostList", () => {
       await expect(olderFetched).rejects.toBeInstanceOf(PostListUnavailableError);
       await advanceAndSettle(scheduler, 1_000);
       await newerFetched;
-      readRule34ApiCredentials.mockReturnValue(OTHER_RULE34_API_CREDENTIALS);
+      readApiCredentials.mockReturnValue(OTHER_API_CREDENTIALS);
       await remotePostList.fetchPage("banana", 5, ignoreRetry);
       expect(fetchPostBatch).toHaveBeenCalledTimes(2);
     });

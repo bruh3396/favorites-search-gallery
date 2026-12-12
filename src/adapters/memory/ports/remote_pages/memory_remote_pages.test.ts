@@ -20,6 +20,10 @@ describe("MemoryRemotePages", () => {
     expect(createRemotePages().wikiUrl("apple banana")).toBe("#wiki-apple%20banana");
   });
 
+  test("finds no API credentials", async() => {
+    expect(await createRemotePages().fetchApiCredentials()).toBeUndefined();
+  });
+
   test("says a post exists only when memory holds it", async() => {
     expect([await createRemotePages().postExists("1"), await createRemotePages().postExists("2")]).toEqual([true, false]);
   });
