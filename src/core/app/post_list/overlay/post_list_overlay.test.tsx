@@ -1,7 +1,7 @@
-import { PostListOverlay, PostListOverlayClass } from "@/core/app/post_list/post_list_overlay";
+import { PostListOverlay, PostListOverlayClass } from "@/core/app/post_list/overlay/post_list_overlay";
 import { afterEach, describe, expect, test } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import POST_LIST_OVERLAY_CSS from "@/core/app/post_list/post_list_overlay.css?inline";
+import POST_LIST_OVERLAY_CSS from "@/core/app/post_list/overlay/post_list_overlay.css?inline";
 import { expectClassesStyled } from "@/testing/css_utilities";
 
 afterEach(() => {

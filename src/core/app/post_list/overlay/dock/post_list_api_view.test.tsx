@@ -1,8 +1,8 @@
-import { PostListApiView, PostListApiViewClass } from "@/core/app/post_list/dock/post_list_api_view";
+import { PostListApiView, PostListApiViewClass } from "@/core/app/post_list/overlay/dock/post_list_api_view";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import { ApiConnection } from "@/core/features/api_connection/api_connection";
-import POST_LIST_API_VIEW_CSS from "@/core/app/post_list/dock/post_list_api_view.css?inline";
+import POST_LIST_API_VIEW_CSS from "@/core/app/post_list/overlay/dock/post_list_api_view.css?inline";
 import { Signal } from "@/core/utils/reactive/signal";
 import { expectClassesStyled } from "@/testing/css_utilities";
 

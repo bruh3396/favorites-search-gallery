@@ -21,7 +21,7 @@ import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_schedu
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { Post } from "@/core/domain/post/post";
-import { PostListFeedEdgeClass } from "@/core/app/post_list/post_list_feed_edge";
+import { PostListFeedEdgeClass } from "@/core/app/post_list/feed/post_list_feed_edge";
 import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_post_list";
 import { SkeletonGridClass } from "@/core/ui/post_grid/skeleton_grid";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";

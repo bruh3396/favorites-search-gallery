@@ -11,9 +11,9 @@ import { LightboxButton } from "@/core/features/lightbox/overlay/lightbox_button
 import { LightboxDecodeSize } from "@/core/features/lightbox/media/image/lightbox_decode_size";
 import { LightboxDetails } from "@/core/features/lightbox/details/lightbox_details";
 import { LightboxDetailsPanel } from "@/core/features/lightbox/details/lightbox_details_panel";
-import { LightboxDialog } from "@/core/features/lightbox/lightbox_dialog";
+import { LightboxDialog } from "@/core/features/lightbox/dialog/lightbox_dialog";
 import { LightboxFavorite } from "@/core/features/lightbox/lightbox_favorite";
-import { LightboxFrame } from "@/core/features/lightbox/lightbox_frame";
+import { LightboxFrame } from "@/core/features/lightbox/dialog/lightbox_frame";
 import { LightboxGif } from "@/core/features/lightbox/media/gif/lightbox_gif";
 import { LightboxGifCache } from "@/core/features/lightbox/media/gif/lightbox_gif_cache";
 import { LightboxImage } from "@/core/features/lightbox/media/image/lightbox_image";

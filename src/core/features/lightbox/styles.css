@@ -1,5 +1,5 @@
-@import "./lightbox_dialog.css" layer(components);
-@import "./lightbox_frame.css" layer(components);
+@import "./dialog/lightbox_dialog.css" layer(components);
+@import "./dialog/lightbox_frame.css" layer(components);
 @import "./media/lightbox_placeholder.css" layer(components);
 @import "./media/image/lightbox_image.css" layer(components);
 @import "./media/gif/lightbox_gif.css" layer(components);

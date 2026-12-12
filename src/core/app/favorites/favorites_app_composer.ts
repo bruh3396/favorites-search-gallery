@@ -56,7 +56,7 @@ import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer"
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
 import TAG_SUGGESTER_CSS from "@/core/features/autocomplete/tag_suggester.css?inline";
-import TERM_GROUP_CELL_CSS from "@/core/app/favorites/search_panel/term_group_cell.css?inline";
+import TERM_GROUP_CELL_CSS from "@/core/app/favorites/search_panel/term_group/term_group_cell.css?inline";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { Theme } from "@/core/ui/theme/theme";

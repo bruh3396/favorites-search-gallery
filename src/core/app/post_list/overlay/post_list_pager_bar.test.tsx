@@ -1,7 +1,7 @@
-import { PostListPagerBar, PostListPagerBarClass } from "@/core/app/post_list/dock/post_list_pager_bar";
+import { PostListPagerBar, PostListPagerBarClass } from "@/core/app/post_list/overlay/post_list_pager_bar";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import POST_LIST_PAGER_BAR_CSS from "@/core/app/post_list/dock/post_list_pager_bar.css?inline";
+import POST_LIST_PAGER_BAR_CSS from "@/core/app/post_list/overlay/post_list_pager_bar.css?inline";
 import { Signal } from "@/core/utils/reactive/signal";
 import { expectClassesStyled } from "@/testing/css_utilities";
 

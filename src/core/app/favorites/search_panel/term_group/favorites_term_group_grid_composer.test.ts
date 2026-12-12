@@ -15,7 +15,7 @@ import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory
 import { Post } from "@/core/domain/post/post";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StringInterner } from "@/core/utils/string/string_interner";
-import { TermGroupCellClass } from "@/core/app/favorites/search_panel/term_group_cell";
+import { TermGroupCellClass } from "@/core/app/favorites/search_panel/term_group/term_group_cell";
 import { TermGroupSortKey } from "@/core/app/favorites/workspace/term_group_sort_key";
 import { ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { ThumbnailQuality } from "@/core/features/thumbnails/thumbnail_quality";
@@ -23,7 +23,7 @@ import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 import { buildFavoritesSearch } from "@/core/features/favorites/testing/favorites_search_builder";
-import { composeFavoritesTermGroupGrid } from "@/core/app/favorites/search_panel/favorites_term_group_grid_composer";
+import { composeFavoritesTermGroupGrid } from "@/core/app/favorites/search_panel/term_group/favorites_term_group_grid_composer";
 import { createPost } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { doNothing } from "@/core/utils/function/function_utilities";

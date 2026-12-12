@@ -1,7 +1,7 @@
-import { LightboxDialog, LightboxDialogClass, LightboxDialogProps } from "@/core/features/lightbox/lightbox_dialog";
+import { LightboxDialog, LightboxDialogClass, LightboxDialogProps } from "@/core/features/lightbox/dialog/lightbox_dialog";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import DIALOG_CSS from "@/core/features/lightbox/lightbox_dialog.css?inline";
+import DIALOG_CSS from "@/core/features/lightbox/dialog/lightbox_dialog.css?inline";
 import { LightboxOverlayVisibility } from "@/core/features/lightbox/overlay/lightbox_overlay_visibility";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { Signal } from "@/core/utils/reactive/signal";

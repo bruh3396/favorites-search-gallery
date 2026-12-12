@@ -1,7 +1,7 @@
 import { MediaSequence } from "@/core/features/lightbox/navigation/media_sequence";
 import { MediaSequencePosition } from "@/core/features/lightbox/navigation/media_sequence_position";
 import { Post } from "@/core/domain/post/post";
-import { PostListFeed } from "@/core/app/post_list/post_list_feed";
+import { PostListFeed } from "@/core/app/post_list/feed/post_list_feed";
 import { getItemsAround } from "@/core/utils/collection/array_utilities";
 
 export interface PostListFeedSequenceConfiguration {

@@ -18,7 +18,7 @@ import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_schedu
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { Post } from "@/core/domain/post/post";
-import { composeLightboxDialog } from "@/core/features/lightbox/lightbox_dialog_composer";
+import { composeLightboxDialog } from "@/core/features/lightbox/dialog/lightbox_dialog_composer";
 import { createPost } from "@/testing/post";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 import { render } from "@/core/ui/h/h";

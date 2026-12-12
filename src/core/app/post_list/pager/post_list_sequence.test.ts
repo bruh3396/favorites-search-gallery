@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { Post } from "@/core/domain/post/post";
 import { PostListPage } from "@/core/domain/post_list/post_list_page";
-import { PostListPager } from "@/core/app/post_list/post_list_pager";
-import { PostListSequence } from "@/core/app/post_list/post_list_sequence";
+import { PostListPager } from "@/core/app/post_list/pager/post_list_pager";
+import { PostListSequence } from "@/core/app/post_list/pager/post_list_sequence";
 import { createPost } from "@/testing/post";
 import { createPostListService } from "@/core/features/post_list/post_list_service";
 import { flushMicrotasks } from "@/testing/microtask_utilities";

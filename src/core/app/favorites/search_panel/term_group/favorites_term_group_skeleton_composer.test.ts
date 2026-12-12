@@ -2,10 +2,10 @@ import { describe, expect, onTestFinished, test } from "vitest";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { Signal } from "@/core/utils/reactive/signal";
-import { TERM_GROUP_ASPECT_RATIO } from "@/core/app/favorites/search_panel/term_group_aspect_ratio";
+import { TERM_GROUP_ASPECT_RATIO } from "@/core/app/favorites/search_panel/term_group/term_group_aspect_ratio";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
-import { composeFavoritesTermGroupSkeleton } from "@/core/app/favorites/search_panel/favorites_term_group_skeleton_composer";
+import { composeFavoritesTermGroupSkeleton } from "@/core/app/favorites/search_panel/term_group/favorites_term_group_skeleton_composer";
 import { render } from "@/core/ui/h/h";
 
 function readTileAspectRatios(): string[] {

@@ -1,7 +1,7 @@
 import { MediaSequence } from "@/core/features/lightbox/navigation/media_sequence";
 import { MediaSequencePosition } from "@/core/features/lightbox/navigation/media_sequence_position";
 import { Post } from "@/core/domain/post/post";
-import { PostListPager } from "@/core/app/post_list/post_list_pager";
+import { PostListPager } from "@/core/app/post_list/pager/post_list_pager";
 import { PostListService } from "@/core/features/post_list/post_list_service";
 import { getItemsAround } from "@/core/utils/collection/array_utilities";
 import { untracked } from "@/core/utils/reactive/signal";

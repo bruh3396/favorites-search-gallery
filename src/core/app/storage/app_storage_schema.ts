@@ -7,7 +7,7 @@ import { FAVORITE_INDICATORS, FavoriteIndicator } from "@/core/ui/post_grid/tile
 import { GRID_LAYOUT_KINDS, GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { KeyBindingOverrides, isKeyBindingOverrides } from "@/core/ui/key_bindings/key_binding_overrides";
 import { LIGHTBOX_MODES, LightboxMode } from "@/core/features/lightbox/lightbox_mode";
-import { NATIVE_HEADER_MODES, NativeHeaderMode } from "@/core/app/post_list/native_header_mode";
+import { NATIVE_HEADER_MODES, NativeHeaderMode } from "@/core/app/post_list/overlay/native_header_mode";
 import { ONE_TIME_ACTIONS, OneTimeAction } from "@/core/app/one_time_actions/one_time_action";
 import { THUMBNAIL_QUALITIES, ThumbnailQuality } from "@/core/features/thumbnails/thumbnail_quality";
 import { TILE_HEART_VISIBILITIES, TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";

@@ -10,9 +10,9 @@ import { MemoryRemotePages } from "@/adapters/memory/ports/remote_pages/memory_r
 import { MemoryRemoteTagSuggestions } from "@/adapters/memory/ports/remote_tag_suggestions/memory_remote_tag_suggestions";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { PostListPage } from "@/core/domain/post_list/post_list_page";
-import { PostListPager } from "@/core/app/post_list/post_list_pager";
+import { PostListPager } from "@/core/app/post_list/pager/post_list_pager";
 import { Signal } from "@/core/utils/reactive/signal";
-import { composePostListOverlay } from "@/core/app/post_list/post_list_overlay_composer";
+import { composePostListOverlay } from "@/core/app/post_list/overlay/post_list_overlay_composer";
 import { createApiConnection } from "@/core/features/api_connection/api_connection";
 import { createPostListService } from "@/core/features/post_list/post_list_service";
 import { createPosts } from "@/testing/post";

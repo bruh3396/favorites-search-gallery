@@ -1,8 +1,8 @@
-import { PostListDock, PostListDockClass } from "@/core/app/post_list/dock/post_list_dock";
+import { PostListDock, PostListDockClass } from "@/core/app/post_list/overlay/dock/post_list_dock";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import { Emitter } from "@/core/utils/reactive/emitter";
-import POST_LIST_DOCK_CSS from "@/core/app/post_list/dock/post_list_dock.css?inline";
+import POST_LIST_DOCK_CSS from "@/core/app/post_list/overlay/dock/post_list_dock.css?inline";
 import { Signal } from "@/core/utils/reactive/signal";
 import { TextEdit } from "@/core/ui/components/text_assist/text_edit";
 import { expectClassesStyled } from "@/testing/css_utilities";

@@ -2,7 +2,7 @@ import { PostListService, createPostListService } from "@/core/features/post_lis
 import { describe, expect, onTestFinished, test } from "vitest";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { Post } from "@/core/domain/post/post";
-import { PostListFeed } from "@/core/app/post_list/post_list_feed";
+import { PostListFeed } from "@/core/app/post_list/feed/post_list_feed";
 import { PostListPage } from "@/core/domain/post_list/post_list_page";
 import { Signal } from "@/core/utils/reactive/signal";
 import { createPost } from "@/testing/post";

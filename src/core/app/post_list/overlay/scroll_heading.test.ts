@@ -1,4 +1,4 @@
-import { ScrollHeading, ScrollHeadingConfiguration, updateScrollHeading } from "@/core/app/post_list/scroll_heading";
+import { ScrollHeading, ScrollHeadingConfiguration, updateScrollHeading } from "@/core/app/post_list/overlay/scroll_heading";
 import { describe, expect, test } from "vitest";
 
 const SCROLL_HEADING_CONFIGURATION: ScrollHeadingConfiguration = { turnDistance: 24 };

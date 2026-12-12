@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import { TermGroupCell } from "@/core/app/favorites/search_panel/term_group_cell";
+import { TermGroupCell } from "@/core/app/favorites/search_panel/term_group/term_group_cell";
 
 describe("TermGroupCell", () => {
   test("shows its tile captioned with the term and its count", () => {

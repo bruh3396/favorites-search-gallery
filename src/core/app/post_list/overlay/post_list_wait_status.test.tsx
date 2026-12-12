@@ -1,7 +1,7 @@
-import { PostListWaitStatus, PostListWaitStatusClass, PostListWaitStatusProps } from "@/core/app/post_list/dock/post_list_wait_status";
+import { PostListWaitStatus, PostListWaitStatusClass, PostListWaitStatusProps } from "@/core/app/post_list/overlay/post_list_wait_status";
 import { afterEach, describe, expect, test } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import POST_LIST_WAIT_STATUS_CSS from "@/core/app/post_list/dock/post_list_wait_status.css?inline";
+import POST_LIST_WAIT_STATUS_CSS from "@/core/app/post_list/overlay/post_list_wait_status.css?inline";
 import { Signal } from "@/core/utils/reactive/signal";
 import { expectClassesStyled } from "@/testing/css_utilities";
 

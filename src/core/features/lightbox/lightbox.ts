@@ -1,4 +1,4 @@
-import { LightboxDialogDependencies, composeLightboxDialog } from "@/core/features/lightbox/lightbox_dialog_composer";
+import { LightboxDialogDependencies, composeLightboxDialog } from "@/core/features/lightbox/dialog/lightbox_dialog_composer";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { Child } from "@/core/ui/h/h";
 import { Emitter } from "@/core/utils/reactive/emitter";

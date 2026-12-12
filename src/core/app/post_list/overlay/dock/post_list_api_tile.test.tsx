@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import { ApiConnection } from "@/core/features/api_connection/api_connection";
-import { PostListApiTile } from "@/core/app/post_list/dock/post_list_api_tile";
+import { PostListApiTile } from "@/core/app/post_list/overlay/dock/post_list_api_tile";
 import { Signal } from "@/core/utils/reactive/signal";
 
 type Status = ApiConnection["status"]["value"];

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Post } from "@/core/domain/post/post";
-import { PostListFeedSequence } from "@/core/app/post_list/post_list_feed_sequence";
+import { PostListFeedSequence } from "@/core/app/post_list/feed/post_list_feed_sequence";
 import { Signal } from "@/core/utils/reactive/signal";
 import { createPost } from "@/testing/post";
 
