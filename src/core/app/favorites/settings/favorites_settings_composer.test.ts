@@ -39,17 +39,17 @@ describe("composeFavoritesSettings", () => {
   test("shows the settings under the Settings title", () => {
     const { pane } = setup();
 
-    expect([pane.querySelector("h2")?.textContent, pane.textContent.includes("Site Header")]).toEqual(["Settings", true]);
+    expect([pane.querySelector("h2")?.textContent, pane.textContent.includes("Glass")]).toEqual(["Settings", true]);
   });
 
-  test("names the grid section after the focused pane", () => {
+  test("names the tiles section after the focused pane", () => {
     const { pane, splitViewTabActive } = setup();
-    const readGridTitle = (): string | undefined => [...pane.querySelectorAll("h3")].find(heading => heading.textContent.startsWith("Grid"))?.textContent;
-    const gridTitles = [readGridTitle()];
+    const readTilesTitle = (): string | undefined => [...pane.querySelectorAll("h3")].find(heading => heading.textContent.startsWith("Tiles"))?.textContent;
+    const tilesTitles = [readTilesTitle()];
 
     splitViewTabActive.value = true;
-    gridTitles.push(readGridTitle());
-    expect(gridTitles).toEqual(["Grid", "Grid · Split View"]);
+    tilesTitles.push(readTilesTitle());
+    expect(tilesTitles).toEqual(["Tiles", "Tiles · Split View"]);
   });
 
   test("resets the settings from its header once confirmed", () => {

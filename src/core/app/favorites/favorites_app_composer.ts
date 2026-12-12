@@ -313,7 +313,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         renderPanel,
         onTabsFocus: () => favoritesWorkspace.blurSplitViewTab()
       })).result, render(container.ownerDocument, () => h(Toast, { toastNotice, scheduler, shownDuration: 3_000 })).result);
-      appRoot.element.append(render(container.ownerDocument, () => composeFavoritesWelcome({ welcomeOpen, welcomeSeen, sharedPreferences, navigator })).result);
+      appRoot.element.append(render(container.ownerDocument, () => composeFavoritesWelcome({ welcomeOpen, welcomeSeen, navigator })).result);
       const windowFill = fillWindow(appRoot.element, sizeObserver);
 
       bindHostAppearance(appRoot.element, { sharedPreferences, hostPage, previewedTheme });

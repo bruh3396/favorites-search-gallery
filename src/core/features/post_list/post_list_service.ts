@@ -6,17 +6,19 @@ import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_po
 import { fillPreviewAspectRatio } from "@/core/boundary/ports/remote_media/preview_aspect_ratio_filler";
 
 export interface PostListServiceConfiguration {
+  readonly initialPageIndex: number;
   readonly initialPostListPage: PostListPage;
+  readonly searchQuery: string;
 }
 
 export interface PostListServiceDependencies {
-  remotePostList: Pick<RemotePostList, "pageSize" | "fetchPage">;
+  remotePostList: RemotePostList;
   remoteMedia: Pick<RemoteMedia, "probePreviewAspectRatio">;
 }
 
 type PageRecord =
   | { readonly status: "loading" | "retrying" }
-  | { readonly status: "loaded"; readonly postListPage: PostListPage; readonly last: boolean };
+  | { readonly status: "loaded"; readonly postListPage: PostListPage };
 
 export interface PostListService {
   readonly pages: Readable<ReadonlyMap<number, PageRecord>>;
@@ -28,19 +30,17 @@ export interface PostListService {
 }
 
 export function createPostListService(configuration: PostListServiceConfiguration, dependencies: PostListServiceDependencies): PostListService {
-  const { initialPostListPage } = configuration;
+  const { initialPageIndex, initialPostListPage, searchQuery } = configuration;
   const { remotePostList, remoteMedia } = dependencies;
   const fillPosts = (posts: readonly Post[]): Promise<Post[]> => Promise.all(posts.map(post => fillPreviewAspectRatio(post, remoteMedia)));
-  const { pageSize } = remotePostList;
-  const isLast = (postListPage: PostListPage): boolean => postListPage.posts.length < pageSize;
-  const pages = new Signal<ReadonlyMap<number, PageRecord>>(new Map([[initialPostListPage.index, { status: "loading" }]]));
+  const pages = new Signal<ReadonlyMap<number, PageRecord>>(new Map([[initialPageIndex, { status: "loading" }]]));
   const lastIndex = computed(() => {
-    if (isLast(initialPostListPage)) {
-      return initialPostListPage.index;
+    if (initialPostListPage.isLast) {
+      return initialPageIndex;
     }
 
     for (const [index, pageRecord] of pages.value) {
-      if (pageRecord.status === "loaded" && pageRecord.last) {
+      if (pageRecord.status === "loaded" && pageRecord.postListPage.isLast) {
         return index;
       }
     }
@@ -59,14 +59,13 @@ export function createPostListService(configuration: PostListServiceConfiguratio
     return index < 0 || (knownLastIndex !== null && index > knownLastIndex);
   };
 
-  const store = async(fetchedPostListPage: PostListPage): Promise<void> => {
+  const store = async(index: number, fetchedPostListPage: PostListPage): Promise<void> => {
     const filledPosts = await fillPosts(fetchedPostListPage.posts);
     const postIds = readPostIds();
 
-    setPageRecord(fetchedPostListPage.index, {
+    setPageRecord(index, {
       status: "loaded",
-      postListPage: { index: fetchedPostListPage.index, posts: filledPosts.filter(post => !postIds.has(post.id)) },
-      last: isLast(fetchedPostListPage)
+      postListPage: { posts: filledPosts.filter(post => !postIds.has(post.id)), isLast: fetchedPostListPage.isLast }
     });
   };
   return {
@@ -75,10 +74,9 @@ export function createPostListService(configuration: PostListServiceConfiguratio
     load: async(): Promise<void> => {
       const filledPosts = await fillPosts(initialPostListPage.posts);
 
-      setPageRecord(initialPostListPage.index, {
+      setPageRecord(initialPageIndex, {
         status: "loaded",
-        postListPage: { index: initialPostListPage.index, posts: filledPosts },
-        last: isLast(initialPostListPage)
+        postListPage: { posts: filledPosts, isLast: initialPostListPage.isLast }
       });
     },
     readPosts: (index): readonly Post[] | undefined => {
@@ -97,8 +95,8 @@ export function createPostListService(configuration: PostListServiceConfiguratio
         return Promise.resolve();
       }
       setPageRecord(index, { status: "loading" });
-      const startedRequest = remotePostList.fetchPage(index, () => setPageRecord(index, { status: "retrying" }))
-        .then(store)
+      const startedRequest = remotePostList.fetchPage(searchQuery, index, () => setPageRecord(index, { status: "retrying" }))
+        .then(fetchedPostListPage => store(index, fetchedPostListPage))
         .catch(console.error);
 
       requests.set(index, startedRequest);

@@ -17,12 +17,10 @@ export interface DropdownProps<Value> extends ControlProps<Value> {
   controlChoices: readonly ControlChoice<Value>[];
   onPreview?: (previewedValue: Value | null) => void;
   controlWidth?: ControlWidth;
-  trailingOptionMenuItems?: readonly OptionMenuItem[];
 }
 
 export function Dropdown<Value>({
-  controlChoices, value, disabled = new Signal(false), onValueChange, onPreview, size: controlSize = "medium", controlWidth = "fit",
-  trailingOptionMenuItems = []
+  controlChoices, value, disabled = new Signal(false), onValueChange, onPreview, size: controlSize = "medium", controlWidth = "fit"
 }: DropdownProps<Value>): HTMLElement {
   const selectedIndex = computed(() => controlChoices.findIndex(controlChoice => controlChoice.value === value.value));
   const optionMenuItems = controlChoices.map(({ label, value: choiceValue }, index): OptionMenuItem => ({
@@ -43,9 +41,9 @@ export function Dropdown<Value>({
   return (
     <OptionMenu
       trigger={trigger}
-      items={[...optionMenuItems, ...trailingOptionMenuItems.map((optionMenuItem, index) => ({ ...optionMenuItem, startsGroup: index === 0 }))]}
+      items={optionMenuItems}
       controlSize={controlSize}
-      onActiveChange={activeIndex => onPreview?.(activeIndex === undefined || activeIndex >= controlChoices.length ? null : controlChoices[activeIndex].value)}
+      onActiveChange={activeIndex => onPreview?.(activeIndex === undefined ? null : controlChoices[activeIndex].value)}
     />
   );
 }

@@ -1,8 +1,10 @@
+import { Icon, createIcon } from "@/core/ui/components/icon/icon";
 import { Reactive, h } from "@/core/ui/h/h";
 import { Readable, computed } from "@/core/utils/reactive/signal";
 
 export const ButtonClass = {
-  root: "fsg-Button"
+  root: "fsg-Button",
+  icon: "fsg-Button-icon"
 } as const;
 
 type ButtonEmphasis = "outlined" | "filled" | "destructive";
@@ -11,6 +13,7 @@ type ButtonSize = "medium" | "large";
 
 export interface ButtonProps {
   label: Reactive<string>;
+  icon?: Icon;
   emphasis?: ButtonEmphasis;
   size?: ButtonSize;
   pressed?: Readable<boolean>;
@@ -21,7 +24,7 @@ export interface ButtonProps {
 }
 
 export function Button({
-  label, emphasis: buttonEmphasis = "outlined", size: buttonSize = "medium", pressed, disabled, type = "button", className, onClick
+  label, icon, emphasis: buttonEmphasis = "outlined", size: buttonSize = "medium", pressed, disabled, type = "button", className, onClick
 }: ButtonProps): HTMLElement {
   return (
     <button
@@ -33,6 +36,7 @@ export function Button({
       disabled={disabled}
       onClick={onClick}
     >
+      {icon === undefined ? null : createIcon(icon, ButtonClass.icon)}
       {label}
     </button>
   );

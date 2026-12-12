@@ -3,6 +3,7 @@
   flex: none;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   box-sizing: border-box;
   block-size: var(--fsg-control-size-medium);
   padding: 0 16px;
@@ -20,12 +21,29 @@
     border-color var(--fsg-motion-duration-short) var(--fsg-motion-easing-standard);
 }
 
+.fsg-Button-icon {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .fsg-Button:where([data-size="large"]) {
   block-size: var(--fsg-control-size-large);
 }
 
 .fsg-Button:where(:hover:enabled) {
+  border-color: var(--fsg-Button-hover-accent, var(--fsg-color-outline));
   background-color: color-mix(in srgb, currentColor var(--fsg-state-hover-state-layer-opacity), transparent);
+  color: var(--fsg-Button-hover-accent, var(--fsg-color-on-surface));
+}
+
+.fsg-Button:where(:hover:enabled) .fsg-Button-icon {
+  fill: var(--fsg-Button-hover-accent, none);
 }
 
 .fsg-Button:where([data-emphasis="filled"]) {

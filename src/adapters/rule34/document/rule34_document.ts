@@ -85,6 +85,10 @@ export class Rule34Document {
     return readCookie("theme") === "dark" ? "dark" : "light";
   }
 
+  public isAiFilterEnabled(): boolean {
+    return readCookie("filter_ai") === "1";
+  }
+
   public readTagBlacklist(): string[] {
     let tags = readCookie("tag_blacklist");
 

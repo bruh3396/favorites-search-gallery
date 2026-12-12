@@ -1,18 +1,20 @@
+/* The edge is a ring over the panel, masked to its 1.5px border, so a glass panel doesn't show it through.
+   The sweep inside is an oversized conic square turned with `rotate`, not an animated `@property` angle:
+   `@property` is ignored in a shadow root. */
 .fsg-WelcomeDialog {
-  --fsg-WelcomeDialog-tint: color-mix(in srgb, var(--fsg-color-primary) 14%, transparent);
-  --fsg-WelcomeDialog-tile: color-mix(in srgb, var(--fsg-color-on-surface) 4.5%, transparent);
-  --fsg-WelcomeDialog-star: #e9c46a;
+  --fsg-WelcomeDialog-corner: 28px;
+  --fsg-WelcomeDialog-star-color: #e9c46a;
 
   box-sizing: border-box;
-  inline-size: min(500px, calc(100vw - 32px));
+  inline-size: min(860px, calc(100vw - 32px));
+  max-inline-size: none;
   max-block-size: calc(100vh - 32px);
-  padding: 24px;
-  overflow-y: auto;
-  border: 1px solid var(--fsg-color-outline-variant);
-  border-radius: 22px;
-  background: var(--fsg-color-surface-container-high);
-  backdrop-filter: var(--fsg-backdrop-filter);
-  box-shadow: 0 24px 60px rgb(0 0 0 / 50%);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--fsg-WelcomeDialog-corner);
+  background: transparent;
+  box-shadow: 0 40px 120px -30px rgb(0 0 0 / 60%);
   color: var(--fsg-color-on-surface);
   user-select: none;
 }
@@ -22,165 +24,164 @@
   backdrop-filter: blur(3px);
 }
 
-.fsg-WelcomeDialog-brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+.fsg-WelcomeDialog-edge {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--fsg-color-primary) 35%, var(--fsg-color-outline-variant));
+  pointer-events: none;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 
-.fsg-WelcomeDialog-logo {
-  inline-size: 30px;
-  block-size: 30px;
-  fill: none;
-  stroke: var(--fsg-color-primary);
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.fsg-WelcomeDialog-sweep {
+  display: none;
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: 150%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(transparent 0 60%, var(--fsg-color-primary) 95%, #fff 100%);
+  pointer-events: none;
 }
 
-.fsg-WelcomeDialog-version {
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+.fsg-WelcomeDialog-close {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 16px;
+  inset-inline-end: 16px;
+}
+
+.fsg-WelcomeDialog-panel {
+  box-sizing: border-box;
+  max-block-size: calc(100vh - 32px);
+  padding: 64px 48px 44px;
+  overflow-y: auto;
+  background: var(--fsg-color-surface-container-high);
+  backdrop-filter: var(--fsg-backdrop-filter);
+  text-align: center;
+}
+
+.fsg-WelcomeDialog-title {
+  margin: 0;
+  font-size: clamp(28px, 5vw, 46px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
   line-height: 1;
 }
 
-.fsg-WelcomeDialog-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+.fsg-WelcomeDialog-version {
+  display: block;
+  margin-block-start: 6px;
+  background: linear-gradient(135deg, var(--fsg-color-primary), color-mix(in oklab, var(--fsg-color-primary) 70%, var(--fsg-color-on-surface)));
+  background-clip: text;
+  color: transparent;
+  font-size: clamp(64px, 10vw, 96px);
+  letter-spacing: -0.05em;
+  line-height: 0.9;
 }
 
-.fsg-WelcomeDialog-tile {
+.fsg-WelcomeDialog-features {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 22px 30px;
+  margin: 40px 0 44px;
+  padding: 0;
+  list-style: none;
+}
+
+.fsg-WelcomeDialog-feature {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  aspect-ratio: 1;
-  min-inline-size: 0;
-  padding: 4px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--fsg-WelcomeDialog-tile);
-  color: inherit;
-  font: inherit;
-}
-
-.fsg-WelcomeDialog-tile[data-main] {
-  grid-column: span 2;
-  grid-row: span 2;
-  aspect-ratio: auto;
-  gap: 10px;
-  background: var(--fsg-WelcomeDialog-tint);
-}
-
-.fsg-WelcomeDialog-glyph {
-  display: grid;
-  place-items: center;
-  inline-size: 44px;
-  block-size: 44px;
-  border-radius: 13px;
-  background: var(--fsg-WelcomeDialog-tint);
-  color: var(--fsg-color-primary);
-}
-
-.fsg-WelcomeDialog-tile[data-main] .fsg-WelcomeDialog-glyph {
-  inline-size: 64px;
-  block-size: 64px;
-  border-radius: 18px;
-  background: var(--fsg-color-primary);
-  color: var(--fsg-color-on-primary);
+  gap: 9px;
 }
 
 .fsg-WelcomeDialog-icon {
-  inline-size: 50%;
-  block-size: 50%;
+  inline-size: 26px;
+  block-size: 26px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.5;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .fsg-WelcomeDialog-label {
-  overflow: hidden;
-  max-inline-size: 100%;
   color: var(--fsg-color-on-surface-variant);
-  font-size: 11.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 13.5px;
 }
 
-.fsg-WelcomeDialog-tile[data-main] .fsg-WelcomeDialog-label {
+.fsg-WelcomeDialog-feature[data-main] .fsg-WelcomeDialog-icon {
+  color: var(--fsg-color-primary);
+}
+
+.fsg-WelcomeDialog-feature[data-main] .fsg-WelcomeDialog-label {
   color: var(--fsg-color-on-surface);
-  font-size: 14px;
   font-weight: 600;
 }
 
-.fsg-WelcomeDialog-tile[data-star] {
-  cursor: pointer;
-}
+.fsg-WelcomeDialog-actions {
+  --fsg-Button-corner: 999px;
 
-.fsg-WelcomeDialog-tile[data-star]:hover {
-  background: color-mix(in srgb, var(--fsg-color-on-surface) 8.5%, transparent);
-}
-
-.fsg-WelcomeDialog-tile[data-star] .fsg-WelcomeDialog-glyph {
-  background: color-mix(in srgb, var(--fsg-WelcomeDialog-star) 16%, transparent);
-  color: var(--fsg-WelcomeDialog-star);
-}
-
-.fsg-WelcomeDialog-tile[data-star] .fsg-WelcomeDialog-label {
-  color: var(--fsg-WelcomeDialog-star);
-}
-
-.fsg-WelcomeDialog-enable {
-  margin-block-start: -2px;
-}
-
-.fsg-WelcomeDialog-footer {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 8px;
-  margin-block-start: 20px;
+  grid-template-columns: repeat(3, minmax(0, 132px));
+  justify-content: center;
+  gap: 10px;
 }
 
-.fsg-WelcomeDialog-footer > :first-child {
-  justify-self: start;
+.fsg-WelcomeDialog-action {
+  inline-size: 100%;
 }
 
-.fsg-WelcomeDialog-footer > :last-child {
-  justify-self: end;
-}
-
-.fsg-WelcomeDialog-tile:focus-visible {
-  outline: 2px solid var(--fsg-color-primary);
-  outline-offset: 2px;
+.fsg-WelcomeDialog-star {
+  --fsg-Button-hover-accent: var(--fsg-WelcomeDialog-star-color);
 }
 
 @keyframes fsg-WelcomeDialog-rise {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.96);
+    transform: translateY(12px);
   }
 }
 
+@keyframes fsg-WelcomeDialog-lap {
+  from { rotate: 0deg; }
+  to { rotate: 360deg; }
+}
+
+@keyframes fsg-WelcomeDialog-settle {
+  0%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .fsg-WelcomeDialog[open] :is(.fsg-WelcomeDialog-brand, .fsg-WelcomeDialog-tile) {
-    animation: fsg-WelcomeDialog-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  .fsg-WelcomeDialog[open] {
+    animation: fsg-WelcomeDialog-rise 400ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
   }
 
-  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-tile:nth-child(1) { animation-delay: 120ms; }
-  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-tile:nth-child(2) { animation-delay: 175ms; }
-  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-tile:nth-child(3) { animation-delay: 230ms; }
-  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-tile:nth-child(4) { animation-delay: 285ms; }
-  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-tile:nth-child(5) { animation-delay: 340ms; }
-  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-tile:nth-child(6) { animation-delay: 395ms; }
-  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-tile:nth-child(7) { animation-delay: 450ms; }
-  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-tile:nth-child(8) { animation-delay: 505ms; }
-  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-tile:nth-child(9) { animation-delay: 560ms; }
-  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-tile:nth-child(10) { animation-delay: 615ms; }
+  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-sweep {
+    display: block;
+    animation:
+      fsg-WelcomeDialog-lap 1.6s cubic-bezier(0.4, 0, 0.2, 1) forwards,
+      fsg-WelcomeDialog-settle 2.2s forwards;
+  }
+
+  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-feature {
+    animation: fsg-WelcomeDialog-rise 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-feature:nth-child(1) { animation-delay: 150ms; }
+  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-feature:nth-child(2) { animation-delay: 210ms; }
+  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-feature:nth-child(3) { animation-delay: 270ms; }
+  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-feature:nth-child(4) { animation-delay: 330ms; }
+  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-feature:nth-child(5) { animation-delay: 390ms; }
+  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-feature:nth-child(6) { animation-delay: 450ms; }
+  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-feature:nth-child(7) { animation-delay: 510ms; }
+  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-feature:nth-child(8) { animation-delay: 570ms; }
+  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-feature:nth-child(9) { animation-delay: 630ms; }
+  .fsg-WelcomeDialog[open] .fsg-WelcomeDialog-feature:nth-child(10) { animation-delay: 690ms; }
 }

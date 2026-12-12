@@ -19,6 +19,13 @@ describe("Button", () => {
     expect([before, element.textContent]).toEqual(["Run", "Cancel"]);
   });
 
+  test("shows an icon before its label only when given one", () => {
+    const withIcon = setup({ icon: "star" });
+
+    expect([setup().querySelector("svg"), withIcon.firstElementChild?.tagName, withIcon.textContent])
+      .toEqual([null, "svg", "Start"]);
+  });
+
   test("submits its form only when it is a submit button", () => {
     expect([setup().type, setup({ type: "submit" }).type]).toEqual(["button", "submit"]);
   });

@@ -1,4 +1,5 @@
 import { Post } from "@/core/domain/post/post";
+import { PostListPage } from "@/core/domain/post_list/post_list_page";
 
 export class MemoryClient {
   private readonly postsById: Map<string, Post>;
@@ -11,6 +12,12 @@ export class MemoryClient {
 
   public readPosts(): Post[] {
     return [...this.postsById.values()];
+  }
+
+  public readPostListPage(pageSize: number, pageIndex: number): PostListPage {
+    const posts = this.readPosts();
+    const end = (pageIndex + 1) * pageSize;
+    return { posts: posts.slice(pageIndex * pageSize, end), isLast: end >= posts.length };
   }
 
   public readFavorites(): Post[] {

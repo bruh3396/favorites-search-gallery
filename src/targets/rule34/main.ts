@@ -19,6 +19,7 @@ import { DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION } from "@/adapters/rule3
 import { DEFAULT_RULE34_CDN_PREVIEW_ASPECT_RATIO_PROBER_CONFIGURATION } from "@/adapters/rule34_cdn/client/rule34_cdn_preview_aspect_ratio_prober";
 import { Device } from "@/core/boundary/environment/device";
 import { Environment } from "@/core/boundary/environment/environment";
+import { FallbackRemotePostList } from "@/core/boundary/ports/remote_post_list/fallback_remote_post_list";
 import { FallbackRemotePosts } from "@/core/boundary/ports/remote_posts/fallback_remote_posts";
 import { FrozenCobaltClient } from "@/adapters/frozen_cobalt/client/frozen_cobalt_client";
 import { FrozenCobaltRemotePosts } from "@/adapters/frozen_cobalt/ports/remote_posts/frozen_cobalt_remote_posts";
@@ -30,13 +31,17 @@ import { IndexedDbLocalTagCategories } from "@/adapters/browser/ports/local_tag_
 import { LocalKeyedValues } from "@/core/boundary/ports/local_keyed_values/local_keyed_values";
 import { Media } from "@/core/domain/media/media";
 import { MediaMinter } from "@/core/domain/media/media_minter";
+import { RULE34_PAGE_SIZE } from "@/adapters/rule34/client/rule34_page_size";
 import { RandomSource } from "@/core/utils/random/random_source";
 import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
+import { Rule34ApiClient } from "@/adapters/rule34_api/client/rule34_api_client";
+import { Rule34ApiRemotePostList } from "@/adapters/rule34_api/ports/remote_post_list/rule34_api_remote_post_list";
 import { Rule34CdnClient } from "@/adapters/rule34_cdn/client/rule34_cdn_client";
 import { Rule34CdnRemoteMedia } from "@/adapters/rule34_cdn/ports/remote_media/rule34_cdn_remote_media";
 import { Rule34Client } from "@/adapters/rule34/client/rule34_client";
 import { Rule34Document } from "@/adapters/rule34/document/rule34_document";
 import { Rule34HostPage } from "@/adapters/rule34/ports/host_page/rule34_host_page";
+import { Rule34HostPostList } from "@/adapters/rule34/ports/host_post_list/rule34_host_post_list";
 import { Rule34PageName } from "@/adapters/rule34/document/rule34_page_name";
 import { Rule34RemoteFavorites } from "@/adapters/rule34/ports/remote_favorites/rule34_remote_favorites";
 import { Rule34RemotePages } from "@/adapters/rule34/ports/remote_pages/rule34_remote_pages";
@@ -252,14 +257,26 @@ function startMobileFavoritesApp(environment: Environment, rule34Dependencies: R
 function leaveNativePage(): void { }
 
 function startPostListApp(environment: Environment, {
-  fetch, hostPage, rule34Client, rule34CdnClient, rule34Document, randomSource, localKeyedValues, scheduler, v1Storage
+  fetch, mintMedia, hostPage, rule34Client, rule34CdnClient, rule34Document, randomSource, localKeyedValues, scheduler, v1Storage
 }: Rule34Dependencies, userId: string): void {
   const { shared: sharedPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, createAppStorage(localKeyedValues).preferences, ["shared"]);
 
   if (!sharedPreferences.postListEnabled.peek()) {
     return;
   }
-  const remotePostList = new Rule34RemotePostList({ rule34Client, rule34Document, scheduler });
+  const remotePostList = new FallbackRemotePostList({
+    primaryRemotePostList: new Rule34ApiRemotePostList({
+      pageSize: RULE34_PAGE_SIZE.postList,
+      blacklistedTags: environment.blacklistedTags,
+      isAiFilterEnabled: rule34Document.isAiFilterEnabled()
+    }, {
+      rule34ApiClient: new Rule34ApiClient({ fetch, mintMedia }),
+      readRule34ApiCredentials: (): undefined => undefined,
+      scheduler
+    }),
+    fallbackRemotePostList: new Rule34RemotePostList({ rule34Client, scheduler })
+  });
+  const hostPostList = new Rule34HostPostList({ rule34Client, rule34Document });
   const indexedDbClient = new IndexedDbClient(APP_DATABASE_CONFIGURATION, new V1StorageMigration(v1Storage));
 
   composePostListApp({
@@ -276,6 +293,7 @@ function startPostListApp(environment: Environment, {
     remoteMedia: new Rule34CdnRemoteMedia(rule34CdnClient),
     remotePages: new Rule34RemotePages({ rule34Client, scheduler, randomSource }),
     remotePostList,
+    hostPostList,
     storedValueStorage: localKeyedValues,
     navigator: new BrowserNavigator(),
     fileSaver: new BrowserFileSaver(document),

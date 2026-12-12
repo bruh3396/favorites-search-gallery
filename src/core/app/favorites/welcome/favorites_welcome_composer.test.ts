@@ -11,7 +11,6 @@ interface Setup {
   dialog: HTMLDialogElement;
   welcomeOpen: Signal<boolean>;
   welcomeSeen: StoredValue<boolean>;
-  postListEnabled: StoredValue<boolean>;
   navigator: MemoryNavigator;
   findButton: (name: string) => HTMLButtonElement;
 }
@@ -19,9 +18,8 @@ interface Setup {
 function setup(): Setup {
   const welcomeOpen = new Signal(false);
   const welcomeSeen = createStoredValue(false);
-  const postListEnabled = createStoredValue(false);
   const navigator = new MemoryNavigator();
-  const { result } = render(document, () => composeFavoritesWelcome({ welcomeOpen, welcomeSeen, sharedPreferences: { postListEnabled }, navigator }));
+  const { result } = render(document, () => composeFavoritesWelcome({ welcomeOpen, welcomeSeen, navigator }));
   const dialog = result as HTMLDialogElement;
 
   document.body.append(dialog);
@@ -30,7 +28,6 @@ function setup(): Setup {
     dialog,
     welcomeOpen,
     welcomeSeen,
-    postListEnabled,
     navigator,
     findButton: name => [...dialog.querySelectorAll("button")].find(button => button.textContent?.trim() === name)!
   };
@@ -46,13 +43,6 @@ describe("composeFavoritesWelcome", () => {
 
     findButton("Got It").click();
     expect([dialog.open, welcomeOpen.peek(), welcomeSeen.peek()]).toEqual([false, false, true]);
-  });
-
-  test("enables the posts page", () => {
-    const { postListEnabled, findButton } = setup();
-
-    findButton("Turn On").click();
-    expect(postListEnabled.peek()).toBe(true);
   });
 
   test("opens the demos and the repository", () => {

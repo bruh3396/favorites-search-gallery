@@ -1,12 +1,13 @@
 import { CategorizedPost } from "@/core/domain/post/categorized_post";
 import { MediaMinter } from "@/core/domain/media/media_minter";
 import { Post } from "@/core/domain/post/post";
+import { PostListPage } from "@/core/domain/post_list/post_list_page";
+import { RULE34_PAGE_SIZE } from "@/adapters/rule34/client/rule34_page_size";
 import { RULE34_URLS } from "@/adapters/rule34/client/rule34_urls";
 import { RateLimiter } from "@/core/utils/async/rate_limiter";
 import { Retrier } from "@/core/utils/async/retrier";
 import { Rule34Document } from "@/adapters/rule34/document/rule34_document";
 import { Rule34Fetch } from "@/adapters/rule34/client/rule34_fetch";
-import { Rule34PostListPage } from "@/adapters/rule34/client/rule34_post_list_page";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { isRetryableRule34Error } from "@/adapters/rule34/client/rule34_error";
 import { parseRule34FavoritesPage } from "@/adapters/rule34/client/rule34_favorites_page_parser";
@@ -49,8 +50,11 @@ export class Rule34Client {
     return favoritePosts.length > 0 ? favoritePosts : null;
   }
 
-  public readPostListPage(pageIndex: number): Post[] {
-    return this.keepPaginator(pageIndex, parseRule34PostListPage(document, this.dependencies.mintMedia));
+  public readPostListPage(pageIndex: number): PostListPage {
+    const { posts, paginator } = parseRule34PostListPage(document, this.dependencies.mintMedia);
+
+    this.dependencies.rule34Document.keepPaginator(pageIndex, paginator);
+    return createPostListPage(posts);
   }
 
   public postPageUrl(postId: string): string {
@@ -83,10 +87,12 @@ export class Rule34Client {
     return this.userIdRetrier.retry(async() => parseRule34UserId(await this.fetchHtml(RULE34_URLS.accountHomePage())));
   }
 
-  public async fetchPostListPage(searchQuery: string, pageIndex: number): Promise<Post[]> {
+  public async fetchPostListPage(searchQuery: string, pageIndex: number): Promise<PostListPage> {
     const html = await this.fetchHtml(RULE34_URLS.postListPage(searchQuery, pageIndex));
-    const page = new DOMParser().parseFromString(html, "text/html");
-    return this.keepPaginator(pageIndex, parseRule34PostListPage(page, this.dependencies.mintMedia));
+    const { posts, paginator } = parseRule34PostListPage(new DOMParser().parseFromString(html, "text/html"), this.dependencies.mintMedia);
+
+    this.dependencies.rule34Document.keepPaginator(pageIndex, paginator);
+    return createPostListPage(posts);
   }
 
   public async fetchPostPage(postId: string): Promise<CategorizedPost> {
@@ -104,12 +110,11 @@ export class Rule34Client {
     return running;
   }
 
-  private keepPaginator(pageIndex: number, rule34PostListPage: Rule34PostListPage): Post[] {
-    this.dependencies.rule34Document.keepPaginator(pageIndex, rule34PostListPage.paginator);
-    return rule34PostListPage.posts;
-  }
-
   private async fetchHtml(url: string): Promise<string> {
     return (await sendRule34Request(this.dependencies.fetch, url)).text();
   }
+}
+
+function createPostListPage(posts: Post[]): PostListPage {
+  return { posts, isLast: posts.length < RULE34_PAGE_SIZE.postList };
 }

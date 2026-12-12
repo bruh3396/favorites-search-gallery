@@ -10,6 +10,7 @@ import { AppPreferences } from "@/core/app/storage/app_preferences";
 import { ControlChoice } from "@/core/ui/components/control/control_choice";
 import { CycleTile } from "@/core/ui/components/cycle_tile/cycle_tile";
 import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
+import { HostPostList } from "@/core/boundary/ports/host_post_list/host_post_list";
 import { Icon } from "@/core/ui/components/icon/icon";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { POST_LIST_SETTING_RANGES } from "@/core/app/post_list/post_list_setting_ranges";
@@ -21,7 +22,6 @@ import { PostListPagerBar } from "@/core/app/post_list/dock/post_list_pager_bar"
 import { PostListService } from "@/core/features/post_list/post_list_service";
 import { PostListWaitStatus } from "@/core/app/post_list/dock/post_list_wait_status";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
-import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_post_list";
 import { SearchHistory } from "@/core/utils/collection/search_history";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
@@ -38,7 +38,7 @@ export interface PostListOverlayDependencies {
     "shownIndex" | "awaitedIndex" | "canGoToNext" | "canGoToPrevious" | "nextPending" | "previousPending" | "goTo" | "goToNext" | "goToPrevious"
   >;
   postListService: Pick<PostListService, "pages" | "lastIndex">;
-  remotePostList: Pick<RemotePostList, "searchQuery" | "pageUrl">;
+  hostPostList: Pick<HostPostList, "searchQuery" | "pageUrl">;
   remotePages: Pick<RemotePages, "searchUrl">;
   navigator: Pick<Navigator, "navigate">;
   postListPreferences: Pick<AppPreferences["postList"], "grid" | "lightbox" | "infiniteScrollEnabled" | "nativeSidebarVisible" | "nativeHeaderMode">;
@@ -66,7 +66,7 @@ const SCROLL_HEADING_CONFIGURATION: ScrollHeadingConfiguration = { turnDistance:
 
 export function composePostListOverlay(configuration: PostListOverlayConfiguration, dependencies: PostListOverlayDependencies): HTMLElement {
   const {
-    postListPager, postListService, remotePostList, remotePages, navigator, postListPreferences, postListDockCollapsed, postListPageStripVisible,
+    postListPager, postListService, hostPostList, remotePages, navigator, postListPreferences, postListDockCollapsed, postListPageStripVisible,
     virtualGridHandle, remoteTagSuggestions, snippetLibrary, scheduler, searchHistory
   } = dependencies;
   const { viewportTop, isScrolledToEnd } = virtualGridHandle;
@@ -95,11 +95,11 @@ export function composePostListOverlay(configuration: PostListOverlayConfigurati
         return status === "loading" || status === "retrying" ? status : null;
       }),
       pageNumber: computed(() => shownOrAwaitedIndex.value + 1),
-      pageUrl: computed(() => remotePostList.pageUrl(shownOrAwaitedIndex.value))
+      pageUrl: computed(() => hostPostList.pageUrl(shownOrAwaitedIndex.value))
     }),
     dockChild: h(PostListDock, {
       scriptVersion: configuration.scriptVersion,
-      query: new Signal(remotePostList.searchQuery),
+      query: new Signal(hostPostList.searchQuery),
       submittedQueries: searchHistory.submittedQueries,
       collapsed,
       fieldPopupChild: popupChild,

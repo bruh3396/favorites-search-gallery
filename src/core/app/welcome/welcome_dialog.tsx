@@ -1,20 +1,24 @@
 import { Icon, createIcon } from "@/core/ui/components/icon/icon";
 import { Readable, effect } from "@/core/utils/reactive/signal";
 import { Button } from "@/core/ui/components/button/button";
+import { IconButton } from "@/core/ui/components/icon_button/icon_button";
 import { h } from "@/core/ui/h/h";
 
 export const WelcomeDialogClass = {
   root: "fsg-WelcomeDialog",
-  brand: "fsg-WelcomeDialog-brand",
-  logo: "fsg-WelcomeDialog-logo",
+  edge: "fsg-WelcomeDialog-edge",
+  sweep: "fsg-WelcomeDialog-sweep",
+  panel: "fsg-WelcomeDialog-panel",
+  close: "fsg-WelcomeDialog-close",
+  title: "fsg-WelcomeDialog-title",
   version: "fsg-WelcomeDialog-version",
-  grid: "fsg-WelcomeDialog-grid",
-  tile: "fsg-WelcomeDialog-tile",
-  glyph: "fsg-WelcomeDialog-glyph",
+  features: "fsg-WelcomeDialog-features",
+  feature: "fsg-WelcomeDialog-feature",
   icon: "fsg-WelcomeDialog-icon",
   label: "fsg-WelcomeDialog-label",
-  enable: "fsg-WelcomeDialog-enable",
-  footer: "fsg-WelcomeDialog-footer"
+  actions: "fsg-WelcomeDialog-actions",
+  action: "fsg-WelcomeDialog-action",
+  star: "fsg-WelcomeDialog-star"
 } as const;
 
 export interface WelcomeDialogProps {
@@ -22,51 +26,48 @@ export interface WelcomeDialogProps {
   version: string;
   mainFeature: WelcomeDialogProps["features"][number];
   features: readonly { readonly icon: Icon; readonly label: string }[];
-  postListEnabled: Readable<boolean>;
-  enablePostList: () => void;
   openDemos: () => void;
   openRepository: () => void;
   onClose: () => void;
 }
 
+const TITLE = "Favorites Search Gallery";
+
 export function WelcomeDialog(props: WelcomeDialogProps): HTMLDialogElement {
-  const { isOpen, postListEnabled } = props;
-  const renderTile = (icon: Icon, label: string, options: { main?: boolean; child?: HTMLElement } = {}): HTMLElement => (
-    <div className={WelcomeDialogClass.tile} data-main={options.main === true ? "" : null}>
-      <div className={WelcomeDialogClass.glyph}>{createIcon(icon, WelcomeDialogClass.icon)}</div>
+  const { isOpen } = props;
+  const renderFeature = (icon: Icon, label: string, options: { main?: boolean } = {}): HTMLElement => (
+    <li className={WelcomeDialogClass.feature} data-main={options.main === true ? "" : null}>
+      {createIcon(icon, WelcomeDialogClass.icon)}
       <span className={WelcomeDialogClass.label}>{label}</span>
-      {options.child ?? null}
-    </div>
+    </li>
   );
   const dialog = (
-    <dialog className={WelcomeDialogClass.root} aria-label={`Favorites Search Gallery ${props.version}`} onClose={props.onClose}>
-      <div className={WelcomeDialogClass.grid}>
-        {renderTile(props.mainFeature.icon, props.mainFeature.label, { main: true })}
-        {props.features.map(({ icon, label }) => renderTile(icon, label))}
-        {renderTile("layoutFlow", "Posts Page", {
-          child: (
-            <Button
-              className={WelcomeDialogClass.enable}
-              label="Turn On"
-              pressed={postListEnabled}
-              disabled={postListEnabled}
-              onClick={props.enablePostList}
-            />
-          )
-        })}
-        <button type="button" className={WelcomeDialogClass.tile} data-star="" onClick={props.openRepository}>
-          <div className={WelcomeDialogClass.glyph}>{createIcon("star", WelcomeDialogClass.icon)}</div>
-          <span className={WelcomeDialogClass.label}>Star</span>
-        </button>
-      </div>
-      <footer className={WelcomeDialogClass.footer}>
-        <Button label="Demos" onClick={props.openDemos} />
-        <div className={WelcomeDialogClass.brand}>
-          {createIcon("logo", WelcomeDialogClass.logo)}
+    <dialog className={WelcomeDialogClass.root} aria-label={`${TITLE} ${props.version}`} onClose={props.onClose}>
+      <div className={WelcomeDialogClass.panel}>
+        <h2 className={WelcomeDialogClass.title}>
+          {TITLE}
           <span className={WelcomeDialogClass.version}>{props.version}</span>
+        </h2>
+        <ul className={WelcomeDialogClass.features}>
+          {renderFeature(props.mainFeature.icon, props.mainFeature.label, { main: true })}
+          {props.features.map(({ icon, label }) => renderFeature(icon, label))}
+        </ul>
+        <div className={WelcomeDialogClass.actions}>
+          <Button
+            className={`${WelcomeDialogClass.action} ${WelcomeDialogClass.star}`}
+            label="Star"
+            icon="star"
+            size="large"
+            onClick={props.openRepository}
+          />
+          <Button className={WelcomeDialogClass.action} label="Demos" size="large" onClick={props.openDemos} />
+          <Button className={WelcomeDialogClass.action} label="Got It" emphasis="filled" size="large" onClick={() => dialog.close()} />
         </div>
-        <Button label="Got It" emphasis="filled" onClick={() => dialog.close()} />
-      </footer>
+        <IconButton className={WelcomeDialogClass.close} icon="close" label="Close" onClick={() => dialog.close()} />
+      </div>
+      <div className={WelcomeDialogClass.edge} aria-hidden="true">
+        <div className={WelcomeDialogClass.sweep} />
+      </div>
     </dialog>
   ) as HTMLDialogElement;
 

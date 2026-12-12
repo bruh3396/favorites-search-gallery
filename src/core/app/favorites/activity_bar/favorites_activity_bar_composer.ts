@@ -23,14 +23,14 @@ export interface FavoritesActivityBarConfiguration {
 }
 
 export interface FavoritesActivityBarDependencies {
-  favoritesPreferences: Pick<AppPreferences["favorites"], "activeTool">;
+  favoritesPreferences: Pick<AppPreferences["favorites"], "activeTool" | "nativeHeaderVisible">;
   favoritesTabStripVisible: StoredValue<boolean>;
   favoritesWorkspace: Pick<FavoritesWorkspace, "closeAllTabs" | "openBlankTab" | "splitViewFavoritesTab" | "toggleSplitViewTab"> & {
     tabManager: Pick<TabManager<unknown>, "tabs">;
   };
   keyBindings: Readable<Pick<
     KeyBindings<FavoritesCommand>,
-    "toggleTabs" | "toggleSplitViewTab" | "toggleZen" | "openNewTab" | (typeof FAVORITES_TOOL_DEFINITIONS)[FavoritesTool]["command"]
+    "toggleHeader" | "toggleTabs" | "toggleSplitViewTab" | "toggleZen" | "openNewTab" | (typeof FAVORITES_TOOL_DEFINITIONS)[FavoritesTool]["command"]
   >>;
   renderViewByTool: Readonly<Record<FavoritesTool, () => HTMLElement>>;
   progressByTool: Readonly<Partial<Record<FavoritesTool, Readable<number | null>>>>;
@@ -78,9 +78,17 @@ export function composeFavoritesActivityBar(
     },
     readProgress: tool => progressByTool[tool] ?? noProgress,
     footerChild: [
+      h(IconButton, {
+        icon: "panelTop",
+        label: "Site Header",
+        title: computed(() => formatCommandTitle("Site Header", keyBindings.value.toggleHeader)),
+        size: "large",
+        pressed: favoritesPreferences.nativeHeaderVisible,
+        onClick: () => favoritesPreferences.nativeHeaderVisible.set(!favoritesPreferences.nativeHeaderVisible.peek())
+      }),
       h(ContextMenu, {
         target: h(CountToggleButton, {
-          icon: "appWindow",
+          icon: "layers",
           label: "Tabs",
           title: computed(() => formatCommandTitle("Tabs", keyBindings.value.toggleTabs)),
           size: "large",
@@ -91,7 +99,7 @@ export function composeFavoritesActivityBar(
         listItems: listTabsMenuItems
       }),
       h(IconButton, {
-        icon: "panelRight",
+        icon: "columns2",
         label: "Split View",
         title: computed(() => formatCommandTitle("Split View", keyBindings.value.toggleSplitViewTab)),
         size: "large",

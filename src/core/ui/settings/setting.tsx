@@ -4,7 +4,6 @@ import { ControlSize } from "@/core/ui/components/control/control_size";
 import { ControlWidth } from "@/core/ui/components/control/control_width";
 import { Dropdown } from "@/core/ui/components/dropdown/dropdown";
 import { MultiSelect } from "@/core/ui/components/multi_select/multi_select";
-import { OptionMenuItem } from "@/core/ui/components/option_menu/option_menu_item";
 import { Segmented } from "@/core/ui/components/segmented/segmented";
 import { SettingDescriptor } from "@/core/ui/settings/setting_descriptor";
 import { SettingRow } from "@/core/ui/components/setting_row/setting_row";
@@ -77,7 +76,7 @@ function SwitchControl({ descriptor: { settingPreference, disabled }, controlSiz
 }
 
 function ChoiceControl({ descriptor: choiceSettingDescriptor, controlSize, controlWidth }: SettingControlProps<"choice">): HTMLElement {
-  const { settingPreference, disabled, control, onPreview, switchSettingDescriptors = [] } = choiceSettingDescriptor;
+  const { settingPreference, disabled, control, onPreview } = choiceSettingDescriptor;
   const props = {
     controlChoices: createChoices(choiceSettingDescriptor),
     value: settingPreference,
@@ -90,11 +89,7 @@ function ChoiceControl({ descriptor: choiceSettingDescriptor, controlSize, contr
   if (control === "segmented") {
     return <Segmented<string> {...props} />;
   }
-  return <Dropdown<string> {...props} onPreview={onPreview} trailingOptionMenuItems={switchSettingDescriptors.map(createSwitchOptionMenuItem)} />;
-}
-
-function createSwitchOptionMenuItem({ label, settingPreference, disabled }: Extract<SettingDescriptor, { kind: "switch" }>): OptionMenuItem {
-  return { label, selected: settingPreference, disabled, keepsOpen: true, onChoose: () => settingPreference.set(!settingPreference.peek()) };
+  return <Dropdown<string> {...props} onPreview={onPreview} />;
 }
 
 function ChoicesControl({ descriptor: choicesSettingDescriptor, controlSize }: SettingControlProps<"choices">): HTMLElement {

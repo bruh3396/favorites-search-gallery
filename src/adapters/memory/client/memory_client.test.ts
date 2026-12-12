@@ -34,4 +34,14 @@ describe("MemoryClient", () => {
     memoryClient.removeFavorite("2");
     expect(memoryClient.readPosts().map(post => post.id)).toEqual(["2", "1"]);
   });
+
+  test("reads a page of its posts, the last being the one that holds the final post", () => {
+    const memoryClient = new MemoryClient(["1", "2", "3", "4"].map(id => createPost({ id })));
+    const readPage = (pageIndex: number): [string[], boolean] => {
+      const { posts, isLast } = memoryClient.readPostListPage(2, pageIndex);
+      return [posts.map(post => post.id), isLast];
+    };
+
+    expect([readPage(0), readPage(1), readPage(2)]).toEqual([[["1", "2"], false], [["3", "4"], true], [[], true]]);
+  });
 });

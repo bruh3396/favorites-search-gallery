@@ -8,20 +8,16 @@ import { expectClassesStyled } from "@/testing/css_utilities";
 function setup(): {
   dialog: HTMLDialogElement;
   isOpen: Signal<boolean>;
-  postListEnabled: Signal<boolean>;
   welcomeDialogProps: WelcomeDialogProps;
   findButton: (name: string) => HTMLButtonElement;
   readLabels: () => string[];
 } {
   const isOpen = new Signal(false);
-  const postListEnabled = new Signal(false);
   const welcomeDialogProps: WelcomeDialogProps = {
     isOpen,
     version: "2.0",
     mainFeature: { icon: "imageSearch", label: "Gallery Search" },
-    features: [{ icon: "appWindow", label: "Tabs" }, { icon: "tag", label: "Expansion" }],
-    postListEnabled,
-    enablePostList: vi.fn(),
+    features: [{ icon: "layers", label: "Tabs" }, { icon: "tag", label: "Expansion" }],
     openDemos: vi.fn(),
     openRepository: vi.fn(),
     onClose: vi.fn()
@@ -32,7 +28,6 @@ function setup(): {
   return {
     dialog,
     isOpen,
-    postListEnabled,
     welcomeDialogProps,
     findButton: name => [...dialog.querySelectorAll("button")].find(button => button.textContent?.trim() === name)!,
     readLabels: () => [...dialog.querySelectorAll(`.${WelcomeDialogClass.label}`)].map(label => label.textContent ?? "")
@@ -58,15 +53,19 @@ describe("WelcomeDialog", () => {
     expect(dialog.open).toBe(false);
   });
 
-  test("lists the main feature, the features, the posts page, and the star in order", () => {
-    expect(setup().readLabels()).toEqual(["Gallery Search", "Tabs", "Expansion", "Posts Page", "Star"]);
+  test("titles itself with the version", () => {
+    expect(setup().dialog.getAttribute("aria-label")).toBe("Favorites Search Gallery 2.0");
   });
 
-  test("marks only the main feature's tile, for styling", () => {
-    const { dialog } = setup();
-    const tiles = [...dialog.querySelectorAll(`.${WelcomeDialogClass.tile}`)];
+  test("lists the main feature, then the features, in order", () => {
+    expect(setup().readLabels()).toEqual(["Gallery Search", "Tabs", "Expansion"]);
+  });
 
-    expect(tiles.map(tile => tile.hasAttribute("data-main"))).toEqual([true, false, false, false, false]);
+  test("marks only the main feature, for styling", () => {
+    const { dialog } = setup();
+    const features = [...dialog.querySelectorAll(`.${WelcomeDialogClass.feature}`)];
+
+    expect(features.map(feature => feature.hasAttribute("data-main"))).toEqual([true, false, false]);
   });
 
   test("reports closing through Got It", () => {
@@ -77,14 +76,12 @@ describe("WelcomeDialog", () => {
     expect(welcomeDialogProps.onClose).toHaveBeenCalledOnce();
   });
 
-  test("asks to enable the posts page, then shows it pressed and disabled", () => {
-    const { postListEnabled, findButton, welcomeDialogProps } = setup();
+  test("reports closing through the close button", () => {
+    const { dialog, isOpen, welcomeDialogProps } = setup();
 
-    findButton("Turn On").click();
-    expect(welcomeDialogProps.enablePostList).toHaveBeenCalledOnce();
-    postListEnabled.value = true;
-    expect(findButton("Turn On").disabled).toBe(true);
-    expect(findButton("Turn On").getAttribute("aria-pressed")).toBe("true");
+    isOpen.value = true;
+    dialog.querySelector<HTMLButtonElement>("button[aria-label='Close']")!.click();
+    expect([dialog.open, vi.mocked(welcomeDialogProps.onClose).mock.calls.length]).toEqual([false, 1]);
   });
 
   test("opens the demos and the repository", () => {

@@ -13,6 +13,7 @@ import { render } from "@/core/ui/h/h";
 
 interface Setup {
   element: HTMLElement;
+  nativeHeaderVisible: StoredValue<boolean>;
   favoritesTabStripVisible: StoredValue<boolean>;
   tabs: Signal<readonly Tab<unknown>[]>;
   keyBindings: Signal<FavoritesActivityBarDependencies["keyBindings"]["value"]>;
@@ -53,7 +54,7 @@ function setup(): Setup {
   const { favoritesTabStripVisible } = createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["favoritesTabStripVisible"]);
   const tabs = new Signal<readonly Tab<unknown>[]>(createTabs(1));
   const keyBindings: Setup["keyBindings"] = new Signal({
-    toggleTabs: ["t"], toggleSplitViewTab: [], toggleZen: ["z"], openNewTab: ["n"], toggleSettings: [","],
+    toggleHeader: ["h"], toggleTabs: ["t"], toggleSplitViewTab: [], toggleZen: ["z"], openNewTab: ["n"], toggleSettings: [","],
     toggleSnippets: [], toggleQueryExpansion: [], toggleBulkDownload: [], toggleKeyboardShortcuts: ["?"]
   });
   const enterZen = vi.fn<() => void>();
@@ -79,8 +80,8 @@ function setup(): Setup {
     progressByTool: { bulkDownload: bulkDownloadProgress }
   }));
   return {
-    element, favoritesTabStripVisible, tabs, keyBindings, navigator, enterZen, openWelcome, closeAllTabs, openBlankTab, splitViewFavoritesTab,
-    bulkDownloadProgress
+    element, nativeHeaderVisible: favoritesPreferences.nativeHeaderVisible, favoritesTabStripVisible, tabs, keyBindings, navigator,
+    enterZen, openWelcome, closeAllTabs, openBlankTab, splitViewFavoritesTab, bulkDownloadProgress
   };
 }
 
@@ -89,6 +90,20 @@ function findButton(element: HTMLElement, label: string): HTMLButtonElement {
 }
 
 describe("composeFavoritesActivityBar", () => {
+  test("toggles the site header from Site Header, pressed while it shows", () => {
+    const { element, nativeHeaderVisible } = setup();
+    const button = findButton(element, "Site Header");
+    const states = [[nativeHeaderVisible.value, button.getAttribute("aria-pressed")]];
+
+    button.click();
+    states.push([nativeHeaderVisible.value, button.getAttribute("aria-pressed")]);
+    expect(states).toEqual([[true, "true"], [false, "false"]]);
+  });
+
+  test("names the bound key in the Site Header tooltip", () => {
+    expect(findButton(setup().element, "Site Header").title).toBe("Site Header (H)");
+  });
+
   test("toggles the tab strip from Tabs", () => {
     const { element, favoritesTabStripVisible } = setup();
     const wasVisible = favoritesTabStripVisible.value;

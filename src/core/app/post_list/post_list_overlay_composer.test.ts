@@ -46,17 +46,16 @@ async function setup(): Promise<Setup> {
   const appState = createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["postListDockCollapsed", "postListPageStripVisible", "postListSearchHistory"]);
   const fetches = new Map<number, PendingFetch>();
   const remotePostList = {
-    pageSize: 2,
-    searchQuery: "apple",
-    fetchPage: (index: number, onRetry: () => void): Promise<PostListPage> => {
+    fetchPage: (_searchQuery: string, index: number, onRetry: () => void): Promise<PostListPage> => {
       const { promise, resolve } = Promise.withResolvers<PostListPage>();
 
       fetches.set(index, { resolve, onRetry });
       return promise;
-    },
-    pageUrl: (index: number): string => `#page-${index}`
+    }
   };
-  const postListService = createPostListService({ initialPostListPage: { index: 3, posts: createPosts("a", "b") } }, {
+  const hostPostList = { searchQuery: "apple", pageUrl: (index: number): string => `#page-${index}` };
+  const initialPostListPage = { posts: createPosts("a", "b"), isLast: false };
+  const postListService = createPostListService({ initialPageIndex: 3, initialPostListPage, searchQuery: "apple" }, {
     remotePostList, remoteMedia: { probePreviewAspectRatio: (): Promise<number> => Promise.reject(new Error("Unmeasured")) }
   });
 
@@ -69,7 +68,7 @@ async function setup(): Promise<Setup> {
   const scrollToFraction = vi.fn<(scrollFraction: number) => void>();
   const { result: element } = render(document, () => composePostListOverlay({ scriptVersion: "2.0.0" }, {
     virtualGridHandle: { viewportTop, isScrolledToEnd, scrollToFraction },
-    postListPager, postListService, remotePostList, navigator, postListPreferences,
+    postListPager, postListService, hostPostList, navigator, postListPreferences,
     remotePages: new MemoryRemotePages(new MemoryClient([])),
     postListDockCollapsed: appState.postListDockCollapsed,
     postListPageStripVisible: appState.postListPageStripVisible,
@@ -86,7 +85,7 @@ async function setup(): Promise<Setup> {
     element, navigator, postListPreferences, appState, postListPager, scheduler, viewportTop, isScrolledToEnd, scrollToFraction,
     retryPage: index => fetches.get(index)!.onRetry(),
     resolvePage: async(index): Promise<void> => {
-      fetches.get(index)!.resolve({ index, posts: createPosts(`${index}-a`, `${index}-b`) });
+      fetches.get(index)!.resolve({ posts: createPosts(`${index}-a`, `${index}-b`), isLast: false });
       await flushMicrotasks();
     }
   };

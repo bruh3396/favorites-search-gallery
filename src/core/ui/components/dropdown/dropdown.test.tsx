@@ -143,32 +143,6 @@ describe("Dropdown", () => {
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
   });
 
-  test("lists trailing items as their own group after the choices, previewing nothing on them", () => {
-    const onPreview = vi.fn<(previewed: Sort | null) => void>();
-    const onChoose = vi.fn();
-    const { result } = render(document, () => (
-      <Dropdown<Sort>
-        controlChoices={CHOICES}
-        value={new Signal<Sort>("score")}
-        onValueChange={vi.fn()}
-        onPreview={onPreview}
-        trailingOptionMenuItems={[{ label: "Glass", selected: new Signal(false), onChoose }]}
-      />
-    ));
-
-    document.body.append(result);
-    onTestFinished(() => result.remove());
-    result.click();
-    const options = queryOptions().map(option => [option.textContent, option.dataset.startsGroup]);
-
-    press(result, "End");
-    const previewedOnGlass = onPreview.mock.lastCall;
-
-    press(result, "Enter");
-    expect(options).toEqual([["Score", "false"], ["Date", "false"], ["Random", "false"], ["Glass", "true"]]);
-    expect([previewedOnGlass, onChoose.mock.calls.length]).toEqual([[null], 1]);
-  });
-
   test("shows no label for a value among no choices", () => {
     expect(setup("none").trigger.textContent).toBe("");
   });

@@ -21,7 +21,6 @@ interface ChoiceSettingDescriptor<M extends string = string> extends SettingBase
   readonly labels: Readonly<Record<M, string>>;
   readonly icons?: Readonly<Record<M, Icon>>;
   readonly control: "segmented" | "dropdown";
-  readonly switchSettingDescriptors?: readonly SwitchSettingDescriptor[];
   onPreview?(member: M | null): void;
 }
 

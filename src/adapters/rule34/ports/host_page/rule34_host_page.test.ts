@@ -14,9 +14,6 @@ interface Rule34Document {
   setTheme: ReturnType<typeof vi.fn<(themeDefinition: ThemeDefinition) => void>>;
   clearTheme: ReturnType<typeof vi.fn<() => void>>;
   setChromeColor: ReturnType<typeof vi.fn<(color: string) => void>>;
-  reflectPostListPage: ReturnType<typeof vi.fn<(pageIndex: number) => void>>;
-  setPaginatorVisible: ReturnType<typeof vi.fn<(visible: boolean) => void>>;
-  setSidebarVisible: ReturnType<typeof vi.fn<(visible: boolean) => void>>;
 }
 
 const CONTENT = {} as HTMLElement;
@@ -31,10 +28,7 @@ function createRule34Document(postListContent: HTMLElement | null = POST_LIST_CO
     setColorScheme: vi.fn<(colorScheme: ColorScheme) => void>(),
     setTheme: vi.fn<(themeDefinition: ThemeDefinition) => void>(),
     clearTheme: vi.fn<() => void>(),
-    setChromeColor: vi.fn<(color: string) => void>(),
-    reflectPostListPage: vi.fn<(pageIndex: number) => void>(),
-    setPaginatorVisible: vi.fn<(visible: boolean) => void>(),
-    setSidebarVisible: vi.fn<(visible: boolean) => void>()
+    setChromeColor: vi.fn<(color: string) => void>()
   };
 }
 
@@ -122,30 +116,5 @@ describe("Rule34HostPage", () => {
 
     new Rule34HostPage({ appMode: "favorites" }, { rule34Document, claimBodyContent }).setChromeColor("#222922");
     expect(rule34Document.setChromeColor.mock.calls).toEqual([["#222922"]]);
-  });
-
-  test("reflects the search page on the site's paginator and address", () => {
-    const rule34Document = createRule34Document();
-
-    new Rule34HostPage({ appMode: "postList" }, { rule34Document, claimBodyContent }).reflectSearchPage(3);
-    expect(rule34Document.reflectPostListPage.mock.calls).toEqual([[3]]);
-  });
-
-  test("shows and hides the site's paginator", () => {
-    const rule34Document = createRule34Document();
-    const hostPage = new Rule34HostPage({ appMode: "postList" }, { rule34Document, claimBodyContent });
-
-    hostPage.setPaginatorVisible(false);
-    hostPage.setPaginatorVisible(true);
-    expect(rule34Document.setPaginatorVisible.mock.calls).toEqual([[false], [true]]);
-  });
-
-  test("shows and hides the site's sidebar", () => {
-    const rule34Document = createRule34Document();
-    const hostPage = new Rule34HostPage({ appMode: "postList" }, { rule34Document, claimBodyContent });
-
-    hostPage.setSidebarVisible(false);
-    hostPage.setSidebarVisible(true);
-    expect(rule34Document.setSidebarVisible.mock.calls).toEqual([[false], [true]]);
   });
 });

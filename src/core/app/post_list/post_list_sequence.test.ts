@@ -14,19 +14,30 @@ interface Setup {
   readFetchedIndexes: () => number[];
 }
 
-const [A, B, C, D, E, F] = ["a", "b", "c", "d", "e", "f"].map(id => createPost({ id }));
+interface InitialPage {
+  index: number;
+  posts: Post[];
+}
 
-async function setup(initialPostListPage: PostListPage, previewAspectRatio?: number): Promise<Setup> {
+const [A, B, C, D, E, F] = ["a", "b", "c", "d", "e", "f"].map(id => createPost({ id }));
+const PAGE_SIZE = 2;
+
+function createPostListPage(posts: Post[]): PostListPage {
+  return { posts, isLast: posts.length < PAGE_SIZE };
+}
+
+async function setup(initialPage: InitialPage, previewAspectRatio?: number): Promise<Setup> {
   const resolvers: Map<number, (postListPage: PostListPage) => void> = new Map();
-  const postListService = createPostListService({ initialPostListPage }, {
+  const postListService = createPostListService({
+    initialPageIndex: initialPage.index, initialPostListPage: createPostListPage(initialPage.posts), searchQuery: ""
+  }, {
     remoteMedia: {
       probePreviewAspectRatio: (): Promise<number> => (
         previewAspectRatio === undefined ? Promise.reject(new Error("Unmeasured")) : Promise.resolve(previewAspectRatio)
       )
     },
     remotePostList: {
-      pageSize: 2,
-      fetchPage: (index): Promise<PostListPage> => {
+      fetchPage: (_searchQuery, index): Promise<PostListPage> => {
         const { promise, resolve } = Promise.withResolvers<PostListPage>();
 
         resolvers.set(index, resolve);
@@ -36,12 +47,12 @@ async function setup(initialPostListPage: PostListPage, previewAspectRatio?: num
   });
 
   await postListService.load();
-  const postListPager = new PostListPager({ initialPageIndex: initialPostListPage.index }, { postListService });
+  const postListPager = new PostListPager({ initialPageIndex: initialPage.index }, { postListService });
   return {
     postListPager,
-    postListSequence: new PostListSequence({ pageSize: 2 }, { postListService, postListPager }),
+    postListSequence: new PostListSequence({ pageSize: PAGE_SIZE }, { postListService, postListPager }),
     resolvePage: async(index, posts): Promise<void> => {
-      resolvers.get(index)!({ index, posts });
+      resolvers.get(index)!(createPostListPage(posts));
       await flushMicrotasks();
     },
     readFetchedIndexes: () => [...resolvers.keys()]

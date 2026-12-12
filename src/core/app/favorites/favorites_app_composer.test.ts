@@ -256,23 +256,21 @@ describe("composeFavoritesApp", () => {
     expect(localKeyedValues.get("favorites-search-gallery")).toMatchObject({ preferences: { shared: { postListEnabled: true } } });
   });
 
-  test("hides the native header when it is switched off in the Settings tool", () => {
+  test("hides the native header when it is switched off from the activity bar", () => {
     const hostPage = new MemoryHostPage(true);
     const root = mount(new MemoryLocalKeyedValues(), [], { hostPage });
+    const wasVisible = hostPage.headerVisible;
 
-    root.querySelector<HTMLButtonElement>(`.${ActivityBarClass.item}[aria-label="Settings"]`)!.click();
-    expect(hostPage.headerVisible).toBe(true);
-    clickSettingsSwitch(root, "Site Header");
-    expect(hostPage.headerVisible).toBe(false);
+    root.querySelector<HTMLButtonElement>("button[aria-label=\"Site Header\"]")!.click();
+    expect([wasVisible, hostPage.headerVisible]).toEqual([true, false]);
   });
 
-  test("marks the app as below the native header until the header is switched off in the Settings tool", () => {
+  test("marks the app as below the native header until the header is switched off from the activity bar", () => {
     const root = mount(new MemoryLocalKeyedValues(), [], { hostPage: new MemoryHostPage(true) });
     const app = root.querySelector(`.${FavoritesAppClass.root}`)!;
     const wasMarked = app.hasAttribute("data-native-header-visible");
 
-    root.querySelector<HTMLButtonElement>(`.${ActivityBarClass.item}[aria-label="Settings"]`)!.click();
-    clickSettingsSwitch(root, "Site Header");
+    root.querySelector<HTMLButtonElement>("button[aria-label=\"Site Header\"]")!.click();
     expect([wasMarked, app.hasAttribute("data-native-header-visible")]).toEqual([true, false]);
   });
 

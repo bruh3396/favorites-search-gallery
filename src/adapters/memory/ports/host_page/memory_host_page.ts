@@ -8,9 +8,6 @@ export class MemoryHostPage implements HostPage {
   public colorScheme: ColorScheme = "light";
   public themeDefinition: ThemeDefinition | null = null;
   public chromeColor: string | null = null;
-  public searchPageIndex: number | null = null;
-  public paginatorVisible = true;
-  public sidebarVisible = true;
 
   constructor(public readonly hasHeader = false) { }
 
@@ -40,17 +37,5 @@ export class MemoryHostPage implements HostPage {
 
   public setChromeColor(color: string): void {
     this.chromeColor = color;
-  }
-
-  public reflectSearchPage(pageIndex: number): void {
-    this.searchPageIndex = pageIndex;
-  }
-
-  public setPaginatorVisible(visible: boolean): void {
-    this.paginatorVisible = visible;
-  }
-
-  public setSidebarVisible(visible: boolean): void {
-    this.sidebarVisible = visible;
   }
 }

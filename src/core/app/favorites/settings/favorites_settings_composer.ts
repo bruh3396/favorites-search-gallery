@@ -19,10 +19,12 @@ type FavoritesSetting = keyof FavoritesSettingsDependencies["favoritesSettingDes
 export function composeFavoritesSettings(dependencies: FavoritesSettingsDependencies): HTMLElement {
   const { favoritesSettingDescriptors, splitViewTabActive, confirmer, resetSettings } = dependencies;
   const settingsLayout: SettingsScreenProps<FavoritesSetting>["settingsLayout"] = [
-    { title: "General", settingIds: ["lightboxMode", "postListEnabled", "nativeHeaderVisible"] },
-    { title: "Appearance", settingIds: ["theme", "colorScheme"] },
-    { title: computed(() => (splitViewTabActive.value ? "Grid · Split View" : "Grid")), settingIds: ["layout", "tileSize"] },
-    { title: "Tiles", settingIds: ["thumbnailQuality", "tileHeartVisibility"] }
+    { title: "General", settingIds: ["lightboxMode", "postListEnabled"] },
+    { title: "Appearance", settingIds: ["theme", "colorScheme", "glassEnabled"] },
+    {
+      title: computed(() => (splitViewTabActive.value ? "Tiles · Split View" : "Tiles")),
+      settingIds: ["layout", "tileSize", "thumbnailQuality", "tileHeartVisibility"]
+    }
   ];
   const confirmResetSettings = (): void => {
     if (confirmer.confirm("Reset settings to their defaults?")) {

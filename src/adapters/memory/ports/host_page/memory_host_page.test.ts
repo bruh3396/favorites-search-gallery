@@ -71,28 +71,4 @@ describe("MemoryHostPage", () => {
     hostPage.setChromeColor("#222922");
     expect(hostPage.chromeColor).toBe("#222922");
   });
-
-  test("remembers the search page it last reflected", () => {
-    const hostPage = new MemoryHostPage();
-
-    expect(hostPage.searchPageIndex).toBeNull();
-    hostPage.reflectSearchPage(2);
-    expect(hostPage.searchPageIndex).toBe(2);
-  });
-
-  test("remembers whether its paginator is visible", () => {
-    const hostPage = new MemoryHostPage();
-
-    expect(hostPage.paginatorVisible).toBe(true);
-    hostPage.setPaginatorVisible(false);
-    expect(hostPage.paginatorVisible).toBe(false);
-  });
-
-  test("remembers whether its sidebar is visible", () => {
-    const hostPage = new MemoryHostPage();
-
-    expect(hostPage.sidebarVisible).toBe(true);
-    hostPage.setSidebarVisible(false);
-    expect(hostPage.sidebarVisible).toBe(false);
-  });
 });

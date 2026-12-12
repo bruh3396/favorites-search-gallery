@@ -165,24 +165,6 @@ describe("Setting", () => {
     expect(previewed).toEqual(["row", "square", null]);
   });
 
-  test("lists a dropdown's switches after its choices and flips one without closing", () => {
-    const switchPreference = createStoredValue(false);
-    const element = renderSetting({
-      ...createLayoutSetting(createStoredValue<Layout>("row"), "dropdown"),
-      switchSettingDescriptors: [createSwitchSetting(switchPreference)]
-    });
-    const dropdown = element.querySelector<HTMLElement>("[role=\"combobox\"]")!;
-
-    dropdown.click();
-    const options = [...element.querySelectorAll<HTMLElement>("[role=\"option\"]")];
-
-    options[3].click();
-    expect(options.map(option => [option.textContent, option.getAttribute("aria-selected")]))
-      .toEqual([["Column", "false"], ["Row", "true"], ["Square", "false"], ["Autoplay", "true"]]);
-    expect([switchPreference.value, dropdown.getAttribute("aria-expanded")]).toEqual([true, "true"]);
-    dropdown.click();
-  });
-
   test("switches a switch when its row is clicked", () => {
     const preference = createStoredValue(false);
     const element = renderSetting(createSwitchSetting(preference));

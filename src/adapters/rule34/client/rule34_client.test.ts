@@ -1,6 +1,7 @@
 import { Mock, afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Media } from "@/core/domain/media/media";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
+import { RULE34_PAGE_SIZE } from "@/adapters/rule34/client/rule34_page_size";
 import { RULE34_URLS } from "@/adapters/rule34/client/rule34_urls";
 import { Rule34Client } from "@/adapters/rule34/client/rule34_client";
 import { Rule34Error } from "@/adapters/rule34/client/rule34_error";
@@ -205,8 +206,21 @@ describe("Rule34Client", () => {
     test("fetches a page of a search and reads its posts", async() => {
       const { rule34Client, fetch } = setup(() => Promise.resolve(new Response(createThumb("7"))));
 
-      expect((await rule34Client.fetchPostListPage("apple", 2)).map(post => post.id)).toEqual(["7"]);
+      expect((await rule34Client.fetchPostListPage("apple", 2)).posts.map(post => post.id)).toEqual(["7"]);
       expect(fetch).toHaveBeenCalledWith("https://rule34.xxx/index.php?page=post&s=list&tags=apple&pid=84", {});
+    });
+
+    test("reads a short page as the last", async() => {
+      const { rule34Client } = setup(() => Promise.resolve(new Response(createThumb("7"))));
+
+      expect((await rule34Client.fetchPostListPage("apple", 2)).isLast).toBe(true);
+    });
+
+    test("reads a full page as not the last", async() => {
+      const fullPage = Array.from({ length: RULE34_PAGE_SIZE.postList }, (_, index) => createThumb(String(index + 1))).join("");
+      const { rule34Client } = setup(() => Promise.resolve(new Response(fullPage)));
+
+      expect((await rule34Client.fetchPostListPage("apple", 2)).isLast).toBe(false);
     });
 
     test("hands the fetched page's paginator to the document", async() => {
@@ -219,7 +233,7 @@ describe("Rule34Client", () => {
 
   describe("readPostListPage", () => {
     test("reads the posts on the page the browser opened", () => {
-      expect(setup().rule34Client.readPostListPage(0).map(post => post.id)).toEqual(["1"]);
+      expect(setup().rule34Client.readPostListPage(0)).toEqual({ posts: [expect.objectContaining({ id: "1" })], isLast: true });
     });
 
     test("hands the opened page's paginator to the document", () => {

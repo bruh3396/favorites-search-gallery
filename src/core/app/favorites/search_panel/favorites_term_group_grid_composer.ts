@@ -102,7 +102,7 @@ export function composeFavoritesTermGroupGrid(
       const narrowedFavoritesSearchOptions = narrowFavoritesSearchOptions(favoritesSearch.options.peek(), [term]);
       return [
         {
-          label: "Open in Split View", icon: "panelRight", count,
+          label: "Open in Split View", icon: "columns2", count,
           onChoose: (): void => openSplitViewTab(narrowedFavoritesSearchOptions, DEFAULT_FAVORITES_TAB_VIEW)
         },
         { label: "Open in New Tab", icon: "add", onChoose: (): void => openActiveTab(narrowedFavoritesSearchOptions, DEFAULT_FAVORITES_TAB_VIEW) },

@@ -255,6 +255,18 @@ describe("Rule34Document", () => {
     });
   });
 
+  describe("isAiFilterEnabled", () => {
+    test.each([
+      ["filter_ai=1", true],
+      ["filter_ai=0", false],
+      ["", false]
+    ])("reads the site's AI filter cookie %j as %s", (cookie, expected) => {
+      visit("page=post&s=list", cookie);
+
+      expect(createRule34Document().isAiFilterEnabled()).toBe(expected);
+    });
+  });
+
   describe("readTagBlacklist", () => {
     test.each([
       ["", []],

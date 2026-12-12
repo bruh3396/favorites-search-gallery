@@ -14,14 +14,14 @@ import { SharedPreferences } from "@/core/app/storage/shared_preferences";
 import { computed } from "@/core/utils/reactive/signal";
 
 interface FavoritesSettingDescriptorsDependencies {
-  favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "lightbox" | "nativeHeaderVisible">;
+  favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "lightbox">;
   focusedFavoritesGridPreferences: FocusedFavoritesGridPreferences;
   sharedPreferences: SharedPreferences;
   onThemePreview: (theme: Theme | null) => void;
 }
 
 type FavoritesSetting =
-  | "postListEnabled" | "lightboxMode" | "theme" | "colorScheme" | "nativeHeaderVisible"
+  | "postListEnabled" | "lightboxMode" | "theme" | "colorScheme" | "glassEnabled"
   | "thumbnailQuality" | "layout" | "tileSize" | "tileHeartVisibility";
 
 const COLOR_SCHEME_LABELS: Readonly<Record<ColorScheme, string>> = { light: "Light", dark: "Dark" };
@@ -49,16 +49,15 @@ export function createFavoritesSettingDescriptors({
     },
     theme: {
       kind: "choice", label: "Theme", control: "dropdown",
-      settingPreference: sharedPreferences.theme, members: THEMES, labels: THEME_LABELS, onPreview: onThemePreview,
-      switchSettingDescriptors: [{ kind: "switch", label: "Glass", settingPreference: sharedPreferences.glassEnabled }]
+      settingPreference: sharedPreferences.theme, members: THEMES, labels: THEME_LABELS, onPreview: onThemePreview
     },
     colorScheme: {
       kind: "choice", label: "Color Scheme", control: "segmented",
       settingPreference: sharedPreferences.colorScheme, members: COLOR_SCHEMES, labels: COLOR_SCHEME_LABELS, icons: COLOR_SCHEME_ICONS
     },
-    nativeHeaderVisible: {
-      kind: "switch", label: "Site Header",
-      settingPreference: favoritesPreferences.nativeHeaderVisible
+    glassEnabled: {
+      kind: "switch", label: "Glass",
+      settingPreference: sharedPreferences.glassEnabled
     },
     thumbnailQuality: {
       kind: "choice", label: "Quality", control: "segmented",

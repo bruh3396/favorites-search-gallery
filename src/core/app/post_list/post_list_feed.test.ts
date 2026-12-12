@@ -20,15 +20,26 @@ interface Setup {
   readFetchedIndexes: () => number[];
 }
 
-const [A, B, C, D] = ["a", "b", "c", "d"].map(id => createPost({ id }));
+interface InitialPage {
+  index: number;
+  posts: Post[];
+}
 
-async function setup(initialPostListPage: PostListPage): Promise<Setup> {
+const [A, B, C, D] = ["a", "b", "c", "d"].map(id => createPost({ id }));
+const PAGE_SIZE = 2;
+
+function createPostListPage(posts: Post[]): PostListPage {
+  return { posts, isLast: posts.length < PAGE_SIZE };
+}
+
+async function setup(initialPage: InitialPage): Promise<Setup> {
   const resolvers: Map<number, (postListPage: PostListPage) => void> = new Map();
-  const postListService = createPostListService({ initialPostListPage }, {
+  const postListService = createPostListService({
+    initialPageIndex: initialPage.index, initialPostListPage: createPostListPage(initialPage.posts), searchQuery: ""
+  }, {
     remoteMedia: { probePreviewAspectRatio: (): Promise<number> => Promise.reject(new Error("Unmeasured")) },
     remotePostList: {
-      pageSize: 2,
-      fetchPage: (index): Promise<PostListPage> => {
+      fetchPage: (_searchQuery, index): Promise<PostListPage> => {
         const { promise, resolve } = Promise.withResolvers<PostListPage>();
 
         resolvers.set(index, resolve);
@@ -41,7 +52,7 @@ async function setup(initialPostListPage: PostListPage): Promise<Setup> {
   const screensToEnd = new Signal(Infinity);
   const firstIndexBelowTop = new Signal(0);
   const isScrolledToEnd = new Signal(false);
-  const postListFeed = new PostListFeed({ initialPageIndex: initialPostListPage.index, extendDistance: 1 }, {
+  const postListFeed = new PostListFeed({ initialPageIndex: initialPage.index, extendDistance: 1 }, {
     postListService,
     virtualGridHandle: { screensToStart, screensToEnd, firstIndexBelowTop, isScrolledToEnd },
     scheduler
@@ -51,7 +62,7 @@ async function setup(initialPostListPage: PostListPage): Promise<Setup> {
   return {
     postListService, postListFeed, scheduler, screensToStart, screensToEnd, firstIndexBelowTop, isScrolledToEnd,
     resolvePage: async(index, posts): Promise<void> => {
-      resolvers.get(index)!({ index, posts });
+      resolvers.get(index)!(createPostListPage(posts));
       await flushMicrotasks();
     },
     readFetchedIndexes: () => [...resolvers.keys()]

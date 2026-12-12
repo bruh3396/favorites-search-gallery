@@ -12,6 +12,7 @@ import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands
 import { FavoritesActions } from "@/core/features/favorites/actions/favorites_actions";
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
 import { HostPage } from "@/core/boundary/ports/host_page/host_page";
+import { HostPostList } from "@/core/boundary/ports/host_post_list/host_post_list";
 import LIGHTBOX_CSS from "@/core/features/lightbox/styles.css?inline";
 import { LocalFavorites } from "@/core/boundary/ports/local_favorites/local_favorites";
 import { LocalSnippets } from "@/core/boundary/ports/local_snippets/local_snippets";
@@ -86,6 +87,7 @@ export interface PostListAppDependencies {
   remoteMedia: RemoteMedia;
   remotePages: RemotePages;
   remotePostList: RemotePostList;
+  hostPostList: HostPostList;
   storedValueStorage: StoredValueStorage;
   navigator: Navigator;
   fileSaver: FileSaver;
@@ -99,8 +101,8 @@ export interface PostListAppDependencies {
 
 export function composePostListApp(configuration: PostListAppConfiguration, dependencies: PostListAppDependencies): MountableApp {
   const {
-    visibilityObserver, sizeObserver, viewport, scheduler, remoteMedia, remotePages, remotePostList, storedValueStorage, navigator, fileSaver, hostPage,
-    remoteFavorites, localFavorites, localSnippets, clipboard, localTagCategories, remoteTagDictionary, remoteTagCategories, remoteTagSuggestions
+    visibilityObserver, sizeObserver, viewport, scheduler, remoteMedia, remotePages, remotePostList, hostPostList, storedValueStorage, navigator, fileSaver,
+    hostPage, remoteFavorites, localFavorites, localSnippets, clipboard, localTagCategories, remoteTagDictionary, remoteTagCategories, remoteTagSuggestions
   } = dependencies;
   const appStorage = createAppStorage(storedValueStorage);
   const sharedPreferences = createSharedPreferences(appStorage.preferences, configuration.colorScheme, hostPage);
@@ -113,16 +115,17 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
   const searchHistory = new SearchHistory(DEFAULT_SEARCH_HISTORY_CONFIGURATION, { submittedQueries: postListSearchHistory });
   const { newFavoritePostIds } = favoritesState.get(configuration.favoritesOwnerId);
   const { grid: postListGridPreferences } = postListPreferences;
-  const initialPostListPage = remotePostList.readInitialPage();
-  const postListService = createPostListService({ initialPostListPage }, { remotePostList, remoteMedia });
-  const postListPager = new PostListPager({ initialPageIndex: initialPostListPage.index }, { postListService });
-  const postListSequence = new PostListSequence({ pageSize: remotePostList.pageSize }, { postListService, postListPager });
+  const { pageSize, searchQuery, initialPageIndex } = hostPostList;
+  const initialPostListPage = hostPostList.readInitialPage();
+  const postListService = createPostListService({ initialPageIndex, initialPostListPage, searchQuery }, { remotePostList, remoteMedia });
+  const postListPager = new PostListPager({ initialPageIndex }, { postListService });
+  const postListSequence = new PostListSequence({ pageSize }, { postListService, postListPager });
   const virtualGridHandle = new VirtualGridHandle();
   const { infiniteScrollEnabled } = postListPreferences;
-  const postListFeed = new PostListFeed({ initialPageIndex: initialPostListPage.index, extendDistance: EXTEND_DISTANCE }, {
+  const postListFeed = new PostListFeed({ initialPageIndex, extendDistance: EXTEND_DISTANCE }, {
     postListService, virtualGridHandle, scheduler
   });
-  const postListFeedSequence = new PostListFeedSequence({ pageSize: remotePostList.pageSize }, { postListFeed });
+  const postListFeedSequence = new PostListFeedSequence({ pageSize }, { postListFeed });
   const mediaSequence = computed((): MediaSequence<Post> => (infiniteScrollEnabled.value ? postListFeedSequence : postListSequence));
   const posts = computed(() => (infiniteScrollEnabled.value ? postListFeed.posts.value : postListService.readPosts(postListPager.shownIndex.value) ?? []));
   const toastNotice = new Signal<ToastNotice | undefined>(undefined);
@@ -179,7 +182,7 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
     lightboxView: lightbox.createView(),
     waiting: computed(() => postListPager.awaitedIndex.value !== null),
     overlay: composePostListOverlay({ scriptVersion: configuration.scriptVersion }, {
-      postListPager, postListService, remotePostList, remotePages, navigator, postListPreferences, postListDockCollapsed, postListPageStripVisible,
+      postListPager, postListService, hostPostList, remotePages, navigator, postListPreferences, postListDockCollapsed, postListPageStripVisible,
       virtualGridHandle, remoteTagSuggestions, snippetLibrary, scheduler, searchHistory
     })
   });
@@ -201,7 +204,7 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
         render(container.ownerDocument, () => h(Toast, { toastNotice, scheduler, shownDuration: 3_000 })).result
       );
       bindHostAppearance(appRoot.element, { sharedPreferences, hostPage });
-      effect(() => hostPage.reflectSearchPage(postListPager.shownIndex.value));
+      effect(() => hostPostList.reflectPage(postListPager.shownIndex.value));
       effect(() => {
         if (lightbox.isPresent.value) {
           viewport.lockScroll();
@@ -235,9 +238,9 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
           stopPostListFeed?.();
           stopPostListFeed = undefined;
         }
-        hostPage.setPaginatorVisible(!infiniteScrollEnabled.value);
+        hostPostList.setPaginatorVisible(!infiniteScrollEnabled.value);
       });
-      effect(() => hostPage.setSidebarVisible(postListPreferences.nativeSidebarVisible.value));
+      effect(() => hostPostList.setSidebarVisible(postListPreferences.nativeSidebarVisible.value));
       effect(() => {
         const nativeHeaderMode = postListPreferences.nativeHeaderMode.value;
 

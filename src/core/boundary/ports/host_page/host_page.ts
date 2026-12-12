@@ -9,7 +9,4 @@ export interface HostPage {
   setTheme: (themeDefinition: ThemeDefinition) => void;
   clearTheme: () => void;
   setChromeColor: (color: string) => void;
-  reflectSearchPage: (pageIndex: number) => void;
-  setPaginatorVisible: (visible: boolean) => void;
-  setSidebarVisible: (visible: boolean) => void;
 }
