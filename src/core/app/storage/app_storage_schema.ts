@@ -16,6 +16,7 @@ import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/settings/favorite
 import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
 import { Guard } from "@/core/utils/guard/guard";
 import { LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";
+import { MOBILE_FAVORITES_SETTING_RANGES } from "@/core/app/mobile_favorites/mobile_favorites_setting_ranges";
 import { POST_LIST_SETTING_RANGES } from "@/core/app/post_list/post_list_setting_ranges";
 import { SQUARE_ASPECT_RATIO } from "@/core/utils/geometry/square_aspect_ratio";
 import { SteppedRange } from "@/core/utils/number/stepped_range";
@@ -79,6 +80,13 @@ export const APP_STORAGE_SCHEMA = {
           new Set(BULK_DOWNLOAD_FILENAME_CATEGORIES),
           createSetCodec(createOneOfGuard(BULK_DOWNLOAD_FILENAME_CATEGORIES))
         )
+      }
+    },
+    mobileFavorites: {
+      grid: {
+        layout: POST_GRID.layout,
+        columnCount: createStoredValueDefinition(3, createColumnCountGuard(MOBILE_FAVORITES_SETTING_RANGES.columnCount)),
+        thumbnailQuality: POST_GRID.thumbnailQuality
       }
     },
     postList: {

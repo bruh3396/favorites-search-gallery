@@ -10,6 +10,10 @@ export class BackStack {
 
   constructor(private readonly dependencies: BackStackDependencies) { }
 
+  public get layerCount(): number {
+    return this.closes.length;
+  }
+
   public load(): void {
     this.dependencies.history.observePops(depth => {
       if (this.ignoredPopCount > 0) {
@@ -27,13 +31,24 @@ export class BackStack {
     this.dependencies.history.push(this.closes.length);
   }
 
-  public back(): void {
+  public replace(close: () => void): void {
     if (this.closes.length === 0) {
+      this.push(close);
       return;
     }
-    this.unwind(this.closes.length - 1);
+    this.closes.pop()!();
+    this.closes.push(close);
+  }
+
+  public back(layerCount = 1): void {
+    const closedCount = Math.min(layerCount, this.closes.length);
+
+    if (closedCount === 0) {
+      return;
+    }
+    this.unwind(this.closes.length - closedCount);
     this.ignoredPopCount += 1;
-    this.dependencies.history.back(1);
+    this.dependencies.history.back(closedCount);
   }
 
   private unwind(depth: number): void {

@@ -34,14 +34,16 @@ export class BrowserViewport implements Viewport {
     document.addEventListener("gesturestart", event => event.preventDefault());
   }
 
-  public observeKeyboard(onKeyboardResize: (keyboardHeight: number) => void): () => void {
-    // Typed as never undefined, but browsers without the API lack the property
+  public observeKeyboard(onKeyboardResize: (keyboardHeight: number, visibleTop: number) => void): () => void {
     const visualViewport = window.visualViewport as VisualViewport | null | undefined;
 
     if (visualViewport === null || visualViewport === undefined) {
       return () => undefined;
     }
-    const reportKeyboardHeight = (): void => onKeyboardResize(Math.max(0, innerHeight - (visualViewport.height + visualViewport.offsetTop)));
+    const reportKeyboardHeight = (): void => onKeyboardResize(
+      Math.max(0, innerHeight - (visualViewport.height + visualViewport.offsetTop)),
+      visualViewport.offsetTop
+    );
 
     reportKeyboardHeight();
     visualViewport.addEventListener("resize", reportKeyboardHeight);

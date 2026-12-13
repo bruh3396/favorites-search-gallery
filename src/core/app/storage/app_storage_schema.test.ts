@@ -40,6 +40,27 @@ describe("APP_STORAGE_SCHEMA", () => {
     expect(columnCounts).toEqual([defaultColumnCount, defaultColumnCount, defaultColumnCount, 8]);
   });
 
+  test("falls back to the default mobile column count for a stored count outside 2 to 4", () => {
+    const localKeyedValues = new MemoryLocalKeyedValues();
+    const defaultColumnCount = APP_STORAGE_SCHEMA.preferences.mobileFavorites.grid.columnCount.defaultValue;
+    const columnCounts: number[] = [];
+
+    for (const columnCount of [1, 5, 2, 4]) {
+      localKeyedValues.set("mobileFavorites", { grid: { columnCount } });
+      columnCounts.push(createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["mobileFavorites"]).mobileFavorites.grid.columnCount.value);
+    }
+    expect(columnCounts).toEqual([defaultColumnCount, defaultColumnCount, 2, 4]);
+  });
+
+  test("keeps the mobile favorites' grid apart from the desktop favorites'", () => {
+    const localKeyedValues = new MemoryLocalKeyedValues();
+    const { favorites, mobileFavorites } = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites", "mobileFavorites"]);
+
+    favorites.grid.columnCount.set(7);
+    mobileFavorites.grid.columnCount.set(2);
+    expect([favorites.grid.columnCount.value, mobileFavorites.grid.columnCount.value]).toEqual([7, 2]);
+  });
+
   test("keeps the post list's grid and lightbox apart from the favorites'", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const { favorites, postList } = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites", "postList"]);

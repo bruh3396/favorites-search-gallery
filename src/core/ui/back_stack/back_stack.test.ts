@@ -59,6 +59,40 @@ describe("BackStack", () => {
     expect([close.mock.calls.length, history.depths]).toEqual([1, [0]]);
   });
 
+  describe("layerCount", () => {
+    test("counts the open layers", () => {
+      const { backStack } = setup();
+      const counts = [backStack.layerCount];
+
+      backStack.push(vi.fn());
+      counts.push(backStack.layerCount);
+      backStack.back();
+      expect([...counts, backStack.layerCount]).toEqual([0, 1, 0]);
+    });
+  });
+
+  describe("replace", () => {
+    test("closes the top layer and takes its history entry, so one Back closes the new layer", () => {
+      const { backStack, history } = setup();
+      const closeReplaced = vi.fn();
+      const closeReplacing = vi.fn();
+
+      backStack.push(closeReplaced);
+      backStack.replace(closeReplacing);
+      const replacedDepths = [...history.depths];
+
+      history.back(1);
+      expect([closeReplaced.mock.calls.length, replacedDepths, closeReplacing.mock.calls.length]).toEqual([1, [0, 1], 1]);
+    });
+
+    test("pushes the layer when none is open", () => {
+      const { backStack, history } = setup();
+
+      backStack.replace(vi.fn());
+      expect(history.depths).toEqual([0, 1]);
+    });
+  });
+
   describe("back", () => {
     test("closes the top layer and moves history back once", () => {
       const { backStack, history } = setup();
@@ -78,6 +112,17 @@ describe("BackStack", () => {
       backStack.push(closeTop);
       backStack.back();
       expect([closeBottom.mock.calls.length, closeTop.mock.calls.length]).toEqual([0, 1]);
+    });
+
+    test("closes several layers in one step back, top first, never more than are open", () => {
+      const { backStack, history } = setup();
+      const closed: string[] = [];
+
+      backStack.push(() => closed.push("bottom"));
+      backStack.push(() => closed.push("top"));
+      backStack.back(3);
+      backStack.push(vi.fn());
+      expect([closed, history.depths]).toEqual([["top", "bottom"], [0, 1]]);
     });
 
     test("does nothing with no layer open", () => {

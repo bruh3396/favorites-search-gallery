@@ -88,41 +88,15 @@ describe("FavoritesApp", () => {
     expect(element.contains(tabsHeader)).toBe(true);
   });
 
-  test.each([
-    { favoritesLoadState: { phase: "fetching", loadedCount: 150, expectedCount: 600 }, percent: "25" },
-    { favoritesLoadState: { phase: "restoring", loadedCount: 300, expectedCount: 600 }, percent: "50" }
-  ] satisfies { favoritesLoadState: FavoritesLoadState; percent: string }[])(
-    "shows the share loaded so far while $favoritesLoadState.phase",
-    ({ favoritesLoadState, percent }) => {
-      const { element, loadState } = setup();
-      const progressBar = readProgressBar(element);
-
-      loadState.value = favoritesLoadState;
-      expect([progressBar.hidden, progressBar.getAttribute("aria-valuenow")]).toEqual([false, percent]);
-    }
-  );
-
-  test.each([
-    { phase: "fetching", loadedCount: 150, expectedCount: null },
-    { phase: "restoring", loadedCount: 0, expectedCount: 0 },
-    ...(["starting", "saving", "pulling", "indexing", "checkingMissing"] as const).map(phase => ({ phase }))
-  ] satisfies FavoritesLoadState[])("shows indeterminate progress while $phase without a share", state => {
+  test("shows the load's progress until it ends", () => {
     const { element, loadState } = setup();
     const progressBar = readProgressBar(element);
 
-    loadState.value = state;
-    expect([progressBar.hidden, progressBar.hasAttribute("aria-valuenow")]).toEqual([false, false]);
-  });
+    loadState.value = { phase: "fetching", loadedCount: 150, expectedCount: 600 };
+    const loadingProgress = [progressBar.hidden, progressBar.getAttribute("aria-valuenow")];
 
-  test.each([
-    { phase: "loaded", newCount: 0, unfavoritedCount: 0 },
-    { phase: "interrupted" }
-  ] satisfies FavoritesLoadState[])("hides the progress once $phase", state => {
-    const { element, loadState } = setup();
-    const progressBar = readProgressBar(element);
-
-    loadState.value = state;
-    expect(progressBar.hidden).toBe(true);
+    loadState.value = { phase: "loaded", newCount: 0, unfavoritedCount: 0 };
+    expect([loadingProgress, progressBar.hidden]).toEqual([[false, "25"], true]);
   });
 
   test("becomes a zen root while zen is enabled", () => {

@@ -20,6 +20,22 @@ export class MemoryRemotePages implements RemotePages {
     return "#account-options";
   }
 
+  public accountUrl(): string {
+    return "#account";
+  }
+
+  public postsUrl(): string {
+    return "#posts";
+  }
+
+  public poolsUrl(): string {
+    return "#pools";
+  }
+
+  public forumUrl(): string {
+    return "#forum";
+  }
+
   public fetchApiCredentials(): Promise<string | undefined> {
     return Promise.resolve(undefined);
   }

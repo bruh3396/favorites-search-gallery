@@ -74,6 +74,18 @@ export class Rule34Client {
     return RULE34_URLS.accountOptions();
   }
 
+  public accountUrl(): string {
+    return RULE34_URLS.accountHome();
+  }
+
+  public poolListUrl(): string {
+    return RULE34_URLS.poolList();
+  }
+
+  public forumUrl(): string {
+    return RULE34_URLS.forum();
+  }
+
   public async fetchFavoritesPage(userId: string, pageIndex: number): Promise<Post[]> {
     const html = await this.fetchHtml(RULE34_URLS.favoritesPage(userId, pageIndex));
     return parseRule34FavoritesPage(new DOMParser().parseFromString(html, "text/html"), this.dependencies.mintMedia);

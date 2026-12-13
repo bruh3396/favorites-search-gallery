@@ -78,16 +78,16 @@ describe("BrowserViewport", () => {
     expect(document.documentElement.style.overflowY).toBe("");
   });
 
-  test("reports the keyboard's height as the part of the window below the visual viewport, on resize and scroll", () => {
+  test("reports the keyboard's height below the visual viewport and the viewport's top, on resize and scroll", () => {
     const visualViewport = Object.assign(new EventTarget(), { height: 700, offsetTop: 0 });
-    const keyboardHeights: number[] = [];
+    const reports: number[][] = [];
 
     vi.stubGlobal("visualViewport", visualViewport);
     vi.stubGlobal("innerHeight", 700);
     onTestFinished(() => {
       vi.unstubAllGlobals();
     });
-    const stopObserving = new BrowserViewport().observeKeyboard(keyboardHeight => keyboardHeights.push(keyboardHeight));
+    const stopObserving = new BrowserViewport().observeKeyboard((keyboardHeight, visibleTop) => reports.push([keyboardHeight, visibleTop]));
 
     visualViewport.height = 400;
     visualViewport.dispatchEvent(new Event("resize"));
@@ -95,7 +95,7 @@ describe("BrowserViewport", () => {
     visualViewport.dispatchEvent(new Event("scroll"));
     stopObserving();
     visualViewport.dispatchEvent(new Event("resize"));
-    expect(keyboardHeights).toEqual([0, 300, 200]);
+    expect(reports).toEqual([[0, 0], [300, 0], [200, 100]]);
   });
 
   test("reports nothing where the browser has no visual viewport", () => {

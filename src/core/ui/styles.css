@@ -35,7 +35,7 @@
 @import "./components/tile_button/tile_button.css" layer(components);
 @import "./components/scroll_scrubber/scroll_scrubber.css" layer(components);
 @import "./components/floating_pill/floating_pill.css" layer(components);
-@import "./components/search_box/search_box.css" layer(components);
+@import "./components/push_drawer/push_drawer.css" layer(components);@import "./components/search_box/search_box.css" layer(components);
 @import "./components/search_box/search_box_input.css" layer(components);
 @import "./components/search_box/search_box_mirror.css" layer(components);
 @import "./components/search_field/search_field.css" layer(components);

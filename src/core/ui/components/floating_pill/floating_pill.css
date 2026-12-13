@@ -1,7 +1,7 @@
 .fsg-FloatingPill {
   display: flex;
   align-items: center;
-  block-size: 42px;
+  block-size: var(--fsg-FloatingPill-size, 42px);
   padding-inline: 4px;
   box-sizing: border-box;
   border: 1px solid color-mix(in srgb, var(--fsg-theme-text) 14%, transparent);

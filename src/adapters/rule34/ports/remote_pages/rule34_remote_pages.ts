@@ -7,7 +7,10 @@ import { Scheduler } from "@/core/utils/time/scheduler";
 import { createExponentialBackoff } from "@/core/utils/async/exponential_backoff";
 
 export interface Rule34RemotePagesDependencies {
-  rule34Client: Pick<Rule34Client, "postUrl" | "postListUrl" | "wikiUrl" | "accountOptionsUrl" | "fetchApiCredentials" | "fetchPostPage">;
+  rule34Client: Pick<
+    Rule34Client,
+    "postUrl" | "postListUrl" | "wikiUrl" | "accountOptionsUrl" | "accountUrl" | "poolListUrl" | "forumUrl" | "fetchApiCredentials" | "fetchPostPage"
+  >;
   scheduler: Scheduler;
   randomSource: RandomSource;
 }
@@ -40,6 +43,22 @@ export class Rule34RemotePages implements RemotePages {
 
   public accountOptionsUrl(): string {
     return this.dependencies.rule34Client.accountOptionsUrl();
+  }
+
+  public accountUrl(): string {
+    return this.dependencies.rule34Client.accountUrl();
+  }
+
+  public postsUrl(): string {
+    return this.dependencies.rule34Client.postListUrl("");
+  }
+
+  public poolsUrl(): string {
+    return this.dependencies.rule34Client.poolListUrl();
+  }
+
+  public forumUrl(): string {
+    return this.dependencies.rule34Client.forumUrl();
   }
 
   public fetchApiCredentials(): Promise<string | undefined> {

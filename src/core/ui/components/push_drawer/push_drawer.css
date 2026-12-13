@@ -1,0 +1,69 @@
+.fsg-PushDrawer {
+  --fsg-PushDrawer-width: min(312px, 84%);
+  --fsg-PushDrawer-easing: cubic-bezier(0.2, 0, 0, 1);
+
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.fsg-PushDrawer-drawer {
+  position: absolute;
+  inset: var(--fsg-PushDrawer-inset-top, 0px) auto var(--fsg-PushDrawer-inset-bottom, 0px) 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  inline-size: var(--fsg-PushDrawer-width);
+  box-shadow: inset -14px 0 22px -14px rgb(0 0 0 / 45%);
+  transform: translateX(-100%);
+  transition: transform 0.3s var(--fsg-PushDrawer-easing);
+  will-change: transform;
+  touch-action: none;
+}
+
+.fsg-PushDrawer-card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transition: transform 0.3s var(--fsg-PushDrawer-easing), border-radius 0.3s var(--fsg-PushDrawer-easing);
+  will-change: transform;
+}
+
+.fsg-PushDrawer-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  background: rgb(0 0 0 / 25%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s var(--fsg-PushDrawer-easing);
+  touch-action: none;
+}
+
+.fsg-PushDrawer[data-open] > .fsg-PushDrawer-drawer {
+  transform: none;
+}
+
+.fsg-PushDrawer[data-open] > .fsg-PushDrawer-card {
+  border-radius: 28px 0 0 28px;
+  transform: translateX(var(--fsg-PushDrawer-width));
+}
+
+.fsg-PushDrawer[data-open] .fsg-PushDrawer-scrim {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.fsg-PushDrawer[data-dragging] > .fsg-PushDrawer-drawer,
+.fsg-PushDrawer[data-dragging] > .fsg-PushDrawer-card,
+.fsg-PushDrawer[data-dragging] .fsg-PushDrawer-scrim {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fsg-PushDrawer-drawer,
+  .fsg-PushDrawer-card,
+  .fsg-PushDrawer-scrim {
+    transition: none;
+  }
+}

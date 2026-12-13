@@ -19,7 +19,7 @@ import { prefetchThumbnails } from "@/core/features/thumbnails/thumbnail_prefetc
 
 export interface MobileFavoritesSearchPanelDependencies {
   favoritesService: Pick<FavoritesService, "loadState" | "searchable" | "hydrated">;
-  favoritesPreferences: Pick<AppPreferences["favorites"], "grid">;
+  mobileFavoritesPreferences: Pick<AppPreferences["mobileFavorites"], "grid">;
   favoriteAspectRatioRecorder: Pick<FavoriteAspectRatioRecorder, "aspectRatios">;
   visibilityObserver: VisibilityObserver;
   sizeObserver: SizeObserver;
@@ -32,11 +32,11 @@ export interface MobileFavoritesSearchPanelDependencies {
 
 export function composeMobileFavoritesSearchPanel(favoritesTab: FavoritesTab, dependencies: MobileFavoritesSearchPanelDependencies): HTMLElement {
   const {
-    favoritesService, favoritesPreferences, favoriteAspectRatioRecorder, visibilityObserver, sizeObserver, scheduler, thumbnailLoader, paused, remoteMedia,
-    remotePages
+    favoritesService, mobileFavoritesPreferences, favoriteAspectRatioRecorder, visibilityObserver, sizeObserver, scheduler, thumbnailLoader, paused,
+    remoteMedia, remotePages
   } = dependencies;
   const { search: favoritesSearch, virtualGridHandle, virtualGridPager } = favoritesTab;
-  const { layout, columnCount, thumbnailQuality } = favoritesPreferences.grid;
+  const { layout, columnCount, thumbnailQuality } = mobileFavoritesPreferences.grid;
   const readMedia = (favorite: Favorite): Media => favorite.media;
   return h(MobileFavoritesSearchPanel, {
     favoritesService,
@@ -59,7 +59,7 @@ export function composeMobileFavoritesSearchPanel(favoritesTab: FavoritesTab, de
         readAspectRatio: favorite => favorite.aspectRatio,
         virtualGridHandle, scrollContainer, sizeObserver, scheduler, observeActive, resolvePlaceholderUrl, bindThumbnail,
         prefetch: (prefetchCells, objectFit) => prefetchThumbnails(prefetchCells, { readMedia, objectFit, columnCount, thumbnailQuality, thumbnailLoader }),
-        gridSettings: favoritesPreferences.grid,
+        gridSettings: mobileFavoritesPreferences.grid,
         readTileFields: favorite => ({
           actions: [],
           isNew: favorite.isNew,

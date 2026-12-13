@@ -73,6 +73,25 @@ describe("SearchField", () => {
     expect(click.defaultPrevented).toBe(true);
   });
 
+  test("holds its trailing child inside the field", () => {
+    const searchField = render(document, () => (
+      <SearchField label="Find" value={new Signal("")} trailingChild={<button type="button">Add</button>} onValueChange={vi.fn()} />
+    )).result;
+
+    expect(searchField.querySelector("button")!.textContent).toBe("Add");
+  });
+
+  test("reports when its input gains and loses focus", () => {
+    const onFocusChange = vi.fn();
+    const input = render(document, () => (
+      <SearchField label="Find" value={new Signal("")} onValueChange={vi.fn()} onFocusChange={onFocusChange} />
+    )).result.querySelector("input")!;
+
+    input.dispatchEvent(new FocusEvent("focus"));
+    input.dispatchEvent(new FocusEvent("blur"));
+    expect(onFocusChange.mock.calls).toEqual([[true], [false]]);
+  });
+
   test("styles every class it sets", () => {
     expectClassesStyled(SearchFieldClass, SEARCH_FIELD_CSS);
   });

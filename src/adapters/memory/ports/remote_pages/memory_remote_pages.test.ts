@@ -20,6 +20,13 @@ describe("MemoryRemotePages", () => {
     expect(createRemotePages().wikiUrl("apple banana")).toBe("#wiki-apple%20banana");
   });
 
+  test("gives the site's account, posts, pools, and forum pages as in-page anchors", () => {
+    const remotePages = createRemotePages();
+
+    expect([remotePages.accountUrl(), remotePages.postsUrl(), remotePages.poolsUrl(), remotePages.forumUrl()])
+      .toEqual(["#account", "#posts", "#pools", "#forum"]);
+  });
+
   test("finds no API credentials", async() => {
     expect(await createRemotePages().fetchApiCredentials()).toBeUndefined();
   });

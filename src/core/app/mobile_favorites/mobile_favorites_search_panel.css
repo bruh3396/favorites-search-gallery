@@ -13,6 +13,22 @@
     display: none;
   }
 
+  .fsg-MobileFavoritesSearchPanel-empty {
+    --fsg-EmptyState-message-size: 18px;
+    --fsg-EmptyState-message-weight: 600;
+    --fsg-EmptyState-message-color: var(--fsg-color-on-surface);
+
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 0 40px 90px;
+  }
+
+  .fsg-MobileFavoritesSearchPanel-empty[hidden] {
+    display: none;
+  }
+
   .fsg-MobileFavoritesSearchPanel-pager {
     display: flex;
     justify-content: center;

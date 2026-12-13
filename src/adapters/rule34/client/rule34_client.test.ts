@@ -129,6 +129,24 @@ describe("Rule34Client", () => {
     });
   });
 
+  describe("accountUrl", () => {
+    test("links the logged-in user's account home", () => {
+      expect(setup().rule34Client.accountUrl()).toBe(RULE34_URLS.accountHome());
+    });
+  });
+
+  describe("poolListUrl", () => {
+    test("links the site's pool list", () => {
+      expect(setup().rule34Client.poolListUrl()).toBe(RULE34_URLS.poolList());
+    });
+  });
+
+  describe("forumUrl", () => {
+    test("links the site's forum", () => {
+      expect(setup().rule34Client.forumUrl()).toBe(RULE34_URLS.forum());
+    });
+  });
+
   describe("fetchFavoritesPage", () => {
     test("fetches a page of an owner's favorites and reads its posts", async() => {
       const { rule34Client, fetch } = setup(() => Promise.resolve(new Response(createThumb("7"))));

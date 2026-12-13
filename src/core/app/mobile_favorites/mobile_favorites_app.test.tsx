@@ -9,11 +9,9 @@ describe("MobileFavoritesApp", () => {
     expectClassesStyled(MobileFavoritesAppClass, MOBILE_FAVORITES_APP_CSS);
   });
 
-  test("shows the search panels with the top bar's and bottom's children over them", () => {
-    const app = render(document, () => (
-      <MobileFavoritesApp searchPanels={<div>Panels</div>} topEndChild={<span>Count</span>} bottomChild={<div>Search</div>} />
-    )).result;
+  test("holds its children", () => {
+    const app = render(document, () => <MobileFavoritesApp><div>Screen</div></MobileFavoritesApp>).result;
 
-    expect(app.textContent).toBe("PanelsCountSearch");
+    expect(app.textContent).toBe("Screen");
   });
 });

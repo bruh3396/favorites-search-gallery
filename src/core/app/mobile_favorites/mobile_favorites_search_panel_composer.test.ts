@@ -40,7 +40,7 @@ interface Setup {
 function setup(posts: Post[], layout?: GridLayoutKind): Setup {
   const loadState = new Signal<FavoritesLoadState>({ phase: "starting" });
   const favoritesSearchIndex = new FavoritesSearchIndex(new StringInterner());
-  const favoritesPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
+  const mobileFavoritesPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["mobileFavorites"]).mobileFavorites;
   const scrollContainers: (Element | null)[] = [];
   const visibilityObserver: VisibilityObserver = {
     observe: (_element, scrollContainer) => {
@@ -50,7 +50,7 @@ function setup(posts: Post[], layout?: GridLayoutKind): Setup {
   };
 
   if (layout !== undefined) {
-    favoritesPreferences.grid.layout.set(layout);
+    mobileFavoritesPreferences.grid.layout.set(layout);
   }
   favoritesSearchIndex.rebuild(new FavoritesCollection(new StringInterner()).append(posts));
   const favoritesSearch = buildFavoritesSearch(favoritesSearchIndex);
@@ -60,7 +60,7 @@ function setup(posts: Post[], layout?: GridLayoutKind): Setup {
   const sizeObserver = new MemorySizeObserver();
   const { result: panel, dispose } = render(document, () => composeMobileFavoritesSearchPanel(createFavoritesTab({ pageSize: 50 }, favoritesSearch), {
     favoritesService: { loadState, searchable: new Milestone(), hydrated: new Emitter<Favorite>() },
-    favoritesPreferences,
+    mobileFavoritesPreferences,
     favoriteAspectRatioRecorder: { aspectRatios: [1, 2 / 3] },
     visibilityObserver,
     sizeObserver,

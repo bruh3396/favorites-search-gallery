@@ -1,3 +1,4 @@
+import { EmptyState } from "@/core/ui/components/empty_state/empty_state";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FloatingPill } from "@/core/ui/components/floating_pill/floating_pill";
@@ -11,12 +12,13 @@ import { onCleanup } from "@/core/utils/reactive/scope";
 
 export const MobileFavoritesSearchPanelClass = {
   root: "fsg-MobileFavoritesSearchPanel",
+  empty: "fsg-MobileFavoritesSearchPanel-empty",
   pager: "fsg-MobileFavoritesSearchPanel-pager"
 } as const;
 
 export interface MobileFavoritesSearchPanelProps {
   favoritesService: Pick<FavoritesService, "loadState" | "searchable">;
-  favoritesSearch: Pick<FavoritesSearch, "isFiltered" | "matchedFavorites" | "searched">;
+  favoritesSearch: Pick<FavoritesSearch, "isFiltered" | "matchedFavorites" | "searched" | "clearSearch">;
   virtualGridPager: Pick<VirtualGridPager, "pageNumber" | "pageCount" | "goTo">;
   createSkeleton: (scrollContainer: HTMLElement) => HTMLElement;
   createGrid: (scrollContainer: HTMLElement) => Node;
@@ -38,6 +40,15 @@ export function MobileFavoritesSearchPanel({
   root.append(
     <ToggledView when={computed(() => panelBody.value.kind === "skeleton")} render={() => createSkeleton(root)} />,
     createGrid(root),
+    <div className={MobileFavoritesSearchPanelClass.empty} hidden={computed(() => panelBody.value.kind !== "empty")}>
+      <EmptyState
+        message={computed(() => (panelBody.value.kind === "empty" ? panelBody.value.message : ""))}
+        action={computed(() => (panelBody.value.kind === "empty" && panelBody.value.offersClear ? {
+          label: "Clear Search",
+          onClick: (): void => favoritesSearch.clearSearch()
+        } : null))}
+      />
+    </div>,
     <div className={MobileFavoritesSearchPanelClass.pager} hidden={computed(() => virtualGridPager.pageCount.value <= 1)}>
       <FloatingPill>
         <PageStepper

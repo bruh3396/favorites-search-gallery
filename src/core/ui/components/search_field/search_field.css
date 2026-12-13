@@ -2,11 +2,11 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
-  block-size: 30px;
+  gap: var(--fsg-SearchField-gap, 6px);
+  block-size: var(--fsg-SearchField-size, 30px);
   box-sizing: border-box;
-  padding-inline: 8px;
-  border-radius: var(--fsg-shape-corner-small);
+  padding-inline: var(--fsg-SearchField-padding, 8px);
+  border-radius: var(--fsg-SearchField-corner, var(--fsg-shape-corner-small));
   background: var(--fsg-color-surface-container-high);
   color: var(--fsg-color-on-surface-variant);
 }
@@ -17,8 +17,8 @@
 
 .fsg-SearchField-icon {
   flex: none;
-  inline-size: 14px;
-  block-size: 14px;
+  inline-size: var(--fsg-SearchField-icon-size, 14px);
+  block-size: var(--fsg-SearchField-icon-size, 14px);
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -33,7 +33,9 @@
   background: transparent;
   color: var(--fsg-color-on-surface);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fsg-SearchField-font-size, 13px);
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .fsg-SearchField-input::placeholder {

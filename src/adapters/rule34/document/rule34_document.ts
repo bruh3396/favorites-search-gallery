@@ -18,6 +18,11 @@ const NATIVE_CONTENT_SELECTOR = "#content, div:has(.thumb)";
 const POST_LIST_SELECTOR = "#post-list";
 const POST_LIST_NATIVE_CHILDREN_SELECTOR = ":scope > :not(.sidebar)";
 const POST_LIST_SIDEBAR_SELECTOR = "#post-list > .sidebar";
+const SIDEBAR_SWITCHES_SELECTOR = "#displayOptions";
+const SIDEBAR_SWITCHES_CSS = [
+  `${SIDEBAR_SWITCHES_SELECTOR} label { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; white-space: normal; }`,
+  `${SIDEBAR_SWITCHES_SELECTOR} .switch { flex-shrink: 0; }`
+].join("\n");
 const POST_LIST_CONTENT_CLASS = "content";
 const REMOVE_BUTTON_SELECTOR = "a[onclick*=\"page=favorites&s=delete\"]";
 const MY_FAVORITES_SELECTOR = "#my-favorites";
@@ -161,6 +166,33 @@ export class Rule34Document {
     if (sidebar !== null) {
       sidebar.style.display = visible ? "" : "none";
     }
+  }
+
+  public addSidebarSwitch({ label, checked, onToggle }: { label: string; checked: boolean; onToggle: (checked: boolean) => void }): void {
+    const sidebarSwitches = document.querySelector<HTMLElement>(SIDEBAR_SWITCHES_SELECTOR);
+
+    if (sidebarSwitches === null) {
+      return;
+    }
+    const sidebarSwitch = document.createElement("li");
+    const labelElement = document.createElement("label");
+    const switchElement = document.createElement("span");
+    const checkbox = document.createElement("input");
+    const slider = document.createElement("span");
+    const alignment = document.createElement("style");
+
+    alignment.textContent = SIDEBAR_SWITCHES_CSS;
+    document.head.append(alignment);
+    switchElement.className = "switch";
+    checkbox.type = "checkbox";
+    checkbox.className = "toggleSwitch";
+    checkbox.checked = checked;
+    slider.className = "slider";
+    checkbox.addEventListener("change", () => onToggle(checkbox.checked));
+    switchElement.append(checkbox, slider);
+    labelElement.append(`${label} `, switchElement);
+    sidebarSwitch.append(labelElement);
+    sidebarSwitches.append(sidebarSwitch);
   }
 
   public keepPaginator(pageIndex: number, paginator: HTMLElement | null): void {

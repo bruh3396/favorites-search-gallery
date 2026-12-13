@@ -234,7 +234,8 @@ function startMobileFavoritesApp(environment: Environment, rule34Dependencies: R
     userLoggedIn: userId !== "",
     blacklistedTags: environment.blacklistedTags,
     favoritesOwnerId: environment.favoritesOwnerId,
-    colorScheme: environment.colorScheme
+    colorScheme: environment.colorScheme,
+    scriptVersion: environment.version
   }, {
     scheduler,
     randomSource,
@@ -261,8 +262,18 @@ function startPostListApp(environment: Environment, {
   fetch, mintMedia, hostPage, rule34Client, rule34CdnClient, rule34Document, randomSource, localKeyedValues, scheduler, v1Storage
 }: Rule34Dependencies, userId: string): void {
   const { shared: sharedPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, createAppStorage(localKeyedValues).preferences, ["shared"]);
+  const { postListEnabled } = sharedPreferences;
 
-  if (!sharedPreferences.postListEnabled.peek()) {
+  rule34Document.addSidebarSwitch({
+    label: "Favorites Search Gallery",
+    checked: postListEnabled.peek(),
+    onToggle: (checked): void => {
+      postListEnabled.set(checked);
+      location.reload();
+    }
+  });
+
+  if (!postListEnabled.peek()) {
     return;
   }
   const { apiCredentials } = sharedPreferences;

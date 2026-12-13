@@ -1,0 +1,35 @@
+import { MobileFavoritesScreen, MobileFavoritesScreenClass } from "@/core/app/mobile_favorites/mobile_favorites_screen";
+import { describe, expect, test, vi } from "vitest";
+import { h, render } from "@/core/ui/h/h";
+import MOBILE_FAVORITES_SCREEN_CSS from "@/core/app/mobile_favorites/mobile_favorites_screen.css?inline";
+import { expectClassesStyled } from "@/testing/css_utilities";
+
+function renderScreen(openMenu: () => void = vi.fn()): HTMLElement {
+  return render(document, () => (
+    <MobileFavoritesScreen
+      searchPanels={<div>Panels</div>}
+      progressChild={<i>Progress</i>}
+      topEndChild={<span>Count</span>}
+      statusChild={<span>Status</span>}
+      bottomChild={<div>Search</div>}
+      openMenu={openMenu}
+    />
+  )).result;
+}
+
+describe("MobileFavoritesScreen", () => {
+  test("styles every class it sets", () => {
+    expectClassesStyled(MobileFavoritesScreenClass, MOBILE_FAVORITES_SCREEN_CSS);
+  });
+
+  test("shows the search panels with the progress, top bar's, status and bottom's children over them", () => {
+    expect(renderScreen().textContent).toBe("PanelsProgressCountStatusSearch");
+  });
+
+  test("opens the menu from its button", () => {
+    const openMenu = vi.fn();
+
+    renderScreen(openMenu).querySelector<HTMLButtonElement>("button[aria-label='Menu']")!.click();
+    expect(openMenu).toHaveBeenCalledOnce();
+  });
+});

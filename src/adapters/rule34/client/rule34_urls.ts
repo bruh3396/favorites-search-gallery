@@ -15,6 +15,8 @@ export const RULE34_URLS = {
   profile: (userId: string): string => `${INDEX_URL}account&s=profile&id=${userId}`,
   accountHome: (): string => `${INDEX_URL}account&s=home`,
   accountOptions: (): string => `${INDEX_URL}account&s=options`,
+  poolList: (): string => `${INDEX_URL}pool&s=list`,
+  forum: (): string => `${INDEX_URL}forum&s=list`,
   addFavorite: (postId: string): string => `${RULE34_ORIGIN}/public/addfav.php?id=${postId}`,
   postVote: (postId: string): string => `${INDEX_URL}post&s=vote&type=up&id=${postId}`,
   removeFavorite: (postId: string): string => `${INDEX_URL}favorites&s=delete&id=${postId}`,

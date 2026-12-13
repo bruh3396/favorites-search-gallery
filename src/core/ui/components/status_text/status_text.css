@@ -1,4 +1,5 @@
 .fsg-StatusText {
+  padding-inline: var(--fsg-StatusText-padding-inline, 0);
   color: var(--fsg-color-on-surface-variant);
   font-size: var(--fsg-typescale-label-large-size);
 }

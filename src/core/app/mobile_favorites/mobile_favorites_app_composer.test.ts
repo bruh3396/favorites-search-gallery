@@ -18,9 +18,13 @@ import { MemoryRemoteTagDictionary } from "@/adapters/memory/ports/remote_tag_di
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
+import { MobileFavoritesMenuClass } from "@/core/app/mobile_favorites/mobile_favorites_menu";
 import { MobileFavoritesSearchBarClass } from "@/core/app/mobile_favorites/mobile_favorites_search_bar";
 import { MobileFavoritesSearchPanelClass } from "@/core/app/mobile_favorites/mobile_favorites_search_panel";
 import { Post } from "@/core/domain/post/post";
+import { ProgressLineClass } from "@/core/ui/components/progress_line/progress_line";
+import { PushDrawerClass } from "@/core/ui/components/push_drawer/push_drawer";
+import { StatusTextClass } from "@/core/ui/components/status_text/status_text";
 import { SuggestionListClass } from "@/core/ui/components/suggestion_list/suggestion_list";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TagSuggesterClass } from "@/core/features/autocomplete/tag_suggester";
@@ -35,6 +39,7 @@ interface Setup {
   hostPage: MemoryHostPage;
   viewport: MemoryViewport;
   history: MemoryHistory;
+  sizeObserver: MemorySizeObserver;
 }
 
 function mount(posts: Post[] = [], remoteTagDictionary = new MemoryRemoteTagDictionary(), localKeyedValues = new MemoryLocalKeyedValues()): Setup {
@@ -45,7 +50,9 @@ function mount(posts: Post[] = [], remoteTagDictionary = new MemoryRemoteTagDict
   const history = new MemoryHistory();
   const sizeObserver = new MemorySizeObserver();
 
-  composeMobileFavoritesApp({ userOwnsFavorites: true, userLoggedIn: true, blacklistedTags: [], favoritesOwnerId: "1", colorScheme: "dark" }, {
+  composeMobileFavoritesApp({
+    userOwnsFavorites: true, userLoggedIn: true, blacklistedTags: [], favoritesOwnerId: "1", colorScheme: "dark", scriptVersion: "2.0.0"
+  }, {
     localFavorites: new MemoryLocalFavorites(),
     localPosts: new MemoryLocalPosts(),
     localTagCategories: new MemoryLocalTagCategories(),
@@ -65,10 +72,14 @@ function mount(posts: Post[] = [], remoteTagDictionary = new MemoryRemoteTagDict
   }).mount(container);
   const root = container.firstElementChild!.shadowRoot!;
 
+  resizePanels(root, sizeObserver);
+  return { root, hostPage, viewport, history, sizeObserver };
+}
+
+function resizePanels(root: ShadowRoot, sizeObserver: MemorySizeObserver): void {
   for (const sized of root.querySelectorAll(`.${MobileFavoritesSearchPanelClass.root}, .${VirtualGridClass.root}`)) {
     sizeObserver.resize(sized, { width: 1_000, height: 1_000 });
   }
-  return { root, hostPage, viewport, history };
 }
 
 afterEach(() => {
@@ -118,6 +129,70 @@ describe("composeMobileFavoritesApp", () => {
     expect([typingDepths, history.depths, root.querySelectorAll(`.${TileClass.link}`).length]).toEqual([[0, 1], [0], 1]);
   });
 
+  test("opens the menu from its button as a layer Back closes", () => {
+    const { root, history } = mount();
+    const drawer = root.querySelector<HTMLElement>(`.${PushDrawerClass.drawer}`)!;
+
+    root.querySelector<HTMLElement>("button[aria-label='Menu']")!.click();
+    const opened = [drawer.inert, [...history.depths]];
+
+    history.back(1);
+    expect([opened, drawer.inert]).toEqual([[false, [0, 1]], true]);
+  });
+
+  test("closes the menu from its scrim or by activating a search, as Back would", () => {
+    const { root, history } = mount();
+    const drawer = root.querySelector<HTMLElement>(`.${PushDrawerClass.drawer}`)!;
+    const openMenu = (): void => root.querySelector<HTMLElement>("button[aria-label='Menu']")!.click();
+
+    openMenu();
+    root.querySelector<HTMLElement>(`.${PushDrawerClass.scrim}`)!.click();
+    const scrimClosed = [drawer.inert, [...history.depths]];
+
+    openMenu();
+    root.querySelector<HTMLElement>(`.${MobileFavoritesMenuClass.search}`)!.click();
+    expect([scrimClosed, drawer.inert, history.depths]).toEqual([[true, [0]], true, [0]]);
+  });
+
+  test("opens the menu on a swipe only while no other layer is open", () => {
+    const { root, history } = mount();
+    const card = root.querySelector<HTMLElement>(`.${PushDrawerClass.card}`)!;
+    const drawer = root.querySelector<HTMLElement>(`.${PushDrawerClass.drawer}`)!;
+    const swipeRight = (): void => {
+      for (const [type, clientX] of [["pointerdown", 20], ["pointermove", 40], ["pointermove", 300], ["pointerup", 300]] as const) {
+        card.dispatchEvent(new PointerEvent(type, { pointerId: 1, isPrimary: true, clientX, clientY: 100, bubbles: true }));
+      }
+    };
+
+    Object.defineProperty(drawer, "offsetWidth", { value: 300 });
+    root.querySelector<HTMLElement>(`.${MobileFavoritesSearchBarClass.query}`)!.click();
+    swipeRight();
+    const wasInertWhileTyping = drawer.inert;
+
+    history.back(1);
+    swipeRight();
+    expect([wasInertWhileTyping, drawer.inert, history.depths]).toEqual([true, false, [0, 1]]);
+  });
+
+  test("searches in a new tab when a new search is typed from the menu, one Back closing it in the menu's place", async() => {
+    const { root, history, sizeObserver } = mount(createPosts("1", "2", "3"));
+
+    await flushMicrotasks();
+    root.querySelector<HTMLElement>("button[aria-label='Menu']")!.click();
+    root.querySelector<HTMLElement>("button[aria-label='Start New Search']")!.click();
+    const textarea = root.querySelector("textarea")!;
+    const composing = [root.querySelector(`.${PushDrawerClass.drawer}`)!.hasAttribute("inert"), textarea.value, [...history.depths]];
+
+    textarea.value = "id:2";
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    textarea.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    const searches = [...root.querySelectorAll(`.${MobileFavoritesMenuClass.search}`)].map(search => search.textContent);
+
+    resizePanels(root, sizeObserver);
+    expect([composing, history.depths, searches, root.querySelectorAll(`.${TileClass.link}`).length])
+      .toEqual([[true, "", [0, 1]], [0], ["All Favorites", "id:2"], 1]);
+  });
+
   test("tints suggested tags by their category in the fetched tag dictionary", async() => {
     const { root } = mount([createPost({ id: "1", tags: "fox_mccloud" })], new MemoryRemoteTagDictionary(new Map([["fox_mccloud", "character"]])));
 
@@ -156,6 +231,17 @@ describe("composeMobileFavoritesApp", () => {
       await flushMicrotasks();
     }
     expect(setMany).toHaveBeenCalledWith(tagCategories);
+  });
+
+  test("shows the load's progress and status until loading finishes", async() => {
+    const { root } = mount(createPosts("1", "2", "3"));
+    const progressLine = root.querySelector<HTMLElement>(`.${ProgressLineClass.root}`)!;
+    const loadStatus = root.querySelector<HTMLElement>(`.${StatusTextClass.root}`)!;
+    const isLoadStatusShown = (): boolean => loadStatus.closest("[hidden]") === null;
+    const loadingShown = [progressLine.hidden, isLoadStatusShown(), loadStatus.textContent];
+
+    await flushMicrotasks();
+    expect([loadingShown, progressLine.hidden, isLoadStatusShown()]).toEqual([[false, true, "Starting"], true, false]);
   });
 
   test("shows the loaded favorites in the grid and counts them", async() => {

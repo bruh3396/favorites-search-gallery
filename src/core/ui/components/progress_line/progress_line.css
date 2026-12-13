@@ -1,7 +1,8 @@
 .fsg-ProgressLine {
   position: relative;
-  block-size: 2px;
+  block-size: var(--fsg-ProgressLine-size, 2px);
   overflow: hidden;
+  background: var(--fsg-ProgressLine-track, transparent);
 }
 
 .fsg-ProgressLine-bar {

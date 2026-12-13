@@ -1,5 +1,16 @@
 @layer components {
   .fsg-MobileFavoritesApp {
+    --fsg-material-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0 0 0 0 0.07'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    --fsg-material-glow: light-dark(rgb(255 255 255 / 40%), color-mix(in srgb, var(--fsg-theme-accent) 18%, transparent));
+    --fsg-material-lift: light-dark(rgb(255 255 255 / 15%), rgb(255 255 255 / 3%));
+    --fsg-material-edge: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 7%));
+    --fsg-material-card: light-dark(rgb(255 255 255 / 45%), rgb(255 255 255 / 9%));
+    --fsg-material-solid:
+      var(--fsg-material-grain) 0 0 / 180px 180px,
+      radial-gradient(120% 55% at 0% 0%, var(--fsg-material-glow), transparent 70%),
+      linear-gradient(180deg, var(--fsg-material-lift), transparent),
+      var(--fsg-theme-surface);
+
     position: fixed;
     inset: 0;
     overflow: hidden;
@@ -11,28 +22,12 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  .fsg-MobileFavoritesApp,
-  .fsg-MobileFavoritesApp * {
+  :where(.fsg-MobileFavoritesApp, .fsg-MobileFavoritesApp *) {
     touch-action: manipulation;
   }
 
-  .fsg-MobileFavoritesApp-panels > * {
-    position: absolute;
-    inset: 0;
-  }
-
-  .fsg-MobileFavoritesApp-top {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 3;
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    padding: calc(env(safe-area-inset-top, 0px) + 10px) 10px 0;
-    pointer-events: none;
-  }
-
-  .fsg-MobileFavoritesApp-top > * {
-    pointer-events: auto;
+  .fsg-MobileFavoritesApp {
+    --fsg-PushDrawer-inset-top: var(--fsg-visible-top, 0px);
+    --fsg-PushDrawer-inset-bottom: var(--fsg-keyboard-height, 0px);
   }
 }

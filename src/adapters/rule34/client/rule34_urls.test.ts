@@ -39,6 +39,11 @@ describe("RULE34_URLS", () => {
     expect(RULE34_URLS.accountOptions()).toBe("https://rule34.xxx/index.php?page=account&s=options");
   });
 
+  test("addresses the pool list and the forum", () => {
+    expect([RULE34_URLS.poolList(), RULE34_URLS.forum()])
+      .toEqual(["https://rule34.xxx/index.php?page=pool&s=list", "https://rule34.xxx/index.php?page=forum&s=list"]);
+  });
+
   test("addresses adding, upvoting, and removing a favorite", () => {
     expect(RULE34_URLS.addFavorite("7")).toBe("https://rule34.xxx/public/addfav.php?id=7");
     expect(RULE34_URLS.postVote("7")).toBe("https://rule34.xxx/index.php?page=post&s=vote&type=up&id=7");

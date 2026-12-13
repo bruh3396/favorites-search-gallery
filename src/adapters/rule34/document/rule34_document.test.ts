@@ -467,6 +467,52 @@ describe("Rule34Document", () => {
     });
   });
 
+  describe("addSidebarSwitch", () => {
+    function addSidebarSwitches(): HTMLElement {
+      const sidebarSwitches = document.createElement("ul");
+
+      sidebarSwitches.id = "displayOptions";
+      document.body.append(sidebarSwitches);
+      return sidebarSwitches;
+    }
+
+    function findSwitch(label: string): HTMLInputElement | null {
+      const labelElement = [...document.querySelectorAll("label")].find(element => element.textContent?.trim() === label);
+      return labelElement?.querySelector<HTMLInputElement>("input[type=checkbox]") ?? null;
+    }
+
+    test.each([true, false])("adds a labelled switch to the sidebar, checked: %s", checked => {
+      addSidebarSwitches();
+      createRule34Document().addSidebarSwitch({ label: "Apple", checked, onToggle: () => { } });
+      expect(findSwitch("Apple")?.checked).toBe(checked);
+    });
+
+    test("reports each flip of the switch", () => {
+      const onToggle = vi.fn();
+
+      addSidebarSwitches();
+      createRule34Document().addSidebarSwitch({ label: "Apple", checked: false, onToggle });
+      findSwitch("Apple")?.click();
+      findSwitch("Apple")?.click();
+      expect(onToggle.mock.calls).toEqual([[true], [false]]);
+    });
+
+    test("lines every sidebar switch up at the sidebar's edge, the site's own included", () => {
+      const nativeLabel = document.createElement("label");
+
+      addSidebarSwitches().append(nativeLabel);
+      createRule34Document().addSidebarSwitch({ label: "Apple", checked: false, onToggle: () => { } });
+      const { display, justifyContent } = getComputedStyle(nativeLabel);
+
+      expect([display, justifyContent]).toEqual(["flex", "space-between"]);
+    });
+
+    test("skips a page without a sidebar", () => {
+      createRule34Document().addSidebarSwitch({ label: "Apple", checked: false, onToggle: () => { } });
+      expect(findSwitch("Apple")).toBeNull();
+    });
+  });
+
   describe("reflectPostListPage", () => {
     test("reflects a kept page on the paginator and address, then the opened page again", () => {
       const rule34Document = createRule34Document();

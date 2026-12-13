@@ -11,7 +11,7 @@
   padding: 0;
   border: var(--fsg-IconButton-border, 0);
   border-radius: var(--fsg-IconButton-corner, var(--fsg-shape-corner-small));
-  background: none;
+  background: var(--fsg-IconButton-background, none);
   color: var(--fsg-IconButton-color, var(--fsg-color-on-surface-variant));
   cursor: pointer;
   transition: opacity var(--fsg-motion-duration-short);

@@ -1,9 +1,11 @@
-import { describe, expect, onTestFinished, test, vi } from "vitest";
+import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
 import { BackStack } from "@/core/ui/back_stack/back_stack";
+import { Emitter } from "@/core/utils/reactive/emitter";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { MemoryHistory } from "@/adapters/memory/ports/history/memory_history";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { MobileFavoritesSearchBarClass } from "@/core/app/mobile_favorites/mobile_favorites_search_bar";
+import { MobileFavoritesSearchPageClass } from "@/core/app/mobile_favorites/mobile_favorites_search_page";
 import { RecentSearchListClass } from "@/core/ui/components/recent_search_list/recent_search_list";
 import { SearchHistory } from "@/core/utils/collection/search_history";
 import { Signal } from "@/core/utils/reactive/signal";
@@ -17,7 +19,10 @@ interface Setup {
   textarea: HTMLTextAreaElement;
   query: Signal<string>;
   history: MemoryHistory;
+  backStack: BackStack;
   submittedQueries: ReturnType<typeof createStoredValue<readonly string[]>>;
+  newSearchRequests: Emitter<void>;
+  searchInNewTab: Mock<(query: string) => string>;
 }
 
 const RECENT_QUERIES = ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9"];
@@ -33,13 +38,16 @@ function setup(recentQueries: readonly string[] = RECENT_QUERIES): Setup {
   const history = new MemoryHistory();
   const backStack = new BackStack({ history });
   const submittedQueries = createStoredValue<readonly string[]>(recentQueries);
+  const newSearchRequests = new Emitter<void>();
+  const searchInNewTab = vi.fn<(query: string) => string>(() => "tab-2");
   const { result: bar, dispose } = render(document, () => composeMobileFavoritesSearchBar({
-    favoritesWorkspace: { activeFavoritesSearch: new Signal(favoritesSearch) },
+    favoritesWorkspace: { activeFavoritesSearch: new Signal(favoritesSearch), searchInNewTab },
     favoritesService: { getTagsStartingWith: prefix => ["fox", "foxes"].filter(tag => tag.startsWith(prefix)), countFavoritesWithTag: () => 3 },
     tagCategoryLibrary: { get: () => undefined },
     searchHistory: new SearchHistory({ limit: 25 }, { submittedQueries }),
     backStack,
-    sizeObserver: new MemorySizeObserver()
+    sizeObserver: new MemorySizeObserver(),
+    newSearchRequests
   }));
 
   backStack.load();
@@ -48,7 +56,7 @@ function setup(recentQueries: readonly string[] = RECENT_QUERIES): Setup {
     dispose();
     bar.remove();
   });
-  return { bar, textarea: bar.querySelector("textarea")!, query, history, submittedQueries };
+  return { bar, textarea: bar.querySelector("textarea")!, query, history, backStack, submittedQueries, newSearchRequests, searchInNewTab };
 }
 
 function startTyping(bar: HTMLElement): void {
@@ -65,16 +73,28 @@ function pressEnter(textarea: HTMLTextAreaElement): void {
   textarea.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 }
 
+function openSearchPage(bar: HTMLElement): void {
+  bar.querySelector<HTMLElement>("[aria-label='Expand']")!.click();
+}
+
+function getPageTextarea(bar: HTMLElement): HTMLTextAreaElement {
+  return bar.querySelector(`.${MobileFavoritesSearchPageClass.root} textarea`)!;
+}
+
 function isTyping(bar: HTMLElement): boolean {
   return bar.hasAttribute("data-typing");
 }
 
+function getDock(bar: HTMLElement): HTMLElement {
+  return bar.querySelector(`.${MobileFavoritesSearchBarClass.dock}`)!;
+}
+
 function showsAnyRow(bar: HTMLElement): boolean {
-  return [...bar.querySelectorAll(`.${RecentSearchListClass.choice}, .${SuggestionListClass.row}`)].some(row => row.closest("[hidden]") === null);
+  return [...getDock(bar).querySelectorAll(`.${RecentSearchListClass.choice}, .${SuggestionListClass.row}`)].some(row => row.closest("[hidden]") === null);
 }
 
 function listRecentQueries(bar: HTMLElement): string[] {
-  return [...bar.querySelectorAll(`.${RecentSearchListClass.choice}`)].map(choice => choice.textContent!);
+  return [...getDock(bar).querySelectorAll(`.${RecentSearchListClass.choice}`)].map(choice => choice.textContent!);
 }
 
 describe("composeMobileFavoritesSearchBar", () => {
@@ -103,13 +123,13 @@ describe("composeMobileFavoritesSearchBar", () => {
     expect([query.value, submittedQueries.peek(), isTyping(bar), history.depths]).toEqual(["fox wolf", ["fox wolf"], false, [0]]);
   });
 
-  test("ignores a search of nothing", () => {
-    const { bar, textarea, query } = setup();
+  test("searches nothing for every favorite, remembering nothing", () => {
+    const { bar, textarea, query, submittedQueries } = setup([]);
 
     startTyping(bar);
     type(textarea, "   ");
     pressEnter(textarea);
-    expect([query.value, isTyping(bar)]).toEqual(["cat", true]);
+    expect([query.value, submittedQueries.peek(), isTyping(bar)]).toEqual(["   ", [], false]);
   });
 
   test("stops typing on a tap outside the box", () => {
@@ -164,6 +184,80 @@ describe("composeMobileFavoritesSearchBar", () => {
 
     type(textarea, "zzz");
     expect([suggestedTexts, wasShown, showsAnyRow(bar)]).toEqual([["fox", "foxes"], true, false]);
+  });
+
+  test("opens the full-screen search page on the typed text, as a layer Back closes back to the search bar", () => {
+    const { bar, textarea, history } = setup();
+
+    startTyping(bar);
+    type(textarea, "fox");
+    openSearchPage(bar);
+    const pageTextarea = getPageTextarea(bar);
+    const opened = [pageTextarea.value, document.activeElement === pageTextarea, [...history.depths]];
+
+    type(pageTextarea, "fox wolf");
+    history.back(1);
+    expect([opened, [isTyping(bar), textarea.value, document.activeElement === textarea, history.depths]])
+      .toEqual([["fox", true, [0, 1, 2]], [true, "fox wolf", true, [0, 1]]]);
+  });
+
+  test("searches from the search page, closing it and the search bar in one step back", () => {
+    const { bar, textarea, query, history } = setup();
+
+    startTyping(bar);
+    openSearchPage(bar);
+    type(getPageTextarea(bar), "fox wolf");
+    pressEnter(getPageTextarea(bar));
+    expect([query.value, isTyping(bar), history.depths]).toEqual(["fox wolf", false, [0]]);
+    expect(document.activeElement).not.toBe(textarea);
+  });
+
+  test("searches from the search page's Search button and closes it from its Back button", () => {
+    const { bar, query, history } = setup();
+    const page = bar.querySelector<HTMLElement>(`.${MobileFavoritesSearchPageClass.root}`)!;
+
+    startTyping(bar);
+    openSearchPage(bar);
+    page.querySelector<HTMLElement>("[aria-label='Back']")!.click();
+    const closedDepths = [...history.depths];
+
+    openSearchPage(bar);
+    type(getPageTextarea(bar), "wolf");
+    [...page.querySelectorAll<HTMLElement>("button")].find(button => button.textContent === "Search")!.click();
+    expect([closedDepths, query.value, isTyping(bar), history.depths]).toEqual([[0, 1], "wolf", false, [0]]);
+  });
+
+  test("types a new search into an empty box, taking the requesting layer's place in history", () => {
+    const { bar, textarea, history, backStack, newSearchRequests } = setup();
+    const closeMenu = vi.fn();
+
+    backStack.push(closeMenu);
+    newSearchRequests.emit();
+    const composing = [isTyping(bar), textarea.value, closeMenu.mock.calls.length, [...history.depths]];
+
+    history.back(1);
+    expect([composing, isTyping(bar), history.depths]).toEqual([[true, "", 1, [0, 1]], false, [0]]);
+  });
+
+  test("searches a new search in a new tab, leaving the active search as it was", () => {
+    const { bar, textarea, query, history, submittedQueries, newSearchRequests, searchInNewTab } = setup([]);
+
+    newSearchRequests.emit();
+    type(textarea, "wolf");
+    pressEnter(textarea);
+    expect([searchInNewTab.mock.calls, query.value, submittedQueries.peek(), isTyping(bar), history.depths])
+      .toEqual([[["wolf"]], "cat", ["wolf"], false, [0]]);
+  });
+
+  test("searches the active search again after a new search ends", () => {
+    const { bar, textarea, query, history, newSearchRequests, searchInNewTab } = setup([]);
+
+    newSearchRequests.emit();
+    history.back(1);
+    startTyping(bar);
+    type(textarea, "fox");
+    pressEnter(textarea);
+    expect([searchInNewTab.mock.calls.length, query.value]).toEqual([0, "fox"]);
   });
 
   test("forgets its suggestions once typing stops", () => {
