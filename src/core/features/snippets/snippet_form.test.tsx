@@ -1,5 +1,5 @@
 import { SnippetForm, SnippetFormClass, SnippetFormProps } from "@/core/features/snippets/snippet_form";
-import { TextField, TextFieldClass } from "@/core/ui/components/text_field/text_field";
+import { TextField, TextFieldClass } from "@/core/ui/components/desktop/text_field/text_field";
 import { describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import SNIPPET_FORM_CSS from "@/core/features/snippets/snippet_form.css?inline";

@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
-import { AppPreferences } from "@/core/app/storage/app_preferences";
+import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
+import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { MemoryHostPage } from "@/adapters/memory/ports/host_page/memory_host_page";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { Signal } from "@/core/utils/reactive/signal";
 import { createFavoritesSettingDescriptors } from "@/core/app/favorites/settings/favorites_setting_descriptors";
 import { createFocusedFavoritesGridPreferences } from "@/core/app/favorites/settings/focused_favorites_grid_preferences";
-import { createSharedPreferences } from "@/core/app/storage/shared_preferences";
+import { createSharedPreferences } from "@/core/app/shared/storage/shared_preferences";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 
 interface Setup {

@@ -1,6 +1,6 @@
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { VirtualGrid, VirtualGridProps } from "@/core/ui/virtual_grid/virtual_grid";
-import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
+import { ContextMenuItem } from "@/core/ui/components/shared/context_menu/context_menu_item";
 import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { HoverIntentDependencies } from "@/core/ui/virtual_grid/cells/hover_intent";
 import { Media } from "@/core/domain/media/media";

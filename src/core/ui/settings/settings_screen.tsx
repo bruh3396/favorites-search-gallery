@@ -1,8 +1,8 @@
-import { ControlSize } from "@/core/ui/components/control/control_size";
+import { ControlSize } from "@/core/ui/components/shared/control/control_size";
 import { Readable } from "@/core/utils/reactive/signal";
 import { Setting } from "@/core/ui/settings/setting";
 import { SettingDescriptor } from "@/core/ui/settings/setting_descriptor";
-import { SettingGroup } from "@/core/ui/components/setting_group/setting_group";
+import { SettingGroup } from "@/core/ui/components/desktop/setting_group/setting_group";
 import { h } from "@/core/ui/h/h";
 
 export const SettingsScreenClass = {

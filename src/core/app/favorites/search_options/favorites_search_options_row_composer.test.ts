@@ -4,7 +4,7 @@ import { FavoritesSearchOptionsRowDependencies, composeFavoritesSearchOptionsRow
 import { Signal, computed } from "@/core/utils/reactive/signal";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
-import { OptionMenuClass } from "@/core/ui/components/option_menu/option_menu";
+import { OptionMenuClass } from "@/core/ui/components/desktop/option_menu/option_menu";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TermGroupSortKey } from "@/core/app/favorites/workspace/term_group_sort_key";
 import { buildFavoritesSearchOptions } from "@/core/features/favorites/testing/favorites_search_options_builder";

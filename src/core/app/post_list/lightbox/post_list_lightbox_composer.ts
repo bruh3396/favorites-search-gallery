@@ -1,5 +1,5 @@
 import { Lightbox, LightboxDependencies, createLightbox } from "@/core/features/lightbox/lightbox";
-import { AppPreferences } from "@/core/app/storage/app_preferences";
+import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { FavoritesActions } from "@/core/features/favorites/actions/favorites_actions";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { Post } from "@/core/domain/post/post";

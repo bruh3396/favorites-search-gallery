@@ -1,5 +1,5 @@
 import { Readable, computed } from "@/core/utils/reactive/signal";
-import { Button } from "@/core/ui/components/button/button";
+import { Button } from "@/core/ui/components/shared/button/button";
 import { describeCount } from "@/core/utils/string/string_utilities";
 import { h } from "@/core/ui/h/h";
 

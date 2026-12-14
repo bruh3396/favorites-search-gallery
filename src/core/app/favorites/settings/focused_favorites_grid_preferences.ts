@@ -1,5 +1,5 @@
 import { Readable, computed } from "@/core/utils/reactive/signal";
-import { AppPreferences } from "@/core/app/storage/app_preferences";
+import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { SettingPreference } from "@/core/ui/settings/setting_preference";

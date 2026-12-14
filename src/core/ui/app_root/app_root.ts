@@ -1,4 +1,5 @@
 import { AppFont } from "@/core/ui/fonts/app_font";
+import CASCADE_LAYERS_CSS from "@/core/ui/app_root/cascade_layers.css?inline";
 import { ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { ThemeDefinition } from "@/core/boundary/theme/theme_definition";
 import { applyTheme } from "@/core/ui/theme/theme_applier";
@@ -27,7 +28,7 @@ export class AppRoot {
     this.element.className = AppRootClass.root;
     this.element.style.colorScheme = colorScheme;
     applyTheme(this.element, themeDefinition);
-    shadowRoot.adoptedStyleSheets = styles.map(createStyleSheet);
+    shadowRoot.adoptedStyleSheets = [CASCADE_LAYERS_CSS, ...styles].map(createStyleSheet);
     shadowRoot.append(this.element);
   }
 

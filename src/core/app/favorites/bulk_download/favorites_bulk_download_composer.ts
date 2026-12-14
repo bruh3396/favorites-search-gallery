@@ -1,7 +1,7 @@
 import { BulkDownloadDoneView, BulkDownloadDoneViewProps } from "@/core/features/bulk_download/view/bulk_download_done_view";
 import { Mosaic, MosaicProps } from "@/core/features/bulk_download/mosaic/mosaic";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
-import { AppPreferences } from "@/core/app/storage/app_preferences";
+import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { BulkDownloadFailureReport } from "@/core/features/bulk_download/view/bulk_download_failure_report";
 import { BulkDownloadFilenameBuilder } from "@/core/features/bulk_download/filename/bulk_download_filename_builder";
 import { BulkDownloadMediaItemStatus } from "@/core/features/bulk_download/tracker/bulk_download_media_item_status";
@@ -12,15 +12,15 @@ import { BulkDownloadState } from "@/core/features/bulk_download/bulk_download_s
 import { BulkDownloadSummary } from "@/core/features/bulk_download/view/bulk_download_summary";
 import { BulkDownloader } from "@/core/features/bulk_download/bulk_downloader";
 import { BulkDownloaderState } from "@/core/features/bulk_download/bulk_downloader_state";
-import { EmptyState } from "@/core/ui/components/empty_state/empty_state";
+import { EmptyState } from "@/core/ui/components/desktop/empty_state/empty_state";
 import { FAVORITES_TOOL_DEFINITIONS } from "@/core/app/favorites/favorites_tool";
 import { Fact } from "@/core/utils/reactive/fact";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
-import { MatchedView } from "@/core/ui/components/matched_view/matched_view";
+import { MatchedView } from "@/core/ui/components/shared/matched_view/matched_view";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";
-import { ViewPane } from "@/core/ui/components/view_pane/view_pane";
-import { ViewPaneContent } from "@/core/ui/components/view_pane/view_pane_content";
+import { ViewPane } from "@/core/ui/components/desktop/view_pane/view_pane";
+import { ViewPaneContent } from "@/core/ui/components/desktop/view_pane/view_pane_content";
 import { buildPostIdQuery } from "@/core/domain/search/syntax/builders/post_id_query_builder";
 import { describeTimeLeft } from "@/core/features/bulk_download/view/time_left_describer";
 import { h } from "@/core/ui/h/h";

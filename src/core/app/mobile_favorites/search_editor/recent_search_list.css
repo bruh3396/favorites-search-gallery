@@ -1,0 +1,57 @@
+.fsg-RecentSearchList {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  list-style: none;
+}
+
+.fsg-RecentSearchList-row {
+  --fsg-IconButton-size: 44px;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  block-size: 44px;
+  padding-inline-start: 10px;
+  border-radius: 12px;
+  line-height: 1;
+  user-select: none;
+}
+
+.fsg-RecentSearchList-row:has(.fsg-RecentSearchList-choice:active) {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.fsg-RecentSearchList-choice {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: inherit;
+  align-self: stretch;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.fsg-RecentSearchList-icon {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: var(--fsg-color-on-surface-variant);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fsg-RecentSearchList-text {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  line-height: normal;
+  white-space: nowrap;
+}

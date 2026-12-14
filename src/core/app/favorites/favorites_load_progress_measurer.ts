@@ -1,5 +1,5 @@
 import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
-import { Progress } from "@/core/ui/components/progress_line/progress";
+import { Progress } from "@/core/ui/components/shared/progress/progress";
 
 export function measureFavoritesLoadProgress(favoritesLoadState: FavoritesLoadState): Progress {
   switch (favoritesLoadState.phase) {

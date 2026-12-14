@@ -1,0 +1,54 @@
+.fsg-MobileFavoritesSearchOptions {
+  display: flex;
+  flex-direction: column;
+}
+
+.fsg-MobileFavoritesSearchOptions-heading {
+  --fsg-CircleButton-size: 32px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 30px;
+  margin: 0 2px 10px;
+  color: var(--fsg-color-on-surface-variant);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fsg-MobileFavoritesSearchOptions-refineChips {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+.fsg-MobileFavoritesSearchOptions-heading:not(:first-child) {
+  margin-block-start: 22px;
+}
+
+.fsg-MobileFavoritesSearchOptions-reset {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 20px auto 0;
+  color: var(--fsg-color-on-surface-variant);
+  font-size: 14px;
+  font-weight: 500;
+  transition: opacity 0.15s;
+}
+
+.fsg-MobileFavoritesSearchOptions-reset:disabled {
+  opacity: 0.35;
+}
+
+.fsg-MobileFavoritesSearchOptions-resetIcon {
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

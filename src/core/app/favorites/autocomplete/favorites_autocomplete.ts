@@ -1,18 +1,18 @@
 import { Autocomplete, DEFAULT_AUTOCOMPLETE_CONFIGURATION } from "@/core/features/autocomplete/autocomplete";
 import { Child, h } from "@/core/ui/h/h";
-import { DEFAULT_SNIPPET_SUGGESTER_CONFIGURATION, SnippetSuggester } from "@/core/app/snippet_suggester";
+import { DEFAULT_SNIPPET_SUGGESTER_CONFIGURATION, SnippetSuggester } from "@/core/app/shared/snippet_suggester";
 import { DEFAULT_TAG_SUGGESTER_CONFIGURATION, TagSuggester } from "@/core/features/autocomplete/tag_suggester";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
-import { HELP_LINKS } from "@/core/app/help_links";
-import { KeyHintList } from "@/core/ui/components/key_hint_list/key_hint_list";
+import { HELP_LINKS } from "@/core/app/shared/help_links";
+import { KeyHintList } from "@/core/ui/components/desktop/key_hint_list/key_hint_list";
 import { MetatagSuggester } from "@/core/features/autocomplete/metatag_suggester";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
-import { SuggestionList } from "@/core/ui/components/suggestion_list/suggestion_list";
+import { SuggestionList } from "@/core/ui/components/shared/suggestion_list/suggestion_list";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
-import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
+import { TextAssist } from "@/core/ui/components/shared/text_assist/text_assist";
 
 const KEY_HINTS = [{ key: "Tab", label: "Accept" }, { key: "Shift+Tab", label: "Accept as Wildcard" }];
 

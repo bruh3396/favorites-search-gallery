@@ -1,0 +1,39 @@
+.fsg-MobileSwitch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  box-sizing: border-box;
+  inline-size: 44px;
+  block-size: 26px;
+  padding: 3px;
+  border: 0;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--fsg-theme-text) 14%, var(--fsg-theme-surface));
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.fsg-MobileSwitch[aria-checked="true"] {
+  background: var(--fsg-theme-accent);
+}
+
+.fsg-MobileSwitch-thumb {
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+  background: var(--fsg-theme-muted);
+  pointer-events: none;
+  transition: transform 0.2s, background-color 0.2s;
+}
+
+.fsg-MobileSwitch[aria-checked="true"] .fsg-MobileSwitch-thumb {
+  background: var(--fsg-theme-on-accent);
+  transform: translateX(18px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fsg-MobileSwitch,
+  .fsg-MobileSwitch-thumb {
+    transition: none;
+  }
+}

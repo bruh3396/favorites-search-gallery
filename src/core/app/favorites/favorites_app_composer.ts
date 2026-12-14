@@ -10,8 +10,8 @@ import { FavoritesSnippetsDependencies, composeFavoritesSnippets } from "@/core/
 import { FavoritesTab, createFavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
-import APP_CSS from "@/core/app/favorites/favorites_app.css?inline";
-import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
+import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
+import AUTOCOMPLETE_CSS from "@/core/features/autocomplete/styles.css?inline";
 import { AppRoot } from "@/core/ui/app_root/app_root";
 import BULK_DOWNLOAD_CSS from "@/core/features/bulk_download/styles.css?inline";
 import { BulkDownloadProgress } from "@/core/features/bulk_download/tracker/bulk_download_progress";
@@ -23,8 +23,8 @@ import { Confirmer } from "@/core/boundary/ports/confirmer/confirmer";
 import { DEFAULT_APP_FONT } from "@/core/ui/fonts/default_app_font";
 import { DEFAULT_FAVORITES_KEY_BINDINGS } from "@/core/app/favorites/commands/default_favorites_key_bindings";
 import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands/default_lightbox_key_bindings";
-import FAVORITES_SEARCH_OPTIONS_ROW_CSS from "@/core/app/favorites/search_options/favorites_search_options_row.css?inline";
-import FAVORITE_LIGHTBOX_FILTERS_CSS from "@/core/app/favorites/lightbox/favorite_lightbox_filters.css?inline";
+import DESKTOP_CSS from "@/core/ui/components/desktop/styles.css?inline";
+import FAVORITES_CSS from "@/core/app/favorites/styles.css?inline";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesApp } from "@/core/app/favorites/favorites_app";
 import { FavoritesTool } from "@/core/app/favorites/favorites_tool";
@@ -36,7 +36,7 @@ import { LocalPosts } from "@/core/boundary/ports/local_posts/local_posts";
 import { LocalSnippets } from "@/core/boundary/ports/local_snippets/local_snippets";
 import { LocalTagCategories } from "@/core/boundary/ports/local_tag_categories/local_tag_categories";
 import { MediaResolver } from "@/core/domain/media/media_resolver";
-import { MountableApp } from "@/core/app/mountable_app";
+import { MountableApp } from "@/core/app/shared/mountable_app";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { PostActions } from "@/core/features/post_actions/post_actions";
 import { PostLibrary } from "@/core/features/favorites/load/post_library";
@@ -46,29 +46,24 @@ import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { RemoteTagDictionary } from "@/core/boundary/ports/remote_tag_dictionary/remote_tag_dictionary";
-import { SAMPLE_SNIPPETS } from "@/core/app/samples/sample_snippets";
-import SEARCH_PANEL_CSS from "@/core/app/favorites/search_panel/favorites_search_panel.css?inline";
+import { SAMPLE_SNIPPETS } from "@/core/app/shared/sample_snippets";
+import SHARED_CSS from "@/core/app/shared/styles.css?inline";
 import { SILENT_THUMBNAIL_EVENTS } from "@/core/boundary/ports/thumbnail_events/silent_thumbnail_events";
 import SNIPPETS_CSS from "@/core/features/snippets/styles.css?inline";
-import SPLIT_VIEW_PANE_CSS from "@/core/app/favorites/tabs/split_view_pane.css?inline";
-import SPLIT_VIEW_PANE_HEADER_CSS from "@/core/app/favorites/tabs/split_view_pane_header.css?inline";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
-import TAG_SUGGESTER_CSS from "@/core/features/autocomplete/tag_suggester.css?inline";
-import TERM_GROUP_CELL_CSS from "@/core/app/favorites/search_panel/term_group/term_group_cell.css?inline";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { Theme } from "@/core/ui/theme/theme";
-import { Toast } from "@/core/ui/components/toast/toast";
-import { ToastNotice } from "@/core/ui/components/toast/toast_notice";
+import { Toast } from "@/core/ui/components/desktop/toast/toast";
+import { ToastNotice } from "@/core/ui/components/shared/toast_notice/toast_notice";
 import UI_CSS from "@/core/ui/styles.css?inline";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
-import WELCOME_DIALOG_CSS from "@/core/app/welcome/welcome_dialog.css?inline";
 import { announceFavoritesCommandResults } from "@/core/app/favorites/commands/favorites_command_result_announcer";
 import { applyKeyBindingOverrides } from "@/core/ui/key_bindings/key_binding_overrides";
-import { bindHostAppearance } from "@/core/app/host_appearance_binder";
+import { bindHostAppearance } from "@/core/app/shared/host_appearance_binder";
 import { composeFavoritesActivityBar } from "@/core/app/favorites/activity_bar/favorites_activity_bar_composer";
 import { composeFavoritesBulkDownload } from "@/core/app/favorites/bulk_download/favorites_bulk_download_composer";
 import { composeFavoritesKeyBindings } from "@/core/app/favorites/key_bindings/favorites_key_bindings_composer";
@@ -78,12 +73,12 @@ import { composeFavoritesSettings } from "@/core/app/favorites/settings/favorite
 import { composeFavoritesSplitViewPane } from "@/core/app/favorites/tabs/favorites_split_view_pane_composer";
 import { composeFavoritesTabStrip } from "@/core/app/favorites/tabs/favorites_tab_strip_composer";
 import { composeFavoritesWelcome } from "@/core/app/favorites/welcome/favorites_welcome_composer";
-import { createAppStorage } from "@/core/app/storage/app_storage";
+import { createAppStorage } from "@/core/app/shared/storage/app_storage";
 import { createBulkDownloadService } from "@/core/features/bulk_download/bulk_download_service";
-import { createCompletedFlag } from "@/core/app/one_time_actions/completed_flag";
+import { createCompletedFlag } from "@/core/app/shared/storage/completed_flag";
 import { createFavoritesSettingDescriptors } from "@/core/app/favorites/settings/favorites_setting_descriptors";
 import { createFocusedFavoritesGridPreferences } from "@/core/app/favorites/settings/focused_favorites_grid_preferences";
-import { createSharedPreferences } from "@/core/app/storage/shared_preferences";
+import { createSharedPreferences } from "@/core/app/shared/storage/shared_preferences";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { fillWindow } from "@/core/ui/app_root/window_filler";
 import { listenForKeyBindings } from "@/core/ui/key_bindings/key_bindings_listener";
@@ -256,11 +251,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
     mount: (container): void => {
       const appRoot = new AppRoot({
         colorScheme: sharedPreferences.colorScheme.peek(), themeDefinition: THEME_DEFINITIONS[sharedPreferences.theme.peek()], appFont: DEFAULT_APP_FONT,
-        styles: [
-          UI_CSS, APP_CSS, SEARCH_PANEL_CSS, TERM_GROUP_CELL_CSS, FAVORITES_SEARCH_OPTIONS_ROW_CSS,
-          SPLIT_VIEW_PANE_CSS, SPLIT_VIEW_PANE_HEADER_CSS, SNIPPETS_CSS, BULK_DOWNLOAD_CSS,
-          LIGHTBOX_CSS, FAVORITE_LIGHTBOX_FILTERS_CSS, TAG_SUGGESTER_CSS, QUERY_EXPANSION_CSS, WELCOME_DIALOG_CSS
-        ]
+        styles: [UI_CSS, DESKTOP_CSS, SNIPPETS_CSS, BULK_DOWNLOAD_CSS, LIGHTBOX_CSS, AUTOCOMPLETE_CSS, QUERY_EXPANSION_CSS, SHARED_CSS, FAVORITES_CSS]
       }, container.ownerDocument);
 
       appRoot.mount(container);

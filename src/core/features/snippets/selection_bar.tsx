@@ -1,7 +1,7 @@
 import { Child, h } from "@/core/ui/h/h";
 import { Readable, computed } from "@/core/utils/reactive/signal";
-import { Checkbox } from "@/core/ui/components/checkbox/checkbox";
-import { Chip } from "@/core/ui/components/chip/chip";
+import { Checkbox } from "@/core/ui/components/desktop/checkbox/checkbox";
+import { Chip } from "@/core/ui/components/desktop/chip/chip";
 
 export const SelectionBarClass = {
   root: "fsg-SelectionBar",

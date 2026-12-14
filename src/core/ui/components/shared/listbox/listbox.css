@@ -1,0 +1,17 @@
+.fsg-Listbox {
+  margin: 0;
+  font-size: var(--fsg-typescale-label-large-size);
+  list-style: none;
+}
+
+.fsg-Listbox-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  block-size: 30px;
+  padding: 0 8px;
+  border-radius: var(--fsg-shape-corner-small);
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+}

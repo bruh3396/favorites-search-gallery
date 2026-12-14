@@ -1,0 +1,15 @@
+.fsg-FloatingPillButton {
+  --fsg-IconButton-size: 40px;
+  --fsg-IconButton-corner: 50%;
+  --fsg-IconButton-color: var(--fsg-theme-text);
+
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  padding-inline-end: 2px;
+  border-inline-end: 1px solid color-mix(in srgb, var(--fsg-theme-text) 14%, transparent);
+}
+
+.fsg-FloatingPillButton[data-highlighted] {
+  --fsg-IconButton-color: var(--fsg-color-primary);
+}

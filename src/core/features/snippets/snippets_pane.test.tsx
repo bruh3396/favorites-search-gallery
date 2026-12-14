@@ -2,12 +2,12 @@ import { SnippetForm, SnippetFormProps } from "@/core/features/snippets/snippet_
 import { SnippetsPane, SnippetsPaneClass, SnippetsPaneProps } from "@/core/features/snippets/snippets_pane";
 import { describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import { EmptyStateClass } from "@/core/ui/components/empty_state/empty_state";
+import { EmptyStateClass } from "@/core/ui/components/desktop/empty_state/empty_state";
 import SNIPPETS_PANE_CSS from "@/core/features/snippets/snippets_pane.css?inline";
 import { Signal } from "@/core/utils/reactive/signal";
 import { Snippet } from "@/core/domain/snippet/snippet";
 import { SnippetRowClass } from "@/core/features/snippets/snippet_row";
-import { TextField } from "@/core/ui/components/text_field/text_field";
+import { TextField } from "@/core/ui/components/desktop/text_field/text_field";
 import { createSnippet } from "@/testing/snippet";
 import { expectClassesStyled } from "@/testing/css_utilities";
 

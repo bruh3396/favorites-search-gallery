@@ -1,4 +1,4 @@
-import { Icon, createIcon } from "@/core/ui/components/icon/icon";
+import { Icon, createIcon } from "@/core/ui/components/shared/icon/icon";
 import { Readable, Signal } from "@/core/utils/reactive/signal";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { Emitter } from "@/core/utils/reactive/emitter";

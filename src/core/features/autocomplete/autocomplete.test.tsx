@@ -1,8 +1,8 @@
 import { Autocomplete, DEFAULT_AUTOCOMPLETE_CONFIGURATION } from "@/core/features/autocomplete/autocomplete";
 import { describe, expect, test, vi } from "vitest";
 import { AutocompleteSuggestion } from "@/core/features/autocomplete/autocomplete_suggestion";
-import { Suggestion } from "@/core/ui/components/suggestion_list/suggestion";
-import { TextEdit } from "@/core/ui/components/text_assist/text_edit";
+import { Suggestion } from "@/core/ui/components/shared/suggestion_list/suggestion";
+import { TextEdit } from "@/core/ui/components/shared/text_assist/text_edit";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 const WORDS = ["cat", "cat_ears", "cats", "score:", "(cat"];

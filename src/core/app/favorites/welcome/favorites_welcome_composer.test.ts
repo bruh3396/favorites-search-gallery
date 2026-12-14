@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { HELP_LINKS } from "@/core/app/help_links";
+import { HELP_LINKS } from "@/core/app/shared/help_links";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StoredValue } from "@/core/utils/storage/stored_value";

@@ -4,7 +4,7 @@ import { h, render } from "@/core/ui/h/h";
 import MOBILE_FAVORITES_SCREEN_CSS from "@/core/app/mobile_favorites/mobile_favorites_screen.css?inline";
 import { expectClassesStyled } from "@/testing/css_utilities";
 
-function renderScreen(openMenu: () => void = vi.fn()): HTMLElement {
+function renderScreen(openDrawer: () => void = vi.fn()): HTMLElement {
   return render(document, () => (
     <MobileFavoritesScreen
       searchPanels={<div>Panels</div>}
@@ -12,7 +12,7 @@ function renderScreen(openMenu: () => void = vi.fn()): HTMLElement {
       topEndChild={<span>Count</span>}
       statusChild={<span>Status</span>}
       bottomChild={<div>Search</div>}
-      openMenu={openMenu}
+      openDrawer={openDrawer}
     />
   )).result;
 }
@@ -26,10 +26,10 @@ describe("MobileFavoritesScreen", () => {
     expect(renderScreen().textContent).toBe("PanelsProgressCountStatusSearch");
   });
 
-  test("opens the menu from its button", () => {
-    const openMenu = vi.fn();
+  test("opens the drawer from its button", () => {
+    const openDrawer = vi.fn();
 
-    renderScreen(openMenu).querySelector<HTMLButtonElement>("button[aria-label='Menu']")!.click();
-    expect(openMenu).toHaveBeenCalledOnce();
+    renderScreen(openDrawer).querySelector<HTMLButtonElement>("button[aria-label='Menu']")!.click();
+    expect(openDrawer).toHaveBeenCalledOnce();
   });
 });

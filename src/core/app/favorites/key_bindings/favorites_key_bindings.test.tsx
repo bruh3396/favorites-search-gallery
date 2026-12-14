@@ -1,11 +1,11 @@
 import { describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import { EmptyStateClass } from "@/core/ui/components/empty_state/empty_state";
+import { EmptyStateClass } from "@/core/ui/components/desktop/empty_state/empty_state";
 import { FavoritesKeyBindings } from "@/core/app/favorites/key_bindings/favorites_key_bindings";
 import { FavoritesKeyBindingsRow } from "@/core/app/favorites/key_bindings/favorites_key_bindings_row";
 import { FavoritesKeyBindingsSection } from "@/core/app/favorites/key_bindings/favorites_key_bindings_section";
-import { KeyBindingListItemClass } from "@/core/ui/components/key_binding_list/key_binding_list_item";
-import { KeyBindingListNoteClass } from "@/core/ui/components/key_binding_list/key_binding_list_note";
+import { KeyBindingListItemClass } from "@/core/ui/components/desktop/key_binding_list/key_binding_list_item";
+import { KeyBindingListNoteClass } from "@/core/ui/components/desktop/key_binding_list/key_binding_list_note";
 import { Signal } from "@/core/utils/reactive/signal";
 import { readKeyBindingListItemText } from "@/testing/key_binding_list_item_text_reader";
 

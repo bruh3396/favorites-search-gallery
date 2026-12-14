@@ -1,0 +1,18 @@
+.fsg-CardSection-heading {
+  margin: 0;
+  padding: 22px 4px 8px;
+  color: var(--fsg-theme-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.fsg-CardSection-card {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--fsg-material-card);
+  box-shadow: inset 0 1px 0 var(--fsg-material-edge);
+}
+
+.fsg-CardSection-card > :not([hidden]) ~ * {
+  border-block-start: 1px solid color-mix(in srgb, var(--fsg-theme-text) 10%, transparent);
+}

@@ -1,7 +1,7 @@
 import { FavoritesAutocomplete, createFavoritesAutocomplete } from "@/core/app/favorites/autocomplete/favorites_autocomplete";
 import { describe, expect, test } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import { HELP_LINKS } from "@/core/app/help_links";
+import { HELP_LINKS } from "@/core/app/shared/help_links";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
 import { Signal } from "@/core/utils/reactive/signal";
 import { Snippet } from "@/core/domain/snippet/snippet";

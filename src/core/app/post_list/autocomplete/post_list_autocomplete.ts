@@ -1,12 +1,12 @@
 import { Autocomplete, AutocompleteConfiguration } from "@/core/features/autocomplete/autocomplete";
 import { Child, h } from "@/core/ui/h/h";
-import { DEFAULT_SNIPPET_SUGGESTER_CONFIGURATION, SnippetSuggester, SnippetSuggesterDependencies } from "@/core/app/snippet_suggester";
+import { DEFAULT_SNIPPET_SUGGESTER_CONFIGURATION, SnippetSuggester, SnippetSuggesterDependencies } from "@/core/app/shared/snippet_suggester";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { RemoteTagSuggester, RemoteTagSuggesterConfiguration } from "@/core/features/autocomplete/remote_tag_suggester";
 import { RemoteTagSuggestions } from "@/core/boundary/ports/remote_tag_suggestions/remote_tag_suggestions";
 import { Scheduler } from "@/core/utils/time/scheduler";
-import { SuggestionList } from "@/core/ui/components/suggestion_list/suggestion_list";
-import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
+import { SuggestionList } from "@/core/ui/components/shared/suggestion_list/suggestion_list";
+import { TextAssist } from "@/core/ui/components/shared/text_assist/text_assist";
 
 export interface PostListAutocompleteDependencies {
   remoteTagSuggestions: Pick<RemoteTagSuggestions, "fetch">;

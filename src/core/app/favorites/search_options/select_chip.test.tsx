@@ -1,6 +1,6 @@
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import { OptionMenuClass } from "@/core/ui/components/option_menu/option_menu";
+import { OptionMenuClass } from "@/core/ui/components/desktop/option_menu/option_menu";
 import { SelectChip } from "@/core/app/favorites/search_options/select_chip";
 import { Signal } from "@/core/utils/reactive/signal";
 

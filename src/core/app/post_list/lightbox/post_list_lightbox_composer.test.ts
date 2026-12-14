@@ -1,5 +1,5 @@
 import { Mock, afterEach, describe, expect, test, vi } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
+import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
 import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands/default_lightbox_key_bindings";
 import { FavoriteAddResult } from "@/core/features/favorites/actions/favorite_add_result";
 import { ListSequence } from "@/core/features/lightbox/navigation/list_sequence";

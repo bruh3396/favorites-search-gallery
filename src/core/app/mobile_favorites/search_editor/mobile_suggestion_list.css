@@ -1,0 +1,70 @@
+.fsg-MobileSuggestionList {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  list-style: none;
+}
+
+.fsg-MobileSuggestionList-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  block-size: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+}
+
+.fsg-MobileSuggestionList-row:active,
+.fsg-MobileSuggestionList:not(:has([aria-selected="true"])) .fsg-MobileSuggestionList-row:first-child {
+  background: color-mix(in srgb, currentColor var(--fsg-state-hover-state-layer-opacity), transparent);
+}
+
+.fsg-MobileSuggestionList-row[aria-selected="true"] {
+  background: var(--fsg-color-surface-container-highest);
+}
+
+.fsg-MobileSuggestionList-icon {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+
+.fsg-MobileSuggestionList-text {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--fsg-Suggestion-text-color, var(--fsg-color-on-surface-variant));
+  line-height: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fsg-MobileSuggestionList-row[aria-selected="true"] .fsg-MobileSuggestionList-text {
+  color: var(--fsg-Suggestion-text-color, var(--fsg-color-on-surface));
+}
+
+.fsg-MobileSuggestionList-match {
+  color: var(--fsg-Suggestion-match-color, var(--fsg-color-on-surface));
+  font-weight: inherit;
+}
+
+.fsg-MobileSuggestionList-detail {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--fsg-color-on-surface-variant);
+  font-size: var(--fsg-typescale-label-medium-size);
+  line-height: normal;
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,12 +1,12 @@
 import { FavoritesAutocompleteDependencies, createFavoritesAutocomplete } from "@/core/app/favorites/autocomplete/favorites_autocomplete";
 import { QueryExpansionPane, QueryExpansionPaneProps } from "@/core/features/query_expansion/query_expansion_pane";
 import { Signal, computed } from "@/core/utils/reactive/signal";
-import { Button } from "@/core/ui/components/button/button";
+import { Button } from "@/core/ui/components/shared/button/button";
 import { FAVORITES_TOOL_DEFINITIONS } from "@/core/app/favorites/favorites_tool";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
-import { SearchField } from "@/core/ui/components/search_field/search_field";
+import { SearchField } from "@/core/ui/components/desktop/search_field/search_field";
 import { ThumbnailPreview } from "@/core/features/query_expansion/thumbnail_preview";
 import { h } from "@/core/ui/h/h";
 

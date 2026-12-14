@@ -1,19 +1,19 @@
 import { TAG_CATEGORY_DEFINITIONS, TagCategory } from "@/core/domain/tag/tag_category";
-import { Chip } from "@/core/ui/components/chip/chip";
-import { ControlChoice } from "@/core/ui/components/control/control_choice";
+import { Chip } from "@/core/ui/components/desktop/chip/chip";
+import { ControlChoice } from "@/core/ui/components/shared/control/control_choice";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesSearchOptionsRow } from "@/core/app/favorites/search_options/favorites_search_options_row";
 import { FavoritesSortChip } from "@/core/app/favorites/search_options/favorites_sort_chip";
 import { FavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { GROUPABLE_TAG_CATEGORIES } from "@/core/app/favorites/workspace/groupable_tag_categories";
-import { MaskChip } from "@/core/ui/components/mask_chip/mask_chip";
+import { MaskChip } from "@/core/ui/components/desktop/mask_chip/mask_chip";
 import { POST_STATUS_FILTER_CHOICES } from "@/core/app/favorites/search_options/post_status_filter_choices";
 import { RATING_FILTER_CHOICES } from "@/core/app/favorites/search_options/rating_filter_choices";
 import { SelectChip } from "@/core/app/favorites/search_options/select_chip";
-import { SortChip } from "@/core/ui/components/sort_chip/sort_chip";
-import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
+import { SortChip } from "@/core/ui/components/desktop/sort_chip/sort_chip";
+import { SwitchedView } from "@/core/ui/components/shared/switched_view/switched_view";
 import { TermGroupSortKey } from "@/core/app/favorites/workspace/term_group_sort_key";
-import { ToggledView } from "@/core/ui/components/toggled_view/toggled_view";
+import { ToggledView } from "@/core/ui/components/shared/toggled_view/toggled_view";
 import { computed } from "@/core/utils/reactive/signal";
 import { h } from "@/core/ui/h/h";
 

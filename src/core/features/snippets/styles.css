@@ -1,4 +1,4 @@
-@import "./snippets_pane.css" layer(components);
-@import "./snippet_row.css" layer(components);
-@import "./snippet_form.css" layer(components);
-@import "./selection_bar.css" layer(components);
+@import "./snippets_pane.css" layer(features);
+@import "./snippet_row.css" layer(features);
+@import "./snippet_form.css" layer(features);
+@import "./selection_bar.css" layer(features);

@@ -1,8 +1,8 @@
 import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
 import { Mock, afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
-import { AppPreferences } from "@/core/app/storage/app_preferences";
-import { AppState } from "@/core/app/storage/app_state";
+import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
+import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
+import { AppState } from "@/core/app/shared/storage/app_state";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";

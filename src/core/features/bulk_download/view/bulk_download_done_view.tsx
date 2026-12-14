@@ -1,6 +1,6 @@
 import { BulkDownloadState } from "@/core/features/bulk_download/bulk_download_state";
 import { BulkDownloadSummary } from "@/core/features/bulk_download/view/bulk_download_summary";
-import { Button } from "@/core/ui/components/button/button";
+import { Button } from "@/core/ui/components/shared/button/button";
 import { computed } from "@/core/utils/reactive/signal";
 import { h } from "@/core/ui/h/h";
 

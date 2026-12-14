@@ -2,17 +2,17 @@ import { DEFAULT_PAGED_SELECTION_CONFIGURATION, PagedSelection } from "@/core/fe
 import { QueryExpansionCandidateRow, QueryExpansionCandidateRowClass } from "@/core/features/query_expansion/query_expansion_candidate_row";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { TAG_CATEGORY_DEFINITIONS, TagCategory } from "@/core/domain/tag/tag_category";
-import { Button } from "@/core/ui/components/button/button";
-import { Checkbox } from "@/core/ui/components/checkbox/checkbox";
-import { EmptyState } from "@/core/ui/components/empty_state/empty_state";
-import { IconButton } from "@/core/ui/components/icon_button/icon_button";
-import { InputChip } from "@/core/ui/components/input_chip/input_chip";
+import { Button } from "@/core/ui/components/shared/button/button";
+import { Checkbox } from "@/core/ui/components/desktop/checkbox/checkbox";
+import { EmptyState } from "@/core/ui/components/desktop/empty_state/empty_state";
+import { IconButton } from "@/core/ui/components/shared/icon_button/icon_button";
+import { InputChip } from "@/core/ui/components/desktop/input_chip/input_chip";
 import { KeyedList } from "@/core/ui/h/keyed_list";
-import { ListboxClass } from "@/core/ui/components/listbox/listbox";
+import { ListboxClass } from "@/core/ui/components/shared/listbox/listbox";
 import { QueryExpansion } from "@/core/features/query_expansion/query_expansion";
 import { QueryExpansionEmptyReason } from "@/core/features/query_expansion/query_expansion_empty_reason";
-import { ViewPane } from "@/core/ui/components/view_pane/view_pane";
-import { ViewPaneContent } from "@/core/ui/components/view_pane/view_pane_content";
+import { ViewPane } from "@/core/ui/components/desktop/view_pane/view_pane";
+import { ViewPaneContent } from "@/core/ui/components/desktop/view_pane/view_pane_content";
 import { h } from "@/core/ui/h/h";
 
 export const QueryExpansionPaneClass = {

@@ -1,18 +1,18 @@
 import { Signal, computed } from "@/core/utils/reactive/signal";
 import { containsEverySearchWord, splitSearchWords } from "@/core/utils/string/string_utilities";
-import { EmptyState } from "@/core/ui/components/empty_state/empty_state";
+import { EmptyState } from "@/core/ui/components/desktop/empty_state/empty_state";
 import { FAVORITES_TOOL_DEFINITIONS } from "@/core/app/favorites/favorites_tool";
 import { FavoritesKeyBindingsRow } from "@/core/app/favorites/key_bindings/favorites_key_bindings_row";
 import { FavoritesKeyBindingsSection } from "@/core/app/favorites/key_bindings/favorites_key_bindings_section";
-import { KeyBindingList } from "@/core/ui/components/key_binding_list/key_binding_list";
-import { KeyBindingListHeading } from "@/core/ui/components/key_binding_list/key_binding_list_heading";
-import { KeyBindingListItem } from "@/core/ui/components/key_binding_list/key_binding_list_item";
-import { KeyBindingListNote } from "@/core/ui/components/key_binding_list/key_binding_list_note";
-import { KeyBindingListSection } from "@/core/ui/components/key_binding_list/key_binding_list_section";
-import { SearchField } from "@/core/ui/components/search_field/search_field";
-import { TabList } from "@/core/ui/components/tabs/tab_list";
-import { ViewPane } from "@/core/ui/components/view_pane/view_pane";
-import { ViewPaneContent } from "@/core/ui/components/view_pane/view_pane_content";
+import { KeyBindingList } from "@/core/ui/components/desktop/key_binding_list/key_binding_list";
+import { KeyBindingListHeading } from "@/core/ui/components/desktop/key_binding_list/key_binding_list_heading";
+import { KeyBindingListItem } from "@/core/ui/components/desktop/key_binding_list/key_binding_list_item";
+import { KeyBindingListNote } from "@/core/ui/components/desktop/key_binding_list/key_binding_list_note";
+import { KeyBindingListSection } from "@/core/ui/components/desktop/key_binding_list/key_binding_list_section";
+import { SearchField } from "@/core/ui/components/desktop/search_field/search_field";
+import { TabList } from "@/core/ui/components/desktop/tabs/tab_list";
+import { ViewPane } from "@/core/ui/components/desktop/view_pane/view_pane";
+import { ViewPaneContent } from "@/core/ui/components/desktop/view_pane/view_pane_content";
 import { formatKeyLabel } from "@/core/ui/key_bindings/key_label_formatter";
 import { h } from "@/core/ui/h/h";
 

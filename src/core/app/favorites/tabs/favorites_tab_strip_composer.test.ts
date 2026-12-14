@@ -3,7 +3,7 @@ import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StringInterner } from "@/core/utils/string/string_interner";
-import { TabStripClass } from "@/core/ui/components/tabs/tab_strip";
+import { TabStripClass } from "@/core/ui/components/desktop/tabs/tab_strip";
 import { buildFavoritesWorkspace } from "@/core/app/favorites/testing/favorites_workspace_builder";
 import { composeFavoritesTabStrip } from "@/core/app/favorites/tabs/favorites_tab_strip_composer";
 import { render } from "@/core/ui/h/h";

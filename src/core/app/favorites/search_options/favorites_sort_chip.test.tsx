@@ -3,7 +3,7 @@ import { h, render } from "@/core/ui/h/h";
 import { FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { FavoritesSortChip } from "@/core/app/favorites/search_options/favorites_sort_chip";
 import { FavoritesSortKey } from "@/core/features/favorites/search/favorites_sort_key";
-import { OptionMenuClass } from "@/core/ui/components/option_menu/option_menu";
+import { OptionMenuClass } from "@/core/ui/components/desktop/option_menu/option_menu";
 import { Signal } from "@/core/utils/reactive/signal";
 import { buildFavoritesSearchOptions } from "@/core/features/favorites/testing/favorites_search_options_builder";
 

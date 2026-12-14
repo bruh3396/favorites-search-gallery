@@ -1,14 +1,14 @@
 import { Signal, computed } from "@/core/utils/reactive/signal";
 import { AppDatabaseStoreName } from "@/adapters/browser/indexed_db/app_database_store_name";
-import { Button } from "@/core/ui/components/button/button";
+import { Button } from "@/core/ui/components/shared/button/button";
 import { Confirmer } from "@/core/boundary/ports/confirmer/confirmer";
 import { CorpusFile } from "@/targets/lab/storage/corpus_file";
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
 import { IndexedDbClient } from "@/adapters/browser/indexed_db/indexed_db_client";
 import { LabCard } from "@/targets/lab/components/card/lab_card";
 import { LabRow } from "@/targets/lab/components/row/lab_row";
-import { Progress } from "@/core/ui/components/progress_line/progress";
-import { ProgressLine } from "@/core/ui/components/progress_line/progress_line";
+import { Progress } from "@/core/ui/components/shared/progress/progress";
+import { ProgressLine } from "@/core/ui/components/desktop/progress_line/progress_line";
 import { h } from "@/core/ui/h/h";
 
 export interface StoragePanelComposerDependencies {

@@ -1,14 +1,14 @@
 import { Child, h } from "@/core/ui/h/h";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
-import { HistoryNavigator } from "@/core/ui/components/search_box/history_navigator";
-import { IconButton } from "@/core/ui/components/icon_button/icon_button";
-import { SearchBoxTextSpan } from "@/core/ui/components/search_box/search_box_text_span";
-import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
-import { bindHistoryRecall } from "@/core/ui/components/search_box/history_recall_binder";
-import { bindTextAssist } from "@/core/ui/components/text_assist/text_assist_binder";
-import { createIcon } from "@/core/ui/components/icon/icon";
-import { createSearchBoxInput } from "@/core/ui/components/search_box/search_box_input";
-import { fitSearchBox } from "@/core/ui/components/search_box/search_box_fitter";
+import { HistoryNavigator } from "@/core/ui/components/desktop/search_box/history_navigator";
+import { IconButton } from "@/core/ui/components/shared/icon_button/icon_button";
+import { SearchBoxTextSpan } from "@/core/ui/components/shared/search_box/search_box_text_span";
+import { TextAssist } from "@/core/ui/components/shared/text_assist/text_assist";
+import { bindHistoryRecall } from "@/core/ui/components/desktop/search_box/history_recall_binder";
+import { bindTextAssist } from "@/core/ui/components/shared/text_assist/text_assist_binder";
+import { createIcon } from "@/core/ui/components/shared/icon/icon";
+import { createSearchBoxInput } from "@/core/ui/components/shared/search_box/search_box_input";
+import { fitSearchBox } from "@/core/ui/components/shared/search_box/search_box_fitter";
 import { onCleanup } from "@/core/utils/reactive/scope";
 
 export const PostListDockClass = {

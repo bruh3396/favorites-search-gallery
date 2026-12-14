@@ -1,4 +1,4 @@
-import { Icon, createIcon } from "@/core/ui/components/icon/icon";
+import { Icon, createIcon } from "@/core/ui/components/shared/icon/icon";
 import { Reactive, h } from "@/core/ui/h/h";
 
 export const LightboxArrowClass = {

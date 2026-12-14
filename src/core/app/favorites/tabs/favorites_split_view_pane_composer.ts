@@ -3,7 +3,7 @@ import { FavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { SplitViewPane } from "@/core/app/favorites/tabs/split_view_pane";
 import { SplitViewPaneHeader } from "@/core/app/favorites/tabs/split_view_pane_header";
-import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
+import { SwitchedView } from "@/core/ui/components/shared/switched_view/switched_view";
 import { h } from "@/core/ui/h/h";
 
 export interface FavoritesSplitViewPaneDependencies {

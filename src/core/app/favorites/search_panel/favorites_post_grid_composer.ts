@@ -1,9 +1,9 @@
 import { PostGridDependencies, composePostGrid } from "@/core/ui/post_grid/post_grid_composer";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { TileThumbnailBindingDependencies, createTileThumbnailBinding } from "@/core/features/thumbnails/tile_thumbnail_binding";
-import { AppPreferences } from "@/core/app/storage/app_preferences";
-import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
-import { DEFAULT_PIVOT_TAG_PICKER_CONFIGURATION } from "@/core/app/pivot_tag_picker";
+import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
+import { ContextMenuItem } from "@/core/ui/components/shared/context_menu/context_menu_item";
+import { DEFAULT_PIVOT_TAG_PICKER_CONFIGURATION } from "@/core/domain/tag/pivot_tag_picker";
 import { Emitter } from "@/core/utils/reactive/emitter";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";

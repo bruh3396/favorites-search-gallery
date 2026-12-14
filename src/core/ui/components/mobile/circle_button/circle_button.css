@@ -1,0 +1,64 @@
+.fsg-CircleButton {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: var(--fsg-CircleButton-size, 40px);
+  block-size: var(--fsg-CircleButton-size, 40px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+:where(.fsg-CircleButton[data-look="plain"]) {
+  color: var(--fsg-theme-text);
+}
+
+:where(.fsg-CircleButton[data-look="plain"]:active) {
+  background: color-mix(in srgb, var(--fsg-theme-text) 7%, transparent);
+}
+
+:where(.fsg-CircleButton[data-look="outlined"]) {
+  border: 1px solid color-mix(in srgb, var(--fsg-theme-text) 14%, transparent);
+  color: var(--fsg-theme-text);
+}
+
+:where(.fsg-CircleButton[data-look="outlined"]:active) {
+  background: color-mix(in srgb, var(--fsg-theme-text) 7%, transparent);
+}
+
+:where(.fsg-CircleButton[data-look="filled"]) {
+  background: var(--fsg-color-primary);
+  color: var(--fsg-color-on-primary);
+}
+
+:where(.fsg-CircleButton[data-look="filled"]:active) {
+  opacity: 0.85;
+}
+
+:where(.fsg-CircleButton[aria-pressed="true"]) {
+  border-color: var(--fsg-color-primary);
+  color: var(--fsg-color-primary);
+}
+
+.fsg-CircleButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.fsg-CircleButton:focus-visible {
+  outline: 2px solid var(--fsg-color-primary);
+  outline-offset: 2px;
+}
+
+.fsg-CircleButton-icon {
+  inline-size: 18px;
+  block-size: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

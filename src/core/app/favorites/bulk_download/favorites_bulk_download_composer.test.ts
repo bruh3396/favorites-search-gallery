@@ -1,6 +1,6 @@
 import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
-import { AppPreferences } from "@/core/app/storage/app_preferences";
+import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
+import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { BulkDownloadFailure } from "@/core/features/bulk_download/tracker/bulk_download_failure";
 import { BulkDownloadMediaItemStatus } from "@/core/features/bulk_download/tracker/bulk_download_media_item_status";
 import { BulkDownloadReadyViewClass } from "@/core/features/bulk_download/view/bulk_download_ready_view";

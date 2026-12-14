@@ -1,4 +1,4 @@
-import { Icon, createIcon } from "@/core/ui/components/icon/icon";
+import { Icon, createIcon } from "@/core/ui/components/shared/icon/icon";
 import { LightboxArrow, LightboxArrowClass } from "@/core/features/lightbox/navigation/lightbox_arrow";
 import { describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";

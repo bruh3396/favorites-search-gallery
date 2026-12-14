@@ -3,10 +3,10 @@ import { Readable, computed } from "@/core/utils/reactive/signal";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
-import { KeyCap } from "@/core/ui/components/key_cap/key_cap";
-import { ProgressLine } from "@/core/ui/components/progress_line/progress_line";
-import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
-import { TabPanel } from "@/core/ui/components/tabs/tab_panel";
+import { KeyCap } from "@/core/ui/components/desktop/key_cap/key_cap";
+import { ProgressLine } from "@/core/ui/components/desktop/progress_line/progress_line";
+import { SwitchedView } from "@/core/ui/components/shared/switched_view/switched_view";
+import { TabPanel } from "@/core/ui/components/shared/tabs/tab_panel";
 import { formatKeyLabel } from "@/core/ui/key_bindings/key_label_formatter";
 import { measureFavoritesLoadProgress } from "@/core/app/favorites/favorites_load_progress_measurer";
 

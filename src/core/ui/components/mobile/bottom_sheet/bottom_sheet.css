@@ -1,0 +1,106 @@
+.fsg-BottomSheet {
+  --fsg-BottomSheet-easing: cubic-bezier(0.2, 0, 0, 1);
+
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fsg-BottomSheet-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 50%);
+  opacity: 0;
+  transition: opacity 0.25s var(--fsg-BottomSheet-easing);
+  touch-action: none;
+}
+
+.fsg-BottomSheet-sheet {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-block-size: 85%;
+  padding: 10px 20px calc(env(safe-area-inset-bottom, 0px) + 20px);
+  border-radius: 28px 28px 0 0;
+  color: var(--fsg-color-on-surface);
+  transform: translateY(105%);
+  transition: transform 0.3s var(--fsg-BottomSheet-easing);
+  will-change: transform;
+}
+
+.fsg-BottomSheet-sheet[data-material="glass"] {
+  border: 1px solid color-mix(in srgb, var(--fsg-theme-text) 14%, transparent);
+  border-block-end: 0;
+  background: color-mix(in srgb, var(--fsg-theme-sunken) 58%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(115%);
+  backdrop-filter: blur(24px) saturate(115%);
+}
+
+.fsg-BottomSheet-sheet[data-material="neutral"] {
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-block-end: 0;
+  background: rgb(20 20 20 / 70%);
+  color: #f2f2f2;
+  color-scheme: dark;
+  -webkit-backdrop-filter: blur(24px) saturate(115%);
+  backdrop-filter: blur(24px) saturate(115%);
+}
+
+.fsg-BottomSheet-sheet[data-material="solid"] {
+  background:
+    var(--fsg-material-grain) 0 0 / 180px 180px,
+    linear-gradient(180deg, var(--fsg-material-lift), transparent),
+    var(--fsg-theme-surface);
+}
+
+.fsg-BottomSheet-handle {
+  flex: none;
+  inline-size: 36px;
+  block-size: 4px;
+  margin: 0 auto 18px;
+  border-radius: 2px;
+  background: color-mix(in srgb, currentColor 30%, transparent);
+  touch-action: none;
+}
+
+.fsg-BottomSheet-title {
+  flex: none;
+  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: 600;
+  touch-action: none;
+}
+
+.fsg-BottomSheet-body {
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.fsg-BottomSheet[data-open] {
+  pointer-events: auto;
+}
+
+.fsg-BottomSheet[data-open] > .fsg-BottomSheet-scrim {
+  opacity: 1;
+}
+
+.fsg-BottomSheet[data-open] > .fsg-BottomSheet-sheet {
+  transform: none;
+}
+
+.fsg-BottomSheet[data-dragging] > .fsg-BottomSheet-sheet {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fsg-BottomSheet-scrim,
+  .fsg-BottomSheet-sheet {
+    transition: none;
+  }
+}

@@ -1,0 +1,7 @@
+@import "./favorites_app.css" layer(app);
+@import "./search_panel/favorites_search_panel.css" layer(app);
+@import "./search_panel/term_group/term_group_cell.css" layer(app);
+@import "./search_options/favorites_search_options_row.css" layer(app);
+@import "./tabs/split_view_pane.css" layer(app);
+@import "./tabs/split_view_pane_header.css" layer(app);
+@import "./lightbox/favorite_lightbox_filters.css" layer(app);

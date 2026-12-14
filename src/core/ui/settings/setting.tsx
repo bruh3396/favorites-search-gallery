@@ -1,15 +1,15 @@
 import { Signal, computed, effect } from "@/core/utils/reactive/signal";
-import { ControlChoice } from "@/core/ui/components/control/control_choice";
-import { ControlSize } from "@/core/ui/components/control/control_size";
-import { ControlWidth } from "@/core/ui/components/control/control_width";
-import { Dropdown } from "@/core/ui/components/dropdown/dropdown";
-import { MultiSelect } from "@/core/ui/components/multi_select/multi_select";
-import { Segmented } from "@/core/ui/components/segmented/segmented";
+import { ControlChoice } from "@/core/ui/components/shared/control/control_choice";
+import { ControlSize } from "@/core/ui/components/shared/control/control_size";
+import { ControlWidth } from "@/core/ui/components/shared/control/control_width";
+import { Dropdown } from "@/core/ui/components/desktop/dropdown/dropdown";
+import { MultiSelect } from "@/core/ui/components/desktop/multi_select/multi_select";
+import { Segmented } from "@/core/ui/components/desktop/segmented/segmented";
 import { SettingDescriptor } from "@/core/ui/settings/setting_descriptor";
-import { SettingRow } from "@/core/ui/components/setting_row/setting_row";
-import { Slider } from "@/core/ui/components/slider/slider";
-import { Stepper } from "@/core/ui/components/stepper/stepper";
-import { Switch } from "@/core/ui/components/switch/switch";
+import { SettingRow } from "@/core/ui/components/desktop/setting_row/setting_row";
+import { Slider } from "@/core/ui/components/desktop/slider/slider";
+import { Stepper } from "@/core/ui/components/desktop/stepper/stepper";
+import { Switch } from "@/core/ui/components/desktop/switch/switch";
 import { UnreachableError } from "@/core/utils/error/unreachable_error";
 import { h } from "@/core/ui/h/h";
 

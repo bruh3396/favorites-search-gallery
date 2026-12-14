@@ -1,0 +1,39 @@
+.fsg-MobileFavoritesSearchPage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 0 16px calc(var(--fsg-keyboard-height, 0px) + 16px);
+  background: var(--fsg-theme-surface);
+  color: var(--fsg-theme-text);
+  pointer-events: auto;
+  transform: translateX(100%);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  scrollbar-width: none;
+}
+
+.fsg-MobileFavoritesSearchPage[data-open] {
+  transform: none;
+}
+
+.fsg-MobileFavoritesSearchPage-head {
+  --fsg-Button-corner: var(--fsg-shape-corner-full);
+
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  block-size: calc(env(safe-area-inset-top, 0px) + 60px);
+  box-sizing: border-box;
+  margin: 0 -8px 8px;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fsg-MobileFavoritesSearchPage {
+    transition: none;
+  }
+}

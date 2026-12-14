@@ -1,4 +1,4 @@
-import { PivotTagPickerConfiguration, pickPivotTags } from "@/core/app/pivot_tag_picker";
+import { PivotTagPickerConfiguration, pickPivotTags } from "@/core/domain/tag/pivot_tag_picker";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { TagCategoryLookup } from "@/core/domain/tag/tag_category_lookup";

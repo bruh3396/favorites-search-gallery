@@ -1,61 +1,47 @@
-@layer components {
-  .fsg-MobileFavoritesScreen {
-    display: contents;
-  }
+.fsg-MobileFavoritesScreen {
+  display: contents;
+}
 
-  .fsg-MobileFavoritesScreen-panels > * {
-    position: absolute;
-    inset: 0;
-  }
+.fsg-MobileFavoritesScreen-panels > * {
+  position: absolute;
+  inset: 0;
+}
 
-  .fsg-MobileFavoritesScreen-progress {
-    --fsg-ProgressLine-size: 3px;
-    --fsg-ProgressLine-track: color-mix(in srgb, var(--fsg-color-primary) 18%, transparent);
+.fsg-MobileFavoritesScreen-progress {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 4;
+  pointer-events: none;
+}
 
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 4;
-    pointer-events: none;
-  }
+.fsg-MobileFavoritesScreen-top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 10px 0;
+  pointer-events: none;
+}
 
-  .fsg-MobileFavoritesScreen-top {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 3;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 8px;
-    padding: calc(env(safe-area-inset-top, 0px) + 10px) 10px 0;
-    pointer-events: none;
-  }
+.fsg-MobileFavoritesScreen-top > * {
+  pointer-events: auto;
+}
 
-  .fsg-MobileFavoritesScreen-top > * {
-    pointer-events: auto;
-  }
+.fsg-MobileFavoritesScreen-topEnd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
 
-  .fsg-MobileFavoritesScreen-menuButton {
-    --fsg-IconButton-size: 34px;
-    --fsg-IconButton-corner: 50%;
-    --fsg-IconButton-color: var(--fsg-theme-text);
-  }
+.fsg-MobileFavoritesScreen-topEnd > * {
+  pointer-events: auto;
+}
 
-  .fsg-MobileFavoritesScreen-topEnd {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 8px;
-    pointer-events: none;
-  }
-
-  .fsg-MobileFavoritesScreen-topEnd > * {
-    pointer-events: auto;
-  }
-
-  .fsg-MobileFavoritesScreen-status {
-    --fsg-FloatingPill-size: 32px;
-    --fsg-StatusText-padding-inline: 8px;
-
-    display: contents;
-  }
+.fsg-MobileFavoritesScreen-status {
+  display: contents;
 }

@@ -1,0 +1,77 @@
+.fsg-AnchoredMenu-scrim {
+  inset: 0;
+  inline-size: auto;
+  block-size: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.fsg-AnchoredMenu {
+  inset: auto;
+  box-sizing: border-box;
+  min-inline-size: 200px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid color-mix(in srgb, var(--fsg-theme-text) 14%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--fsg-theme-sunken) 58%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(115%);
+  backdrop-filter: blur(24px) saturate(115%);
+  color: var(--fsg-color-on-surface);
+  transform-origin: top left;
+}
+
+.fsg-AnchoredMenu:popover-open {
+  animation: fsg-AnchoredMenu-pop 0.18s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.fsg-AnchoredMenu[data-placement="above"] {
+  transform-origin: bottom left;
+}
+
+.fsg-AnchoredMenu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  inline-size: 100%;
+  block-size: 42px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: inherit;
+  font-size: 15px;
+  text-align: start;
+}
+
+.fsg-AnchoredMenu-item:active {
+  background: color-mix(in srgb, var(--fsg-theme-text) 7%, transparent);
+}
+
+.fsg-AnchoredMenu-item[data-destructive] {
+  color: var(--fsg-color-error);
+}
+
+.fsg-AnchoredMenu-icon {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes fsg-AnchoredMenu-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fsg-AnchoredMenu:popover-open {
+    animation: none;
+  }
+}

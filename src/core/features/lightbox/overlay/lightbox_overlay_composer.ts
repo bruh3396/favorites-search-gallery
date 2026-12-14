@@ -3,7 +3,7 @@ import { LIGHTBOX_COMMAND_DEFINITIONS, LightboxCommand } from "@/core/features/l
 import { LightboxMoreMenu, LightboxMoreMenuProps } from "@/core/features/lightbox/overlay/lightbox_more_menu";
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { CommandHandlers } from "@/core/ui/key_bindings/command_handlers";
-import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
+import { ContextMenuItem } from "@/core/ui/components/shared/context_menu/context_menu_item";
 import { FullscreenToggle } from "@/core/features/lightbox/fullscreen_toggle";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { LightboxArrow } from "@/core/features/lightbox/navigation/lightbox_arrow";

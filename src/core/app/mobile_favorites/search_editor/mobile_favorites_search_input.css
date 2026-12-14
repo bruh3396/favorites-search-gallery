@@ -1,0 +1,87 @@
+.fsg-MobileFavoritesSearchInput {
+  --fsg-MobileFavoritesSearchInput-glass-border: color-mix(in srgb, var(--fsg-theme-text) 14%, transparent);
+  --fsg-MobileFavoritesSearchInput-glass-background: color-mix(in srgb, var(--fsg-theme-sunken) 58%, transparent);
+  --fsg-MobileFavoritesSearchInput-glass-filter: blur(24px) saturate(115%);
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-block-size: 0;
+  color: var(--fsg-theme-text);
+}
+
+.fsg-MobileFavoritesSearchInput > [hidden],
+.fsg-MobileFavoritesSearchInput-field > [hidden] {
+  display: none;
+}
+
+.fsg-MobileFavoritesSearchInput-field {
+  --fsg-IconButton-corner: var(--fsg-shape-corner-full);
+
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.fsg-MobileFavoritesSearchInput-input {
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.fsg-MobileFavoritesSearchInput-panel {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 20px;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+
+.fsg-MobileFavoritesSearchInput-panel[hidden],
+.fsg-MobileFavoritesSearchInput-panel:has(> [hidden]) {
+  display: none;
+}
+
+.fsg-MobileFavoritesSearchInput-panel::-webkit-scrollbar {
+  display: none;
+}
+
+.fsg-MobileFavoritesSearchInput[data-placement="bar"] {
+  --fsg-SearchBox-height: 44px;
+  --fsg-SearchBox-line-height: 22px;
+  --fsg-typescale-label-large-size: 16px;
+  --fsg-SearchSyntaxKeys-background: var(--fsg-MobileFavoritesSearchInput-glass-background);
+  --fsg-SearchSyntaxKeys-filter: var(--fsg-MobileFavoritesSearchInput-glass-filter);
+}
+
+.fsg-MobileFavoritesSearchInput[data-placement="bar"] :is(.fsg-MobileFavoritesSearchInput-field, .fsg-MobileFavoritesSearchInput-panel) {
+  border: 1px solid var(--fsg-MobileFavoritesSearchInput-glass-border);
+  background: var(--fsg-MobileFavoritesSearchInput-glass-background);
+  -webkit-backdrop-filter: var(--fsg-MobileFavoritesSearchInput-glass-filter);
+  backdrop-filter: var(--fsg-MobileFavoritesSearchInput-glass-filter);
+}
+
+.fsg-MobileFavoritesSearchInput[data-placement="bar"] .fsg-MobileFavoritesSearchInput-field {
+  min-block-size: 50px;
+  box-sizing: border-box;
+  padding: 2px 5px 2px 18px;
+  border-radius: 26px;
+}
+
+.fsg-MobileFavoritesSearchInput[data-placement="page"] {
+  --fsg-SearchBox-height: 37px;
+  --fsg-SearchBox-line-height: 27px;
+  --fsg-typescale-label-large-size: 18px;
+
+  flex: 1;
+  gap: 12px;
+}
+
+.fsg-MobileFavoritesSearchInput[data-placement="page"] .fsg-MobileFavoritesSearchInput-panel {
+  border: 1px solid color-mix(in srgb, var(--fsg-theme-text) 10%, transparent);
+  background: var(--fsg-theme-surface);
+}

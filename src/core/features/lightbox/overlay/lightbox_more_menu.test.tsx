@@ -2,7 +2,7 @@ import { LIGHTBOX_COMMAND_DEFINITIONS, LightboxCommand } from "@/core/features/l
 import { LightboxMoreMenu, LightboxMoreMenuProps } from "@/core/features/lightbox/overlay/lightbox_more_menu";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
+import { ContextMenuItem } from "@/core/ui/components/shared/context_menu/context_menu_item";
 import { Signal } from "@/core/utils/reactive/signal";
 import { createKeyBindings } from "@/testing/key_bindings";
 

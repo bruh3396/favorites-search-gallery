@@ -1,18 +1,16 @@
-@layer components {
-  .fsg-FavoritesSearchOptionsRow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 8px;
-    border-block-end: 1px solid var(--fsg-color-outline-variant);
-    background: var(--fsg-color-surface-container);
-  }
+.fsg-FavoritesSearchOptionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-block-end: 1px solid var(--fsg-color-outline-variant);
+  background: var(--fsg-color-surface-container);
+}
 
-  .fsg-FavoritesSearchOptionsRow-divider {
-    align-self: stretch;
-    inline-size: 1px;
-    margin-block: 3px;
-    background: var(--fsg-color-outline-variant);
-  }
+.fsg-FavoritesSearchOptionsRow-divider {
+  align-self: stretch;
+  inline-size: 1px;
+  margin-block: 3px;
+  background: var(--fsg-color-outline-variant);
 }

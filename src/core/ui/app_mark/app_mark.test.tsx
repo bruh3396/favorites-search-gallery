@@ -2,7 +2,7 @@ import { AppMark, AppMarkClass } from "@/core/ui/app_mark/app_mark";
 import { describe, expect, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import APP_MARK_CSS from "@/core/ui/app_mark/app_mark.css?inline";
-import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
+import { ContextMenuItem } from "@/core/ui/components/shared/context_menu/context_menu_item";
 import { expectClassesStyled } from "@/testing/css_utilities";
 
 function setup(scriptVersion = "2.0.0", contextMenuItems: readonly ContextMenuItem[] = []): HTMLButtonElement {

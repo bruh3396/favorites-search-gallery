@@ -1,9 +1,9 @@
-import { DEFAULT_PIVOT_TAG_PICKER_CONFIGURATION, pickPivotTags } from "@/core/app/pivot_tag_picker";
+import { DEFAULT_PIVOT_TAG_PICKER_CONFIGURATION, pickPivotTags } from "@/core/domain/tag/pivot_tag_picker";
 import { PostGridDependencies, composePostGrid } from "@/core/ui/post_grid/post_grid_composer";
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { TileThumbnailBindingDependencies, createTileThumbnailBinding } from "@/core/features/thumbnails/tile_thumbnail_binding";
-import { AppPreferences } from "@/core/app/storage/app_preferences";
-import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
+import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
+import { ContextMenuItem } from "@/core/ui/components/shared/context_menu/context_menu_item";
 import { FavoritesActions } from "@/core/features/favorites/actions/favorites_actions";
 import { Media } from "@/core/domain/media/media";
 import { MediaResolver } from "@/core/domain/media/media_resolver";

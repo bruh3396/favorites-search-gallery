@@ -1,4 +1,4 @@
-@import "./shell/lab_shell.css";
-@import "./components/card/lab_card.css";
-@import "./components/row/lab_row.css";
-@import "./benchmarks/benchmarks_panel.css";
+@import "./shell/lab_shell.css" layer(app);
+@import "./components/card/lab_card.css" layer(app);
+@import "./components/row/lab_row.css" layer(app);
+@import "./benchmarks/benchmarks_panel.css" layer(app);

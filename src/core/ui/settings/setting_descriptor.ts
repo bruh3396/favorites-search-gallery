@@ -1,4 +1,4 @@
-import { Icon } from "@/core/ui/components/icon/icon";
+import { Icon } from "@/core/ui/components/shared/icon/icon";
 import { Readable } from "@/core/utils/reactive/signal";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { SettingPreference } from "@/core/ui/settings/setting_preference";

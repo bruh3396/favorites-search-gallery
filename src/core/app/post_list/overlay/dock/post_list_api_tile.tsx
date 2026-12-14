@@ -1,6 +1,6 @@
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { ApiConnection } from "@/core/features/api_connection/api_connection";
-import { TileButton } from "@/core/ui/components/tile_button/tile_button";
+import { TileButton } from "@/core/ui/components/desktop/tile_button/tile_button";
 import { h } from "@/core/ui/h/h";
 
 type Status = ApiConnection["status"]["value"];

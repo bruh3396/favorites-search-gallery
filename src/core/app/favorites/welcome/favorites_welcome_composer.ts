@@ -1,9 +1,9 @@
 import { FAVORITES_TOOL_DEFINITIONS } from "@/core/app/favorites/favorites_tool";
-import { HELP_LINKS } from "@/core/app/help_links";
+import { HELP_LINKS } from "@/core/app/shared/help_links";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StoredValue } from "@/core/utils/storage/stored_value";
-import { WelcomeDialog } from "@/core/app/welcome/welcome_dialog";
+import { WelcomeDialog } from "@/core/app/shared/welcome/welcome_dialog";
 import { h } from "@/core/ui/h/h";
 
 export interface FavoritesWelcomeDependencies {

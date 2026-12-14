@@ -1,13 +1,13 @@
 import { FavoritesActivityBarDependencies, composeFavoritesActivityBar } from "@/core/app/favorites/activity_bar/favorites_activity_bar_composer";
 import { Mock, describe, expect, test, vi } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
-import { CountBadgeClass } from "@/core/ui/components/count_badge/count_badge";
+import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
+import { CountBadgeClass } from "@/core/ui/components/desktop/count_badge/count_badge";
 import { FavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
 import { Signal } from "@/core/utils/reactive/signal";
 import { StoredValue } from "@/core/utils/storage/stored_value";
-import { Tab } from "@/core/ui/components/tabs/tab";
+import { Tab } from "@/core/ui/components/shared/tabs/tab";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { render } from "@/core/ui/h/h";
 

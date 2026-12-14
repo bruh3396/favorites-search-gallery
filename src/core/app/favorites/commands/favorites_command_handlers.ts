@@ -2,7 +2,7 @@ import { ALL_POST_STATUSES_MASK, PostStatusMask } from "@/core/domain/post/post_
 import { ALL_RATINGS_MASK, RatingMask } from "@/core/domain/post/rating_mask";
 import { COLOR_SCHEMES, ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { clamp, roundDownToMultiple, roundUpToMultiple } from "@/core/utils/number/number_utilities";
-import { AppPreferences } from "@/core/app/storage/app_preferences";
+import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { CommandHandlers } from "@/core/ui/key_bindings/command_handlers";
 import { FAVORITES_GRID_LAYOUT_KINDS } from "@/core/app/favorites/settings/favorites_grid_layout_kinds";
 import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/settings/favorites_setting_ranges";
@@ -19,7 +19,7 @@ import { LIGHTBOX_MODES } from "@/core/features/lightbox/lightbox_mode";
 import { POST_STATUS_FILTER_CHOICES } from "@/core/app/favorites/search_options/post_status_filter_choices";
 import { RATING_FILTER_CHOICES } from "@/core/app/favorites/search_options/rating_filter_choices";
 import { SettingPreference } from "@/core/ui/settings/setting_preference";
-import { SharedPreferences } from "@/core/app/storage/shared_preferences";
+import { SharedPreferences } from "@/core/app/shared/storage/shared_preferences";
 import { Signal } from "@/core/utils/reactive/signal";
 import { SteppedRange } from "@/core/utils/number/stepped_range";
 import { StoredValue } from "@/core/utils/storage/stored_value";

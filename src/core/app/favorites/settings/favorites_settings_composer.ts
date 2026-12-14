@@ -2,8 +2,8 @@ import { Readable, computed } from "@/core/utils/reactive/signal";
 import { SettingsScreen, SettingsScreenProps } from "@/core/ui/settings/settings_screen";
 import { Confirmer } from "@/core/boundary/ports/confirmer/confirmer";
 import { FAVORITES_TOOL_DEFINITIONS } from "@/core/app/favorites/favorites_tool";
-import { ViewPane } from "@/core/ui/components/view_pane/view_pane";
-import { ViewPaneContent } from "@/core/ui/components/view_pane/view_pane_content";
+import { ViewPane } from "@/core/ui/components/desktop/view_pane/view_pane";
+import { ViewPaneContent } from "@/core/ui/components/desktop/view_pane/view_pane_content";
 import { createFavoritesSettingDescriptors } from "@/core/app/favorites/settings/favorites_setting_descriptors";
 import { h } from "@/core/ui/h/h";
 

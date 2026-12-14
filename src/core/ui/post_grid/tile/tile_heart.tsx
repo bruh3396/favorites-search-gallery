@@ -1,4 +1,4 @@
-import { Icon, createIcon } from "@/core/ui/components/icon/icon";
+import { Icon, createIcon } from "@/core/ui/components/shared/icon/icon";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";
 import { h } from "@/core/ui/h/h";

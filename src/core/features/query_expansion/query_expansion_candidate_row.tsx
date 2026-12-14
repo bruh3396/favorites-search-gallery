@@ -1,6 +1,6 @@
 import { Readable, computed } from "@/core/utils/reactive/signal";
-import { Checkbox } from "@/core/ui/components/checkbox/checkbox";
-import { ListboxClass } from "@/core/ui/components/listbox/listbox";
+import { Checkbox } from "@/core/ui/components/desktop/checkbox/checkbox";
+import { ListboxClass } from "@/core/ui/components/shared/listbox/listbox";
 import { QueryExpansionCandidate } from "@/core/features/query_expansion/query_expansion_candidate";
 import { h } from "@/core/ui/h/h";
 

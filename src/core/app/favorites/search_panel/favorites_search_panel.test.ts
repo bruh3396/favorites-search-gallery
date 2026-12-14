@@ -4,7 +4,7 @@ import { Mock, describe, expect, test, vi } from "vitest";
 import { Signal, computed } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
 import { Emitter } from "@/core/utils/reactive/emitter";
-import { EmptyStateClass } from "@/core/ui/components/empty_state/empty_state";
+import { EmptyStateClass } from "@/core/ui/components/desktop/empty_state/empty_state";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
 import { Milestone } from "@/core/utils/reactive/milestone";

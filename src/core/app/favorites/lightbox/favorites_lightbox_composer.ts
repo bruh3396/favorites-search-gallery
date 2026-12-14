@@ -1,6 +1,6 @@
 import { Lightbox, LightboxDependencies, createLightbox } from "@/core/features/lightbox/lightbox";
 import { Signal, computed, effect } from "@/core/utils/reactive/signal";
-import { AppPreferences } from "@/core/app/storage/app_preferences";
+import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS } from "@/core/features/favorites/search/favorites_search_options";
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
 import { Favorite } from "@/core/features/favorites/favorite";

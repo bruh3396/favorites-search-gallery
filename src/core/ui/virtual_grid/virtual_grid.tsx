@@ -1,8 +1,8 @@
 import { CellMounter, CellMounterDependencies } from "@/core/ui/virtual_grid/cells/cell_mounter";
 import { HoverIntent, HoverIntentDependencies } from "@/core/ui/virtual_grid/cells/hover_intent";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
-import { ContextMenu } from "@/core/ui/components/context_menu/context_menu";
-import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
+import { ContextMenu } from "@/core/ui/components/shared/context_menu/context_menu";
+import { ContextMenuItem } from "@/core/ui/components/shared/context_menu/context_menu_item";
 import { GridFrame } from "@/core/ui/virtual_grid/layout/grid_frame";
 import { GridLayout } from "@/core/ui/virtual_grid/layout/grid_layout";
 import { GridLayoutComputer } from "@/core/ui/virtual_grid/layout/grid_layout_computer";

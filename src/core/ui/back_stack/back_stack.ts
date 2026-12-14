@@ -1,4 +1,5 @@
 import { History } from "@/core/boundary/ports/history/history";
+import { Signal } from "@/core/utils/reactive/signal";
 
 export interface BackStackDependencies {
   history: History;
@@ -29,6 +30,13 @@ export class BackStack {
   public push(close: () => void): void {
     this.closes.push(close);
     this.dependencies.history.push(this.closes.length);
+  }
+
+  public openLayer(open: Signal<boolean>): void {
+    open.value = true;
+    this.push(() => {
+      open.value = false;
+    });
   }
 
   public replace(close: () => void): void {

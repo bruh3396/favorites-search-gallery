@@ -1,6 +1,6 @@
 import { Signal, computed } from "@/core/utils/reactive/signal";
-import { TextField, TextFieldProps } from "@/core/ui/components/text_field/text_field";
-import { Chip } from "@/core/ui/components/chip/chip";
+import { TextField, TextFieldProps } from "@/core/ui/components/desktop/text_field/text_field";
+import { Chip } from "@/core/ui/components/desktop/chip/chip";
 import { Snippet } from "@/core/domain/snippet/snippet";
 import { h } from "@/core/ui/h/h";
 

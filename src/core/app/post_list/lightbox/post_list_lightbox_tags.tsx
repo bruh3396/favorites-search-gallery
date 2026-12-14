@@ -1,9 +1,9 @@
 import { Readable, Signal, effect } from "@/core/utils/reactive/signal";
-import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
+import { SwitchedView } from "@/core/ui/components/shared/switched_view/switched_view";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { TagCategoryPartition } from "@/core/domain/tag/tag_category_partition";
 import { TagCategoryPartitionView } from "@/core/ui/tag_category_partition_view/tag_category_partition_view";
-import { Token } from "@/core/ui/components/token/token";
+import { Token } from "@/core/ui/components/desktop/token/token";
 import { h } from "@/core/ui/h/h";
 import { partitionTagsByCategory } from "@/core/domain/tag/tag_category_partitioner";
 import { repairScrapedTags } from "@/core/domain/tag/scraped_tag_repairer";

@@ -1,6 +1,6 @@
-import { ContextMenu } from "@/core/ui/components/context_menu/context_menu";
-import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
-import { createIcon } from "@/core/ui/components/icon/icon";
+import { ContextMenu } from "@/core/ui/components/shared/context_menu/context_menu";
+import { ContextMenuItem } from "@/core/ui/components/shared/context_menu/context_menu_item";
+import { createIcon } from "@/core/ui/components/shared/icon/icon";
 import { h } from "@/core/ui/h/h";
 
 export const AppMarkClass = {

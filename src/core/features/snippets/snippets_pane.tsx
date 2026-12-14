@@ -1,17 +1,17 @@
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { Scoped, captureScope, onCleanup } from "@/core/utils/reactive/scope";
 import { containsEverySearchWord, describeCount, splitSearchWords } from "@/core/utils/string/string_utilities";
-import { Chip } from "@/core/ui/components/chip/chip";
-import { EmptyState } from "@/core/ui/components/empty_state/empty_state";
+import { Chip } from "@/core/ui/components/desktop/chip/chip";
+import { EmptyState } from "@/core/ui/components/desktop/empty_state/empty_state";
 import { MultipleSelection } from "@/core/features/snippets/multiple_selection";
-import { SearchField } from "@/core/ui/components/search_field/search_field";
+import { SearchField } from "@/core/ui/components/desktop/search_field/search_field";
 import { SelectionBar } from "@/core/features/snippets/selection_bar";
 import { Snippet } from "@/core/domain/snippet/snippet";
 import { SnippetFormProps } from "@/core/features/snippets/snippet_form";
 import { SnippetRow } from "@/core/features/snippets/snippet_row";
-import { ToggledView } from "@/core/ui/components/toggled_view/toggled_view";
-import { ViewPane } from "@/core/ui/components/view_pane/view_pane";
-import { ViewPaneContent } from "@/core/ui/components/view_pane/view_pane_content";
+import { ToggledView } from "@/core/ui/components/shared/toggled_view/toggled_view";
+import { ViewPane } from "@/core/ui/components/desktop/view_pane/view_pane";
+import { ViewPaneContent } from "@/core/ui/components/desktop/view_pane/view_pane_content";
 import { h } from "@/core/ui/h/h";
 
 export const SnippetsPaneClass = {

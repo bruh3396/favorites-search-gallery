@@ -1,10 +1,10 @@
 import { ALL_RATINGS_MASK, toRatingMask } from "@/core/domain/post/rating_mask";
 import { FavoritesCommandHandlersConfiguration, createFavoritesCommandHandlers } from "@/core/app/favorites/commands/favorites_command_handlers";
 import { Mock, describe, expect, test, vi } from "vitest";
-import { SharedPreferences, createSharedPreferences } from "@/core/app/storage/shared_preferences";
+import { SharedPreferences, createSharedPreferences } from "@/core/app/shared/storage/shared_preferences";
 import { Signal, computed } from "@/core/utils/reactive/signal";
-import { APP_STORAGE_SCHEMA } from "@/core/app/storage/app_storage_schema";
-import { AppPreferences } from "@/core/app/storage/app_preferences";
+import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
+import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { CommandHandlers } from "@/core/ui/key_bindings/command_handlers";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";

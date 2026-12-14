@@ -1,6 +1,6 @@
 import { CommandHandlers } from "@/core/ui/key_bindings/command_handlers";
-import { ContextMenu } from "@/core/ui/components/context_menu/context_menu";
-import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
+import { ContextMenu } from "@/core/ui/components/shared/context_menu/context_menu";
+import { ContextMenuItem } from "@/core/ui/components/shared/context_menu/context_menu_item";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
 import { LightboxButton } from "@/core/features/lightbox/overlay/lightbox_button";
 import { LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";

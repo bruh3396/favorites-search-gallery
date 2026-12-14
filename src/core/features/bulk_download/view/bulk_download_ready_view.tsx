@@ -2,12 +2,12 @@ import { BULK_DOWNLOAD_FILENAME_CATEGORIES, BulkDownloadFilenameCategory } from 
 import { BULK_DOWNLOAD_ZIP_CAPACITIES, BulkDownloadZipCapacity } from "@/core/features/bulk_download/zip/bulk_download_zip_capacity";
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { BulkDownloadSummary } from "@/core/features/bulk_download/view/bulk_download_summary";
-import { Button } from "@/core/ui/components/button/button";
-import { ControlChoice } from "@/core/ui/components/control/control_choice";
-import { MultiSelect } from "@/core/ui/components/multi_select/multi_select";
-import { Segmented } from "@/core/ui/components/segmented/segmented";
-import { SettingGroup } from "@/core/ui/components/setting_group/setting_group";
-import { SettingRow } from "@/core/ui/components/setting_row/setting_row";
+import { Button } from "@/core/ui/components/shared/button/button";
+import { ControlChoice } from "@/core/ui/components/shared/control/control_choice";
+import { MultiSelect } from "@/core/ui/components/desktop/multi_select/multi_select";
+import { Segmented } from "@/core/ui/components/desktop/segmented/segmented";
+import { SettingGroup } from "@/core/ui/components/desktop/setting_group/setting_group";
+import { SettingRow } from "@/core/ui/components/desktop/setting_row/setting_row";
 import { TAG_CATEGORY_DEFINITIONS } from "@/core/domain/tag/tag_category";
 import { describeCount } from "@/core/utils/string/string_utilities";
 import { h } from "@/core/ui/h/h";

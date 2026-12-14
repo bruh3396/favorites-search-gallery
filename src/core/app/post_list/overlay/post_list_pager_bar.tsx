@@ -1,9 +1,9 @@
 import { Child, h } from "@/core/ui/h/h";
 import { Readable, computed, effect } from "@/core/utils/reactive/signal";
-import { Icon } from "@/core/ui/components/icon/icon";
-import { IconButton } from "@/core/ui/components/icon_button/icon_button";
-import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
-import { ToggledView } from "@/core/ui/components/toggled_view/toggled_view";
+import { Icon } from "@/core/ui/components/shared/icon/icon";
+import { IconButton } from "@/core/ui/components/shared/icon_button/icon_button";
+import { SwitchedView } from "@/core/ui/components/shared/switched_view/switched_view";
+import { ToggledView } from "@/core/ui/components/shared/toggled_view/toggled_view";
 
 export const PostListPagerBarClass = {
   root: "fsg-PostListPagerBar",

@@ -1,11 +1,11 @@
 import { Signal, computed } from "@/core/utils/reactive/signal";
-import { Button } from "@/core/ui/components/button/button";
+import { Button } from "@/core/ui/components/shared/button/button";
 import { LabCard } from "@/targets/lab/components/card/lab_card";
 import { LabRow } from "@/targets/lab/components/row/lab_row";
 import { LabShellClass } from "@/targets/lab/shell/lab_shell";
 import { LocalFavorites } from "@/core/boundary/ports/local_favorites/local_favorites";
 import { Scheduler } from "@/core/utils/time/scheduler";
-import { Stepper } from "@/core/ui/components/stepper/stepper";
+import { Stepper } from "@/core/ui/components/desktop/stepper/stepper";
 import { h } from "@/core/ui/h/h";
 
 export interface FavoritesPanelComposerDependencies {

@@ -5,7 +5,7 @@ import { FAVORITES_TOOL_DEFINITIONS } from "@/core/app/favorites/favorites_tool"
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { SnippetForm } from "@/core/features/snippets/snippet_form";
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
-import { TextField } from "@/core/ui/components/text_field/text_field";
+import { TextField } from "@/core/ui/components/desktop/text_field/text_field";
 import { h } from "@/core/ui/h/h";
 
 const SNIPPET_QUERY_MAX_LINE_COUNT = 6;

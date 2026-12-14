@@ -1,7 +1,7 @@
 import { Readable, computed } from "@/core/utils/reactive/signal";
-import { Checkbox } from "@/core/ui/components/checkbox/checkbox";
-import { IconButton } from "@/core/ui/components/icon_button/icon_button";
-import { ListRow } from "@/core/ui/components/list_row/list_row";
+import { Checkbox } from "@/core/ui/components/desktop/checkbox/checkbox";
+import { IconButton } from "@/core/ui/components/shared/icon_button/icon_button";
+import { ListRow } from "@/core/ui/components/desktop/list_row/list_row";
 import { Snippet } from "@/core/domain/snippet/snippet";
 import { h } from "@/core/ui/h/h";
 

@@ -1,7 +1,7 @@
 import { Child, h } from "@/core/ui/h/h";
 import { Readable, computed } from "@/core/utils/reactive/signal";
-import { ProgressArc } from "@/core/ui/components/progress_arc/progress_arc";
-import { ToggledView } from "@/core/ui/components/toggled_view/toggled_view";
+import { ProgressArc } from "@/core/ui/components/desktop/progress_arc/progress_arc";
+import { ToggledView } from "@/core/ui/components/shared/toggled_view/toggled_view";
 
 export const PostListFeedEdgeClass = {
   root: "fsg-PostListFeedEdge",

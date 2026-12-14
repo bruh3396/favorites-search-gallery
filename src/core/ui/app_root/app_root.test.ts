@@ -31,10 +31,12 @@ describe("AppRoot", () => {
       .toBe(`light-dark(${THEME_DEFINITIONS.cherry.lightColors.accent}, ${THEME_DEFINITIONS.cherry.darkColors.accent})`);
   });
 
-  test("adopts one stylesheet per style", () => {
+  test("adopts the cascade layer order before one stylesheet per style", () => {
     const appRoot = createAppRoot({ styles: [".a { color: red; }", ".b { color: blue; }"] });
+    const adoptedStyleSheets = (appRoot.element.getRootNode() as ShadowRoot).adoptedStyleSheets;
 
-    expect((appRoot.element.getRootNode() as ShadowRoot).adoptedStyleSheets).toHaveLength(2);
+    expect(adoptedStyleSheets).toHaveLength(3);
+    expect([...adoptedStyleSheets[1].cssRules].map(cssRule => cssRule.cssText)).toEqual([".a { color: red; }"]);
   });
 
   test("styles every class it sets", () => {

@@ -1,0 +1,11 @@
+.fsg-StatusPill {
+  --fsg-FloatingPill-size: 32px;
+}
+
+.fsg-StatusPill[hidden] {
+  display: none;
+}
+
+.fsg-StatusPill-text {
+  padding-inline: 8px;
+}

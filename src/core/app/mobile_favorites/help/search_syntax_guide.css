@@ -1,0 +1,33 @@
+.fsg-SearchSyntaxGuide {
+  display: flex;
+  flex-direction: column;
+}
+
+.fsg-SearchSyntaxGuide-rule {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 16px;
+}
+
+.fsg-SearchSyntaxGuide-example {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+}
+
+.fsg-SearchSyntaxGuide-query {
+  font: 15px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  white-space: nowrap;
+}
+
+.fsg-SearchSyntaxGuide-caption {
+  color: var(--fsg-theme-muted);
+  font-size: 14px;
+}
+
+.fsg-SearchSyntaxGuide-rule > .fsg-SearchSyntaxGuide-caption {
+  text-align: end;
+}

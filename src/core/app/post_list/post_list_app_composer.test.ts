@@ -26,9 +26,9 @@ import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_po
 import { SkeletonGridClass } from "@/core/ui/post_grid/skeleton_grid";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { TileHeartClass } from "@/core/ui/post_grid/tile/tile_heart";
-import { TokenClass } from "@/core/ui/components/token/token";
+import { TokenClass } from "@/core/ui/components/desktop/token/token";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
-import { buildAppStoredValues } from "@/core/app/storage/testing/app_stored_values_builder";
+import { buildAppStoredValues } from "@/core/app/shared/storage/testing/app_stored_values_builder";
 import { composePostListApp } from "@/core/app/post_list/post_list_app_composer";
 import { createPost } from "@/testing/post";
 import { createStoredValue } from "@/testing/stored_value";

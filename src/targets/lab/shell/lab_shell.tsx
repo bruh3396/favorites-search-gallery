@@ -1,8 +1,8 @@
 import { Readable, effect, untracked } from "@/core/utils/reactive/signal";
 import { Scoped, captureScope, onCleanup } from "@/core/utils/reactive/scope";
-import { ControlChoice } from "@/core/ui/components/control/control_choice";
-import { TabList } from "@/core/ui/components/tabs/tab_list";
-import { createIcon } from "@/core/ui/components/icon/icon";
+import { ControlChoice } from "@/core/ui/components/shared/control/control_choice";
+import { TabList } from "@/core/ui/components/desktop/tabs/tab_list";
+import { createIcon } from "@/core/ui/components/shared/icon/icon";
 import { h } from "@/core/ui/h/h";
 
 type LabTab = "favorites" | "storage" | "benchmarks";

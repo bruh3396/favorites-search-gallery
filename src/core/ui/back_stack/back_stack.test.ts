@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { BackStack } from "@/core/ui/back_stack/back_stack";
 import { MemoryHistory } from "@/adapters/memory/ports/history/memory_history";
+import { Signal } from "@/core/utils/reactive/signal";
 
 function setup(): { backStack: BackStack; history: MemoryHistory } {
   const history = new MemoryHistory();
@@ -68,6 +69,19 @@ describe("BackStack", () => {
       counts.push(backStack.layerCount);
       backStack.back();
       expect([...counts, backStack.layerCount]).toEqual([0, 1, 0]);
+    });
+  });
+
+  describe("openLayer", () => {
+    test("opens the layer until Back closes it", () => {
+      const { backStack, history } = setup();
+      const open = new Signal(false);
+
+      backStack.openLayer(open);
+      const wasOpen = open.value;
+
+      history.back(1);
+      expect([wasOpen, open.value]).toEqual([true, false]);
     });
   });
 

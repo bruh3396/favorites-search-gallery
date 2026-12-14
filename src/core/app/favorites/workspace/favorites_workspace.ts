@@ -8,8 +8,8 @@ import { FavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { FavoritesWorkspaceSnapshot } from "@/core/app/favorites/workspace/favorites_workspace_snapshot";
 import { RandomSource } from "@/core/utils/random/random_source";
 import { StoredValue } from "@/core/utils/storage/stored_value";
-import { Tab } from "@/core/ui/components/tabs/tab";
-import { TabManager } from "@/core/ui/components/tabs/tab_manager";
+import { Tab } from "@/core/ui/components/shared/tabs/tab";
+import { TabManager } from "@/core/ui/components/shared/tabs/tab_manager";
 import { randomUint32 } from "@/core/utils/random/random_utilities";
 
 export interface FavoritesWorkspaceDependencies {

@@ -1,0 +1,95 @@
+.fsg-SuggestionList {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.fsg-SuggestionList-rows {
+  flex: 0 1 auto;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.fsg-SuggestionList-footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: space-between;
+  align-items: center;
+  margin-block-start: 4px;
+  padding: 6px 8px 3px;
+  border-block-start: 1px solid var(--fsg-color-outline-variant);
+}
+
+.fsg-SuggestionList-footerLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fsg-color-on-surface-variant);
+  font: inherit;
+  font-size: var(--fsg-typescale-label-medium-size);
+  cursor: pointer;
+}
+
+.fsg-SuggestionList-footerLink:hover {
+  color: var(--fsg-color-on-surface);
+  text-decoration: underline;
+}
+
+.fsg-SuggestionList-row:hover,
+.fsg-SuggestionList[data-direction="down"]:not(:has([aria-selected="true"], .fsg-SuggestionList-row:hover)) .fsg-SuggestionList-row:first-child,
+.fsg-SuggestionList[data-direction="up"]:not(:has([aria-selected="true"], .fsg-SuggestionList-row:hover)) .fsg-SuggestionList-row:last-child {
+  background: color-mix(in srgb, currentColor var(--fsg-state-hover-state-layer-opacity), transparent);
+}
+
+.fsg-SuggestionList-row[aria-selected="true"] {
+  background: var(--fsg-color-surface-container-highest);
+}
+
+.fsg-SuggestionList-icon {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+
+.fsg-SuggestionList-text {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--fsg-Suggestion-text-color, var(--fsg-color-on-surface-variant));
+  line-height: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fsg-SuggestionList-row[aria-selected="true"] .fsg-SuggestionList-text {
+  color: var(--fsg-Suggestion-text-color, var(--fsg-color-on-surface));
+}
+
+.fsg-SuggestionList-match {
+  color: var(--fsg-Suggestion-match-color, var(--fsg-color-on-surface));
+  font-weight: inherit;
+}
+
+.fsg-SuggestionList-detail {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--fsg-color-on-surface-variant);
+  font-size: var(--fsg-typescale-label-medium-size);
+  line-height: normal;
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

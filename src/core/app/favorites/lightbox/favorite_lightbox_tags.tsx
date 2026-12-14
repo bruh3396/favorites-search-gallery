@@ -1,16 +1,16 @@
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
-import { ContextMenuItem } from "@/core/ui/components/context_menu/context_menu_item";
+import { ContextMenuItem } from "@/core/ui/components/shared/context_menu/context_menu_item";
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
-import { Icon } from "@/core/ui/components/icon/icon";
-import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
+import { Icon } from "@/core/ui/components/shared/icon/icon";
+import { SwitchedView } from "@/core/ui/components/shared/switched_view/switched_view";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { TagCategoryPartition } from "@/core/domain/tag/tag_category_partition";
 import { TagCategoryPartitionView } from "@/core/ui/tag_category_partition_view/tag_category_partition_view";
-import { Token } from "@/core/ui/components/token/token";
+import { Token } from "@/core/ui/components/desktop/token/token";
 import { h } from "@/core/ui/h/h";
 import { partitionTagsByCategory } from "@/core/domain/tag/tag_category_partitioner";
 

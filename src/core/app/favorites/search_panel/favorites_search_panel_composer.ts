@@ -1,8 +1,8 @@
 import { FavoritesPostGridDependencies, composeFavoritesPostGrid } from "@/core/app/favorites/search_panel/favorites_post_grid_composer";
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { TAG_CATEGORY_DEFINITIONS, TagCategory } from "@/core/domain/tag/tag_category";
-import { AppPreferences } from "@/core/app/storage/app_preferences";
-import { CountToggleButton } from "@/core/ui/components/count_toggle_button/count_toggle_button";
+import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
+import { CountToggleButton } from "@/core/ui/components/desktop/count_toggle_button/count_toggle_button";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoriteAspectRatioRecorder } from "@/core/app/favorites/search_panel/favorite_aspect_ratio_recorder";
 import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
@@ -17,13 +17,13 @@ import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { PostActions } from "@/core/features/post_actions/post_actions";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { Scheduler } from "@/core/utils/time/scheduler";
-import { ScrollScrubber } from "@/core/ui/components/scroll_scrubber/scroll_scrubber";
+import { ScrollScrubber } from "@/core/ui/components/desktop/scroll_scrubber/scroll_scrubber";
 import { SearchHistory } from "@/core/utils/collection/search_history";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { SkeletonGrid } from "@/core/ui/post_grid/skeleton_grid";
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { StoredValue } from "@/core/utils/storage/stored_value";
-import { SwitchedView } from "@/core/ui/components/switched_view/switched_view";
+import { SwitchedView } from "@/core/ui/components/shared/switched_view/switched_view";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { VirtualGridHandle } from "@/core/ui/virtual_grid/virtual_grid_handle";
 import { VirtualGridPager } from "@/core/ui/virtual_grid/virtual_grid_pager";
@@ -35,7 +35,7 @@ import { createFavoritesAutocomplete } from "@/core/app/favorites/autocomplete/f
 import { describeCount } from "@/core/utils/string/string_utilities";
 import { formatCommandTitle } from "@/core/ui/key_bindings/command_title_formatter";
 import { h } from "@/core/ui/h/h";
-import { scanSearchBoxTextSpans } from "@/core/app/search_box_text_span_scanner";
+import { scanSearchBoxTextSpans } from "@/core/app/shared/search_box_text_span_scanner";
 
 export interface FavoritesSearchPanelConfiguration {
   readonly userOwnsFavorites: boolean;

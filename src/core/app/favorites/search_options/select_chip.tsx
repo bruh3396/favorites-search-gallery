@@ -1,7 +1,7 @@
 import { Readable, computed } from "@/core/utils/reactive/signal";
-import { ChipMenu } from "@/core/ui/components/chip_menu/chip_menu";
-import { ControlChoice } from "@/core/ui/components/control/control_choice";
-import { OptionMenuItem } from "@/core/ui/components/option_menu/option_menu_item";
+import { ChipMenu } from "@/core/ui/components/desktop/chip_menu/chip_menu";
+import { ControlChoice } from "@/core/ui/components/shared/control/control_choice";
+import { OptionMenuItem } from "@/core/ui/components/desktop/option_menu/option_menu_item";
 import { h } from "@/core/ui/h/h";
 
 export interface SelectChipProps<Value> {

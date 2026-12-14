@@ -2,7 +2,7 @@ import { FAVORITES_COMMAND_DEFINITIONS, FavoritesCommand } from "@/core/app/favo
 import { LIGHTBOX_COMMAND_DEFINITIONS, LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";
 import { Signal, computed } from "@/core/utils/reactive/signal";
 import { describe, expect, test } from "vitest";
-import { KeyBindingListItemClass } from "@/core/ui/components/key_binding_list/key_binding_list_item";
+import { KeyBindingListItemClass } from "@/core/ui/components/desktop/key_binding_list/key_binding_list_item";
 import { KeyBindingOverrides } from "@/core/ui/key_bindings/key_binding_overrides";
 import { MemoryConfirmer } from "@/adapters/memory/ports/confirmer/memory_confirmer";
 import { composeFavoritesKeyBindings } from "@/core/app/favorites/key_bindings/favorites_key_bindings_composer";

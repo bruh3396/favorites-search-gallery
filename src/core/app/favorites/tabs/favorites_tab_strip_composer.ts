@@ -1,7 +1,7 @@
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
-import { StatusText } from "@/core/ui/components/status_text/status_text";
-import { TabStrip } from "@/core/ui/components/tabs/tab_strip";
+import { StatusText } from "@/core/ui/components/desktop/status_text/status_text";
+import { TabStrip } from "@/core/ui/components/desktop/tabs/tab_strip";
 import { computed } from "@/core/utils/reactive/signal";
 import { h } from "@/core/ui/h/h";
 

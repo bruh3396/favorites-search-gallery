@@ -1,9 +1,9 @@
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { ApiConnection } from "@/core/features/api_connection/api_connection";
-import { Button } from "@/core/ui/components/button/button";
-import { IconButton } from "@/core/ui/components/icon_button/icon_button";
-import { ProgressArc } from "@/core/ui/components/progress_arc/progress_arc";
-import { createIcon } from "@/core/ui/components/icon/icon";
+import { Button } from "@/core/ui/components/shared/button/button";
+import { IconButton } from "@/core/ui/components/shared/icon_button/icon_button";
+import { ProgressArc } from "@/core/ui/components/desktop/progress_arc/progress_arc";
+import { createIcon } from "@/core/ui/components/shared/icon/icon";
 import { h } from "@/core/ui/h/h";
 
 export const PostListApiViewClass = {

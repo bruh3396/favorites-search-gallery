@@ -1,13 +1,13 @@
 import { Child, h } from "@/core/ui/h/h";
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { Emitter } from "@/core/utils/reactive/emitter";
-import { EmptyState } from "@/core/ui/components/empty_state/empty_state";
+import { EmptyState } from "@/core/ui/components/desktop/empty_state/empty_state";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
-import { SearchBox } from "@/core/ui/components/search_box/search_box";
-import { SearchBoxTextSpan } from "@/core/ui/components/search_box/search_box_text_span";
-import { TextAssist } from "@/core/ui/components/text_assist/text_assist";
-import { ToggledView } from "@/core/ui/components/toggled_view/toggled_view";
+import { SearchBox } from "@/core/ui/components/desktop/search_box/search_box";
+import { SearchBoxTextSpan } from "@/core/ui/components/shared/search_box/search_box_text_span";
+import { TextAssist } from "@/core/ui/components/shared/text_assist/text_assist";
+import { ToggledView } from "@/core/ui/components/shared/toggled_view/toggled_view";
 import { describeFavoritesSearchPanelBody } from "@/core/app/favorites/search_panel/favorites_search_panel_body_describer";
 import { onCleanup } from "@/core/utils/reactive/scope";
 import { redirectScrollKeys } from "@/core/app/favorites/search_panel/scroll_key_redirector";

@@ -1,10 +1,10 @@
 import { Readable, effect } from "@/core/utils/reactive/signal";
 import { Scoped, captureScope, onCleanup } from "@/core/utils/reactive/scope";
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
-import { InputChip } from "@/core/ui/components/input_chip/input_chip";
+import { InputChip } from "@/core/ui/components/desktop/input_chip/input_chip";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
-import { createIcon } from "@/core/ui/components/icon/icon";
+import { createIcon } from "@/core/ui/components/shared/icon/icon";
 import { h } from "@/core/ui/h/h";
 
 export const FavoriteLightboxFiltersClass = {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createPost, createPosts } from "@/testing/post";
 import { AppRootClass } from "@/core/ui/app_root/app_root";
-import { FavoritesResultCountClass } from "@/core/app/mobile_favorites/favorites_result_count";
+import { FavoritesResultCountClass } from "@/core/app/mobile_favorites/search_results/favorites_result_count";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
 import { MemoryHistory } from "@/adapters/memory/ports/history/memory_history";
 import { MemoryHostPage } from "@/adapters/memory/ports/host_page/memory_host_page";
@@ -18,19 +18,19 @@ import { MemoryRemoteTagDictionary } from "@/adapters/memory/ports/remote_tag_di
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
-import { MobileFavoritesMenuClass } from "@/core/app/mobile_favorites/mobile_favorites_menu";
-import { MobileFavoritesSearchBarClass } from "@/core/app/mobile_favorites/mobile_favorites_search_bar";
-import { MobileFavoritesSearchPanelClass } from "@/core/app/mobile_favorites/mobile_favorites_search_panel";
+import { MobileFavoritesDrawerClass } from "@/core/app/mobile_favorites/drawer/mobile_favorites_drawer";
+import { MobileFavoritesSearchBarClass } from "@/core/app/mobile_favorites/search_editor/mobile_favorites_search_bar";
+import { MobileFavoritesSearchResultsClass } from "@/core/app/mobile_favorites/search_results/mobile_favorites_search_results";
+import { MobileProgressLineClass } from "@/core/ui/components/mobile/mobile_progress_line/mobile_progress_line";
+import { MobileSuggestionListClass } from "@/core/app/mobile_favorites/search_editor/mobile_suggestion_list";
 import { Post } from "@/core/domain/post/post";
-import { ProgressLineClass } from "@/core/ui/components/progress_line/progress_line";
-import { PushDrawerClass } from "@/core/ui/components/push_drawer/push_drawer";
-import { StatusTextClass } from "@/core/ui/components/status_text/status_text";
-import { SuggestionListClass } from "@/core/ui/components/suggestion_list/suggestion_list";
+import { PushDrawerClass } from "@/core/ui/components/mobile/push_drawer/push_drawer";
+import { StatusPillClass } from "@/core/ui/components/mobile/status_pill/status_pill";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TagSuggesterClass } from "@/core/features/autocomplete/tag_suggester";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
-import { buildAppStoredValues } from "@/core/app/storage/testing/app_stored_values_builder";
+import { buildAppStoredValues } from "@/core/app/shared/storage/testing/app_stored_values_builder";
 import { composeMobileFavoritesApp } from "@/core/app/mobile_favorites/mobile_favorites_app_composer";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
@@ -77,7 +77,7 @@ function mount(posts: Post[] = [], remoteTagDictionary = new MemoryRemoteTagDict
 }
 
 function resizePanels(root: ShadowRoot, sizeObserver: MemorySizeObserver): void {
-  for (const sized of root.querySelectorAll(`.${MobileFavoritesSearchPanelClass.root}, .${VirtualGridClass.root}`)) {
+  for (const sized of root.querySelectorAll(`.${MobileFavoritesSearchResultsClass.root}, .${VirtualGridClass.root}`)) {
     sizeObserver.resize(sized, { width: 1_000, height: 1_000 });
   }
 }
@@ -85,6 +85,10 @@ function resizePanels(root: ShadowRoot, sizeObserver: MemorySizeObserver): void 
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+function isShown(page: HTMLElement): boolean {
+  return page.getAttribute("aria-hidden") !== "true";
+}
 
 describe("composeMobileFavoritesApp", () => {
   test("mounts the app in the app root inside the container", () => {
@@ -129,7 +133,7 @@ describe("composeMobileFavoritesApp", () => {
     expect([typingDepths, history.depths, root.querySelectorAll(`.${TileClass.link}`).length]).toEqual([[0, 1], [0], 1]);
   });
 
-  test("opens the menu from its button as a layer Back closes", () => {
+  test("opens the drawer from its button as a layer Back closes", () => {
     const { root, history } = mount();
     const drawer = root.querySelector<HTMLElement>(`.${PushDrawerClass.drawer}`)!;
 
@@ -140,21 +144,89 @@ describe("composeMobileFavoritesApp", () => {
     expect([opened, drawer.inert]).toEqual([[false, [0, 1]], true]);
   });
 
-  test("closes the menu from its scrim or by activating a search, as Back would", () => {
+  test("opens Search Options from its button as a layer Back closes, changing the active search's options", () => {
+    const { root, history } = mount();
+    const searchOptions = root.querySelector<HTMLElement>("section[aria-label='Search Options']")!;
+    const wasInert = searchOptions.inert;
+
+    root.querySelector<HTMLElement>("button[aria-label='Search Options']")!.click();
+    const opened = [searchOptions.inert, [...history.depths]];
+
+    [...searchOptions.querySelectorAll("button")].find(button => button.textContent === "Invert")!.click();
+    const invertPressed = [...searchOptions.querySelectorAll("button")].find(button => button.textContent === "Invert")!.getAttribute("aria-pressed");
+
+    history.back(1);
+    expect([wasInert, opened, invertPressed, searchOptions.inert]).toEqual([true, [false, [0, 1]], "true", true]);
+  });
+
+  test("opens Help over the drawer, and Search Syntax over Help, each Back returning to the layer beneath", () => {
     const { root, history } = mount();
     const drawer = root.querySelector<HTMLElement>(`.${PushDrawerClass.drawer}`)!;
-    const openMenu = (): void => root.querySelector<HTMLElement>("button[aria-label='Menu']")!.click();
+    const help = root.querySelector<HTMLElement>("section[aria-label='Help']")!;
+    const searchSyntax = root.querySelector<HTMLElement>("section[aria-label='Search Syntax']")!;
 
-    openMenu();
+    root.querySelector<HTMLElement>("button[aria-label='Menu']")!.click();
+    [...drawer.querySelectorAll("button")].find(button => button.textContent === "Help")!.click();
+    const helpOpened = [drawer.inert, isShown(help), [...history.depths]];
+
+    [...help.querySelectorAll("button")].find(button => button.textContent === "Search Syntax")!.click();
+    const searchSyntaxOpened = [isShown(searchSyntax), [...history.depths]];
+
+    history.back(1);
+    const searchSyntaxClosed = [isShown(searchSyntax), isShown(help)];
+
+    history.back(1);
+    expect([helpOpened, searchSyntaxOpened, searchSyntaxClosed, [isShown(help), drawer.inert]])
+      .toEqual([[false, true, [0, 1, 2]], [true, [0, 1, 2, 3]], [false, true], [false, false]]);
+  });
+
+  test("opens Settings over the drawer, Back returning to the drawer", () => {
+    const { root, history } = mount();
+    const drawer = root.querySelector<HTMLElement>(`.${PushDrawerClass.drawer}`)!;
+    const settings = root.querySelector<HTMLElement>("section[aria-label='Settings']")!;
+
+    root.querySelector<HTMLElement>("button[aria-label='Menu']")!.click();
+    [...drawer.querySelectorAll("button")].find(button => button.textContent === "Settings")!.click();
+    const opened = [drawer.inert, isShown(settings), [...history.depths]];
+
+    history.back(1);
+    expect([opened, isShown(settings), drawer.inert]).toEqual([[false, true, [0, 1, 2]], false, false]);
+  });
+
+  test("opens a setting's choice picker over Settings, storing the picked choice and closing back to Settings", () => {
+    const localKeyedValues = new MemoryLocalKeyedValues();
+    const { root, history } = mount([], new MemoryRemoteTagDictionary(), localKeyedValues);
+    const settings = root.querySelector<HTMLElement>("section[aria-label='Settings']")!;
+
+    root.querySelector<HTMLElement>("button[aria-label='Menu']")!.click();
+    [...root.querySelectorAll<HTMLElement>(`.${PushDrawerClass.drawer} button`)].find(button => button.textContent === "Settings")!.click();
+    [...settings.querySelectorAll("button")].find(button => button.textContent!.startsWith("Layout"))!.click();
+    const picker = root.querySelector<HTMLElement>("[role='radiogroup'][aria-label='Layout']")!;
+    const checked = [...picker.querySelectorAll("[role='radio']")].map(choice => choice.getAttribute("aria-checked"));
+    const opened = [picker.closest("section")!.inert, checked, [...history.depths]];
+
+    [...picker.querySelectorAll<HTMLElement>("[role='radio']")].find(choice => choice.textContent === "Square")!.click();
+    const storedLayout = buildAppStoredValues(localKeyedValues).preferences.mobileFavorites.grid.layout.value;
+
+    expect([opened, storedLayout, picker.closest("section")!.inert, isShown(settings), history.depths])
+      .toEqual([[false, ["false", "false", "true"], [0, 1, 2, 3]], "square", true, true, [0, 1, 2]]);
+  });
+
+  test("closes the drawer from its scrim or by activating a search, as Back would", () => {
+    const { root, history } = mount();
+    const drawer = root.querySelector<HTMLElement>(`.${PushDrawerClass.drawer}`)!;
+    const openDrawer = (): void => root.querySelector<HTMLElement>("button[aria-label='Menu']")!.click();
+
+    openDrawer();
     root.querySelector<HTMLElement>(`.${PushDrawerClass.scrim}`)!.click();
     const scrimClosed = [drawer.inert, [...history.depths]];
 
-    openMenu();
-    root.querySelector<HTMLElement>(`.${MobileFavoritesMenuClass.search}`)!.click();
+    openDrawer();
+    root.querySelector<HTMLElement>(`.${MobileFavoritesDrawerClass.search}`)!.click();
     expect([scrimClosed, drawer.inert, history.depths]).toEqual([[true, [0]], true, [0]]);
   });
 
-  test("opens the menu on a swipe only while no other layer is open", () => {
+  test("opens the drawer on a swipe only while no other layer is open", () => {
     const { root, history } = mount();
     const card = root.querySelector<HTMLElement>(`.${PushDrawerClass.card}`)!;
     const drawer = root.querySelector<HTMLElement>(`.${PushDrawerClass.drawer}`)!;
@@ -174,7 +246,7 @@ describe("composeMobileFavoritesApp", () => {
     expect([wasInertWhileTyping, drawer.inert, history.depths]).toEqual([true, false, [0, 1]]);
   });
 
-  test("searches in a new tab when a new search is typed from the menu, one Back closing it in the menu's place", async() => {
+  test("searches in a new tab when a new search is typed from the drawer, one Back closing it in the drawer's place", async() => {
     const { root, history, sizeObserver } = mount(createPosts("1", "2", "3"));
 
     await flushMicrotasks();
@@ -186,7 +258,7 @@ describe("composeMobileFavoritesApp", () => {
     textarea.value = "id:2";
     textarea.dispatchEvent(new Event("input", { bubbles: true }));
     textarea.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
-    const searches = [...root.querySelectorAll(`.${MobileFavoritesMenuClass.search}`)].map(search => search.textContent);
+    const searches = [...root.querySelectorAll(`.${MobileFavoritesDrawerClass.search}`)].map(search => search.textContent);
 
     resizePanels(root, sizeObserver);
     expect([composing, history.depths, searches, root.querySelectorAll(`.${TileClass.link}`).length])
@@ -202,7 +274,7 @@ describe("composeMobileFavoritesApp", () => {
 
     textarea.value = "fox";
     textarea.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(root.querySelector(`.${SuggestionListClass.text}`)!.classList.contains(TagSuggesterClass.character)).toBe(true);
+    expect(root.querySelector(`.${MobileSuggestionListClass.text}`)!.classList.contains(TagSuggesterClass.character)).toBe(true);
   });
 
   test("suggests tags untinted while the tag dictionary is still being fetched", async() => {
@@ -217,7 +289,7 @@ describe("composeMobileFavoritesApp", () => {
 
     textarea.value = "fox";
     textarea.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(root.querySelector(`.${SuggestionListClass.text}`)!.classList.contains(TagSuggesterClass.character)).toBe(false);
+    expect(root.querySelector(`.${MobileSuggestionListClass.text}`)!.classList.contains(TagSuggesterClass.character)).toBe(false);
   });
 
   test("stores the tag categories fetched with the loaded favorites", async() => {
@@ -235,8 +307,8 @@ describe("composeMobileFavoritesApp", () => {
 
   test("shows the load's progress and status until loading finishes", async() => {
     const { root } = mount(createPosts("1", "2", "3"));
-    const progressLine = root.querySelector<HTMLElement>(`.${ProgressLineClass.root}`)!;
-    const loadStatus = root.querySelector<HTMLElement>(`.${StatusTextClass.root}`)!;
+    const progressLine = root.querySelector<HTMLElement>(`.${MobileProgressLineClass.root}`)!;
+    const loadStatus = root.querySelector<HTMLElement>(`.${StatusPillClass.text}`)!;
     const isLoadStatusShown = (): boolean => loadStatus.closest("[hidden]") === null;
     const loadingShown = [progressLine.hidden, isLoadStatusShown(), loadStatus.textContent];
 
