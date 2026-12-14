@@ -10,13 +10,13 @@ import { Button } from "@/core/ui/components/shared/button/button";
 import { Clipboard } from "@/core/boundary/ports/clipboard/clipboard";
 import { ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { DEFAULT_APP_FONT } from "@/core/ui/fonts/default_app_font";
-import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands/default_lightbox_key_bindings";
+import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/desktop/commands/default_lightbox_key_bindings";
 import DESKTOP_CSS from "@/core/ui/components/desktop/styles.css?inline";
 import { FavoritesActions } from "@/core/features/favorites/actions/favorites_actions";
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
 import { HostPage } from "@/core/boundary/ports/host_page/host_page";
 import { HostPostList } from "@/core/boundary/ports/host_post_list/host_post_list";
-import LIGHTBOX_CSS from "@/core/features/lightbox/styles.css?inline";
+import LIGHTBOX_CSS from "@/core/features/lightbox/desktop/styles.css?inline";
 import { LocalFavorites } from "@/core/boundary/ports/local_favorites/local_favorites";
 import { LocalSnippets } from "@/core/boundary/ports/local_snippets/local_snippets";
 import { LocalTagCategories } from "@/core/boundary/ports/local_tag_categories/local_tag_categories";
@@ -156,12 +156,13 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
   const copyText = (text: string, message: string): void => {
     clipboard.write(text).then(() => announce(message), console.error);
   };
-  const lightbox = composePostListLightbox({
+  const postListLightbox = composePostListLightbox({
     scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions: postActions,
     lightboxKeyBindings: computed(() => applyKeyBindingOverrides(DEFAULT_LIGHTBOX_KEY_BINDINGS, sharedPreferences.lightboxKeyBindingOverrides.value)),
     locateItem: post => virtualGridHandle.locate(post.id),
     postListPreferences, favoritesActions, tagCategoryLibrary, navigator, remotePages, copyText, announce
   });
+  const { lightbox } = postListLightbox;
 
   lightbox.closed.on(closedPost => virtualGridHandle.scrollToIndex(posts.peek().findIndex(post => post.id === closedPost.id), "center"));
 
@@ -191,7 +192,7 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
       status: computed(() => (postListFeed.reachedEnd.value ? "end" : "loading")),
       promptChild: createApiPrompt()
     })),
-    lightboxView: lightbox.createView(),
+    lightboxView: postListLightbox.createView(),
     waiting: computed(() => postListPager.awaitedIndex.value !== null),
     overlay: composePostListOverlay({ scriptVersion: configuration.scriptVersion }, {
       postListPager, postListService, hostPostList, remotePages, apiConnection, apiViewOpen, createApiPrompt, navigator, postListPreferences,

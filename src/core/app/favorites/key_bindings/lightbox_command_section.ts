@@ -1,4 +1,4 @@
-import { LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";
+import { LightboxCommand } from "@/core/features/lightbox/desktop/commands/lightbox_command";
 
 export const LIGHTBOX_COMMAND_SECTION = {
   title: "Gallery",

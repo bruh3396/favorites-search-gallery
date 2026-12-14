@@ -15,7 +15,7 @@ import { isInUnitInterval, isNumber, isString } from "@/core/utils/guard/unknown
 import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/settings/favorites_setting_ranges";
 import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
 import { Guard } from "@/core/utils/guard/guard";
-import { LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";
+import { LightboxCommand } from "@/core/features/lightbox/desktop/commands/lightbox_command";
 import { MOBILE_FAVORITES_SETTING_RANGES } from "@/core/app/mobile_favorites/settings/mobile_favorites_setting_ranges";
 import { POST_LIST_SETTING_RANGES } from "@/core/app/post_list/post_list_setting_ranges";
 import { SQUARE_ASPECT_RATIO } from "@/core/utils/geometry/square_aspect_ratio";

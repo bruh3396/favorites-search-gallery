@@ -1,5 +1,5 @@
 import { FAVORITES_COMMAND_DEFINITIONS, FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
-import { LIGHTBOX_COMMAND_DEFINITIONS, LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";
+import { LIGHTBOX_COMMAND_DEFINITIONS, LightboxCommand } from "@/core/features/lightbox/desktop/commands/lightbox_command";
 import { Signal, computed } from "@/core/utils/reactive/signal";
 import { describe, expect, test } from "vitest";
 import { KeyBindingListItemClass } from "@/core/ui/components/desktop/key_binding_list/key_binding_list_item";

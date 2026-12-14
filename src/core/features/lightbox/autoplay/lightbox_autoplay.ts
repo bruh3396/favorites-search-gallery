@@ -1,5 +1,5 @@
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
-import { LightboxNavigation } from "@/core/features/lightbox/navigation/lightbox_navigation";
+import { Lightbox } from "@/core/features/lightbox/lightbox";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { onCleanup } from "@/core/utils/reactive/scope";
@@ -10,7 +10,7 @@ export interface LightboxAutoplayConfiguration {
 
 export interface LightboxAutoplayDependencies {
   scheduler: Pick<Scheduler, "schedule">;
-  lightboxNavigation: Pick<LightboxNavigation<MediaItem>, "isOpen" | "currentItem" | "goToNext">;
+  lightbox: Pick<Lightbox<MediaItem>, "isOpen" | "currentItem" | "goToNext">;
   canCountDown: Readable<boolean>;
   video: Readable<HTMLVideoElement | undefined>;
 }
@@ -27,10 +27,10 @@ export class LightboxAutoplay {
   readonly #isPlaying = new Signal(false);
 
   constructor(configuration: LightboxAutoplayConfiguration, dependencies: LightboxAutoplayDependencies) {
-    const { scheduler, lightboxNavigation, canCountDown, video } = dependencies;
-    const { isOpen, currentItem } = lightboxNavigation;
+    const { scheduler, lightbox, canCountDown, video } = dependencies;
+    const { isOpen, currentItem } = lightbox;
     const showNext = (): void => {
-      lightboxNavigation.goToNext().catch(console.error);
+      lightbox.goToNext().catch(console.error);
     };
 
     this.countdown = computed(() => {

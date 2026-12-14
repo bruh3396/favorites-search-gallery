@@ -1,7 +1,7 @@
 import { FAVORITES_COMMAND_DEFINITIONS, FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
 import { KeyBindingOverrides, removeKeyFromKeyBindingOverrides, replaceKeyInKeyBindingOverrides } from "@/core/ui/key_bindings/key_binding_overrides";
 import { KeyBindings, findCommandInKeyBindings } from "@/core/ui/key_bindings/key_bindings";
-import { LIGHTBOX_COMMAND_DEFINITIONS, LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";
+import { LIGHTBOX_COMMAND_DEFINITIONS, LightboxCommand } from "@/core/features/lightbox/desktop/commands/lightbox_command";
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { CommandDefinition } from "@/core/ui/key_bindings/command_definition";
 import { Confirmer } from "@/core/boundary/ports/confirmer/confirmer";

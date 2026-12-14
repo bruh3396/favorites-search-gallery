@@ -1,4 +1,5 @@
 import { Lightbox, LightboxDependencies, createLightbox } from "@/core/features/lightbox/lightbox";
+import { LightboxDialogDependencies, composeLightboxDialog } from "@/core/features/lightbox/desktop/dialog/lightbox_dialog_composer";
 import { Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS } from "@/core/features/favorites/search/favorites_search_options";
@@ -22,13 +23,13 @@ const NO_FILTERS: ReadonlyMap<string, ExactSearchTerm> = new Map();
 const GLOW_COLOR_PROPERTY = "--fsg-LightboxPosition-glow-color";
 
 export interface FavoritesLightboxDependencies {
-  scheduler: LightboxDependencies<Favorite>["scheduler"];
-  sizeObserver: LightboxDependencies<Favorite>["sizeObserver"];
+  scheduler: LightboxDependencies<Favorite>["scheduler"] & LightboxDialogDependencies<Favorite>["scheduler"];
+  sizeObserver: LightboxDialogDependencies<Favorite>["sizeObserver"];
   viewport: LightboxDependencies<Favorite>["viewport"];
-  remoteMedia: LightboxDependencies<Favorite>["remoteMedia"];
+  remoteMedia: LightboxDependencies<Favorite>["remoteMedia"] & LightboxDialogDependencies<Favorite>["remoteMedia"];
   mediaResolver: LightboxDependencies<Favorite>["mediaResolver"];
-  lightboxActions: LightboxDependencies<Favorite>["actions"];
-  lightboxKeyBindings: LightboxDependencies<Favorite>["lightboxKeyBindings"];
+  lightboxActions: LightboxDialogDependencies<Favorite>["lightboxActions"];
+  lightboxKeyBindings: LightboxDialogDependencies<Favorite>["lightboxKeyBindings"];
   favoritesPreferences: Pick<AppPreferences["favorites"], "lightbox">;
   favoritesWorkspace: FavoritesWorkspace;
   favoritesService: Pick<FavoritesService, "isFavorited" | "actions" | "countFavoritesWithTag">;
@@ -39,9 +40,11 @@ export interface FavoritesLightboxDependencies {
   announce: (message: string) => void;
 }
 
-export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependencies): Omit<Lightbox<Favorite>, "open" | "prefetch"> & {
+export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependencies): {
+  lightbox: Lightbox<Favorite>;
   open: (favoritesSearch: Pick<FavoritesSearch, "matchedFavorites">, favorite: Favorite) => boolean;
   prefetch: (favoritesSearch: Pick<FavoritesSearch, "matchedFavorites">, favorite: Favorite) => void;
+  createView: () => HTMLElement;
 } {
   const {
     scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions, lightboxKeyBindings, favoritesPreferences, favoritesWorkspace,
@@ -72,10 +75,13 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
 
     show(favoritesSearch, findLandingFavorite(favorite, previousFavorites, favoritesSearch.matchedFavorites.peek()));
   };
-  const lightbox = createLightbox<Favorite>({
-    scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, actions: lightboxActions, lightboxKeyBindings, preferences: favoritesPreferences.lightbox,
+  const lightbox = createLightbox<Favorite>({ scheduler, viewport, remoteMedia, mediaResolver, preferences: favoritesPreferences.lightbox });
+  const createView = (): HTMLElement => {
+    const view = composeLightboxDialog<Favorite>({
+    scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightbox, lightboxActions, lightboxKeyBindings,
+    lightboxPreferences: favoritesPreferences.lightbox,
     locateItem: favorite => favoritesWorkspace.locate(favorite),
-    details: {
+    lightboxDetails: {
       isOpen: favoritesPreferences.lightbox.details.isOpen,
       createChild: favorite => h(FavoriteLightboxTags<Favorite>, {
           favorite, filters, tagCategoryLibrary,
@@ -134,7 +140,7 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
         reopen(readFavoritesLightboxSearch().undoAll()!);
       }
     }),
-    favorite: {
+    lightboxFavorite: {
       isFavorited: favorite => favoritesService.isFavorited(favorite.id),
       add: favorite => announceFavoriteAdd(favorite.id, {
         favoritesActions: { add: postId => favoritesService.actions.add(postId), isFavorited: postId => favoritesService.isFavorited(postId) }, announce
@@ -142,29 +148,28 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
     }
   });
 
+    view.style.setProperty(GLOW_COLOR_PROPERTY, "var(--fsg-color-tag)");
+    effect(() => {
+      const currentTagCategory = tagCategory.value;
+
+      if (currentTagCategory === undefined) {
+        delete view.dataset.tagCategory;
+      } else {
+        view.dataset.tagCategory = currentTagCategory;
+      }
+    });
+    return view;
+  };
+
   lightbox.closed.on((favorite): void => {
     favoritesWorkspace.reveal(favorite);
     favoritesLightboxSearch.value = undefined;
   });
   return {
-    ...lightbox,
+    lightbox,
     open,
     prefetch: (favoritesSearch, favorite): void => lightbox.prefetch(createListSequence(favoritesSearch), favorite),
-    createView: (): HTMLElement => {
-      const view = lightbox.createView();
-
-      view.style.setProperty(GLOW_COLOR_PROPERTY, "var(--fsg-color-tag)");
-      effect(() => {
-        const currentTagCategory = tagCategory.value;
-
-        if (currentTagCategory === undefined) {
-          delete view.dataset.tagCategory;
-        } else {
-          view.dataset.tagCategory = currentTagCategory;
-        }
-      });
-      return view;
-    }
+    createView
   };
 }
 

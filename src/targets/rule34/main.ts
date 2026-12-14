@@ -69,7 +69,7 @@ import { startBlobWorker } from "@/adapters/browser/worker/worker_utilities";
 
 declare const SCRIPT_VERSION: string;
 declare const USE_LOCAL_SERVER: boolean;
-declare const USE_USERSCRIPT_SANDBOX: boolean;
+declare const GM_xmlhttpRequest: unknown;
 
 interface Rule34Dependencies {
   fetch: typeof fetch;
@@ -137,7 +137,7 @@ function createRule34Dependencies(appMode: AppMode, rule34Document: Rule34Docume
     rule34CdnImageDecoderConfiguration: DEFAULT_RULE34_CDN_IMAGE_DECODER_CONFIGURATION,
     rule34CdnPreviewAspectRatioProberConfiguration: DEFAULT_RULE34_CDN_PREVIEW_ASPECT_RATIO_PROBER_CONFIGURATION
   }, {
-    fetch: boundFetch, fetchVideo: USE_USERSCRIPT_SANDBOX ? gmFetch : boundFetch, scheduler, loadImageElement, decodeBitmap,
+    fetch: boundFetch, fetchVideo: typeof GM_xmlhttpRequest === "function" ? gmFetch : boundFetch, scheduler, loadImageElement, decodeBitmap,
     decodeInWorker: workerImageDecoder.decode.bind(workerImageDecoder)
   });
   const mintMedia: MediaMinter = file => rule34CdnClient.mintMediaFromUrl(file);

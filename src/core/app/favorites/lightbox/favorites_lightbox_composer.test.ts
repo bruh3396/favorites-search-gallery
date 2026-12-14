@@ -1,11 +1,11 @@
 import { Mock, afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
-import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands/default_lightbox_key_bindings";
+import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/desktop/commands/default_lightbox_key_bindings";
 import { FavoriteAddResult } from "@/core/features/favorites/actions/favorite_add_result";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
-import { LightboxPositionClass } from "@/core/features/lightbox/navigation/lightbox_position";
+import { LightboxPositionClass } from "@/core/features/lightbox/desktop/navigation/lightbox_position";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
@@ -164,7 +164,7 @@ describe("composeFavoritesLightbox", () => {
 
     openAt(0);
     await chooseTagItem(view, "solo", "Search1");
-    expect([readActiveQuery(favoritesWorkspace), favoritesLightbox.isOpen.peek(), readShownId(view, copyId)]).toEqual(["solo", true, "1"]);
+    expect([readActiveQuery(favoritesWorkspace), favoritesLightbox.lightbox.isOpen.peek(), readShownId(view, copyId)]).toEqual(["solo", true, "1"]);
   });
 
   test("closes into a search of a tag in the grid", async() => {
@@ -172,7 +172,7 @@ describe("composeFavoritesLightbox", () => {
 
     openAt(0);
     await chooseTagItem(view, "solo", "Search in Grid1");
-    expect([readActiveQuery(favoritesWorkspace), favoritesLightbox.isOpen.peek()]).toEqual(["solo", false]);
+    expect([readActiveQuery(favoritesWorkspace), favoritesLightbox.lightbox.isOpen.peek()]).toEqual(["solo", false]);
   });
 
   test.each<{ landingName: string; tags: readonly string[]; index: number; landingId: string }>([
@@ -303,7 +303,7 @@ describe("composeFavoritesLightbox", () => {
     openAt(0);
     await flushMicrotasks();
     chooseMoreMenuItem(view, "Find in All");
-    expect([readActiveQuery(favoritesWorkspace), favoritesLightbox.isOpen.peek()]).toEqual(["", false]);
+    expect([readActiveQuery(favoritesWorkspace), favoritesLightbox.lightbox.isOpen.peek()]).toEqual(["", false]);
   });
 
   test("copies a tag with a message naming it", async() => {
@@ -328,7 +328,7 @@ describe("composeFavoritesLightbox", () => {
 
     openAt(0);
     await chooseTagItem(view, "smile", "Include2");
-    favoritesLightbox.close();
+    favoritesLightbox.lightbox.close();
     scheduler.advance(LONGER_THAN_ANY_DELAY);
     openAt(0);
     await chooseTagItem(view, "solo", "Exclude1");

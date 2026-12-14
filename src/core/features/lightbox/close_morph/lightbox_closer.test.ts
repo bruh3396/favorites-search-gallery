@@ -47,7 +47,7 @@ function setup(partialLightboxCloserDependencies: Partial<LightboxCloserDependen
   const lightboxCloser = new LightboxCloser<Post>({ locateFrameLimit: LOCATE_FRAME_LIMIT }, {
     scheduler,
     viewport: new MemoryViewport(),
-    lightboxNavigation: { currentItem: new Signal<Post | undefined>(POST), close },
+    lightbox: { currentItem: new Signal<Post | undefined>(POST), closeNow: close },
     shownMedia: new Signal<LightboxMediaElement | undefined>(createShownMedia()),
     canMorph: new Signal(true),
     morphDuration: new Signal(MORPH_DURATION),
@@ -107,7 +107,7 @@ describe("LightboxCloser", () => {
 
     test("closes without morphing with no current item", () => {
       const close = vi.fn();
-      const { lightboxCloser } = setup({ lightboxNavigation: { currentItem: new Signal<Post | undefined>(undefined), close } });
+      const { lightboxCloser } = setup({ lightbox: { currentItem: new Signal<Post | undefined>(undefined), closeNow: close } });
 
       lightboxCloser.close();
       expect(findStandIn()).toBeNull();

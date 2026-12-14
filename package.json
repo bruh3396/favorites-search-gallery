@@ -24,15 +24,13 @@
     "deepmerge-ts": "^8.0.2"
   },
   "scripts": {
-    "build": "npm run compile-scripts && node scripts/bin/build",
-    "build:scratch": "npm run compile-scripts && node scripts/bin/build scratch",
+    "build": "npm run compile-scripts && node scripts/bin/build/main",
     "electron": "npm run build &&electron dist/electron/launcher.js",
     "serve:builds": "http-server ../favorites-search-gallery-builds -p 8080 -c-1",
-    "build:demo-page": "node .storefront/recording/demo_page_builder.mjs",
     "typecheck": "tsc --project tsconfig.json --noEmit && tsc --project src/targets/electron/tsconfig.json --noEmit",
     "test": "vitest --run --coverage",
     "test:frozen-cobalt": "vitest --run --config checks/vitest.config.mts checks/frozen_cobalt.test.ts",
-    "check:siblings": "node scripts/bin/test_siblings",
+    "check:siblings": "node scripts/bin/sibling_test_check/main",
     "lint": "eslint src/",
     "sort-imports": "node checks/import_sorter.cjs src",
     "check:names": "node checks/convention_checker.cjs names",
@@ -41,13 +39,13 @@
     "check:conventions": "node checks/convention_checker.cjs",
     "find:roots": "node checks/root_finder/root_finder.cjs",
     "verify": "npm run test && npm run check:siblings && npm run typecheck && npm run lint",
-    "continuous-integration": "npm run build && node scripts/bin/check_runner",
+    "continuous-integration": "npm run build && node scripts/bin/check/main",
     "release-checks": "npm run continuous-integration && npm run test:frozen-cobalt",
-    "release": "npm run compile-scripts && node scripts/bin/release",
+    "release": "npm run compile-scripts && node scripts/bin/release/main",
     "release:patch": "npm run release -- patch",
     "release:minor": "npm run release -- minor",
     "release:major": "npm run release -- major",
-    "compile-scripts": "tsc --project scripts/tsconfig.json",
+    "compile-scripts": "node -e \"require('fs').rmSync('scripts/bin', { recursive: true, force: true })\" && tsc --project scripts/tsconfig.json",
     "visualize": "esbuild-visualizer --metadata dist/rule34/meta.json --template treemap --filename dist/rule34/stats.html --open"
   }
 }

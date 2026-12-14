@@ -23,7 +23,7 @@ import { CommandHandlers } from "@/core/ui/key_bindings/command_handlers";
 import { Confirmer } from "@/core/boundary/ports/confirmer/confirmer";
 import { DEFAULT_APP_FONT } from "@/core/ui/fonts/default_app_font";
 import { DEFAULT_FAVORITES_KEY_BINDINGS } from "@/core/app/favorites/commands/default_favorites_key_bindings";
-import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands/default_lightbox_key_bindings";
+import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/desktop/commands/default_lightbox_key_bindings";
 import DESKTOP_CSS from "@/core/ui/components/desktop/styles.css?inline";
 import FAVORITES_CSS from "@/core/app/favorites/styles.css?inline";
 import { Favorite } from "@/core/features/favorites/favorite";
@@ -32,7 +32,7 @@ import { FavoritesTool } from "@/core/app/favorites/favorites_tool";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { FileSaver } from "@/core/boundary/ports/file_saver/file_saver";
 import { HostPage } from "@/core/boundary/ports/host_page/host_page";
-import LIGHTBOX_CSS from "@/core/features/lightbox/styles.css?inline";
+import LIGHTBOX_CSS from "@/core/features/lightbox/desktop/styles.css?inline";
 import { LocalPosts } from "@/core/boundary/ports/local_posts/local_posts";
 import { LocalSnippets } from "@/core/boundary/ports/local_snippets/local_snippets";
 import { LocalTagCategories } from "@/core/boundary/ports/local_tag_categories/local_tag_categories";
@@ -186,10 +186,10 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
     favoritesService, tagCategoryLibrary, navigator, remotePages, announce, copyText
   });
   const pinnedPostIds = computed((): ReadonlySet<string> => {
-    const currentFavorite = favoritesLightbox.currentItem.value;
+    const currentFavorite = favoritesLightbox.lightbox.currentItem.value;
     return new Set(currentFavorite === undefined ? [] : [currentFavorite.id]);
   });
-  const paused = favoritesLightbox.isPresent;
+  const paused = favoritesLightbox.lightbox.isPresent;
   const thumbnailLoader = new ThumbnailLoader(DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, {
     remoteMedia, viewport, paused, thumbnailEvents: SILENT_THUMBNAIL_EVENTS
   });
@@ -276,7 +276,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         },
         searchInMatchingTab: query => favoritesWorkspace.searchInMatchingTab(query),
         prefetchLightbox: favorite => favoritesLightbox.prefetch(favoritesTab.search, favorite),
-        cancelLightboxPrefetch: () => favoritesLightbox.cancelPrefetch()
+        cancelLightboxPrefetch: () => favoritesLightbox.lightbox.cancelPrefetch()
       });
       const renderPanel = (favoritesTab: FavoritesTab): HTMLElement => composePanel(favoritesTab, grid);
       const renderSplitViewPanel = (favoritesTab: FavoritesTab): HTMLElement => composePanel(favoritesTab, splitViewFavoritesGridPreferences);

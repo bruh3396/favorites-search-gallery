@@ -1,6 +1,6 @@
 import { Mock, afterEach, describe, expect, test, vi } from "vitest";
 import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
-import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands/default_lightbox_key_bindings";
+import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/desktop/commands/default_lightbox_key_bindings";
 import { FavoriteAddResult } from "@/core/features/favorites/actions/favorite_add_result";
 import { ListSequence } from "@/core/features/lightbox/navigation/list_sequence";
 import { MediaResolver } from "@/core/domain/media/media_resolver";
@@ -31,7 +31,7 @@ async function setup(...tagsByPost: readonly string[]): Promise<Setup> {
   const open = vi.fn<(url: string) => void>();
   const copyText = vi.fn<(text: string, message: string) => void>();
   const add = vi.fn<(postId: string) => Promise<FavoriteAddResult>>(() => Promise.resolve("added"));
-  const lightbox = composePostListLightbox({
+  const postListLightbox = composePostListLightbox({
     scheduler: new MemoryScheduler(), sizeObserver: new MemorySizeObserver(), viewport: new MemoryViewport(), remoteMedia: new MemoryRemoteMedia(),
     mediaResolver: new MediaResolver(media => Promise.resolve(media)),
     lightboxActions: { openPostPage: vi.fn(), openOriginal: vi.fn(), download: vi.fn(), copyId: vi.fn() },
@@ -45,10 +45,10 @@ async function setup(...tagsByPost: readonly string[]): Promise<Setup> {
     copyText,
     announce: vi.fn()
   });
-  const { result: view } = render(document, () => lightbox.createView());
+  const { result: view } = render(document, () => postListLightbox.createView());
 
   document.body.append(view);
-  lightbox.open(new ListSequence(new Signal(posts)), posts[0]!);
+  postListLightbox.lightbox.open(new ListSequence(new Signal(posts)), posts[0]!);
   loaded.reach();
   await flushMicrotasks();
   return { view, open, copyText, add };

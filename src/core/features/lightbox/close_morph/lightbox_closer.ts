@@ -1,6 +1,6 @@
 import { Readable, Signal } from "@/core/utils/reactive/signal";
+import { Lightbox } from "@/core/features/lightbox/lightbox";
 import { LightboxMediaElement } from "@/core/features/lightbox/media/lightbox_media_element";
-import { LightboxNavigation } from "@/core/features/lightbox/navigation/lightbox_navigation";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
@@ -15,7 +15,7 @@ export const DEFAULT_LIGHTBOX_CLOSER_CONFIGURATION: LightboxCloserConfiguration 
 export interface LightboxCloserDependencies<T extends MediaItem> {
   scheduler: Pick<Scheduler, "requestFrame">;
   viewport: Pick<Viewport, "readDevicePixelRatio">;
-  lightboxNavigation: Pick<LightboxNavigation<T>, "currentItem" | "close">;
+  lightbox: Pick<Lightbox<T>, "currentItem" | "closeNow">;
   shownMedia: Readable<LightboxMediaElement | undefined>;
   canMorph: Readable<boolean>;
   morphDuration: Readable<number>;
@@ -31,12 +31,12 @@ export class LightboxCloser<T extends MediaItem> {
   }
 
   public close(): void {
-    const { scheduler, viewport, lightboxNavigation, shownMedia, canMorph, morphDuration, locateItem, isMorphing } = this.dependencies;
-    const item = lightboxNavigation.currentItem.peek();
+    const { scheduler, viewport, lightbox, shownMedia, canMorph, morphDuration, locateItem, isMorphing } = this.dependencies;
+    const item = lightbox.currentItem.peek();
     const source = shownMedia.peek();
 
     if (item === undefined || source === undefined || !canMorph.peek()) {
-      lightboxNavigation.close();
+      lightbox.closeNow();
       return;
     }
 
@@ -45,7 +45,7 @@ export class LightboxCloser<T extends MediaItem> {
     void morphLightboxMedia(
       source,
       { duration: morphDuration.peek(), pixelRatio: viewport.readDevicePixelRatio(), locateFrameLimit: this.configuration.locateFrameLimit, scheduler },
-      { close: () => lightboxNavigation.close(), locate: () => locateItem(item) }
+      { close: () => lightbox.closeNow(), locate: () => locateItem(item) }
     ).then(() => {
       this.morphCount -= 1;
       isMorphing.value = this.morphCount > 0;

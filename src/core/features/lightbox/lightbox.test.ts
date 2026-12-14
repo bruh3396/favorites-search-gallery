@@ -1,17 +1,16 @@
 import { Lightbox, createLightbox } from "@/core/features/lightbox/lightbox";
 import { Mock, afterEach, describe, expect, test, vi } from "vitest";
-import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/commands/default_lightbox_key_bindings";
 import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
 import { LightboxMode } from "@/core/features/lightbox/lightbox_mode";
 import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { MediaSequence } from "@/core/features/lightbox/navigation/media_sequence";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
-import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { NO_MEDIA } from "@/core/domain/media/media";
 import { Post } from "@/core/domain/post/post";
 import { Signal } from "@/core/utils/reactive/signal";
+import { Size } from "@/core/utils/geometry/size";
 import { createPost } from "@/testing/post";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 import { render } from "@/core/ui/h/h";
@@ -39,32 +38,24 @@ function setup(mode: LightboxMode = "full"): {
   };
   const lightbox = createLightbox<Post>({
     scheduler,
-    sizeObserver: new MemorySizeObserver(),
     viewport: new MemoryViewport(),
     remoteMedia,
     mediaResolver: new MediaResolver(media => remoteMedia.resolveMedia(media)),
-    actions: { openPostPage: vi.fn(), openOriginal: vi.fn(), download: vi.fn(), copyId: vi.fn() },
     preferences: {
       mode: new Signal(mode),
       volume: new KeyedStoredValue({ key: "volume", defaultValue: 1 }, { storedValueStorage: storage }),
       muted: new KeyedStoredValue({ key: "muted", defaultValue: false }, { storedValueStorage: storage })
-    },
-    lightboxKeyBindings: new Signal(DEFAULT_LIGHTBOX_KEY_BINDINGS),
-    locateItem: () => undefined
+    }
   });
   return { lightbox, scheduler, remoteMedia, mediaSequence, getNeighbors };
 }
 
-function createView(lightbox: Lightbox<Post>): HTMLElement {
-  const { result: view } = render(document, () => lightbox.createView());
-
-  document.body.append(view);
-  return view;
+function createStage(lightbox: Lightbox<Post>): () => void {
+  return render(document, () => lightbox.createStage(new Signal<Size>({ width: 0, height: 0 }))).dispose;
 }
 
 afterEach(() => {
   vi.restoreAllMocks();
-  document.body.replaceChildren();
 });
 
 describe("createLightbox", () => {
@@ -94,48 +85,66 @@ describe("createLightbox", () => {
     expect(lightbox.isOpen.value).toBe(false);
   });
 
-  test("loads a settled item and its neighbours", async() => {
-    const { lightbox, scheduler, remoteMedia, mediaSequence } = setup();
-    const decodeImage = vi.spyOn(remoteMedia, "decodeImage");
-
-    createView(lightbox);
-    lightbox.open(mediaSequence, IMAGE);
-    scheduler.advance(LONGER_THAN_ANY_DELAY);
-    await flushMicrotasks();
-    const decodeTarget = { size: { width: 1_024, height: 768 }, objectFit: "contain", resizeQuality: "low" };
-
-    expect(decodeImage).toHaveBeenNthCalledWith(1, IMAGE.media, expect.any(AbortSignal), decodeTarget);
-    expect(decodeImage).toHaveBeenNthCalledWith(2, NEIGHBOR.media, expect.any(AbortSignal), decodeTarget);
-  });
-
-  test("closes from its view and reports the item it closed on", () => {
-    const { lightbox, mediaSequence } = setup();
-    const closed = vi.fn();
-    const view = createView(lightbox);
-
-    lightbox.closed.on(closed);
-    lightbox.open(mediaSequence, IMAGE);
-    view.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
-    expect(lightbox.isOpen.value).toBe(false);
-    expect(closed).toHaveBeenCalledWith(IMAGE);
-  });
-
-  test("reports itself present while open", () => {
+  test("reports itself present while open or morphing closed", () => {
     const { lightbox, mediaSequence } = setup();
 
-    createView(lightbox);
     lightbox.open(mediaSequence, IMAGE);
-    expect(lightbox.isPresent.value).toBe(true);
-    lightbox.close();
-    expect(lightbox.isPresent.value).toBe(false);
+    const isPresentWhileOpen = lightbox.isPresent.value;
+
+    lightbox.isMorphing.value = true;
+    lightbox.closeNow();
+    const isPresentWhileMorphing = lightbox.isPresent.value;
+
+    lightbox.isMorphing.value = false;
+    expect([isPresentWhileOpen, isPresentWhileMorphing, lightbox.isPresent.value]).toEqual([true, true, false]);
+  });
+
+  describe("goToNext", () => {
+    test("steps to the next item in the sequence", async() => {
+      const { lightbox, mediaSequence } = setup();
+
+      vi.spyOn(mediaSequence, "getNext").mockResolvedValue(NEIGHBOR);
+      lightbox.open(mediaSequence, IMAGE);
+      await lightbox.goToNext();
+      expect(lightbox.currentItem.value).toBe(NEIGHBOR);
+    });
+  });
+
+  describe("goToPrevious", () => {
+    test("steps to the previous item in the sequence", async() => {
+      const { lightbox, mediaSequence } = setup();
+
+      vi.spyOn(mediaSequence, "getPrevious").mockResolvedValue(NEIGHBOR);
+      lightbox.open(mediaSequence, IMAGE);
+      await lightbox.goToPrevious();
+      expect(lightbox.currentItem.value).toBe(NEIGHBOR);
+    });
   });
 
   describe("close", () => {
-    test("closes through its view, as the close command does", () => {
+    test("hands the close to a registered handler, staying open until it closes", () => {
+      const { lightbox, mediaSequence } = setup();
+      const close = vi.fn();
+
+      lightbox.handleClose(close);
+      lightbox.open(mediaSequence, IMAGE);
+      lightbox.close();
+      expect([close.mock.calls.length, lightbox.isOpen.value]).toEqual([1, true]);
+    });
+
+    test("closes at once without a handler, even while a stage is live", () => {
+      const { lightbox, mediaSequence } = setup();
+
+      createStage(lightbox);
+      lightbox.open(mediaSequence, IMAGE);
+      lightbox.close();
+      expect(lightbox.isOpen.value).toBe(false);
+    });
+
+    test("closes at once and reports the item without a handler", () => {
       const { lightbox, mediaSequence } = setup();
       const closed = vi.fn();
 
-      createView(lightbox);
       lightbox.closed.on(closed);
       lightbox.open(mediaSequence, IMAGE);
       lightbox.close();
@@ -143,25 +152,56 @@ describe("createLightbox", () => {
       expect(closed).toHaveBeenCalledWith(IMAGE);
     });
 
-    test("closes without a view", () => {
+    test("closes at once after its handler is disposed", () => {
+      const { lightbox, mediaSequence } = setup();
+      const close = vi.fn();
+
+      lightbox.handleClose(close)();
+      lightbox.open(mediaSequence, IMAGE);
+      lightbox.close();
+      expect([close.mock.calls.length, lightbox.isOpen.value]).toEqual([0, false]);
+    });
+
+    test("keeps a newer handler when an older one is disposed", () => {
+      const { lightbox, mediaSequence } = setup();
+      const newerClose = vi.fn();
+      const disposeOlderClose = lightbox.handleClose(vi.fn());
+
+      lightbox.handleClose(newerClose);
+      disposeOlderClose();
+      lightbox.open(mediaSequence, IMAGE);
+      lightbox.close();
+      expect(newerClose).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("closeNow", () => {
+    test("closes and reports the item it closed on", () => {
       const { lightbox, mediaSequence } = setup();
       const closed = vi.fn();
 
+      createStage(lightbox);
       lightbox.closed.on(closed);
       lightbox.open(mediaSequence, IMAGE);
-      lightbox.close();
+      lightbox.closeNow();
       expect(lightbox.isOpen.value).toBe(false);
       expect(closed).toHaveBeenCalledWith(IMAGE);
     });
+  });
 
-    test("closes after its view is disposed", () => {
-      const { lightbox, mediaSequence } = setup();
-      const { dispose } = render(document, () => lightbox.createView());
+  describe("createStage", () => {
+    test("loads a settled item and its neighbours", async() => {
+      const { lightbox, scheduler, remoteMedia, mediaSequence } = setup();
+      const decodeImage = vi.spyOn(remoteMedia, "decodeImage");
 
-      dispose();
+      createStage(lightbox);
       lightbox.open(mediaSequence, IMAGE);
-      lightbox.close();
-      expect(lightbox.isOpen.value).toBe(false);
+      scheduler.advance(LONGER_THAN_ANY_DELAY);
+      await flushMicrotasks();
+      const decodeTarget = { size: { width: 1_024, height: 768 }, objectFit: "contain", resizeQuality: "low" };
+
+      expect(decodeImage).toHaveBeenNthCalledWith(1, IMAGE.media, expect.any(AbortSignal), decodeTarget);
+      expect(decodeImage).toHaveBeenNthCalledWith(2, NEIGHBOR.media, expect.any(AbortSignal), decodeTarget);
     });
   });
 
@@ -170,7 +210,7 @@ describe("createLightbox", () => {
       const { lightbox, remoteMedia, mediaSequence } = setup();
       const decodeImage = vi.spyOn(remoteMedia, "decodeImage");
 
-      createView(lightbox);
+      createStage(lightbox);
       lightbox.prefetch(mediaSequence, IMAGE);
       await flushMicrotasks();
       expect(decodeImage).toHaveBeenNthCalledWith(1, IMAGE.media, expect.any(AbortSignal), expect.anything());
@@ -191,7 +231,7 @@ describe("createLightbox", () => {
       const { lightbox, remoteMedia, mediaSequence } = setup();
       const decodeImage = vi.spyOn(remoteMedia, "decodeImage");
 
-      createView(lightbox);
+      createStage(lightbox);
       lightbox.prefetch(mediaSequence, IMAGE);
       lightbox.cancelPrefetch();
       await flushMicrotasks();

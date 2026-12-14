@@ -1,80 +1,68 @@
-import { LightboxDialogDependencies, composeLightboxDialog } from "@/core/features/lightbox/dialog/lightbox_dialog_composer";
+import { LightboxStage, LightboxStageDependencies, createLightboxStage } from "@/core/features/lightbox/lightbox_stage";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
-import { Child } from "@/core/ui/h/h";
-import { Emitter } from "@/core/utils/reactive/emitter";
-import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
-import { LightboxActions } from "@/core/features/lightbox/lightbox_actions";
-import { LightboxCommand } from "@/core/features/lightbox/commands/lightbox_command";
-import { LightboxDetails } from "@/core/features/lightbox/details/lightbox_details";
-import { LightboxFavorite } from "@/core/features/lightbox/lightbox_favorite";
 import { LightboxNavigation } from "@/core/features/lightbox/navigation/lightbox_navigation";
 import { LightboxPreferences } from "@/core/features/lightbox/lightbox_preferences";
 import { LightboxPrefetchList } from "@/core/features/lightbox/media/preloading/lightbox_prefetch_list";
 import { LightboxRetentionList } from "@/core/features/lightbox/media/preloading/lightbox_retention_list";
 import { MediaItem } from "@/core/domain/media/media_item";
-import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { MediaSequence } from "@/core/features/lightbox/navigation/media_sequence";
+import { MediaSequencePosition } from "@/core/features/lightbox/navigation/media_sequence_position";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
-import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
-import { Scheduler } from "@/core/utils/time/scheduler";
-import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
-import { Viewport } from "@/core/boundary/ports/viewport/viewport";
+import { Size } from "@/core/utils/geometry/size";
 import { hasMedia } from "@/core/domain/media/media";
-import { onCleanup } from "@/core/utils/reactive/scope";
 
 const SETTLE_DELAY = 75;
 const RETENTION_CAPACITY = 12;
 const PREFETCH_CAPACITY = 3;
 
 export interface LightboxDependencies<T extends MediaItem> {
-  scheduler: Pick<Scheduler, "schedule" | "requestFrame">;
-  sizeObserver: SizeObserver;
-  viewport: Pick<Viewport, "readDevicePixelRatio" | "readSize">;
-  remoteMedia: Pick<RemoteMedia, "resolvePreviewUrl" | "resolveOriginalUrl" | "decodeImage" | "loadOriginal">;
-  mediaResolver: Pick<MediaResolver, "resolve" | "readResolved" | "readMedia">;
-  actions: LightboxActions;
+  scheduler: LightboxStageDependencies<T>["scheduler"];
+  viewport: LightboxStageDependencies<T>["viewport"];
+  remoteMedia: LightboxStageDependencies<T>["remoteMedia"];
+  mediaResolver: LightboxStageDependencies<T>["mediaResolver"];
   preferences: LightboxPreferences;
-  lightboxKeyBindings: Readable<KeyBindings<LightboxCommand>>;
-  locateItem: (item: T) => Element | undefined;
-  details?: LightboxDetails<T>;
-  favorite?: LightboxFavorite<T>;
-  createTopStartChild?: (currentItem: Readable<T | undefined>) => Child;
-  listMoreMenuItems?: LightboxDialogDependencies<T>["listMoreMenuItems"];
 }
 
 export interface Lightbox<T extends MediaItem> {
   readonly isOpen: Readable<boolean>;
   readonly isPresent: Readable<boolean>;
   readonly currentItem: Readable<T | undefined>;
+  readonly sequence: Readable<MediaSequence<T> | undefined>;
+  readonly position: Readable<MediaSequencePosition | undefined>;
   readonly settled: Occurrence<T>;
   readonly closed: Occurrence<T>;
+  readonly isMorphing: Signal<boolean>;
   open(mediaSequence: MediaSequence<T>, item: T): boolean;
   prefetch(mediaSequence: MediaSequence<T>, item: T): void;
   cancelPrefetch(): void;
+  goToNext(): Promise<void>;
+  goToPrevious(): Promise<void>;
   close(): void;
-  createView(): HTMLElement;
+  closeNow(): void;
+  handleClose(close: () => void): () => void;
+  createStage(frameSize: Readable<Size>): LightboxStage;
   dispose(): void;
 }
 
 export function createLightbox<T extends MediaItem>(dependencies: LightboxDependencies<T>): Lightbox<T> {
-  const {
-    scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxKeyBindings, locateItem, createTopStartChild, listMoreMenuItems,
-    actions: lightboxActions, preferences: lightboxPreferences, details: lightboxDetails, favorite: lightboxFavorite
-  } = dependencies;
+  const { scheduler, viewport, remoteMedia, mediaResolver, preferences: lightboxPreferences } = dependencies;
   const lightboxNavigation = new LightboxNavigation<T>({ settleDelay: SETTLE_DELAY }, scheduler);
   const lightboxRetentionList = new LightboxRetentionList<T>({ capacity: RETENTION_CAPACITY }, lightboxNavigation);
   const lightboxPrefetchList = new LightboxPrefetchList<T>({ capacity: PREFETCH_CAPACITY });
-  const closeRequested = new Emitter<void>();
   const isMorphing = new Signal(false);
   const canShow = (item: T): boolean => hasMedia(item.media) && lightboxPreferences.mode.peek() !== "off";
   const stopCancellingPrefetchOnClose = lightboxNavigation.closed.on(() => lightboxPrefetchList.cancel());
-  let viewCount = 0;
+  const isPresent = computed(() => lightboxNavigation.isOpen.value || isMorphing.value);
+  let registeredClose: (() => void) | undefined;
   return {
     isOpen: lightboxNavigation.isOpen,
-    isPresent: computed(() => lightboxNavigation.isOpen.value || isMorphing.value),
+    isPresent,
     currentItem: lightboxNavigation.currentItem,
+    sequence: lightboxNavigation.sequence,
+    position: lightboxNavigation.position,
     settled: lightboxNavigation.settled,
     closed: lightboxNavigation.closed,
+    isMorphing,
     open: (mediaSequence, item): boolean => {
       if (!canShow(item)) {
         return false;
@@ -88,26 +76,29 @@ export function createLightbox<T extends MediaItem>(dependencies: LightboxDepend
       }
     },
     cancelPrefetch: (): void => lightboxPrefetchList.cancel(),
+    goToNext: (): Promise<void> => lightboxNavigation.goToNext(),
+    goToPrevious: (): Promise<void> => lightboxNavigation.goToPrevious(),
     close: (): void => {
-      if (viewCount > 0) {
-        closeRequested.emit();
-      } else {
+      if (registeredClose === undefined) {
         lightboxNavigation.close();
+      } else {
+        registeredClose();
       }
     },
-    createView: (): HTMLElement => {
-      viewCount += 1;
-      onCleanup(() => {
-        viewCount -= 1;
-      });
-      return composeLightboxDialog({
-        scheduler, sizeObserver, viewport, remoteMedia, locateItem, closeRequested, lightboxActions, lightboxDetails, lightboxFavorite,
-        lightboxPreferences, lightboxKeyBindings, mediaResolver, lightboxNavigation, createTopStartChild, listMoreMenuItems,
-        retainedItems: lightboxRetentionList.items,
-        prefetchedItems: lightboxPrefetchList.items,
-        isMorphing
-      });
+    closeNow: (): void => lightboxNavigation.close(),
+    handleClose: (close): (() => void) => {
+      registeredClose = close;
+      return (): void => {
+        if (registeredClose === close) {
+          registeredClose = undefined;
+        }
+      };
     },
+    createStage: (frameSize): LightboxStage => createLightboxStage<T>({
+      scheduler, viewport, remoteMedia, mediaResolver, lightboxNavigation, lightboxPreferences, isPresent, frameSize,
+      retainedItems: lightboxRetentionList.items,
+      prefetchedItems: lightboxPrefetchList.items
+    }),
     dispose: (): void => {
       stopCancellingPrefetchOnClose();
       lightboxRetentionList.dispose();

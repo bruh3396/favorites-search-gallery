@@ -27,7 +27,7 @@ function setup(): {
   const video = new Signal<HTMLVideoElement | undefined>(undefined);
   const { result: lightboxAutoplay, dispose } = createScope(() => new LightboxAutoplay(
     { interval: INTERVAL },
-    { scheduler, lightboxNavigation: { isOpen, currentItem, goToNext }, canCountDown, video }
+    { scheduler, lightbox: { isOpen, currentItem, goToNext }, canCountDown, video }
   ));
   return { lightboxAutoplay, dispose, scheduler, goToNext, isOpen, currentItem, canCountDown, video };
 }

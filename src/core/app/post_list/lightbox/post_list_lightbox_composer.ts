@@ -1,4 +1,5 @@
 import { Lightbox, LightboxDependencies, createLightbox } from "@/core/features/lightbox/lightbox";
+import { LightboxDialogDependencies, composeLightboxDialog } from "@/core/features/lightbox/desktop/dialog/lightbox_dialog_composer";
 import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { FavoritesActions } from "@/core/features/favorites/actions/favorites_actions";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
@@ -11,14 +12,14 @@ import { computed } from "@/core/utils/reactive/signal";
 import { h } from "@/core/ui/h/h";
 
 export interface PostListLightboxDependencies {
-  scheduler: LightboxDependencies<Post>["scheduler"];
-  sizeObserver: LightboxDependencies<Post>["sizeObserver"];
+  scheduler: LightboxDependencies<Post>["scheduler"] & LightboxDialogDependencies<Post>["scheduler"];
+  sizeObserver: LightboxDialogDependencies<Post>["sizeObserver"];
   viewport: LightboxDependencies<Post>["viewport"];
-  remoteMedia: LightboxDependencies<Post>["remoteMedia"];
+  remoteMedia: LightboxDependencies<Post>["remoteMedia"] & LightboxDialogDependencies<Post>["remoteMedia"];
   mediaResolver: LightboxDependencies<Post>["mediaResolver"];
-  lightboxActions: LightboxDependencies<Post>["actions"];
-  lightboxKeyBindings: LightboxDependencies<Post>["lightboxKeyBindings"];
-  locateItem: LightboxDependencies<Post>["locateItem"];
+  lightboxActions: LightboxDialogDependencies<Post>["lightboxActions"];
+  lightboxKeyBindings: LightboxDialogDependencies<Post>["lightboxKeyBindings"];
+  locateItem: LightboxDialogDependencies<Post>["locateItem"];
   postListPreferences: Pick<AppPreferences["postList"], "lightbox">;
   favoritesActions: Pick<FavoritesActions, "add" | "isFavorited">;
   tagCategoryLibrary: Pick<TagCategoryLibrary, "loaded" | "get" | "fetchMissing">;
@@ -28,27 +29,31 @@ export interface PostListLightboxDependencies {
   announce: (message: string) => void;
 }
 
-export function composePostListLightbox(dependencies: PostListLightboxDependencies): Lightbox<Post> {
+export function composePostListLightbox(dependencies: PostListLightboxDependencies): { lightbox: Lightbox<Post>; createView: () => HTMLElement } {
   const {
     scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions, lightboxKeyBindings, locateItem, postListPreferences, favoritesActions,
     tagCategoryLibrary, navigator, remotePages, copyText, announce
   } = dependencies;
-  return createLightbox<Post>({
-    scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, actions: lightboxActions, lightboxKeyBindings, locateItem,
-    preferences: postListPreferences.lightbox,
-    details: {
-      isOpen: postListPreferences.lightbox.details.isOpen,
-      createChild: post => h(PostListLightboxTags, {
-        tags: computed(() => post.value?.tags),
-        tagCategoryLibrary,
-        copyTag: tag => copyText(tag, `Copied ${tag}`),
-        openSearchPage: query => navigator.open(remotePages.searchUrl(query)),
-        openWikiPage: tag => navigator.open(remotePages.wikiUrl(tag))
-      })
-    },
-    favorite: {
-      isFavorited: post => favoritesActions.isFavorited(post.id),
-      add: post => announceFavoriteAdd(post.id, { favoritesActions, announce })
-    }
-  });
+  const lightbox = createLightbox<Post>({ scheduler, viewport, remoteMedia, mediaResolver, preferences: postListPreferences.lightbox });
+  return {
+    lightbox,
+    createView: (): HTMLElement => composeLightboxDialog<Post>({
+      scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightbox, lightboxActions, lightboxKeyBindings, locateItem,
+      lightboxPreferences: postListPreferences.lightbox,
+      lightboxDetails: {
+        isOpen: postListPreferences.lightbox.details.isOpen,
+        createChild: post => h(PostListLightboxTags, {
+          tags: computed(() => post.value?.tags),
+          tagCategoryLibrary,
+          copyTag: tag => copyText(tag, `Copied ${tag}`),
+          openSearchPage: query => navigator.open(remotePages.searchUrl(query)),
+          openWikiPage: tag => navigator.open(remotePages.wikiUrl(tag))
+        })
+      },
+      lightboxFavorite: {
+        isFavorited: post => favoritesActions.isFavorited(post.id),
+        add: post => announceFavoriteAdd(post.id, { favoritesActions, announce })
+      }
+    })
+  };
 }
