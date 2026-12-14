@@ -1,6 +1,6 @@
 import { HostPage } from "@/core/boundary/ports/host_page/host_page";
 import { SharedPreferences } from "@/core/app/shared/storage/shared_preferences";
-import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
+import { THEME_DEFINITIONS } from "@/core/ui/theme/theme";
 import { applyTheme } from "@/core/ui/theme/theme_applier";
 import { effect } from "@/core/utils/reactive/signal";
 

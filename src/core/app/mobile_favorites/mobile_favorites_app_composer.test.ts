@@ -26,7 +26,7 @@ import { MobileSuggestionListClass } from "@/core/app/mobile_favorites/search_ed
 import { Post } from "@/core/domain/post/post";
 import { PushDrawerClass } from "@/core/ui/components/mobile/push_drawer/push_drawer";
 import { StatusPillClass } from "@/core/ui/components/mobile/status_pill/status_pill";
-import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
+import { THEME_DEFINITIONS } from "@/core/ui/theme/theme";
 import { TagSuggesterClass } from "@/core/features/autocomplete/tag_suggester";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";

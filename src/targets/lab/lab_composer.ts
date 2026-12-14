@@ -6,7 +6,7 @@ import DESKTOP_CSS from "@/core/ui/components/desktop/styles.css?inline";
 import LAB_CSS from "@/targets/lab/lab.css?inline";
 import { MountableApp } from "@/core/app/shared/mountable_app";
 import { Signal } from "@/core/utils/reactive/signal";
-import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
+import { THEME_DEFINITIONS } from "@/core/ui/theme/theme";
 import UI_CSS from "@/core/ui/styles.css?inline";
 
 type LabTab = Parameters<LabShellProps["onActiveTabChange"]>[0];

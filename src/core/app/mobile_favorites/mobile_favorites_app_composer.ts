@@ -44,7 +44,7 @@ import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer"
 import { StatusPill } from "@/core/ui/components/mobile/status_pill/status_pill";
 import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
 import { SwitchedView } from "@/core/ui/components/shared/switched_view/switched_view";
-import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
+import { THEME_DEFINITIONS } from "@/core/ui/theme/theme";
 import { TabPanel } from "@/core/ui/components/shared/tabs/tab_panel";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { ToastNotice } from "@/core/ui/components/shared/toast_notice/toast_notice";

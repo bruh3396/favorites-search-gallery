@@ -35,7 +35,7 @@ import { SkeletonGridClass } from "@/core/ui/post_grid/skeleton_grid";
 import { SliderClass } from "@/core/ui/components/desktop/slider/slider";
 import { SnippetRowClass } from "@/core/features/snippets/snippet_row";
 import { SwitchClass } from "@/core/ui/components/desktop/switch/switch";
-import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
+import { THEME_DEFINITIONS } from "@/core/ui/theme/theme";
 import { TabStripClass } from "@/core/ui/components/desktop/tabs/tab_strip";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { ToastClass } from "@/core/ui/components/desktop/toast/toast";

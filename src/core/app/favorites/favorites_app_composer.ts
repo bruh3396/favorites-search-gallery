@@ -9,6 +9,7 @@ import { FavoritesServiceConfiguration, FavoritesServiceDependencies, createFavo
 import { FavoritesSnippetsDependencies, composeFavoritesSnippets } from "@/core/app/favorites/snippets/favorites_snippets_composer";
 import { FavoritesTab, createFavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
+import { THEME_DEFINITIONS, Theme } from "@/core/ui/theme/theme";
 import { h, render } from "@/core/ui/h/h";
 import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
 import AUTOCOMPLETE_CSS from "@/core/features/autocomplete/styles.css?inline";
@@ -53,9 +54,7 @@ import SNIPPETS_CSS from "@/core/features/snippets/styles.css?inline";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
-import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
-import { Theme } from "@/core/ui/theme/theme";
 import { Toast } from "@/core/ui/components/desktop/toast/toast";
 import { ToastNotice } from "@/core/ui/components/shared/toast_notice/toast_notice";
 import UI_CSS from "@/core/ui/styles.css?inline";

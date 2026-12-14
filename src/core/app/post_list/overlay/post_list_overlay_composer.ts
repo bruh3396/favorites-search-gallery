@@ -1,7 +1,8 @@
 import { Child, h } from "@/core/ui/h/h";
-import { FAVORITE_INDICATORS, FavoriteIndicator } from "@/core/ui/post_grid/tile/favorite_indicator";
+import { FAVORITE_INDICATORS, FAVORITE_INDICATOR_DEFINITIONS, FavoriteIndicator } from "@/core/ui/post_grid/tile/favorite_indicator";
+import { GRID_LAYOUT_KINDS, GRID_LAYOUT_KIND_DEFINITIONS, GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { LIGHTBOX_MODES, LIGHTBOX_MODE_DEFINITIONS, LightboxMode } from "@/core/features/lightbox/lightbox_mode";
-import { NATIVE_HEADER_MODES, NativeHeaderMode } from "@/core/app/post_list/overlay/native_header_mode";
+import { NATIVE_HEADER_MODES, NATIVE_HEADER_MODE_DEFINITIONS, NativeHeaderMode } from "@/core/app/post_list/overlay/native_header_mode";
 import { PostListAutocompleteDependencies, createPostListAutocomplete } from "@/core/app/post_list/autocomplete/post_list_autocomplete";
 import { ScrollHeading, ScrollHeadingConfiguration, updateScrollHeading } from "@/core/app/post_list/overlay/scroll_heading";
 import { Signal, computed, effect } from "@/core/utils/reactive/signal";
@@ -11,9 +12,7 @@ import { ApiConnection } from "@/core/features/api_connection/api_connection";
 import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { ControlChoice } from "@/core/ui/components/shared/control/control_choice";
 import { CycleTile } from "@/core/ui/components/desktop/cycle_tile/cycle_tile";
-import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { HostPostList } from "@/core/boundary/ports/host_post_list/host_post_list";
-import { Icon } from "@/core/ui/components/shared/icon/icon";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { POST_LIST_SETTING_RANGES } from "@/core/app/post_list/post_list_setting_ranges";
 import { PageStrip } from "@/core/ui/components/desktop/page_strip/page_strip";
@@ -57,17 +56,8 @@ export interface PostListOverlayDependencies {
   searchHistory: Pick<SearchHistory, "submittedQueries" | "record">;
 }
 
-const LAYOUT_CHOICES: readonly ControlChoice<GridLayoutKind>[] = [
-  { value: "column", label: "Column", icon: "layoutColumn" },
-  { value: "row", label: "Row", icon: "layoutRow" },
-  { value: "square", label: "Square", icon: "layoutSquare" },
-  { value: "flow", label: "Native", icon: "layoutFlow" }
-];
-const THUMBNAIL_QUALITY_ICONS: Readonly<Record<ThumbnailQuality, Icon>> = { low: "signalLow", medium: "signalMedium", high: "signalHigh" };
-const FAVORITE_INDICATOR_LABELS: Readonly<Record<FavoriteIndicator, string>> = { off: "Off", marked: "Marked", dimmed: "Dimmed" };
 const INFINITE_SCROLL_CHOICES: readonly ControlChoice<boolean>[] = [{ value: false, label: "Off" }, { value: true, label: "On" }];
 const NATIVE_SIDEBAR_VISIBLE_CHOICES: readonly ControlChoice<boolean>[] = [{ value: true, label: "Shown" }, { value: false, label: "Hidden" }];
-const NATIVE_HEADER_MODE_LABELS: Readonly<Record<NativeHeaderMode, string>> = { shown: "Shown", hidden: "Hidden", sticky: "Sticky" };
 const SCROLL_HEADING_CONFIGURATION: ScrollHeadingConfiguration = { turnDistance: 24 };
 
 export function composePostListOverlay(configuration: PostListOverlayConfiguration, dependencies: PostListOverlayDependencies): HTMLElement {
@@ -136,7 +126,7 @@ export function composePostListOverlay(configuration: PostListOverlayConfigurati
         }),
         h(CycleTile<NativeHeaderMode>, {
           icon: "panelTop", label: "Header",
-          controlChoices: NATIVE_HEADER_MODES.map(value => ({ value, label: NATIVE_HEADER_MODE_LABELS[value] })), offValue: "hidden",
+          controlChoices: NATIVE_HEADER_MODES.map(value => ({ value, label: NATIVE_HEADER_MODE_DEFINITIONS[value].label })), offValue: "hidden",
           value: postListPreferences.nativeHeaderMode, onValueChange: value => postListPreferences.nativeHeaderMode.set(value)
         }),
         h(CycleTile<boolean>, {
@@ -145,7 +135,7 @@ export function composePostListOverlay(configuration: PostListOverlayConfigurati
         }),
         h(CycleTile<FavoriteIndicator>, {
           icon: "heartFilled", label: "Favorites",
-          controlChoices: FAVORITE_INDICATORS.map(value => ({ value, label: FAVORITE_INDICATOR_LABELS[value] })), offValue: "off",
+          controlChoices: FAVORITE_INDICATORS.map(value => ({ value, label: FAVORITE_INDICATOR_DEFINITIONS[value].label })), offValue: "off",
           value: grid.favoriteIndicator, onValueChange: value => grid.favoriteIndicator.set(value)
         }),
         h(CycleTile<TileHeartVisibility>, {
@@ -156,12 +146,15 @@ export function composePostListOverlay(configuration: PostListOverlayConfigurati
         h(CycleTile<ThumbnailQuality>, {
           icon: "signalHigh", label: "Quality",
           controlChoices: THUMBNAIL_QUALITIES.map(value => ({
-            value, label: THUMBNAIL_QUALITY_DEFINITIONS[value].label, icon: THUMBNAIL_QUALITY_ICONS[value]
+            value, label: THUMBNAIL_QUALITY_DEFINITIONS[value].label, icon: THUMBNAIL_QUALITY_DEFINITIONS[value].icon
           })),
           value: grid.thumbnailQuality, onValueChange: value => grid.thumbnailQuality.set(value)
         }),
         h(CycleTile<GridLayoutKind>, {
-          icon: "layoutColumn", label: "Layout", controlChoices: LAYOUT_CHOICES,
+          icon: "layoutColumn", label: "Layout",
+          controlChoices: GRID_LAYOUT_KINDS.map(value => ({
+            value, label: GRID_LAYOUT_KIND_DEFINITIONS[value].label, icon: GRID_LAYOUT_KIND_DEFINITIONS[value].icon
+          })),
           value: grid.layout, onValueChange: value => grid.layout.set(value)
         }),
         h(CycleTile<boolean>, {

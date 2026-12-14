@@ -4,7 +4,6 @@ import { COLOR_SCHEMES, ColorScheme } from "@/core/boundary/environment/color_sc
 import { clamp, roundDownToMultiple, roundUpToMultiple } from "@/core/utils/number/number_utilities";
 import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { CommandHandlers } from "@/core/ui/key_bindings/command_handlers";
-import { FAVORITES_GRID_LAYOUT_KINDS } from "@/core/app/favorites/settings/favorites_grid_layout_kinds";
 import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/settings/favorites_setting_ranges";
 import { FAVORITES_SORT_KEYS } from "@/core/features/favorites/search/favorites_sort_key";
 import { Favorite } from "@/core/features/favorites/favorite";
@@ -14,6 +13,7 @@ import { FavoritesSearchOptions } from "@/core/features/favorites/search/favorit
 import { FavoritesTool } from "@/core/app/favorites/favorites_tool";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { FocusedFavoritesGridPreferences } from "@/core/app/favorites/settings/focused_favorites_grid_preferences";
+import { GRID_LAYOUT_KINDS } from "@/core/ui/post_grid/grid_layout_kind";
 import { GROUPABLE_TAG_CATEGORIES } from "@/core/app/favorites/workspace/groupable_tag_categories";
 import { LIGHTBOX_MODES } from "@/core/features/lightbox/lightbox_mode";
 import { POST_STATUS_FILTER_CHOICES } from "@/core/app/favorites/search_options/post_status_filter_choices";
@@ -103,7 +103,7 @@ export function createFavoritesCommandHandlers(
     toggleSplitViewTab: () => favoritesWorkspace.toggleSplitViewTab(),
     increaseTileSize: () => stepDown(columnCountSettingPreference, FAVORITES_SETTING_RANGES.columnCount),
     decreaseTileSize: () => stepUp(columnCountSettingPreference, FAVORITES_SETTING_RANGES.columnCount),
-    cycleLayout: () => layoutSettingPreference.set(findCycled(FAVORITES_GRID_LAYOUT_KINDS, layoutSettingPreference.peek())),
+    cycleLayout: () => layoutSettingPreference.set(findCycled(GRID_LAYOUT_KINDS, layoutSettingPreference.peek())),
     cycleThumbnailQuality: (): void => {
       favoritesGridPreferences.thumbnailQuality.set(findCycled(THUMBNAIL_QUALITIES, favoritesGridPreferences.thumbnailQuality.peek()));
     },

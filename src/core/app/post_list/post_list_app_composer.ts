@@ -47,7 +47,7 @@ import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer"
 import { SnippetLibrary } from "@/core/features/snippets/snippet_library";
 import { StoredValue } from "@/core/utils/storage/stored_value";
 import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
-import { THEME_DEFINITIONS } from "@/core/ui/theme/theme_definitions";
+import { THEME_DEFINITIONS } from "@/core/ui/theme/theme";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { Toast } from "@/core/ui/components/desktop/toast/toast";
 import { ToastNotice } from "@/core/ui/components/shared/toast_notice/toast_notice";

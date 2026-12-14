@@ -1,4 +1,5 @@
 import { TAG_CATEGORY_DEFINITIONS, TagCategory } from "@/core/domain/tag/tag_category";
+import { TERM_GROUP_SORT_KEYS, TERM_GROUP_SORT_KEY_DEFINITIONS, TermGroupSortKey } from "@/core/app/favorites/workspace/term_group_sort_key";
 import { Chip } from "@/core/ui/components/desktop/chip/chip";
 import { ControlChoice } from "@/core/ui/components/shared/control/control_choice";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
@@ -12,7 +13,6 @@ import { RATING_FILTER_CHOICES } from "@/core/app/favorites/search_options/ratin
 import { SelectChip } from "@/core/app/favorites/search_options/select_chip";
 import { SortChip } from "@/core/ui/components/desktop/sort_chip/sort_chip";
 import { SwitchedView } from "@/core/ui/components/shared/switched_view/switched_view";
-import { TermGroupSortKey } from "@/core/app/favorites/workspace/term_group_sort_key";
 import { ToggledView } from "@/core/ui/components/shared/toggled_view/toggled_view";
 import { computed } from "@/core/utils/reactive/signal";
 import { h } from "@/core/ui/h/h";
@@ -29,10 +29,8 @@ export interface FavoritesSearchOptionsRowDependencies {
   favoritesTab: Pick<FavoritesTab, "groupedTagCategory" | "isGrouped" | "groupSortKey" | "isGroupSortAscending" | "isGroupReordered">;
 }
 
-const TERM_GROUP_SORT_CHOICES: readonly ControlChoice<TermGroupSortKey>[] = [
-  { value: "count", label: "Count" },
-  { value: "name", label: "Name" }
-];
+const TERM_GROUP_SORT_CHOICES: readonly ControlChoice<TermGroupSortKey>[] = TERM_GROUP_SORT_KEYS
+  .map(termGroupSortKey => ({ value: termGroupSortKey, label: TERM_GROUP_SORT_KEY_DEFINITIONS[termGroupSortKey].label }));
 
 const VIEW_CHOICES: readonly ControlChoice<TagCategory | undefined>[] = [
   { value: undefined, label: "Posts" },

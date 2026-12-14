@@ -1,9 +1,11 @@
-export const THUMBNAIL_QUALITY_DEFINITIONS = {
-  low: { label: "Low" },
-  medium: { label: "Medium" },
-  high: { label: "High" }
-} as const;
+import { Icon } from "@/core/ui/components/shared/icon/icon";
 
-export type ThumbnailQuality = keyof typeof THUMBNAIL_QUALITY_DEFINITIONS;
+export const THUMBNAIL_QUALITIES = ["low", "medium", "high"] as const;
 
-export const THUMBNAIL_QUALITIES = Object.keys(THUMBNAIL_QUALITY_DEFINITIONS) as readonly ThumbnailQuality[];
+export type ThumbnailQuality = (typeof THUMBNAIL_QUALITIES)[number];
+
+export const THUMBNAIL_QUALITY_DEFINITIONS: Readonly<Record<ThumbnailQuality, { readonly label: string; readonly icon: Icon }>> = {
+  low: { label: "Low", icon: "signalLow" },
+  medium: { label: "Medium", icon: "signalMedium" },
+  high: { label: "High", icon: "signalHigh" }
+};
