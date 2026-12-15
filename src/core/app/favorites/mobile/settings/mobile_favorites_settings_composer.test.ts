@@ -1,7 +1,7 @@
 import { MobileFavoritesSettingsDependencies, composeMobileFavoritesSettings } from "@/core/app/favorites/mobile/settings/mobile_favorites_settings_composer";
 import { describe, expect, test, vi } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
 import { ColorScheme } from "@/core/boundary/environment/color_scheme";
+import { MOBILE_FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/mobile/mobile_favorites_app_storage_schema";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { Signal } from "@/core/utils/reactive/signal";
@@ -17,7 +17,11 @@ interface Setup {
 }
 
 function setup(): Setup {
-  const { mobileFavorites: mobileFavoritesPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["mobileFavorites"]);
+  const { mobileFavorites: mobileFavoritesPreferences } = createStoredTree(
+    MOBILE_FAVORITES_APP_STORAGE_SCHEMA.preferences,
+    new MemoryLocalKeyedValues(),
+    ["mobileFavorites"]
+  );
   const backStack: MobileFavoritesSettingsDependencies["backStack"] = {
     openLayer: vi.fn((open: Signal<boolean>) => {
       open.value = true;

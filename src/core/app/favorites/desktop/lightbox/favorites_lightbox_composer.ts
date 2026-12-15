@@ -1,13 +1,13 @@
 import { Lightbox, LightboxDependencies, createLightbox } from "@/core/features/lightbox/lightbox";
 import { LightboxDialogDependencies, composeLightboxDialog } from "@/core/features/lightbox/desktop/dialog/lightbox_dialog_composer";
 import { Signal, computed, effect } from "@/core/utils/reactive/signal";
-import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS } from "@/core/features/favorites/search/favorites_search_options";
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoriteLightboxFilters } from "@/core/app/favorites/desktop/lightbox/favorite_lightbox_filters";
 import { FavoriteLightboxTags } from "@/core/app/favorites/desktop/lightbox/favorite_lightbox_tags";
 import { FavoritesLightboxSearch } from "@/core/app/favorites/desktop/lightbox/favorites_lightbox_search";
+import { FavoritesPreferences } from "@/core/app/favorites/desktop/favorites_preferences";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
@@ -30,7 +30,7 @@ export interface FavoritesLightboxDependencies {
   mediaResolver: LightboxDependencies<Favorite>["mediaResolver"];
   lightboxActions: LightboxDialogDependencies<Favorite>["lightboxActions"];
   lightboxKeyBindings: LightboxDialogDependencies<Favorite>["lightboxKeyBindings"];
-  favoritesPreferences: Pick<AppPreferences["favorites"], "lightbox">;
+  favoritesPreferences: Pick<FavoritesPreferences, "lightbox">;
   favoritesWorkspace: FavoritesWorkspace;
   favoritesService: Pick<FavoritesService, "isFavorited" | "actions" | "countFavoritesWithTag">;
   tagCategoryLibrary: Pick<TagCategoryLibrary, "get" | "getMany">;

@@ -3,12 +3,12 @@ import { FavoritesCommandHandlersConfiguration, createFavoritesCommandHandlers }
 import { Mock, describe, expect, test, vi } from "vitest";
 import { SharedPreferences, createSharedPreferences } from "@/core/app/shared/storage/shared_preferences";
 import { Signal, computed } from "@/core/utils/reactive/signal";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
-import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { CommandHandlers } from "@/core/ui/key_bindings/command_handlers";
+import { FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/desktop/favorites_app_storage_schema";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesCommand } from "@/core/app/favorites/desktop/commands/favorites_command";
+import { FavoritesPreferences } from "@/core/app/favorites/desktop/favorites_preferences";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
@@ -26,7 +26,7 @@ import { toPostStatusMask } from "@/core/domain/post/post_status_mask";
 interface Setup {
   handlers: CommandHandlers<FavoritesCommand>;
   favoritesWorkspace: FavoritesWorkspace;
-  favoritesPreferences: AppPreferences["favorites"];
+  favoritesPreferences: FavoritesPreferences;
   sharedPreferences: SharedPreferences;
   favoritesTabStripVisible: StoredValue<boolean>;
   favoritesSearchOptionsVisible: StoredValue<boolean>;
@@ -38,10 +38,10 @@ interface Setup {
 
 function setup({ postCount = 0, userOwnsFavorites = true, cycleStep = 1 as FavoritesCommandHandlersConfiguration["cycleStep"] } = {}): Setup {
   const localKeyedValues = new MemoryLocalKeyedValues();
-  const favoritesPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]).favorites;
+  const favoritesPreferences = createStoredTree(FAVORITES_APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]).favorites;
   const sharedPreferences = createSharedPreferences(localKeyedValues, "light", { setColorScheme: vi.fn() });
   const { favoritesTabStripVisible, favoritesSearchOptionsVisible } = createStoredTree(
-    APP_STORAGE_SCHEMA.state,
+    FAVORITES_APP_STORAGE_SCHEMA.state,
     localKeyedValues,
     ["favoritesTabStripVisible", "favoritesSearchOptionsVisible"]
   );

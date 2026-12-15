@@ -1,6 +1,6 @@
 import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
 import { Emitter } from "@/core/utils/reactive/emitter";
+import { FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/desktop/favorites_app_storage_schema";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { MediaItem } from "@/core/domain/media/media_item";
@@ -48,7 +48,7 @@ interface SetupOptions {
 }
 
 function setup(posts: Post[], { categoryByTag = new Map(), countByTag = new Map() }: SetupOptions = {}): Setup {
-  const { grid: favoritesGridPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
+  const { grid: favoritesGridPreferences } = createStoredTree(FAVORITES_APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
   const sizeObserver = new MemorySizeObserver();
   const scheduler = new MemoryScheduler();
   const scrollContainer = document.createElement("div");

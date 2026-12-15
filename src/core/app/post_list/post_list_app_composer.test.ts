@@ -28,7 +28,7 @@ import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { TileHeartClass } from "@/core/ui/post_grid/tile/tile_heart";
 import { TokenClass } from "@/core/ui/components/desktop/token/token";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
-import { buildAppStoredValues } from "@/core/app/shared/storage/testing/app_stored_values_builder";
+import { buildAppStoredValues } from "@/core/app/testing/app_stored_values_builder";
 import { composePostListApp } from "@/core/app/post_list/post_list_app_composer";
 import { createPost } from "@/testing/post";
 import { createStoredValue } from "@/testing/stored_value";
@@ -168,7 +168,7 @@ describe("composePostListApp", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const posts = [createPost({ id: "1" })];
 
-    buildAppStoredValues(localKeyedValues).state.favorites.get("7").newFavoritePostIds.set(["1"]);
+    buildAppStoredValues(localKeyedValues).state.newFavorites.get("7").postIds.set(["1"]);
     (await mount(localKeyedValues, posts)).querySelector<HTMLButtonElement>(`.${TileHeartClass.button}`)!.click();
     await flushMicrotasks();
     const heart = (await mount(localKeyedValues, posts)).querySelector(`.${TileHeartClass.button}`)!;

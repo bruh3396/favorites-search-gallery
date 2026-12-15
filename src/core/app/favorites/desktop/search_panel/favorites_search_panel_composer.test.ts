@@ -1,9 +1,9 @@
 import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
 import { FavoritesTab, createFavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
 import { CountBadgeClass } from "@/core/ui/components/desktop/count_badge/count_badge";
 import { Emitter } from "@/core/utils/reactive/emitter";
+import { FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/desktop/favorites_app_storage_schema";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesCommand } from "@/core/app/favorites/desktop/commands/favorites_command";
@@ -73,8 +73,12 @@ interface SetupOptions {
 
 function setup(posts: Post[] = [], { userOwnsFavorites = true, snippets = [], layout, groupedTags = GROUPED_TAGS }: SetupOptions = {}): Setup {
   const favoritesSearchIndex = new FavoritesSearchIndex(new StringInterner());
-  const { grid: favoritesGridPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
-  const { favoritesSearchOptionsVisible } = createStoredTree(APP_STORAGE_SCHEMA.state, new MemoryLocalKeyedValues(), ["favoritesSearchOptionsVisible"]);
+  const { grid: favoritesGridPreferences } = createStoredTree(FAVORITES_APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
+  const { favoritesSearchOptionsVisible } = createStoredTree(
+    FAVORITES_APP_STORAGE_SCHEMA.state,
+    new MemoryLocalKeyedValues(),
+    ["favoritesSearchOptionsVisible"]
+  );
 
   favoritesSearchOptionsVisible.set(true);
   const watched = new Set<Element>();

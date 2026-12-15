@@ -1,6 +1,6 @@
 import { Mock, afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
 import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/desktop/commands/default_lightbox_key_bindings";
+import { FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/desktop/favorites_app_storage_schema";
 import { FavoriteAddResult } from "@/core/features/favorites/actions/favorite_add_result";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
@@ -43,7 +43,7 @@ interface Setup {
 function setup(tagsByFavorite: readonly string[]): Setup {
   const posts = tagsByFavorite.map((tags, index) => createPost({ id: String(index + 1), tags, media: { kind: "image", locator: `images/${index + 1}` } }));
   const favoritesSearchIndex = new FavoritesSearchIndex(new StringInterner());
-  const favoritesPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
+  const favoritesPreferences = createStoredTree(FAVORITES_APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
   const scheduler = new MemoryScheduler();
   const add = vi.fn<(favoriteId: string) => Promise<FavoriteAddResult>>(() => Promise.resolve("added"));
   const open = vi.fn<(url: string) => void>();
@@ -275,6 +275,27 @@ describe("composeFavoritesLightbox", () => {
 
     clickByText(view, "button", "Undo All");
     expect([excludedShownId, readActiveQuery(favoritesWorkspace), readShownId(view, copyId)]).toEqual(["2", "", "1"]);
+  });
+
+  test.each<{ buttonLabel: string }>([
+    { buttonLabel: "Remove smile" },
+    { buttonLabel: "Clear" },
+    { buttonLabel: "Undo (2)" },
+    { buttonLabel: "Undo All" }
+  ])("steps with keys again after pressing $buttonLabel", async({ buttonLabel }) => {
+    const { view, copyId, openAt } = setup(["solo smile", "solo", "duo"]);
+
+    openAt(0);
+    await chooseTagItem(view, "solo", "Include2");
+    await chooseTagItem(view, "smile", "Include1");
+    const button = [...view.querySelectorAll<HTMLElement>("button")]
+      .find(element => (element.getAttribute("aria-label") ?? element.textContent) === buttonLabel)!;
+
+    button.focus();
+    button.click();
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await flushMicrotasks();
+    expect(readShownId(view, copyId)).toBe("2");
   });
 
   test("clears the filters, staying on the favorite it shows", async() => {

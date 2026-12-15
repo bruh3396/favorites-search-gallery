@@ -1,11 +1,11 @@
 import { PostGridDependencies, composePostGrid } from "@/core/ui/post_grid/post_grid_composer";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { TileThumbnailBindingDependencies, createTileThumbnailBinding } from "@/core/features/thumbnails/tile_thumbnail_binding";
-import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { ContextMenuItem } from "@/core/ui/components/shared/context_menu/context_menu_item";
 import { DEFAULT_PIVOT_TAG_PICKER_CONFIGURATION } from "@/core/domain/tag/pivot_tag_picker";
 import { Emitter } from "@/core/utils/reactive/emitter";
 import { Favorite } from "@/core/features/favorites/favorite";
+import { FavoritesPreferences } from "@/core/app/favorites/desktop/favorites_preferences";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { Media } from "@/core/domain/media/media";
@@ -28,7 +28,7 @@ export interface FavoritesPostGridDependencies extends Pick<
   thumbnailLoader: Pick<ThumbnailLoader, "load" | "prefetch">;
   favoritesSearch: Pick<FavoritesSearch, "matchedFavorites">;
   favoritesService: Pick<FavoritesService, "hydrated" | "isFavorited" | "actions" | "countFavoritesWithTag">;
-  favoritesGridPreferences: AppPreferences["favorites"]["grid"];
+  favoritesGridPreferences: FavoritesPreferences["grid"];
   pinnedPostIds: Readable<ReadonlySet<string>>;
   mediaResolver: Pick<MediaResolver, "corrected" | "readMedia">;
   remotePages: Pick<RemotePages, "postUrl">;

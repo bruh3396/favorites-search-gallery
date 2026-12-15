@@ -1,11 +1,11 @@
 import { FavoritesPostGridDependencies, composeFavoritesPostGrid } from "@/core/app/favorites/desktop/search_panel/post_grid/favorites_post_grid_composer";
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { TAG_CATEGORY_DEFINITIONS, TagCategory } from "@/core/domain/tag/tag_category";
-import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { CountToggleButton } from "@/core/ui/components/desktop/count_toggle_button/count_toggle_button";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoriteAspectRatioRecorder } from "@/core/features/favorites/favorite_aspect_ratio_recorder";
 import { FavoritesCommand } from "@/core/app/favorites/desktop/commands/favorites_command";
+import { FavoritesPreferences } from "@/core/app/favorites/desktop/favorites_preferences";
 import { FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { FavoritesSearchPanel } from "@/core/app/favorites/desktop/search_panel/favorites_search_panel";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
@@ -47,7 +47,7 @@ export interface FavoritesSearchPanelDependencies {
     "loadState" | "searchable" | "tagCategoryGroupable" | "hydrated" | "getTagsStartingWith" | "countFavoritesWithTag" | "isFavorited" | "actions"
     | "groupFavoritesByTag"
   >;
-  favoritesGridPreferences: AppPreferences["favorites"]["grid"];
+  favoritesGridPreferences: FavoritesPreferences["grid"];
   favoritesSearchOptionsVisible: StoredValue<boolean>;
   keyBindings: Readable<Pick<KeyBindings<FavoritesCommand>, "toggleSearchOptions">>;
   searchHistory: Pick<SearchHistory, "submittedQueries" | "record">;

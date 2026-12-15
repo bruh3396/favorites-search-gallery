@@ -3,7 +3,6 @@ import { DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, ThumbnailLoader } from "@/core/
 import { PostListFeedEdge, PostListFeedEdgeProps } from "@/core/app/post_list/feed/post_list_feed_edge";
 import { Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
 import AUTOCOMPLETE_CSS from "@/core/features/autocomplete/styles.css?inline";
 import { AppRoot } from "@/core/ui/app_root/app_root";
 import { Button } from "@/core/ui/components/shared/button/button";
@@ -24,6 +23,7 @@ import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { MediaSequence } from "@/core/features/lightbox/navigation/media_sequence";
 import { MountableApp } from "@/core/app/shared/mountable_app";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
+import { POST_LIST_APP_STORAGE_SCHEMA } from "@/core/app/post_list/post_list_app_storage_schema";
 import POST_LIST_CSS from "@/core/app/post_list/styles.css?inline";
 import { Post } from "@/core/domain/post/post";
 import { PostActions } from "@/core/features/post_actions/post_actions";
@@ -41,6 +41,7 @@ import { RemoteTagCategories } from "@/core/boundary/ports/remote_tag_categories
 import { RemoteTagDictionary } from "@/core/boundary/ports/remote_tag_dictionary/remote_tag_dictionary";
 import { RemoteTagSuggestions } from "@/core/boundary/ports/remote_tag_suggestions/remote_tag_suggestions";
 import { SAMPLE_SNIPPETS } from "@/core/app/shared/sample_snippets";
+import { SHARED_STORAGE_SCHEMA } from "@/core/app/shared/storage/shared_storage_schema";
 import { SILENT_THUMBNAIL_EVENTS } from "@/core/boundary/ports/thumbnail_events/silent_thumbnail_events";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
@@ -109,14 +110,15 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
   } = dependencies;
   const appStorage = createAppStorage(storedValueStorage);
   const sharedPreferences = createSharedPreferences(appStorage.preferences, configuration.colorScheme, hostPage);
-  const { postList: postListPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, appStorage.preferences, ["postList"]);
-  const appState = createStoredTree(
-    APP_STORAGE_SCHEMA.state, appStorage.state,
-    ["postListDockCollapsed", "postListPageStripVisible", "postListSearchHistory", "favorites", "completedOneTimeActions"]
+  const { postList: postListPreferences } = createStoredTree(POST_LIST_APP_STORAGE_SCHEMA.preferences, appStorage.preferences, ["postList"]);
+  const { postListDockCollapsed, postListPageStripVisible, postListSearchHistory } = createStoredTree(POST_LIST_APP_STORAGE_SCHEMA.state, appStorage.state, ["postListDockCollapsed", "postListPageStripVisible", "postListSearchHistory"]);
+  const { newFavorites, completedOneTimeActions } = createStoredTree(
+    SHARED_STORAGE_SCHEMA.state,
+    appStorage.state,
+    ["newFavorites", "completedOneTimeActions"]
   );
-  const { postListDockCollapsed, postListPageStripVisible, postListSearchHistory, favorites: favoritesState, completedOneTimeActions } = appState;
   const searchHistory = new SearchHistory(DEFAULT_SEARCH_HISTORY_CONFIGURATION, { submittedQueries: postListSearchHistory });
-  const { newFavoritePostIds } = favoritesState.get(configuration.favoritesOwnerId);
+  const { postIds: newFavoritePostIds } = newFavorites.get(configuration.favoritesOwnerId);
   const { grid: postListGridPreferences } = postListPreferences;
   const { pageSize, searchQuery, initialPageIndex } = hostPostList;
   const initialPostListPage = hostPostList.readInitialPage();

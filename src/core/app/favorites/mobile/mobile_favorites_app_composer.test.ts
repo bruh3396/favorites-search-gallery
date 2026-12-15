@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createPost, createPosts } from "@/testing/post";
 import { AppRootClass } from "@/core/ui/app_root/app_root";
-import { FavoritesResultCountClass } from "@/core/app/favorites/mobile/search_results/favorites_result_count";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
 import { MemoryHistory } from "@/adapters/memory/ports/history/memory_history";
 import { MemoryHostPage } from "@/adapters/memory/ports/host_page/memory_host_page";
@@ -19,10 +18,11 @@ import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_schedu
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { MobileFavoritesDrawerClass } from "@/core/app/favorites/mobile/drawer/mobile_favorites_drawer";
-import { MobileFavoritesSearchBarClass } from "@/core/app/favorites/mobile/search_editor/mobile_favorites_search_bar";
-import { MobileFavoritesSearchResultsClass } from "@/core/app/favorites/mobile/search_results/mobile_favorites_search_results";
+import { MobileFavoritesResultCountClass } from "@/core/app/favorites/mobile/screen/mobile_favorites_result_count";
+import { MobileFavoritesSearchBarClass } from "@/core/app/favorites/mobile/screen/search_editor/mobile_favorites_search_bar";
+import { MobileFavoritesSearchResultsClass } from "@/core/app/favorites/mobile/screen/search_results/mobile_favorites_search_results";
 import { MobileProgressLineClass } from "@/core/ui/components/mobile/mobile_progress_line/mobile_progress_line";
-import { MobileSuggestionListClass } from "@/core/app/favorites/mobile/search_editor/mobile_suggestion_list";
+import { MobileSuggestionListClass } from "@/core/app/favorites/mobile/screen/search_editor/mobile_suggestion_list";
 import { Post } from "@/core/domain/post/post";
 import { PushDrawerClass } from "@/core/ui/components/mobile/push_drawer/push_drawer";
 import { StatusPillClass } from "@/core/ui/components/mobile/status_pill/status_pill";
@@ -30,7 +30,7 @@ import { THEME_DEFINITIONS } from "@/core/ui/theme/theme";
 import { TagSuggesterClass } from "@/core/features/autocomplete/tag_suggester";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
-import { buildAppStoredValues } from "@/core/app/shared/storage/testing/app_stored_values_builder";
+import { buildAppStoredValues } from "@/core/app/testing/app_stored_values_builder";
 import { composeMobileFavoritesApp } from "@/core/app/favorites/mobile/mobile_favorites_app_composer";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
@@ -320,7 +320,7 @@ describe("composeMobileFavoritesApp", () => {
     const { root } = mount(createPosts("1", "2", "3"));
 
     await flushMicrotasks();
-    expect([root.querySelectorAll(`.${TileClass.link}`).length, root.querySelector(`.${FavoritesResultCountClass.root}`)!.textContent])
+    expect([root.querySelectorAll(`.${TileClass.link}`).length, root.querySelector(`.${MobileFavoritesResultCountClass.root}`)!.textContent])
       .toEqual([3, "3Results"]);
   });
 });

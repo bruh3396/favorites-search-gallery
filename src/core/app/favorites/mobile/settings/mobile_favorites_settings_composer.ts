@@ -4,12 +4,12 @@ import { SettingsList, SettingsListProps } from "@/core/app/favorites/mobile/set
 import { THEMES, THEME_DEFINITIONS } from "@/core/ui/theme/theme";
 import { THUMBNAIL_QUALITIES, THUMBNAIL_QUALITY_DEFINITIONS } from "@/core/features/thumbnails/thumbnail_quality";
 import { TILE_SIZES, TILE_SIZE_DEFINITIONS, TileSize, readTileSize } from "@/core/app/favorites/mobile/settings/tile_size";
-import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { BackStack } from "@/core/ui/back_stack/back_stack";
 import { BottomSheet } from "@/core/ui/components/mobile/bottom_sheet/bottom_sheet";
 import { COLOR_SCHEMES } from "@/core/boundary/environment/color_scheme";
 import { COLOR_SCHEME_DEFINITIONS } from "@/core/ui/theme/color_scheme_definitions";
 import { ChoicePicker } from "@/core/ui/components/mobile/choice_picker/choice_picker";
+import { MobileFavoritesPreferences } from "@/core/app/favorites/mobile/mobile_favorites_preferences";
 import { Page } from "@/core/ui/components/mobile/page/page";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { SharedPreferences } from "@/core/app/shared/storage/shared_preferences";
@@ -23,7 +23,7 @@ type ChoiceSettingDescriptor = Parameters<SettingsListProps<MobileFavoritesSetti
 
 export interface MobileFavoritesSettingsDependencies {
   sharedPreferences: Pick<SharedPreferences, "postListEnabled" | "theme" | "colorScheme">;
-  mobileFavoritesPreferences: Pick<AppPreferences["mobileFavorites"], "grid">;
+  mobileFavoritesPreferences: Pick<MobileFavoritesPreferences, "grid">;
   open: Readable<boolean>;
   backStack: Pick<BackStack, "openLayer" | "back">;
   scheduler: Pick<Scheduler, "requestFrame">;

@@ -1,7 +1,7 @@
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { DEFAULT_FAVORITES_TAB_VIEW, FavoritesTabView } from "@/core/app/favorites/workspace/favorites_tab_view";
 import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
+import { FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/desktop/favorites_app_storage_schema";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
@@ -66,7 +66,7 @@ function setup(
   const favoritesSearch = buildFavoritesSearch(favoritesSearchIndex, { query });
 
   favoritesSearch.start();
-  const { grid: favoritesGridPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
+  const { grid: favoritesGridPreferences } = createStoredTree(FAVORITES_APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["favorites"]).favorites;
 
   if (columnCount !== undefined) {
     favoritesGridPreferences.columnCount.set(columnCount);

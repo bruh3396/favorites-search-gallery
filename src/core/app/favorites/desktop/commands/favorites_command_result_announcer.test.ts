@@ -1,8 +1,8 @@
 import { FAVORITES_COMMAND_DEFINITIONS, FavoritesCommand } from "@/core/app/favorites/desktop/commands/favorites_command";
 import { describe, expect, test, vi } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
-import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { CommandHandlers } from "@/core/ui/key_bindings/command_handlers";
+import { FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/desktop/favorites_app_storage_schema";
+import { FavoritesPreferences } from "@/core/app/favorites/desktop/favorites_preferences";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { Signal } from "@/core/utils/reactive/signal";
 import { announceFavoritesCommandResults } from "@/core/app/favorites/desktop/commands/favorites_command_result_announcer";
@@ -15,12 +15,12 @@ const FAVORITES_COMMANDS = Object.keys(FAVORITES_COMMAND_DEFINITIONS) as Favorit
 
 function setup(): {
   announcedHandlers: CommandHandlers<FavoritesCommand>;
-  favoritesPreferences: AppPreferences["favorites"];
+  favoritesPreferences: FavoritesPreferences;
   runCommands: FavoritesCommand[];
   announcements: string[];
 } {
   const localKeyedValues = new MemoryLocalKeyedValues();
-  const { favorites: favoritesPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]);
+  const { favorites: favoritesPreferences } = createStoredTree(FAVORITES_APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]);
   const focusedFavoritesGridPreferences = createFocusedFavoritesGridPreferences({
     favoritesWorkspace: { splitViewTabActive: new Signal(false) }, favoritesPreferences
   });

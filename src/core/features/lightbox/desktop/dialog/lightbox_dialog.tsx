@@ -21,17 +21,23 @@ export interface LightboxDialogProps {
 
 export function LightboxDialog(props: LightboxDialogProps): HTMLDialogElement {
   const { lightboxOverlayVisibility, handlers, simple, detailsOpen } = props;
+  const focusDialog = (): void => dialog.focus({ preventScroll: true });
   const dialog = (
     <dialog
       className={LightboxDialogClass.root}
       aria-label="Gallery"
       tabIndex={-1}
       onClose={handlers.close}
+      onClick={() => {
+        if (dialog.open && !dialog.contains(dialog.ownerDocument.activeElement)) {
+          focusDialog();
+        }
+      }}
       onPointermove={() => lightboxOverlayVisibility.wake()}
       onPointerleave={() => lightboxOverlayVisibility.leave()}
       {...props.lightboxMouseListeners}
     >
-      {props.renderFrame(() => dialog.focus({ preventScroll: true }))}
+      {props.renderFrame(focusDialog)}
     </dialog>
   ) as HTMLDialogElement;
 
@@ -41,7 +47,7 @@ export function LightboxDialog(props: LightboxDialogProps): HTMLDialogElement {
       return;
     }
     dialog.showModal();
-    dialog.focus({ preventScroll: true });
+    focusDialog();
     lightboxOverlayVisibility.wake();
   });
   effect(() => dialog.toggleAttribute("data-idle", !lightboxOverlayVisibility.visible.value));

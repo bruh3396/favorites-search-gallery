@@ -2,12 +2,12 @@ import { ALL_POST_STATUSES_MASK, PostStatusMask } from "@/core/domain/post/post_
 import { ALL_RATINGS_MASK, RatingMask } from "@/core/domain/post/rating_mask";
 import { COLOR_SCHEMES, ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { clamp, roundDownToMultiple, roundUpToMultiple } from "@/core/utils/number/number_utilities";
-import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { CommandHandlers } from "@/core/ui/key_bindings/command_handlers";
 import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/desktop/side_panels/settings/favorites_setting_ranges";
 import { FAVORITES_SORT_KEYS } from "@/core/features/favorites/search/favorites_sort_key";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesCommand } from "@/core/app/favorites/desktop/commands/favorites_command";
+import { FavoritesPreferences } from "@/core/app/favorites/desktop/favorites_preferences";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
 import { FavoritesSidePanelId } from "@/core/app/favorites/desktop/side_panels/favorites_side_panel_id";
@@ -40,7 +40,7 @@ export interface FavoritesCommandHandlersDependencies {
     FavoritesWorkspace,
     "activeFavoritesTab" | "activeFavoritesSearch" | "focusSearch" | "openBlankTab" | "closeActiveTab" | "activateRelativeTab" | "toggleSplitViewTab"
   >;
-  favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "lightbox" | "nativeHeaderVisible" | "activeSidePanel">;
+  favoritesPreferences: Pick<FavoritesPreferences, "grid" | "lightbox" | "nativeHeaderVisible" | "activeSidePanel">;
   focusedFavoritesGridPreferences: FocusedFavoritesGridPreferences;
   sharedPreferences: Pick<SharedPreferences, "theme" | "colorScheme" | "glassEnabled" | "postListEnabled">;
   favoritesTabStripVisible: StoredValue<boolean>;

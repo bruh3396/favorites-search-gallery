@@ -1,5 +1,5 @@
 import { describe, expect, onTestFinished, test, vi } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
+import { APP_STORAGE_SCHEMA } from "@/core/app/app_storage_schema";
 import { ActivityBarClass } from "@/core/ui/components/desktop/activity_bar/activity_bar";
 import { AppRootClass } from "@/core/ui/app_root/app_root";
 import { FavoritesAppClass } from "@/core/app/favorites/desktop/favorites_app";
@@ -41,7 +41,7 @@ import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { ToastClass } from "@/core/ui/components/desktop/toast/toast";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
-import { buildAppStoredValues } from "@/core/app/shared/storage/testing/app_stored_values_builder";
+import { buildAppStoredValues } from "@/core/app/testing/app_stored_values_builder";
 import { composeFavoritesApp } from "@/core/app/favorites/desktop/favorites_app_composer";
 import { createPost } from "@/testing/post";
 import { createSnippet } from "@/testing/snippet";
@@ -363,16 +363,22 @@ describe("composeFavoritesApp", () => {
     seededPreferences.shared.theme.set("forest");
     seededPreferences.favorites.grid.layout.set("flow");
     seededPreferences.postList.grid.columnCount.set(7);
+    seededPreferences.mobileFavorites.grid.columnCount.set(2);
     const root = mount(localKeyedValues);
-    const { shared, favorites, postList } = APP_STORAGE_SCHEMA.preferences;
+    const { shared, favorites, postList, mobileFavorites } = APP_STORAGE_SCHEMA.preferences;
     const { lightColors: lightThemeColors, darkColors: darkThemeColors } = THEME_DEFINITIONS[shared.theme.defaultValue];
 
     clickResetSettings(root);
     const resetPreferences = buildAppStoredValues(localKeyedValues).preferences;
 
     expect(readThemeAccent(root)).toBe(`light-dark(${lightThemeColors.accent}, ${darkThemeColors.accent})`);
-    expect([resetPreferences.shared.theme.value, resetPreferences.favorites.grid.layout.value, resetPreferences.postList.grid.columnCount.value])
-      .toEqual([shared.theme.defaultValue, favorites.grid.layout.defaultValue, postList.grid.columnCount.defaultValue]);
+    expect([
+      resetPreferences.shared.theme.value, resetPreferences.favorites.grid.layout.value,
+      resetPreferences.postList.grid.columnCount.value, resetPreferences.mobileFavorites.grid.columnCount.value
+    ]).toEqual([
+      shared.theme.defaultValue, favorites.grid.layout.defaultValue,
+      postList.grid.columnCount.defaultValue, mobileFavorites.grid.columnCount.defaultValue
+    ]);
   });
 
   test("changes nothing when the reset is declined", () => {

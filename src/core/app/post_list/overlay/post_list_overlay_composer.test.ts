@@ -1,17 +1,17 @@
 import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
 import { Mock, afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
-import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
-import { AppState } from "@/core/app/shared/storage/app_state";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
 import { MemoryRemotePages } from "@/adapters/memory/ports/remote_pages/memory_remote_pages";
 import { MemoryRemoteTagSuggestions } from "@/adapters/memory/ports/remote_tag_suggestions/memory_remote_tag_suggestions";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
+import { POST_LIST_APP_STORAGE_SCHEMA } from "@/core/app/post_list/post_list_app_storage_schema";
 import { PostListPage } from "@/core/domain/post_list/post_list_page";
 import { PostListPager } from "@/core/app/post_list/pager/post_list_pager";
+import { PostListPreferences } from "@/core/app/post_list/post_list_preferences";
 import { Signal } from "@/core/utils/reactive/signal";
+import { StoredTree } from "@/core/utils/storage/stored_tree";
 import { composePostListOverlay } from "@/core/app/post_list/overlay/post_list_overlay_composer";
 import { createApiConnection } from "@/core/features/api_connection/api_connection";
 import { createPostListService } from "@/core/features/post_list/post_list_service";
@@ -24,8 +24,8 @@ import { render } from "@/core/ui/h/h";
 interface Setup {
   element: HTMLElement;
   navigator: MemoryNavigator;
-  postListPreferences: AppPreferences["postList"];
-  appState: Pick<AppState, "postListDockCollapsed" | "postListPageStripVisible" | "postListSearchHistory">;
+  postListPreferences: PostListPreferences;
+  appState: StoredTree<typeof POST_LIST_APP_STORAGE_SCHEMA.state>;
   postListPager: PostListPager;
   scheduler: MemoryScheduler;
   viewportTop: Signal<number>;
@@ -44,8 +44,12 @@ interface PendingFetch {
 
 async function setup(): Promise<Setup> {
   const localKeyedValues = new MemoryLocalKeyedValues();
-  const { postList: postListPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["postList"]);
-  const appState = createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["postListDockCollapsed", "postListPageStripVisible", "postListSearchHistory"]);
+  const { postList: postListPreferences } = createStoredTree(POST_LIST_APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["postList"]);
+  const appState = createStoredTree(
+    POST_LIST_APP_STORAGE_SCHEMA.state,
+    localKeyedValues,
+    ["postListDockCollapsed", "postListPageStripVisible", "postListSearchHistory"]
+  );
 
   postListPreferences.infiniteScrollEnabled.set(false);
   appState.postListDockCollapsed.set(false);

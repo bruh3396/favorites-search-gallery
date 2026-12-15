@@ -11,7 +11,6 @@ import { FavoritesTab, createFavoritesTab } from "@/core/app/favorites/workspace
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { THEME_DEFINITIONS, Theme } from "@/core/ui/theme/theme";
 import { h, render } from "@/core/ui/h/h";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
 import AUTOCOMPLETE_CSS from "@/core/features/autocomplete/styles.css?inline";
 import { AppRoot } from "@/core/ui/app_root/app_root";
 import BULK_DOWNLOAD_CSS from "@/core/features/bulk_download/styles.css?inline";
@@ -25,7 +24,9 @@ import { DEFAULT_APP_FONT } from "@/core/ui/fonts/default_app_font";
 import { DEFAULT_FAVORITES_KEY_BINDINGS } from "@/core/app/favorites/desktop/commands/default_favorites_key_bindings";
 import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/desktop/commands/default_lightbox_key_bindings";
 import DESKTOP_CSS from "@/core/ui/components/desktop/styles.css?inline";
+import { FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/desktop/favorites_app_storage_schema";
 import FAVORITES_CSS from "@/core/app/favorites/desktop/styles.css?inline";
+import { FAVORITES_STORAGE_SCHEMA } from "@/core/app/favorites/favorites_storage_schema";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesApp } from "@/core/app/favorites/desktop/favorites_app";
 import { FavoritesSidePanelId } from "@/core/app/favorites/desktop/side_panels/favorites_side_panel_id";
@@ -49,6 +50,7 @@ import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { RemoteTagDictionary } from "@/core/boundary/ports/remote_tag_dictionary/remote_tag_dictionary";
 import { SAMPLE_SNIPPETS } from "@/core/app/shared/sample_snippets";
 import SHARED_CSS from "@/core/app/shared/styles.css?inline";
+import { SHARED_STORAGE_SCHEMA } from "@/core/app/shared/storage/shared_storage_schema";
 import { SILENT_THUMBNAIL_EVENTS } from "@/core/boundary/ports/thumbnail_events/silent_thumbnail_events";
 import SNIPPETS_CSS from "@/core/features/snippets/styles.css?inline";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
@@ -117,13 +119,22 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const { scheduler, randomSource, hostPage, navigator, fileSaver, sizeObserver, viewport, visibilityObserver, clipboard, confirmer } = dependencies;
   const appStorage = createAppStorage(storedValueStorage);
   const sharedPreferences = createSharedPreferences(appStorage.preferences, colorScheme, hostPage);
-  const appPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, appStorage.preferences, ["favorites", "postList"]);
-  const { favorites: favoritesPreferences, postList: postListPreferences } = appPreferences;
-  const appState = createStoredTree(
-    APP_STORAGE_SCHEMA.state, appStorage.state,
-    ["favorites", "favoritesSearchHistory", "favoritesTabStripVisible", "favoritesSearchOptionsVisible", "completedOneTimeActions"]
+  const { favorites: favoritesPreferences } = createStoredTree(FAVORITES_APP_STORAGE_SCHEMA.preferences, appStorage.preferences, ["favorites"]);
+  const { favorites: favoritesState, favoritesSearchHistory } = createStoredTree(
+    FAVORITES_STORAGE_SCHEMA.state,
+    appStorage.state,
+    ["favorites", "favoritesSearchHistory"]
   );
-  const { favorites: favoritesState, favoritesSearchHistory, favoritesTabStripVisible, favoritesSearchOptionsVisible, completedOneTimeActions } = appState;
+  const { favoritesTabStripVisible, favoritesSearchOptionsVisible } = createStoredTree(
+    FAVORITES_APP_STORAGE_SCHEMA.state,
+    appStorage.state,
+    ["favoritesTabStripVisible", "favoritesSearchOptionsVisible"]
+  );
+  const { newFavorites, completedOneTimeActions } = createStoredTree(
+    SHARED_STORAGE_SCHEMA.state,
+    appStorage.state,
+    ["newFavorites", "completedOneTimeActions"]
+  );
   const ownerState = favoritesState.get(favoritesOwnerId);
   const searchHistory = new SearchHistory(DEFAULT_SEARCH_HISTORY_CONFIGURATION, { submittedQueries: favoritesSearchHistory });
   const tagCategoryLibrary = new TagCategoryLibrary({ localTagCategories, remoteTagDictionary });
@@ -136,7 +147,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   }, {
     localFavorites, remoteFavorites, remotePages, scheduler, postLibrary, randomSource,
     tagCategoryLookup: tagCategoryLibrary.get, tagCategoriesLoaded: tagCategoryLibrary.loaded, tagCategoriesSaved: tagCategoryLibrary.saved,
-    newFavoritePostIds: ownerState.newFavoritePostIds
+    newFavoritePostIds: newFavorites.get(favoritesOwnerId).postIds
   });
   const favoritesWorkspace = new FavoritesWorkspace({
     favoritesWorkspaceSnapshot: ownerState.workspace, randomSource,
@@ -216,10 +227,13 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
   const renderViewBySidePanel: Record<FavoritesSidePanelId, () => HTMLElement> = {
     settings: () => composeFavoritesSettings({
       favoritesSettingDescriptors, splitViewTabActive: favoritesWorkspace.splitViewTabActive, confirmer,
-      resetSettings: () => resetStoredTree({ sharedPreferences, favoritesPreferences, postListPreferences }, [
-        sharedPreferences.colorScheme, sharedPreferences.lightboxKeyBindingOverrides,
-        favoritesPreferences.activeSidePanel, favoritesPreferences.keyBindingOverrides
-      ])
+      resetSettings: () => {
+        resetStoredTree({ sharedPreferences, favoritesPreferences }, [
+          sharedPreferences.colorScheme, sharedPreferences.lightboxKeyBindingOverrides,
+          favoritesPreferences.activeSidePanel, favoritesPreferences.keyBindingOverrides
+        ]);
+        appStorage.retainPreferences({ ...SHARED_STORAGE_SCHEMA.preferences, ...FAVORITES_APP_STORAGE_SCHEMA.preferences });
+      }
     }),
     keyBindings: () => composeFavoritesKeyBindings({
       keyBindings, keyBindingOverrides: favoritesPreferences.keyBindingOverrides,

@@ -1,5 +1,4 @@
 import { Mock, afterEach, describe, expect, test, vi } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
 import { DEFAULT_LIGHTBOX_KEY_BINDINGS } from "@/core/features/lightbox/desktop/commands/default_lightbox_key_bindings";
 import { FavoriteAddResult } from "@/core/features/favorites/actions/favorite_add_result";
 import { ListSequence } from "@/core/features/lightbox/navigation/list_sequence";
@@ -10,6 +9,7 @@ import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_schedu
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { Milestone } from "@/core/utils/reactive/milestone";
+import { POST_LIST_APP_STORAGE_SCHEMA } from "@/core/app/post_list/post_list_app_storage_schema";
 import { Signal } from "@/core/utils/reactive/signal";
 import { composePostListLightbox } from "@/core/app/post_list/lightbox/post_list_lightbox_composer";
 import { createPost } from "@/testing/post";
@@ -26,7 +26,7 @@ interface Setup {
 
 async function setup(...tagsByPost: readonly string[]): Promise<Setup> {
   const posts = tagsByPost.map((tags, index) => createPost({ id: String(index + 1), tags, media: { kind: "image", locator: `images/${index + 1}` } }));
-  const postListPreferences = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["postList"]).postList;
+  const postListPreferences = createStoredTree(POST_LIST_APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["postList"]).postList;
   const loaded = new Milestone();
   const open = vi.fn<(url: string) => void>();
   const copyText = vi.fn<(text: string, message: string) => void>();

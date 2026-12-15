@@ -1,12 +1,12 @@
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { ActivityBar } from "@/core/ui/components/desktop/activity_bar/activity_bar";
 import { AppMark } from "@/core/ui/app_mark/app_mark";
-import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { ContextMenu } from "@/core/ui/components/shared/context_menu/context_menu";
 import { ContextMenuItem } from "@/core/ui/components/shared/context_menu/context_menu_item";
 import { CountToggleButton } from "@/core/ui/components/desktop/count_toggle_button/count_toggle_button";
 import { FAVORITES_SIDE_PANEL_DEFINITIONS } from "@/core/app/favorites/desktop/side_panels/favorites_side_panel_definitions";
 import { FavoritesCommand } from "@/core/app/favorites/desktop/commands/favorites_command";
+import { FavoritesPreferences } from "@/core/app/favorites/desktop/favorites_preferences";
 import { FavoritesSidePanelId } from "@/core/app/favorites/desktop/side_panels/favorites_side_panel_id";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { HELP_LINKS } from "@/core/app/shared/help_links";
@@ -24,7 +24,7 @@ export interface FavoritesActivityBarConfiguration {
 }
 
 export interface FavoritesActivityBarDependencies {
-  favoritesPreferences: Pick<AppPreferences["favorites"], "activeSidePanel" | "nativeHeaderVisible">;
+  favoritesPreferences: Pick<FavoritesPreferences, "activeSidePanel" | "nativeHeaderVisible">;
   favoritesTabStripVisible: StoredValue<boolean>;
   favoritesWorkspace: Pick<FavoritesWorkspace, "closeAllTabs" | "openBlankTab" | "splitViewFavoritesTab" | "toggleSplitViewTab"> & {
     tabManager: Pick<TabManager<unknown>, "tabs">;

@@ -1,5 +1,5 @@
 import { Readable, computed } from "@/core/utils/reactive/signal";
-import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
+import { FavoritesPreferences } from "@/core/app/favorites/desktop/favorites_preferences";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { SettingPreference } from "@/core/ui/settings/setting_preference";
@@ -11,7 +11,7 @@ export interface FocusedFavoritesGridPreferences {
 
 export interface FocusedFavoritesGridPreferencesDependencies {
   favoritesWorkspace: Pick<FavoritesWorkspace, "splitViewTabActive">;
-  favoritesPreferences: Pick<AppPreferences["favorites"], "grid" | "splitViewGrid">;
+  favoritesPreferences: Pick<FavoritesPreferences, "grid" | "splitViewGrid">;
 }
 
 export function createFocusedFavoritesGridPreferences(dependencies: FocusedFavoritesGridPreferencesDependencies): FocusedFavoritesGridPreferences {

@@ -3,9 +3,7 @@ import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/util
 import { DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { FavoritesServiceConfiguration, FavoritesServiceDependencies, createFavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesTab, createFavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
-import { Signal, computed } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
 import AUTOCOMPLETE_CSS from "@/core/features/autocomplete/styles.css?inline";
 import { AppRoot } from "@/core/ui/app_root/app_root";
 import { BackStack } from "@/core/ui/back_stack/back_stack";
@@ -13,22 +11,19 @@ import { BottomSheet } from "@/core/ui/components/mobile/bottom_sheet/bottom_she
 import { ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { DEFAULT_APP_FONT } from "@/core/ui/fonts/default_app_font";
 import { Emitter } from "@/core/utils/reactive/emitter";
-import { FavoritesResultCount } from "@/core/app/favorites/mobile/search_results/favorites_result_count";
+import { FAVORITES_STORAGE_SCHEMA } from "@/core/app/favorites/favorites_storage_schema";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
-import { FloatingPill } from "@/core/ui/components/mobile/floating_pill/floating_pill";
-import { FloatingPillButton } from "@/core/ui/components/mobile/floating_pill_button/floating_pill_button";
 import { HELP_LINKS } from "@/core/app/shared/help_links";
 import { History } from "@/core/boundary/ports/history/history";
 import { HostPage } from "@/core/boundary/ports/host_page/host_page";
 import { LocalPosts } from "@/core/boundary/ports/local_posts/local_posts";
 import { LocalTagCategories } from "@/core/boundary/ports/local_tag_categories/local_tag_categories";
 import MOBILE_CSS from "@/core/ui/components/mobile/styles.css?inline";
+import { MOBILE_FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/mobile/mobile_favorites_app_storage_schema";
 import MOBILE_FAVORITES_CSS from "@/core/app/favorites/mobile/styles.css?inline";
 import { MobileFavoritesApp } from "@/core/app/favorites/mobile/mobile_favorites_app";
 import { MobileFavoritesHelp } from "@/core/app/favorites/mobile/help/mobile_favorites_help";
-import { MobileFavoritesScreen } from "@/core/app/favorites/mobile/mobile_favorites_screen";
-import { MobileProgressLine } from "@/core/ui/components/mobile/mobile_progress_line/mobile_progress_line";
 import { MobileToast } from "@/core/ui/components/mobile/mobile_toast/mobile_toast";
 import { MountableApp } from "@/core/app/shared/mountable_app";
 import { Page } from "@/core/ui/components/mobile/page/page";
@@ -38,14 +33,14 @@ import { RemoteMedia } from "@/core/boundary/ports/remote_media/remote_media";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { RemoteTagDictionary } from "@/core/boundary/ports/remote_tag_dictionary/remote_tag_dictionary";
+import { SHARED_STORAGE_SCHEMA } from "@/core/app/shared/storage/shared_storage_schema";
 import { SILENT_THUMBNAIL_EVENTS } from "@/core/boundary/ports/thumbnail_events/silent_thumbnail_events";
 import { SearchSyntaxGuide } from "@/core/app/favorites/mobile/help/search_syntax_guide";
+import { Signal } from "@/core/utils/reactive/signal";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
-import { StatusPill } from "@/core/ui/components/mobile/status_pill/status_pill";
 import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
 import { SwitchedView } from "@/core/ui/components/shared/switched_view/switched_view";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme";
-import { TabPanel } from "@/core/ui/components/shared/tabs/tab_panel";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { ToastNotice } from "@/core/ui/components/shared/toast_notice/toast_notice";
 import UI_CSS from "@/core/ui/styles.css?inline";
@@ -55,14 +50,12 @@ import { bindKeyboardInsets } from "@/core/app/favorites/mobile/keyboard_insets_
 import { bindMobileAppearance } from "@/core/app/favorites/mobile/mobile_appearance_binder";
 import { bindTouchPanGuard } from "@/core/ui/gestures/touch_pan_guard_binder";
 import { composeMobileFavoritesDrawer } from "@/core/app/favorites/mobile/drawer/mobile_favorites_drawer_composer";
-import { composeMobileFavoritesSearchBar } from "@/core/app/favorites/mobile/search_editor/mobile_favorites_search_bar_composer";
+import { composeMobileFavoritesScreen } from "@/core/app/favorites/mobile/screen/mobile_favorites_screen_composer";
 import { composeMobileFavoritesSearchOptions } from "@/core/app/favorites/mobile/search_options/mobile_favorites_search_options_composer";
-import { composeMobileFavoritesSearchResults } from "@/core/app/favorites/mobile/search_results/mobile_favorites_search_results_composer";
 import { composeMobileFavoritesSettings } from "@/core/app/favorites/mobile/settings/mobile_favorites_settings_composer";
 import { createAppStorage } from "@/core/app/shared/storage/app_storage";
 import { createSharedPreferences } from "@/core/app/shared/storage/shared_preferences";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
-import { measureFavoritesLoadProgress } from "@/core/features/favorites/load/favorites_load_progress_measurer";
 import { scanSearchBoxTextSpans } from "@/core/app/shared/search_box_text_span_scanner";
 
 const TOAST_SHOWN_DURATION = 3_000;
@@ -97,9 +90,17 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
   const { scheduler, randomSource, hostPage, sizeObserver, viewport, visibilityObserver, history } = dependencies;
   const appStorage = createAppStorage(storedValueStorage);
   const sharedPreferences = createSharedPreferences(appStorage.preferences, colorScheme, hostPage);
-  const { mobileFavorites: mobileFavoritesPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, appStorage.preferences, ["mobileFavorites"]);
-  const appState = createStoredTree(APP_STORAGE_SCHEMA.state, appStorage.state, ["favorites", "favoritesSearchHistory"]);
-  const { favorites: favoritesState, favoritesSearchHistory } = appState;
+  const { mobileFavorites: mobileFavoritesPreferences } = createStoredTree(
+    MOBILE_FAVORITES_APP_STORAGE_SCHEMA.preferences,
+    appStorage.preferences,
+    ["mobileFavorites"]
+  );
+  const { favorites: favoritesState, favoritesSearchHistory } = createStoredTree(
+    FAVORITES_STORAGE_SCHEMA.state,
+    appStorage.state,
+    ["favorites", "favoritesSearchHistory"]
+  );
+  const { newFavorites } = createStoredTree(SHARED_STORAGE_SCHEMA.state, appStorage.state, ["newFavorites"]);
   const ownerState = favoritesState.get(favoritesOwnerId);
   const searchHistory = new SearchHistory(DEFAULT_SEARCH_HISTORY_CONFIGURATION, { submittedQueries: favoritesSearchHistory });
   const tagCategoryLibrary = new TagCategoryLibrary({ localTagCategories, remoteTagDictionary });
@@ -113,7 +114,7 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
   }, {
     localFavorites, remoteFavorites, remotePages, scheduler, postLibrary, randomSource,
     tagCategoryLookup: tagCategoryLibrary.get, tagCategoriesLoaded: tagCategoryLibrary.loaded, tagCategoriesSaved: tagCategoryLibrary.saved,
-    newFavoritePostIds: ownerState.newFavoritePostIds
+    newFavoritePostIds: newFavorites.get(favoritesOwnerId).postIds
   });
   const favoritesWorkspace = new FavoritesWorkspace({
     favoritesWorkspaceSnapshot: ownerState.workspace, randomSource,
@@ -156,31 +157,11 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
       const openDrawer = (): void => backStack.openLayer(drawerOpen);
 
       appRoot.element.append(render(container.ownerDocument, () => {
-        const mobileFavoritesScreen = h(MobileFavoritesScreen, {
-          searchPanels: h(TabPanel<FavoritesTab>, {
-            tabManager: favoritesWorkspace.tabManager,
-            renderPanel: ({ value: favoritesTab }) => composeMobileFavoritesSearchResults(favoritesTab, {
-              favoritesService, mobileFavoritesPreferences, favoriteAspectRatioRecorder, visibilityObserver, sizeObserver, scheduler, thumbnailLoader, paused,
-              remoteMedia, remotePages
-            })
-          }),
-          progressChild: h(MobileProgressLine, {
-            label: "Loading Favorites", progress: computed(() => measureFavoritesLoadProgress(favoritesService.loadState.value))
-          }),
-          topEndChild: h(FloatingPill, {}, [
-            h(FloatingPillButton, {
-              icon: "listFilter",
-              label: "Search Options",
-              highlighted: computed(() => favoritesWorkspace.activeFavoritesSearch.value.changedSearchOptionCount.value > 0),
-              onClick: () => backStack.openLayer(searchOptionsOpen)
-            }),
-            h(FavoritesResultCount, { resultCount: computed(() => favoritesWorkspace.matchedFavorites.value.length) })
-          ]),
-          statusChild: h(StatusPill, { text: favoritesService.loadStatus }),
-          bottomChild: composeMobileFavoritesSearchBar({
-            favoritesWorkspace, favoritesService, tagCategoryLibrary, searchHistory, backStack, sizeObserver, newSearchRequests, searchSyntaxOpen,
-            openSearchSyntax
-          }),
+        const mobileFavoritesScreen = composeMobileFavoritesScreen({
+          favoritesWorkspace, favoritesService, mobileFavoritesPreferences, favoriteAspectRatioRecorder, visibilityObserver, sizeObserver, scheduler,
+          thumbnailLoader, paused, remoteMedia, remotePages, tagCategoryLibrary, searchHistory, backStack, newSearchRequests, searchSyntaxOpen,
+          openSearchSyntax,
+          openSearchOptions: () => backStack.openLayer(searchOptionsOpen),
           openDrawer
         });
         const searchOptionsSheet = h(BottomSheet, {

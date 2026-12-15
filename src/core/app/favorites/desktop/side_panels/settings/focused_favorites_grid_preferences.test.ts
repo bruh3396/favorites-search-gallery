@@ -1,7 +1,7 @@
 import { FocusedFavoritesGridPreferences, createFocusedFavoritesGridPreferences } from "@/core/app/favorites/desktop/side_panels/settings/focused_favorites_grid_preferences";
 import { describe, expect, test } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
-import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
+import { FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/desktop/favorites_app_storage_schema";
+import { FavoritesPreferences } from "@/core/app/favorites/desktop/favorites_preferences";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
@@ -12,13 +12,13 @@ import { createStoredTree } from "@/core/utils/storage/stored_tree";
 
 interface Setup {
   focusedFavoritesGridPreferences: FocusedFavoritesGridPreferences;
-  favoritesPreferences: AppPreferences["favorites"];
+  favoritesPreferences: FavoritesPreferences;
   favoritesWorkspace: FavoritesWorkspace;
 }
 
 function setup(): Setup {
   const localKeyedValues = new MemoryLocalKeyedValues();
-  const { favorites: favoritesPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]);
+  const { favorites: favoritesPreferences } = createStoredTree(FAVORITES_APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]);
   const favoritesWorkspace = buildFavoritesWorkspace({
     favoritesSearchIndex: new FavoritesSearchIndex(new StringInterner()), storedValueStorage: localKeyedValues, pageSize: 2
   });

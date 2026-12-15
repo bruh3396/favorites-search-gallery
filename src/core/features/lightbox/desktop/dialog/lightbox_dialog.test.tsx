@@ -127,4 +127,25 @@ describe("LightboxDialog", () => {
     focusMedia();
     expect(document.activeElement).toBe(dialog);
   });
+
+  test("takes focus back when a click inside removes the focused control", () => {
+    const { dialog } = setupOpen();
+    const button = document.createElement("button");
+
+    button.addEventListener("click", () => button.remove());
+    dialog.append(button);
+    button.focus();
+    button.click();
+    expect(document.activeElement).toBe(dialog);
+  });
+
+  test("leaves focus on the control a click inside keeps", () => {
+    const { dialog } = setupOpen();
+    const button = document.createElement("button");
+
+    dialog.append(button);
+    button.focus();
+    button.click();
+    expect(document.activeElement).toBe(button);
+  });
 });

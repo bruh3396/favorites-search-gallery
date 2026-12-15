@@ -1,5 +1,4 @@
 import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
 import { Emitter } from "@/core/utils/reactive/emitter";
 import { FavoriteIndicator } from "@/core/ui/post_grid/tile/favorite_indicator";
 import { FavoritesActions } from "@/core/features/favorites/actions/favorites_actions";
@@ -12,6 +11,7 @@ import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_r
 import { MemoryRemotePages } from "@/adapters/memory/ports/remote_pages/memory_remote_pages";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
+import { POST_LIST_APP_STORAGE_SCHEMA } from "@/core/app/post_list/post_list_app_storage_schema";
 import { Post } from "@/core/domain/post/post";
 import { PostActions } from "@/core/features/post_actions/post_actions";
 import { Signal } from "@/core/utils/reactive/signal";
@@ -51,7 +51,7 @@ interface SetupOptions {
 }
 
 function setup(posts: Post[], { categoryByTag = new Map(), favoritedPostIds = [], favoriteIndicator = "marked" }: SetupOptions = {}): Setup {
-  const { grid: postListGridPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["postList"]).postList;
+  const { grid: postListGridPreferences } = createStoredTree(POST_LIST_APP_STORAGE_SCHEMA.preferences, new MemoryLocalKeyedValues(), ["postList"]).postList;
   const sizeObserver = new MemorySizeObserver();
   const scheduler = new MemoryScheduler();
   const scrollContainer = document.createElement("div");

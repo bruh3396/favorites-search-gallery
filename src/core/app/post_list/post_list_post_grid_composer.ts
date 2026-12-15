@@ -2,7 +2,6 @@ import { DEFAULT_PIVOT_TAG_PICKER_CONFIGURATION, pickPivotTags } from "@/core/do
 import { PostGridDependencies, composePostGrid } from "@/core/ui/post_grid/post_grid_composer";
 import { Readable, computed } from "@/core/utils/reactive/signal";
 import { TileThumbnailBindingDependencies, createTileThumbnailBinding } from "@/core/features/thumbnails/tile_thumbnail_binding";
-import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { ContextMenuItem } from "@/core/ui/components/shared/context_menu/context_menu_item";
 import { FavoritesActions } from "@/core/features/favorites/actions/favorites_actions";
 import { Media } from "@/core/domain/media/media";
@@ -10,6 +9,7 @@ import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { Post } from "@/core/domain/post/post";
 import { PostActions } from "@/core/features/post_actions/post_actions";
+import { PostListPreferences } from "@/core/app/post_list/post_list_preferences";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
@@ -24,7 +24,7 @@ export interface PostListPostGridDependencies extends Pick<
 >, Pick<TileThumbnailBindingDependencies, "visibilityObserver" | "remoteMedia" | "paused"> {
   thumbnailLoader: Pick<ThumbnailLoader, "load" | "prefetch">;
   posts: Readable<readonly Post[]>;
-  postListGridPreferences: AppPreferences["postList"]["grid"];
+  postListGridPreferences: PostListPreferences["grid"];
   pinnedPostIds: Readable<ReadonlySet<string>>;
   mediaResolver: Pick<MediaResolver, "corrected" | "readMedia">;
   favoritesActions: Pick<FavoritesActions, "isFavorited" | "add" | "remove">;

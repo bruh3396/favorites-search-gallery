@@ -3,8 +3,8 @@ import { DEFAULT_FAVORITES_TAB_VIEW, FavoritesTabView } from "@/core/app/favorit
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { TAG_CATEGORY_DEFINITIONS, TagCategory } from "@/core/domain/tag/tag_category";
 import { VirtualGrid, VirtualGridProps } from "@/core/ui/virtual_grid/virtual_grid";
-import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { Favorite } from "@/core/features/favorites/favorite";
+import { FavoritesPreferences } from "@/core/app/favorites/desktop/favorites_preferences";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { GROUPABLE_TAG_CATEGORIES } from "@/core/app/favorites/workspace/groupable_tag_categories";
@@ -40,7 +40,7 @@ export interface FavoritesTermGroupGridDependencies extends Pick<VirtualGridProp
   groupSortKey: Readable<TermGroupSortKey>;
   isGroupSortAscending: Readable<boolean>;
   favoritesService: Pick<FavoritesService, "countFavoritesWithTag">;
-  favoritesGridPreferences: Pick<AppPreferences["favorites"]["grid"], "thumbnailQuality" | "columnCount">;
+  favoritesGridPreferences: Pick<FavoritesPreferences["grid"], "thumbnailQuality" | "columnCount">;
   mediaResolver: Pick<MediaResolver, "readMedia">;
   remotePages: Pick<RemotePages, "searchUrl" | "wikiUrl">;
   navigator: Pick<Navigator, "open">;

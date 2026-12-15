@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
+import { FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/desktop/favorites_app_storage_schema";
 import { MemoryConfirmer } from "@/adapters/memory/ports/confirmer/memory_confirmer";
 import { MemoryHostPage } from "@/adapters/memory/ports/host_page/memory_host_page";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
@@ -19,7 +19,7 @@ interface Setup {
 
 function setup(confirmer = new MemoryConfirmer()): Setup {
   const localKeyedValues = new MemoryLocalKeyedValues();
-  const { favorites: favoritesPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]);
+  const { favorites: favoritesPreferences } = createStoredTree(FAVORITES_APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]);
   const sharedPreferences = createSharedPreferences(localKeyedValues, "light", new MemoryHostPage());
   const splitViewTabActive = new Signal(false);
   const focusedFavoritesGridPreferences = createFocusedFavoritesGridPreferences({ favoritesWorkspace: { splitViewTabActive }, favoritesPreferences });

@@ -2,7 +2,6 @@ import { BrowserVisibilityObserver, DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGUR
 import { DEFAULT_FROZEN_COBALT_REMOTE_TAG_DICTIONARY_CONFIGURATION, FrozenCobaltRemoteTagDictionary } from "@/adapters/frozen_cobalt/ports/remote_tag_dictionary/frozen_cobalt_remote_tag_dictionary";
 import { DEFAULT_WORKER_IMAGE_DECODER_CONFIGURATION, WorkerImageDecoder } from "@/adapters/browser/image/worker_image_decoder";
 import { APP_DATABASE_CONFIGURATION } from "@/adapters/browser/indexed_db/app_database_configuration";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
 import { AppMode } from "@/core/boundary/environment/app_mode";
 import { BrowserClipboard } from "@/adapters/browser/ports/clipboard/browser_clipboard";
 import { BrowserConfirmer } from "@/adapters/browser/ports/confirmer/browser_confirmer";
@@ -50,6 +49,7 @@ import { Rule34RemotePostList } from "@/adapters/rule34/ports/remote_post_list/r
 import { Rule34RemotePosts } from "@/adapters/rule34/ports/remote_posts/rule34_remote_posts";
 import { Rule34RemoteTagCategories } from "@/adapters/rule34/ports/remote_tag_categories/rule34_remote_tag_categories";
 import { Rule34RemoteTagSuggestions } from "@/adapters/rule34/ports/remote_tag_suggestions/rule34_remote_tag_suggestions";
+import { SHARED_STORAGE_SCHEMA } from "@/core/app/shared/storage/shared_storage_schema";
 import { Scheduler } from "@/core/utils/time/scheduler";
 import { UnavailableRemotePosts } from "@/core/boundary/ports/remote_posts/unavailable_remote_posts";
 import { V1Storage } from "@/adapters/browser/v1_storage/v1_storage";
@@ -63,7 +63,7 @@ import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { decodeBitmap } from "@/adapters/browser/image/bitmap_decoder";
 import { gmFetch } from "@/adapters/userscript/gm_fetch";
 import { loadImageElement } from "@/adapters/browser/image/image_element_loader";
-import { migrateV1Preferences } from "@/core/app/shared/storage/v1_preferences_migrator";
+import { migrateV1Preferences } from "@/core/app/v1_preferences_migrator";
 import { readBrowserEnvironment } from "@/adapters/browser/environment/browser_environment_reader";
 import { startBlobWorker } from "@/adapters/browser/worker/worker_utilities";
 
@@ -261,7 +261,7 @@ function leaveNativePage(): void { }
 function startPostListApp(environment: Environment, {
   fetch, mintMedia, hostPage, rule34Client, rule34CdnClient, rule34Document, randomSource, localKeyedValues, scheduler, v1Storage
 }: Rule34Dependencies, userId: string): void {
-  const { shared: sharedPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, createAppStorage(localKeyedValues).preferences, ["shared"]);
+  const { shared: sharedPreferences } = createStoredTree(SHARED_STORAGE_SCHEMA.preferences, createAppStorage(localKeyedValues).preferences, ["shared"]);
   const { postListEnabled } = sharedPreferences;
 
   rule34Document.addSidebarSwitch({

@@ -1,7 +1,6 @@
 import { BulkDownloadDoneView, BulkDownloadDoneViewProps } from "@/core/features/bulk_download/view/bulk_download_done_view";
 import { Mosaic, MosaicProps } from "@/core/features/bulk_download/mosaic/mosaic";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
-import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { BulkDownloadFailureReport } from "@/core/features/bulk_download/view/bulk_download_failure_report";
 import { BulkDownloadFilenameBuilder } from "@/core/features/bulk_download/filename/bulk_download_filename_builder";
 import { BulkDownloadMediaItemStatus } from "@/core/features/bulk_download/tracker/bulk_download_media_item_status";
@@ -15,6 +14,7 @@ import { BulkDownloaderState } from "@/core/features/bulk_download/bulk_download
 import { EmptyState } from "@/core/ui/components/desktop/empty_state/empty_state";
 import { FAVORITES_SIDE_PANEL_DEFINITIONS } from "@/core/app/favorites/desktop/side_panels/favorites_side_panel_definitions";
 import { Fact } from "@/core/utils/reactive/fact";
+import { FavoritesPreferences } from "@/core/app/favorites/desktop/favorites_preferences";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { MatchedView } from "@/core/ui/components/shared/matched_view/matched_view";
 import { Scheduler } from "@/core/utils/time/scheduler";
@@ -40,7 +40,7 @@ export interface FavoritesBulkDownloadDependencies {
   scheduler: Pick<Scheduler, "now" | "schedule" | "requestFrame">;
   favoritesLoaded: Fact;
   favoritesWorkspace: Pick<FavoritesWorkspace, "matchedFavorites" | "searchInNewTab">;
-  bulkDownloadPreferences: AppPreferences["favorites"]["bulkDownload"];
+  bulkDownloadPreferences: FavoritesPreferences["bulkDownload"];
   tagCategoryLookup: TagCategoryLookup;
   viewport: MosaicProps<BulkDownloadMediaItemStatus["phase"]>["viewport"];
 }

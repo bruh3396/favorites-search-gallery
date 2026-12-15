@@ -1,7 +1,7 @@
 import { FavoritesActivityBarDependencies, composeFavoritesActivityBar } from "@/core/app/favorites/desktop/side_panels/favorites_activity_bar_composer";
 import { Mock, describe, expect, test, vi } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
 import { CountBadgeClass } from "@/core/ui/components/desktop/count_badge/count_badge";
+import { FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/desktop/favorites_app_storage_schema";
 import { FavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
@@ -50,8 +50,8 @@ function readShortcut(menuItem: HTMLElement): string | undefined {
 
 function setup(): Setup {
   const localKeyedValues = new MemoryLocalKeyedValues();
-  const { favorites: favoritesPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]);
-  const { favoritesTabStripVisible } = createStoredTree(APP_STORAGE_SCHEMA.state, localKeyedValues, ["favoritesTabStripVisible"]);
+  const { favorites: favoritesPreferences } = createStoredTree(FAVORITES_APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]);
+  const { favoritesTabStripVisible } = createStoredTree(FAVORITES_APP_STORAGE_SCHEMA.state, localKeyedValues, ["favoritesTabStripVisible"]);
 
   favoritesPreferences.nativeHeaderVisible.set(true);
   favoritesTabStripVisible.set(true);

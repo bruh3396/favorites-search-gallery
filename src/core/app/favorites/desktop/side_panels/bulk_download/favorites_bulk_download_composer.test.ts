@@ -1,12 +1,12 @@
 import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
-import { APP_STORAGE_SCHEMA } from "@/core/app/shared/storage/app_storage_schema";
-import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { BulkDownloadFailure } from "@/core/features/bulk_download/tracker/bulk_download_failure";
 import { BulkDownloadMediaItemStatus } from "@/core/features/bulk_download/tracker/bulk_download_media_item_status";
 import { BulkDownloadReadyViewClass } from "@/core/features/bulk_download/view/bulk_download_ready_view";
 import { BulkDownloadState } from "@/core/features/bulk_download/bulk_download_state";
 import { BulkDownloaderState } from "@/core/features/bulk_download/bulk_downloader_state";
+import { FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/desktop/favorites_app_storage_schema";
 import { Favorite } from "@/core/features/favorites/favorite";
+import { FavoritesPreferences } from "@/core/app/favorites/desktop/favorites_preferences";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
@@ -24,7 +24,7 @@ interface Setup {
   bulkDownloaderState: Signal<BulkDownloaderState>;
   favoritesLoaded: Milestone;
   matchedFavorites: Signal<readonly Favorite[]>;
-  bulkDownloadPreferences: AppPreferences["favorites"]["bulkDownload"];
+  bulkDownloadPreferences: FavoritesPreferences["bulkDownload"];
   scheduler: MemoryScheduler;
   download: Mock<(taggedMediaItems: readonly TaggedMediaItem[]) => Promise<void>>;
   retry: Mock<() => Promise<void>>;
@@ -63,7 +63,7 @@ function createBulkDownloadState(
 
 function setup(): Setup {
   const localKeyedValues = new MemoryLocalKeyedValues();
-  const { favorites: favoritesPreferences } = createStoredTree(APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]);
+  const { favorites: favoritesPreferences } = createStoredTree(FAVORITES_APP_STORAGE_SCHEMA.preferences, localKeyedValues, ["favorites"]);
   const bulkDownloadPreferences = favoritesPreferences.bulkDownload;
   const bulkDownloaderState = new Signal<BulkDownloaderState>({ phase: "idle" });
   const favoritesLoaded = new Milestone();

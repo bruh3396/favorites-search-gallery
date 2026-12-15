@@ -1,10 +1,10 @@
 import { Lightbox, LightboxDependencies, createLightbox } from "@/core/features/lightbox/lightbox";
 import { LightboxDialogDependencies, composeLightboxDialog } from "@/core/features/lightbox/desktop/dialog/lightbox_dialog_composer";
-import { AppPreferences } from "@/core/app/shared/storage/app_preferences";
 import { FavoritesActions } from "@/core/features/favorites/actions/favorites_actions";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
 import { Post } from "@/core/domain/post/post";
 import { PostListLightboxTags } from "@/core/app/post_list/lightbox/post_list_lightbox_tags";
+import { PostListPreferences } from "@/core/app/post_list/post_list_preferences";
 import { RemotePages } from "@/core/boundary/ports/remote_pages/remote_pages";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { announceFavoriteAdd } from "@/core/features/favorites/actions/favorite_add_announcer";
@@ -20,7 +20,7 @@ export interface PostListLightboxDependencies {
   lightboxActions: LightboxDialogDependencies<Post>["lightboxActions"];
   lightboxKeyBindings: LightboxDialogDependencies<Post>["lightboxKeyBindings"];
   locateItem: LightboxDialogDependencies<Post>["locateItem"];
-  postListPreferences: Pick<AppPreferences["postList"], "lightbox">;
+  postListPreferences: Pick<PostListPreferences, "lightbox">;
   favoritesActions: Pick<FavoritesActions, "add" | "isFavorited">;
   tagCategoryLibrary: Pick<TagCategoryLibrary, "loaded" | "get" | "fetchMissing">;
   navigator: Pick<Navigator, "open">;
