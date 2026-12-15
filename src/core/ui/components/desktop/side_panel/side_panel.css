@@ -1,0 +1,46 @@
+.fsg-SidePanel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.fsg-SidePanel-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-block-size: var(--fsg-control-size-small);
+  padding-inline: 8px 6px;
+  box-shadow: inset 0 -1px var(--fsg-color-outline-variant);
+}
+
+.fsg-SidePanel-title {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fsg-typescale-label-large-size);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fsg-SidePanel-toolbar {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.fsg-SidePanel-search {
+  flex: none;
+  padding: 4px 8px;
+}
+
+.fsg-SidePanel-content,
+.fsg-SidePanel-content > :not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}

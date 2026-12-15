@@ -1,0 +1,32 @@
+.fsg-SnippetsPanel-body {
+  padding: 8px 8px 12px;
+}
+
+.fsg-SnippetsPanel-newSnippet {
+  margin-block-end: 8px;
+  border-radius: var(--fsg-shape-corner-small);
+  background: var(--fsg-color-surface-container-high);
+}
+
+.fsg-SnippetsPanel-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--fsg-shape-corner-small);
+  background: var(--fsg-color-surface-container-high);
+}
+
+.fsg-SnippetsPanel-list > :not([hidden]):not(:not([hidden]) ~ *),
+.fsg-SnippetsPanel-list > :not([hidden]):not(:not([hidden]) ~ *) > * {
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+
+.fsg-SnippetsPanel-list > :nth-last-child(1 of :not([hidden])),
+.fsg-SnippetsPanel-list > :nth-last-child(1 of :not([hidden])) > * {
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
+.fsg-SnippetsPanel-list > :not([hidden]) ~ :not([hidden]) {
+  border-block-start: 1px solid var(--fsg-color-outline-variant);
+}

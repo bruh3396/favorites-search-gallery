@@ -1,4 +1,5 @@
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
+import { shuffleDeterministically, sortByUint32Key } from "@/core/utils/collection/array_utilities";
 import { ALL_POST_STATUSES_MASK } from "@/core/domain/post/post_status_mask";
 import { ALL_RATINGS_MASK } from "@/core/domain/post/rating_mask";
 import { BitSearchEngine } from "@/core/domain/search/engines/bit/bit_search_engine";
@@ -11,7 +12,6 @@ import { Occurrence } from "@/core/utils/reactive/occurrence";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { TermGroup } from "@/core/domain/search/engines/term_group";
 import { TermUpdate } from "@/core/domain/search/engines/term_update";
-import { shuffleDeterministically } from "@/core/utils/collection/array_utilities";
 
 export class FavoritesSearchIndex {
   public readonly favoriteCount: Readable<number>;
@@ -137,10 +137,7 @@ export class FavoritesSearchIndex {
         return isSortAscending ? favorites.toReversed() : favorites;
       }
       default: {
-        if (isSortAscending) {
-          return favorites.toSorted((a, b) => a.getMetric(sortKey) - b.getMetric(sortKey));
-        }
-        return favorites.toSorted((a, b) => b.getMetric(sortKey) - a.getMetric(sortKey));
+        return sortByUint32Key(favorites, favorite => favorite.getMetric(sortKey), { isAscending: isSortAscending });
       }
     }
   }

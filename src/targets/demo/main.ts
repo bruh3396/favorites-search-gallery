@@ -1,5 +1,5 @@
 import { BrowserVisibilityObserver, DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION } from "@/adapters/browser/ports/visibility_observer/browser_visibility_observer";
-import { FavoritesAppDependencies, composeFavoritesApp } from "@/core/app/favorites/favorites_app_composer";
+import { FavoritesAppDependencies, composeFavoritesApp } from "@/core/app/favorites/desktop/favorites_app_composer";
 import { APP_DATABASE_CONFIGURATION } from "@/adapters/browser/indexed_db/app_database_configuration";
 import { BrowserClipboard } from "@/adapters/browser/ports/clipboard/browser_clipboard";
 import { BrowserConfirmer } from "@/adapters/browser/ports/confirmer/browser_confirmer";

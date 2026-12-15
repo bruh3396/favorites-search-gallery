@@ -1,8 +1,8 @@
 import { SearchEngine, SearchEngineDependencies } from "@/core/domain/search/engines/search_engine";
 import { BitEvaluator } from "@/core/domain/search/engines/bit/logic/bit_evaluator";
 import { BitIndex } from "@/core/domain/search/engines/bit/indexes/bit_index";
+import { BitMetricIndex } from "@/core/domain/search/engines/bit/indexes/bit_metric_index";
 import { BitTermGrouper } from "@/core/domain/search/engines/bit/logic/bit_term_grouper";
-import { MetricBitIndex } from "@/core/domain/search/engines/bit/indexes/metric_bit_index";
 import { PostingResolver } from "@/core/domain/search/engines/bit/resolution/posting_resolver";
 import { SearchExpression } from "@/core/domain/search/expressions/search_expression";
 import { TermGroup } from "@/core/domain/search/engines/term_group";
@@ -12,15 +12,15 @@ import { WildcardPostingResolver } from "@/core/domain/search/engines/bit/resolu
 export class BitSearchEngine<Doc> implements SearchEngine<Doc> {
   private readonly index: BitIndex<Doc>;
   private readonly evaluator: BitEvaluator<Doc>;
-  private readonly metricBitIndex: MetricBitIndex<Doc>;
+  private readonly metricIndex: BitMetricIndex<Doc>;
   private readonly wildcardPostingResolver: WildcardPostingResolver<Doc>;
   private readonly termGrouper: BitTermGrouper<Doc>;
 
   constructor({ getTerms, getMetric, stringInterner }: SearchEngineDependencies<Doc>, docs: readonly Doc[] = []) {
     this.index = new BitIndex<Doc>({ getTerms, stringInterner });
-    this.metricBitIndex = new MetricBitIndex<Doc>(getMetric);
+    this.metricIndex = new BitMetricIndex<Doc>(getMetric);
     this.wildcardPostingResolver = new WildcardPostingResolver({ bitIndex: this.index, stringInterner });
-    this.evaluator = new BitEvaluator(this.index, new PostingResolver(this.index, this.metricBitIndex, this.wildcardPostingResolver));
+    this.evaluator = new BitEvaluator(this.index, new PostingResolver(this.index, this.metricIndex, this.wildcardPostingResolver));
     this.termGrouper = new BitTermGrouper(this.index);
     this.rebuild(docs);
   }
@@ -57,13 +57,13 @@ export class BitSearchEngine<Doc> implements SearchEngine<Doc> {
 
   public rebuild(docs: readonly Doc[]): void {
     this.index.build(docs);
-    this.metricBitIndex.build(this.index.width, this.index.allDocs());
+    this.metricIndex.build(this.index.width, this.index.allDocs());
     this.wildcardPostingResolver.index(this.index.indexedTerms());
   }
 
   public add(docs: readonly Doc[]): void {
     this.index.add(docs).forEach(term => this.wildcardPostingResolver.add(term));
-    this.metricBitIndex.build(this.index.width, this.index.allDocs());
+    this.metricIndex.build(this.index.width, this.index.allDocs());
   }
 
   public update(termUpdates: readonly TermUpdate<Doc>[]): void {
@@ -71,6 +71,6 @@ export class BitSearchEngine<Doc> implements SearchEngine<Doc> {
 
     added.forEach(term => this.wildcardPostingResolver.add(term));
     removed.forEach(term => this.wildcardPostingResolver.remove(term));
-    this.metricBitIndex.build(this.index.width, this.index.allDocs());
+    this.metricIndex.build(this.index.width, this.index.allDocs());
   }
 }

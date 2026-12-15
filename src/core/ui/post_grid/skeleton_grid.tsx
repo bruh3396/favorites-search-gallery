@@ -37,7 +37,7 @@ export function SkeletonGrid({ aspectRatios, layout, columnCount, scrollContaine
   const grid = h(VirtualGrid<SkeletonCell>, {
     values: new Signal(skeletonCells),
     readKey: ({ index }) => String(index),
-    readAspectRatio: ({ aspectRatio }) => aspectRatio,
+    readAspectRatios: currentSkeletonCells => Float64Array.from(currentSkeletonCells, ({ aspectRatio }) => aspectRatio),
     computeLayout: computed(() => POST_GRID_LAYOUT_COMPUTERS[layout.value]),
     columnCount,
     readGap: readPostGridGap,

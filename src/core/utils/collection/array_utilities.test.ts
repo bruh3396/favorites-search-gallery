@@ -1,4 +1,4 @@
-import { chunk, findFirstIndexWhere, getItemsAround, getWrappedItemsAround, grow, haveSameItems, insertSorted, intersectSorted, intersectSortedNumbers, isIndexInBounds, partition, removeValue, shuffleDeterministically } from "@/core/utils/collection/array_utilities";
+import { chunk, findFirstIndexWhere, getItemsAround, getWrappedItemsAround, grow, haveSameItems, insertSorted, intersectSorted, intersectSortedNumbers, isIndexInBounds, partition, removeValue, shuffleDeterministically, sortByUint32Key } from "@/core/utils/collection/array_utilities";
 import { describe, expect, test } from "vitest";
 import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";
 import { randomInt } from "@/core/utils/random/random_utilities";
@@ -275,6 +275,55 @@ describe("shuffleDeterministically", () => {
     expect(shuffled).toHaveLength(list.length);
     expect([...shuffled].sort((a, b) => a - b)).toStrictEqual(original);
     expect(list).toStrictEqual(original);
+  });
+});
+
+describe("sortByUint32Key", () => {
+  interface Item {
+    readonly name: string;
+    readonly key: number;
+  }
+
+  const createItems = (keys: readonly number[]): Item[] => keys.map((key, index) => ({ name: `item${index}`, key }));
+  const readKeys = (items: readonly Item[]): number[] => items.map(item => item.key);
+
+  test("leaves an empty list empty", () => {
+    expect(sortByUint32Key([], (item: Item) => item.key, { isAscending: true })).toStrictEqual([]);
+  });
+
+  test("sorts ascending", () => {
+    expect(readKeys(sortByUint32Key(createItems([5, 1, 4, 2, 3]), item => item.key, { isAscending: true }))).toStrictEqual([1, 2, 3, 4, 5]);
+  });
+
+  test("sorts descending", () => {
+    expect(readKeys(sortByUint32Key(createItems([5, 1, 4, 2, 3]), item => item.key, { isAscending: false }))).toStrictEqual([5, 4, 3, 2, 1]);
+  });
+
+  test("keeps equal keys in their original order in both directions", () => {
+    const items = createItems([2, 1, 2, 1]);
+
+    expect(sortByUint32Key(items, item => item.key, { isAscending: true }).map(item => item.name)).toStrictEqual(["item1", "item3", "item0", "item2"]);
+    expect(sortByUint32Key(items, item => item.key, { isAscending: false }).map(item => item.name)).toStrictEqual(["item0", "item2", "item1", "item3"]);
+  });
+
+  test("matches a comparator sort across the whole 32-bit range", () => {
+    const keys = [0, (2 ** 32) - 1, 12_000_000, 65_535, 2_048, 2_047, 1, 2 ** 22, (2 ** 22) - 1, 2 ** 31, 7, 12_000_000];
+    const items = createItems(keys);
+
+    expect(sortByUint32Key(items, item => item.key, { isAscending: true })).toStrictEqual(items.toSorted((a, b) => a.key - b.key));
+    expect(sortByUint32Key(items, item => item.key, { isAscending: false })).toStrictEqual(items.toSorted((a, b) => b.key - a.key));
+  });
+
+  test("does not modify the original list", () => {
+    const items = createItems([3, 1, 2]);
+    const originalItems = [...items];
+
+    sortByUint32Key(items, item => item.key, { isAscending: true });
+    expect(items).toStrictEqual(originalItems);
+  });
+
+  test.each([-1, 1.5, 2 ** 32, Number.NaN])("rejects the key %s", key => {
+    expect(() => sortByUint32Key(createItems([1, key]), item => item.key, { isAscending: true })).toThrow(RangeError);
   });
 });
 

@@ -12,7 +12,7 @@ export function decodeFrozenCobaltPost(frozenCobaltPost: FrozenCobaltPost, mintM
       height: frozenCobaltPost.height,
       score: frozenCobaltPost.score,
       rating: frozenCobaltPost.rating,
-      changedAt: frozenCobaltPost.changedAt * 1_000,
+      changedAt: frozenCobaltPost.changedAt,
       media: mintMedia({ directory: frozenCobaltPost.directory, stem: frozenCobaltPost.stem, extension: frozenCobaltPost.extension, tags }),
       tags,
       status: "active"

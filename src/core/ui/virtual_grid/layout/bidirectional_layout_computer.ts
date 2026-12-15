@@ -6,14 +6,25 @@ const SUBPIXEL_SLACK = 1;
 
 export function computeBidirectionalLayout(
   computeLayout: GridLayoutComputer,
-  aspectRatios: readonly number[],
+  aspectRatios: ArrayLike<number>,
   { gridFrame, originIndex }: { gridFrame: GridFrame; originIndex: number }
 ): GridLayout {
   if (originIndex <= 0) {
     return computeLayout(aspectRatios, gridFrame);
   }
-  const aboveGridLayout = computeLayout(aspectRatios.slice(0, originIndex).reverse(), gridFrame);
-  const belowGridLayout = computeLayout(aspectRatios.slice(originIndex), gridFrame);
+  const aboveCount = Math.min(originIndex, aspectRatios.length);
+  const aboveAspectRatios = new Float64Array(aboveCount);
+  const belowAspectRatios = new Float64Array(aspectRatios.length - aboveCount);
+
+  for (let index = 0; index < aspectRatios.length; index += 1) {
+    if (index < aboveCount) {
+      aboveAspectRatios[aboveCount - 1 - index] = aspectRatios[index];
+    } else {
+      belowAspectRatios[index - originIndex] = aspectRatios[index];
+    }
+  }
+  const aboveGridLayout = computeLayout(aboveAspectRatios, gridFrame);
+  const belowGridLayout = computeLayout(belowAspectRatios, gridFrame);
   const belowTop = aboveGridLayout.height + aboveGridLayout.rowGap;
   const lefts = new Float64Array(aspectRatios.length);
   const tops = new Float64Array(aspectRatios.length);

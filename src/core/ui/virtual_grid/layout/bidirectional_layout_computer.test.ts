@@ -46,7 +46,7 @@ describe("computeBidirectionalLayout", () => {
       lefts: new Float64Array(), tops: new Float64Array(), widths: new Float64Array(), heights: new Float64Array(),
       height: 0, tallestCellHeight: 0, rowGap: 10
     };
-    const computeColumnLayout = (aspectRatios: readonly number[]): GridLayout => (aspectRatios.length > 0 ? columnGridLayout : emptyGridLayout);
+    const computeColumnLayout = (aspectRatios: ArrayLike<number>): GridLayout => (aspectRatios.length > 0 ? columnGridLayout : emptyGridLayout);
     const gridLayout = computeBidirectionalLayout(computeColumnLayout, [1, 1], { gridFrame: GRID_FRAME, originIndex: 2 });
 
     expect([[...gridLayout.lefts], [...gridLayout.tops], gridLayout.height]).toEqual([[0, 110], [50, 0], 100]);

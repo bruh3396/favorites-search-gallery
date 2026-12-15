@@ -2,7 +2,7 @@ import { GridFrame } from "@/core/ui/virtual_grid/layout/grid_frame";
 import { GridLayout } from "@/core/ui/virtual_grid/layout/grid_layout";
 import { readColumnWidth } from "@/core/ui/virtual_grid/layout/column_width_reader";
 
-export function computeSquareLayout(aspectRatios: readonly number[], gridFrame: GridFrame): GridLayout {
+export function computeSquareLayout(aspectRatios: ArrayLike<number>, gridFrame: GridFrame): GridLayout {
   const { columnCount, gap } = gridFrame;
   const side = readColumnWidth(gridFrame);
   const lefts = new Float64Array(aspectRatios.length);

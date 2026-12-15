@@ -30,7 +30,7 @@ describe("decodeFrozenCobaltPost", () => {
       height: 1_080,
       score: 100,
       rating: "questionable",
-      changedAt: 1_234_567_890_000,
+      changedAt: 1_234_567_890,
       media,
       tags: "tag1 tag2",
       status: "active"

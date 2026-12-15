@@ -127,7 +127,7 @@ describe("V1Storage", () => {
         height: 200,
         score: 5,
         rating: "explicit",
-        changedAt: 1_700_000_000_000,
+        changedAt: 1_700_000_000,
         media: { kind: "image", locator: "1234/1abc.png" },
         tags: "tag_a tag_b",
         durationSeconds: 12,

@@ -62,10 +62,9 @@ export class CellMounter<T> {
     }
     const currentGridLayout = gridLayout.value;
     const currentValues = values.value;
-    const currentIndexByKey = indexByKey.value;
     const viewportTop = gridViewport.top.value;
     const viewportHeight = gridViewport.height.value;
-    const prependedCount = countPrependedValues(this.shownValues, currentValues, value => currentIndexByKey.get(readKey(value)));
+    const prependedCount = countPrependedValues(this.shownValues, currentValues, readKey);
     const isAnchored = prependedCount !== undefined && !gridViewport.hasPendingScroll() && currentGridLayout !== this.shownGridLayout;
     const anchoredGridLayout = isAnchored ? this.shownGridLayout : undefined;
     const anchoredViewportTop = anchoredGridLayout &&
@@ -73,18 +72,21 @@ export class CellMounter<T> {
     const currentViewportTop = anchoredViewportTop ?? viewportTop;
     const top = currentViewportTop - overscan;
     const shownIndices = listShownIndices(currentGridLayout, top, top + viewportHeight + (2 * overscan));
-    const shownKeys = new Set(shownIndices.map(index => readKey(currentValues[index])));
+    const shownIndexByKey = new Map(shownIndices.map(index => [readKey(currentValues[index]), index]));
 
     for (const pinnedKey of pinnedKeys.value) {
-      if (currentIndexByKey.has(pinnedKey)) {
-        shownKeys.add(pinnedKey);
+      const pinnedIndex = shownIndexByKey.has(pinnedKey) ? undefined : indexByKey.value.get(pinnedKey);
+
+      if (pinnedIndex !== undefined) {
+        shownIndexByKey.set(pinnedKey, pinnedIndex);
       }
     }
+    const shownKeys = new Set(shownIndexByKey.keys());
     const currentPinnedKeys = pinnedKeys.peek();
     const newKeys = [...shownKeys].filter(key => !this.mountedKeys.has(key) && !currentPinnedKeys.has(key));
     const viewportBottom = currentViewportTop + viewportHeight;
     const measureDistance = (key: string): number => {
-      const index = currentIndexByKey.get(key)!;
+      const index = shownIndexByKey.get(key)!;
       const cellTop = currentGridLayout.tops[index];
       return Math.max(0, currentViewportTop - cellTop - currentGridLayout.heights[index], cellTop - viewportBottom);
     };
@@ -98,8 +100,8 @@ export class CellMounter<T> {
     }
     const nextKeys = [...shownKeys]
       .filter(key => !deferredKeys.has(key))
-      .sort((a, b) => currentIndexByKey.get(a)! - currentIndexByKey.get(b)!);
-    const elements = untracked(() => cells.reconcile(nextKeys.map(key => currentValues[currentIndexByKey.get(key)!])));
+      .sort((a, b) => shownIndexByKey.get(a)! - shownIndexByKey.get(b)!);
+    const elements = untracked(() => cells.reconcile(nextKeys.map(key => currentValues[shownIndexByKey.get(key)!])));
     const nextElements = new Set(elements);
 
     for (const element of this.mountedElements) {
@@ -117,7 +119,7 @@ export class CellMounter<T> {
       }
 
       if (this.placedLayouts.get(element) !== currentGridLayout) {
-        placeCell(element, readRect(currentGridLayout, currentIndexByKey.get(nextKeys[position])!), cellSizes.get(nextKeys[position]));
+        placeCell(element, readRect(currentGridLayout, shownIndexByKey.get(nextKeys[position])!), cellSizes.get(nextKeys[position]));
         this.placedLayouts.set(element, currentGridLayout);
       }
     });
@@ -189,7 +191,7 @@ function range(start: number, end: number): number[] {
   return Array.from({ length: Math.max(0, end - start) }, (_, offset) => start + offset);
 }
 
-function countPrependedValues<T>(shownValues: readonly T[] | undefined, values: readonly T[], readIndex: (value: T) => number | undefined): number | undefined {
+function countPrependedValues<T>(shownValues: readonly T[] | undefined, values: readonly T[], readKey: (value: T) => string): number | undefined {
   if (values === shownValues) {
     return 0;
   }
@@ -197,8 +199,16 @@ function countPrependedValues<T>(shownValues: readonly T[] | undefined, values: 
   if (shownValues === undefined || shownValues.length === 0) {
     return undefined;
   }
-  const prependedCount = readIndex(shownValues[0]);
-  return prependedCount !== undefined && readIndex(shownValues.at(-1)!) === prependedCount + shownValues.length - 1 ? prependedCount : undefined;
+  const firstKey = readKey(shownValues[0]);
+  const lastKey = readKey(shownValues.at(-1)!);
+  const lastPrependedCount = values.length - shownValues.length;
+
+  for (let prependedCount = 0; prependedCount <= lastPrependedCount; prependedCount += 1) {
+    if (readKey(values[prependedCount]) === firstKey) {
+      return readKey(values[prependedCount + shownValues.length - 1]) === lastKey ? prependedCount : undefined;
+    }
+  }
+  return undefined;
 }
 
 function findAnchoredViewportTop(

@@ -2,7 +2,6 @@ import { BULK_DOWNLOAD_FILENAME_CATEGORIES, BulkDownloadFilenameCategory } from 
 import { BULK_DOWNLOAD_ZIP_CAPACITIES, BulkDownloadZipCapacity } from "@/core/features/bulk_download/zip/bulk_download_zip_capacity";
 import { DEFAULT_FAVORITES_WORKSPACE_SNAPSHOT, FAVORITES_WORKSPACE_SNAPSHOT_CODEC } from "@/core/app/favorites/workspace/favorites_workspace_snapshot";
 import { DEFAULT_THEME, THEMES, Theme } from "@/core/ui/theme/theme";
-import { FAVORITES_TOOL_DEFINITIONS, FavoritesTool } from "@/core/app/favorites/favorites_tool";
 import { FAVORITE_INDICATORS, FavoriteIndicator } from "@/core/ui/post_grid/tile/favorite_indicator";
 import { GRID_LAYOUT_KINDS, GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { KeyBindingOverrides, isKeyBindingOverrides } from "@/core/ui/key_bindings/key_binding_overrides";
@@ -12,11 +11,13 @@ import { ONE_TIME_ACTIONS, OneTimeAction } from "@/core/app/shared/storage/one_t
 import { THUMBNAIL_QUALITIES, ThumbnailQuality } from "@/core/features/thumbnails/thumbnail_quality";
 import { TILE_HEART_VISIBILITIES, TileHeartVisibility } from "@/core/ui/post_grid/tile/tile_heart_visibility";
 import { isInUnitInterval, isNumber, isString } from "@/core/utils/guard/unknown_utilities";
-import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/settings/favorites_setting_ranges";
-import { FavoritesCommand } from "@/core/app/favorites/commands/favorites_command";
+import { FAVORITES_SETTING_RANGES } from "@/core/app/favorites/desktop/side_panels/settings/favorites_setting_ranges";
+import { FAVORITES_SIDE_PANEL_DEFINITIONS } from "@/core/app/favorites/desktop/side_panels/favorites_side_panel_definitions";
+import { FavoritesCommand } from "@/core/app/favorites/desktop/commands/favorites_command";
+import { FavoritesSidePanelId } from "@/core/app/favorites/desktop/side_panels/favorites_side_panel_id";
 import { Guard } from "@/core/utils/guard/guard";
 import { LightboxCommand } from "@/core/features/lightbox/desktop/commands/lightbox_command";
-import { MOBILE_FAVORITES_SETTING_RANGES } from "@/core/app/mobile_favorites/settings/mobile_favorites_setting_ranges";
+import { MOBILE_FAVORITES_SETTING_RANGES } from "@/core/app/favorites/mobile/settings/mobile_favorites_setting_ranges";
 import { POST_LIST_SETTING_RANGES } from "@/core/app/post_list/post_list_setting_ranges";
 import { SQUARE_ASPECT_RATIO } from "@/core/utils/geometry/square_aspect_ratio";
 import { SteppedRange } from "@/core/utils/number/stepped_range";
@@ -70,9 +71,9 @@ export const APP_STORAGE_SCHEMA = {
       },
       nativeHeaderVisible: createStoredValueDefinition(true),
       keyBindingOverrides: createStoredValueDefinition<KeyBindingOverrides<FavoritesCommand>>({}, isKeyBindingOverrides),
-      activeTool: createStoredValueDefinition<FavoritesTool | null>(
+      activeSidePanel: createStoredValueDefinition<FavoritesSidePanelId | null>(
         null,
-        createOneOfGuard<FavoritesTool | null>([null, ...Object.keys(FAVORITES_TOOL_DEFINITIONS) as FavoritesTool[]])
+        createOneOfGuard<FavoritesSidePanelId | null>([null, ...Object.keys(FAVORITES_SIDE_PANEL_DEFINITIONS) as FavoritesSidePanelId[]])
       ),
       bulkDownload: {
         zipCapacityFiles: createStoredValueDefinition<BulkDownloadZipCapacity>(250, createOneOfGuard(BULK_DOWNLOAD_ZIP_CAPACITIES)),

@@ -55,8 +55,8 @@ import { UnavailableRemotePosts } from "@/core/boundary/ports/remote_posts/unava
 import { V1Storage } from "@/adapters/browser/v1_storage/v1_storage";
 import { V1StorageMigration } from "@/adapters/browser/v1_storage/v1_storage_migration";
 import { claimBodyContent } from "@/adapters/browser/document/body_content_claimer";
-import { composeFavoritesApp } from "@/core/app/favorites/favorites_app_composer";
-import { composeMobileFavoritesApp } from "@/core/app/mobile_favorites/mobile_favorites_app_composer";
+import { composeFavoritesApp } from "@/core/app/favorites/desktop/favorites_app_composer";
+import { composeMobileFavoritesApp } from "@/core/app/favorites/mobile/mobile_favorites_app_composer";
 import { composePostListApp } from "@/core/app/post_list/post_list_app_composer";
 import { createAppStorage } from "@/core/app/shared/storage/app_storage";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";

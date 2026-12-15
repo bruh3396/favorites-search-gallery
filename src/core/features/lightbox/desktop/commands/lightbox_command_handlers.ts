@@ -3,11 +3,11 @@ import { FullscreenToggle } from "@/core/features/lightbox/desktop/fullscreen_to
 import { Lightbox } from "@/core/features/lightbox/lightbox";
 import { LightboxActions } from "@/core/features/lightbox/lightbox_actions";
 import { LightboxAutoplay } from "@/core/features/lightbox/autoplay/lightbox_autoplay";
-import { LightboxCloser } from "@/core/features/lightbox/close_morph/lightbox_closer";
+import { LightboxCloser } from "@/core/features/lightbox/closing/lightbox_closer";
 import { LightboxCommand } from "@/core/features/lightbox/desktop/commands/lightbox_command";
 import { LightboxDetails } from "@/core/features/lightbox/details/lightbox_details";
 import { LightboxFavorite } from "@/core/features/lightbox/lightbox_favorite";
-import { LightboxStage } from "@/core/features/lightbox/lightbox_stage";
+import { LightboxStage } from "@/core/features/lightbox/stage/lightbox_stage";
 import { LightboxZoom } from "@/core/features/lightbox/desktop/zoom/lightbox_zoom";
 import { MediaItem } from "@/core/domain/media/media_item";
 

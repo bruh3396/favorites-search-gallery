@@ -1,0 +1,269 @@
+import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions, isFilteringFavoritesSearchOptions } from "@/core/features/favorites/search/favorites_search_options";
+import { FavoritesSearchPanel, FavoritesSearchPanelClass } from "@/core/app/favorites/desktop/search_panel/favorites_search_panel";
+import { Mock, describe, expect, test, vi } from "vitest";
+import { Signal, computed } from "@/core/utils/reactive/signal";
+import { h, render } from "@/core/ui/h/h";
+import { Emitter } from "@/core/utils/reactive/emitter";
+import { EmptyStateClass } from "@/core/ui/components/desktop/empty_state/empty_state";
+import { Favorite } from "@/core/features/favorites/favorite";
+import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
+import { Milestone } from "@/core/utils/reactive/milestone";
+import SEARCH_PANEL_CSS from "@/core/app/favorites/desktop/search_panel/favorites_search_panel.css?inline";
+import { expectClassesStyled } from "@/testing/css_utilities";
+import { onCleanup } from "@/core/utils/reactive/scope";
+
+interface Setup {
+  element: HTMLElement;
+  dispose: () => void;
+  searchResults: Signal<readonly Favorite[]>;
+  searched: Emitter<void>;
+  loadState: Signal<FavoritesLoadState>;
+  searchable: Milestone;
+  submit: Mock<(query: string) => void>;
+  scrubberChild: HTMLElement;
+  clearSearch: Mock<() => void>;
+  favoritesSearchOptions: Signal<FavoritesSearchOptions>;
+  skeleton: HTMLElement;
+  disposeSkeleton: Mock<() => void>;
+  emptyState: HTMLElement;
+  grid: HTMLElement;
+  createGrid: Mock<(scrollContainer: Element) => Node>;
+  fieldTrailingChild: HTMLElement;
+  subheaderChild: HTMLElement;
+  countDescription: Signal<string>;
+}
+
+function createFavorite(postId: string): Favorite {
+  return {
+    id: postId,
+    numericId: Number(postId),
+    media: { kind: "image", locator: `images/${postId}` },
+    isNew: false,
+    aspectRatio: undefined,
+    ratingBit: 0,
+    statusBit: 0,
+    tags: new Set(),
+    getMetric: () => 100
+  };
+}
+
+function setup(): Setup {
+  const searchResults = new Signal<readonly Favorite[]>([]);
+  const searched = new Emitter<void>();
+  const loadState = new Signal<FavoritesLoadState>({ phase: "starting" });
+  const searchable = new Milestone();
+  const submit = vi.fn<(query: string) => void>();
+  const clearSearch = vi.fn<() => void>();
+  const favoritesSearchOptions = new Signal(DEFAULT_FAVORITES_SEARCH_OPTIONS);
+  const skeleton = document.createElement("div");
+  const disposeSkeleton = vi.fn<() => void>();
+  const grid = document.createElement("div");
+  const createGrid = vi.fn<(scrollContainer: Element) => Node>(() => grid);
+  const fieldTrailingChild = document.createElement("button");
+  const subheaderChild = document.createElement("div");
+  const scrubberChild = document.createElement("div");
+  const countDescription = new Signal("0 results");
+  const favoritesService = { loadState, searchable, tagCategoryGroupable: new Milestone() };
+  const favoritesSearch = {
+    query: computed(() => favoritesSearchOptions.value.query),
+    isFiltered: computed(() => isFilteringFavoritesSearchOptions(favoritesSearchOptions.value)),
+    matchedFavorites: searchResults,
+    searched,
+    clearSearch
+  };
+  const { result: element, dispose } = render(document, () => h(FavoritesSearchPanel, {
+    favoritesService,
+    favoritesSearch,
+    isGrouped: new Signal(false),
+    countDescription,
+    submittedQueries: new Signal<readonly string[]>(["cat"]),
+    submit,
+    focusSearch: new Emitter<void>(),
+    appendToSearch: new Emitter<string>(),
+    fieldTrailingChild,
+    subheaderChild,
+    scrubberChild,
+    createSkeleton: () => {
+      onCleanup(disposeSkeleton);
+      return skeleton;
+    },
+    createGrid,
+    searchElsewhere: vi.fn()
+  }));
+  const emptyState = element.querySelector<HTMLElement>(`.${EmptyStateClass.root}`)!;
+  return {
+    element, dispose, searchResults, searched, loadState, searchable, submit, clearSearch, favoritesSearchOptions, skeleton, disposeSkeleton,
+    emptyState, grid, createGrid, fieldTrailingChild, subheaderChild, scrubberChild, countDescription
+  };
+}
+
+const LOADED: FavoritesLoadState = { phase: "loaded", newCount: 0, unfavoritedCount: 0 };
+
+function isHidden(element: HTMLElement): boolean {
+  return element.closest("[hidden]") !== null;
+}
+
+function readCount(element: HTMLElement): string {
+  return element.querySelector(`.${FavoritesSearchPanelClass.count}`)!.textContent!;
+}
+
+describe("FavoritesSearchPanel", () => {
+  test("styles every class it sets", () => {
+    expectClassesStyled(FavoritesSearchPanelClass, SEARCH_PANEL_CSS);
+  });
+
+  test("shows the skeleton until the first favorites arrive", () => {
+    const { element, searchResults, skeleton } = setup();
+    const wasSkeletonShown = element.contains(skeleton);
+
+    searchResults.value = [createFavorite("1")];
+    expect([wasSkeletonShown, element.contains(skeleton)]).toEqual([true, false]);
+  });
+
+  test("disposes the skeleton once the first favorites arrive", () => {
+    const { searchResults, disposeSkeleton } = setup();
+
+    searchResults.value = [createFavorite("1")];
+    expect(disposeSkeleton).toHaveBeenCalledOnce();
+  });
+
+  test("removes the skeleton once loading finishes without favorites", () => {
+    const { element, loadState, skeleton } = setup();
+
+    loadState.value = LOADED;
+    expect(element.contains(skeleton)).toBe(false);
+  });
+
+  test("says nothing matched, rather than showing the skeleton, while favorites still load", () => {
+    const { element, searchable, favoritesSearchOptions, skeleton, emptyState } = setup();
+
+    searchable.reach();
+    favoritesSearchOptions.value = { ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "cat" };
+    expect([element.contains(skeleton), isHidden(emptyState), emptyState.querySelector("p")!.textContent]).toEqual([false, false, "No matching favorites yet"]);
+  });
+
+  test("hides the empty state once results arrive", () => {
+    const { loadState, searchResults, emptyState } = setup();
+
+    loadState.value = LOADED;
+    searchResults.value = [createFavorite("1")];
+    expect(isHidden(emptyState)).toBe(true);
+  });
+
+  test("clears the search on request", () => {
+    const { searchable, favoritesSearchOptions, emptyState, clearSearch } = setup();
+
+    searchable.reach();
+    favoritesSearchOptions.value = { ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "cat" };
+    emptyState.querySelector("button")!.click();
+    expect(clearSearch).toHaveBeenCalledOnce();
+  });
+
+  test("moves focus to the search box after clearing the search", () => {
+    const { element, searchable, favoritesSearchOptions, emptyState } = setup();
+
+    document.body.append(element);
+    searchable.reach();
+    favoritesSearchOptions.value = { ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "cat" };
+    emptyState.querySelector("button")!.click();
+    expect(document.activeElement).toBe(element.querySelector("search textarea"));
+    element.remove();
+  });
+
+  test("offers nothing to clear when there are no favorites", () => {
+    const { loadState, favoritesSearchOptions, emptyState } = setup();
+
+    favoritesSearchOptions.value = { ...DEFAULT_FAVORITES_SEARCH_OPTIONS, query: "cat" };
+    loadState.value = LOADED;
+    expect([emptyState.querySelector("p")!.textContent, emptyState.querySelector("button")!.closest("[hidden]") !== null]).toEqual(["No favorites yet", true]);
+  });
+
+  test("submits what is entered in the search box", () => {
+    const { element, submit } = setup();
+    const textarea = element.querySelector("search textarea") as HTMLTextAreaElement;
+
+    textarea.value = "cat";
+    textarea.form!.dispatchEvent(new Event("submit"));
+    expect(submit).toHaveBeenCalledExactlyOnceWith("cat");
+  });
+
+  test("recalls a submitted query with ↑", () => {
+    const { element } = setup();
+    const textarea = element.querySelector("search textarea") as HTMLTextAreaElement;
+
+    textarea.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", cancelable: true }));
+    expect(textarea.value).toBe("cat");
+  });
+
+  test("shows the count description it is given, as it changes", () => {
+    const { element, countDescription } = setup();
+    const initialCount = readCount(element);
+
+    countDescription.value = "3 characters · 8 posts";
+    expect([initialCount, readCount(element)]).toEqual(["0 results", "3 characters · 8 posts"]);
+  });
+
+  test("shows the count inside the search field", () => {
+    const { element } = setup();
+
+    expect(element.querySelector("search form")!.contains(element.querySelector(`.${FavoritesSearchPanelClass.count}`))).toBe(true);
+  });
+
+  test("shows the grid in its scrolling body", () => {
+    const { element, grid } = setup();
+
+    expect(grid.parentElement).toBe(element.querySelector(`.${FavoritesSearchPanelClass.body}`));
+  });
+
+  test("builds the grid for its scrolling body", () => {
+    const { element, createGrid } = setup();
+
+    expect(createGrid).toHaveBeenCalledExactlyOnceWith(element.querySelector(`.${FavoritesSearchPanelClass.body}`));
+  });
+
+  test("shows its scrubber outside the scrolling body, so it stays put while the body scrolls", () => {
+    const { element, scrubberChild } = setup();
+    const body = element.querySelector(`.${FavoritesSearchPanelClass.body}`)!;
+
+    expect([element.contains(scrubberChild), body.contains(scrubberChild)]).toEqual([true, false]);
+  });
+
+  test("scrolls the grid to the top after each search", () => {
+    const { element, searched } = setup();
+    const body = element.querySelector<HTMLElement>(`.${FavoritesSearchPanelClass.body}`)!;
+
+    body.scrollTop = 500;
+    searched.emit();
+    expect(body.scrollTop).toBe(0);
+  });
+
+  test("stops following searches once disposed", () => {
+    const { element, searched, dispose } = setup();
+    const body = element.querySelector<HTMLElement>(`.${FavoritesSearchPanelClass.body}`)!;
+
+    dispose();
+    body.scrollTop = 500;
+    searched.emit();
+    expect(body.scrollTop).toBe(500);
+  });
+
+  test("shows its field trailing content inside the search field", () => {
+    const { element, fieldTrailingChild } = setup();
+
+    expect(element.querySelector("search form")!.contains(fieldTrailingChild)).toBe(true);
+  });
+
+  test("shows its subheader content", () => {
+    const { element, subheaderChild } = setup();
+
+    expect(element.contains(subheaderChild)).toBe(true);
+  });
+
+  test("stops following the favorites once disposed", () => {
+    const { element, searchResults, skeleton, dispose } = setup();
+
+    dispose();
+    searchResults.value = [createFavorite("1")];
+    expect(element.contains(skeleton)).toBe(true);
+  });
+});

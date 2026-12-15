@@ -1,5 +1,5 @@
 import { Icon, createIcon } from "@/core/ui/components/shared/icon/icon";
-import { LightboxStage, createLightboxStage } from "@/core/features/lightbox/lightbox_stage";
+import { LightboxStage, createLightboxStage } from "@/core/features/lightbox/stage/lightbox_stage";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
@@ -9,7 +9,7 @@ import { LightboxDetails } from "@/core/features/lightbox/details/lightbox_detai
 import { LightboxDetailsPanelClass } from "@/core/features/lightbox/desktop/details/lightbox_details_panel";
 import { LightboxFavorite } from "@/core/features/lightbox/lightbox_favorite";
 import { LightboxMode } from "@/core/features/lightbox/lightbox_mode";
-import { LightboxVideoClass } from "@/core/features/lightbox/desktop/media/lightbox_video";
+import { LightboxVideoClass } from "@/core/features/lightbox/stage/video/lightbox_video";
 import { LightboxViewportClass } from "@/core/features/lightbox/desktop/zoom/lightbox_viewport";
 import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";

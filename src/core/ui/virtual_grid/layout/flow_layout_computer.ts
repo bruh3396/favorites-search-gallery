@@ -8,7 +8,7 @@ export interface FlowLayoutConfiguration {
 }
 
 export function computeFlowLayout(
-  aspectRatios: readonly number[],
+  aspectRatios: ArrayLike<number>,
   { width }: Pick<GridFrame, "width">,
   { cellSide, columnGap, rowGap }: FlowLayoutConfiguration
 ): GridLayout {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { BitEvaluator } from "@/core/domain/search/engines/bit/logic/bit_evaluator";
 import { BitIndex } from "@/core/domain/search/engines/bit/indexes/bit_index";
-import { MetricBitIndex } from "@/core/domain/search/engines/bit/indexes/metric_bit_index";
+import { BitMetricIndex } from "@/core/domain/search/engines/bit/indexes/bit_metric_index";
 import { PostingResolver } from "@/core/domain/search/engines/bit/resolution/posting_resolver";
 import { SearchExpression } from "@/core/domain/search/expressions/search_expression";
 import { StringInterner } from "@/core/utils/string/string_interner";
@@ -19,13 +19,13 @@ function createEvaluator(items: Item[]): BitEvaluator<Item> {
   const bitIndex = new BitIndex<Item>({ getTerms: (item): Iterable<string> => item.tags, stringInterner: new StringInterner() });
 
   bitIndex.build(items);
-  const metricBitIndex = new MetricBitIndex<Item>(item => item.id.length);
+  const bitMetricIndex = new BitMetricIndex<Item>(item => item.id.length);
 
-  metricBitIndex.build(bitIndex.width, bitIndex.allDocs());
+  bitMetricIndex.build(bitIndex.width, bitIndex.allDocs());
   const wildcardPostingResolver = new WildcardPostingResolver({ bitIndex, stringInterner: new StringInterner() });
 
   wildcardPostingResolver.index(bitIndex.indexedTerms());
-  const postingResolver = new PostingResolver(bitIndex, metricBitIndex, wildcardPostingResolver);
+  const postingResolver = new PostingResolver(bitIndex, bitMetricIndex, wildcardPostingResolver);
   return new BitEvaluator(bitIndex, postingResolver);
 }
 

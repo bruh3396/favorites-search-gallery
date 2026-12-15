@@ -13,7 +13,7 @@ interface RowFrame {
   readonly targetHeight: number;
 }
 
-export function computeJustifiedLayout(aspectRatios: readonly number[], gridFrame: GridFrame): GridLayout {
+export function computeJustifiedLayout(aspectRatios: ArrayLike<number>, gridFrame: GridFrame): GridLayout {
   const targetHeight = readColumnWidth(gridFrame);
   const rowFrame = { width: gridFrame.width, gap: gridFrame.gap, targetHeight };
   const lefts = new Float64Array(aspectRatios.length);
@@ -48,7 +48,7 @@ export function computeJustifiedLayout(aspectRatios: readonly number[], gridFram
   return { lefts, tops, widths, heights, height, tallestCellHeight, rowGap: gridFrame.gap };
 }
 
-function closeRow(aspectRatios: readonly number[], start: number, { width, gap, targetHeight }: RowFrame): Row {
+function closeRow(aspectRatios: ArrayLike<number>, start: number, { width, gap, targetHeight }: RowFrame): Row {
   const fitHeight = (aspectRatioSum: number, cellCount: number): number => (width - (gap * (cellCount - 1))) / aspectRatioSum;
   let aspectRatioSum = 0;
 

@@ -30,7 +30,7 @@ import { Rule34RemotePages } from "@/adapters/rule34/ports/remote_pages/rule34_r
 import { UnavailableRemotePosts } from "@/core/boundary/ports/remote_posts/unavailable_remote_posts";
 import { claimBodyContent } from "@/adapters/browser/document/body_content_claimer";
 import { composeBenchmarksPanel } from "@/targets/lab/benchmarks/benchmarks_panel_composer";
-import { composeFavoritesApp } from "@/core/app/favorites/favorites_app_composer";
+import { composeFavoritesApp } from "@/core/app/favorites/desktop/favorites_app_composer";
 import { composeFavoritesPanel } from "@/targets/lab/favorites/favorites_panel_composer";
 import { composeLab } from "@/targets/lab/lab_composer";
 import { composeStoragePanel } from "@/targets/lab/storage/storage_panel_composer";

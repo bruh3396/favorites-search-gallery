@@ -18,7 +18,8 @@ export class FavoritesPostTable {
   private mediaKinds = new Uint8Array(INITIAL_CAPACITY);
   private durationSeconds = new Uint16Array(INITIAL_CAPACITY);
   private previewAspectRatios = new Float32Array(INITIAL_CAPACITY);
-  private changedAts = new Float64Array(INITIAL_CAPACITY);
+  private aspectRatios = new Float64Array(INITIAL_CAPACITY);
+  private changedAts = new Uint32Array(INITIAL_CAPACITY);
   private ratings = new Uint8Array(INITIAL_CAPACITY);
   private statuses = new Uint8Array(INITIAL_CAPACITY);
   private mediaLocators: string[] = [];
@@ -32,6 +33,7 @@ export class FavoritesPostTable {
     this.changedAts[slot] = post.changedAt;
     this.durationSeconds[slot] = post.durationSeconds ?? 0;
     this.previewAspectRatios[slot] = post.previewAspectRatio ?? 0;
+    this.aspectRatios[slot] = readPostAspectRatio(post) ?? 0;
     this.ratings[slot] = RATINGS.indexOf(post.rating);
     this.statuses[slot] = POST_STATUSES.indexOf(post.status);
     this.mediaKinds[slot] = MEDIA_KINDS.indexOf(post.media.kind);
@@ -75,12 +77,8 @@ export class FavoritesPostTable {
   }
 
   public getAspectRatio(slot: number): number | undefined {
-    const previewAspectRatio = this.previewAspectRatios[slot];
-    return readPostAspectRatio({
-      width: this.widths[slot],
-      height: this.heights[slot],
-      previewAspectRatio: previewAspectRatio === 0 ? undefined : previewAspectRatio
-    });
+    const aspectRatio = this.aspectRatios[slot];
+    return aspectRatio === 0 ? undefined : aspectRatio;
   }
 
   public getNumericId(slot: number): number {
@@ -118,6 +116,7 @@ export class FavoritesPostTable {
     this.mediaKinds = this.mediaKinds.slice(0, count);
     this.durationSeconds = this.durationSeconds.slice(0, count);
     this.previewAspectRatios = this.previewAspectRatios.slice(0, count);
+    this.aspectRatios = this.aspectRatios.slice(0, count);
     this.changedAts = this.changedAts.slice(0, count);
     this.ratings = this.ratings.slice(0, count);
     this.statuses = this.statuses.slice(0, count);
@@ -137,6 +136,7 @@ export class FavoritesPostTable {
     this.mediaKinds = grow(this.mediaKinds, capacity);
     this.durationSeconds = grow(this.durationSeconds, capacity);
     this.previewAspectRatios = grow(this.previewAspectRatios, capacity);
+    this.aspectRatios = grow(this.aspectRatios, capacity);
     this.changedAts = grow(this.changedAts, capacity);
     this.ratings = grow(this.ratings, capacity);
     this.statuses = grow(this.statuses, capacity);

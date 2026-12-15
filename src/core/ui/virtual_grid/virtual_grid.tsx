@@ -33,7 +33,7 @@ export const VirtualGridClass = {
 export interface VirtualGridProps<T> {
   values: Readable<readonly T[]>;
   readKey: (value: T) => string;
-  readAspectRatio: (value: T) => number;
+  readAspectRatios: (values: readonly T[]) => Float64Array;
   computeLayout: Readable<GridLayoutComputer>;
   originIndex?: Readable<number>;
   columnCount: Readable<number>;
@@ -55,7 +55,7 @@ export interface VirtualGridProps<T> {
 
 export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
   const {
-    values, readKey, readAspectRatio, computeLayout, originIndex, columnCount, readGap, pinnedKeys, scrollContainer, sizeObserver,
+    values, readKey, readAspectRatios, computeLayout, originIndex, columnCount, readGap, pinnedKeys, scrollContainer, sizeObserver,
     scheduler, hoverIntentDependencies, createCell, prefetch, listMenuItems, readMenuHeading,
     overscan = OVERSCAN, prefetchDistance = PREFETCH_DISTANCE, mountBudget = MOUNT_BUDGET
   } = props;
@@ -74,7 +74,7 @@ export function VirtualGrid<T>(props: VirtualGridProps<T>): HTMLElement {
 
   root.append(placeholderLayer.element);
   const width = new Signal(0);
-  const aspectRatios = computed(() => values.value.map(readAspectRatio));
+  const aspectRatios = computed(() => readAspectRatios(values.value));
   const gridLayout = computed(() => {
     const currentWidth = width.value;
     const currentColumnCount = columnCount.value;

@@ -29,6 +29,7 @@ interface Setup {
   holdScroll: (top: number) => void;
   scheduler: MemoryScheduler;
   readPrefetchCells: () => PrefetchCells;
+  readIndexByKeyBuildCount: () => number;
 }
 
 interface SetupOptions {
@@ -50,7 +51,11 @@ function setup({
   const width = new Signal(initialWidth);
   const columnCount = new Signal(2);
   const gridLayout = computed(() => computeSquareLayout(values.value.map(() => 1), { width: width.value, columnCount: columnCount.value, gap }));
-  const indexByKey = computed(() => new Map(values.value.map((value, index) => [value, index])));
+  let indexByKeyBuildCount = 0;
+  const indexByKey = computed(() => {
+    indexByKeyBuildCount += 1;
+    return new Map(values.value.map((value, index) => [value, index]));
+  });
   const top = new Signal(0);
   const height = new Signal(initialHeight);
   const cellSizes = new Map<string, Signal<Size>>();
@@ -111,7 +116,8 @@ function setup({
     holdScroll: (heldTop): void => {
       pendingScroll = (): void => gridViewport.scrollTo(heldTop);
     },
-    readPrefetchCells: () => prefetchCells
+    readPrefetchCells: () => prefetchCells,
+    readIndexByKeyBuildCount: () => indexByKeyBuildCount
   };
 }
 
@@ -154,6 +160,17 @@ describe("CellMounter", () => {
 
     test("keeps a pinned cell mounted out of view", () => {
       expect(readMountedKeys(setup({ pinnedKeys: new Set(["19"]) }).root)).toContain("19");
+    });
+
+    test("doesn't index every value while its pinned cells are in view, values prepended included", () => {
+      const { values, readIndexByKeyBuildCount } = setup({ pinnedKeys: new Set(["1"]) });
+
+      values.value = ["new", ...values.peek()];
+      expect(readIndexByKeyBuildCount()).toBe(0);
+    });
+
+    test("indexes every value for a pinned key out of view", () => {
+      expect(setup({ pinnedKeys: new Set(["19"]) }).readIndexByKeyBuildCount()).toBe(1);
     });
 
     test("ignores a pinned key without a value", () => {

@@ -28,6 +28,7 @@ export interface PostGridProps<T extends MediaItem> {
   pinnedPostIds?: Readable<ReadonlySet<string>>;
   settings: PostGridSettings;
   readAspectRatio: (post: T) => number | undefined;
+  readAspectRatios?: VirtualGridProps<T>["readAspectRatios"];
   scrollContainer: Element | null;
   sizeObserver: SizeObserver;
   scheduler: Pick<Scheduler, "requestFrame" | "schedule">;
@@ -45,7 +46,8 @@ export function PostGrid<T extends MediaItem>(props: PostGridProps<T>): HTMLElem
   const root = h(VirtualGrid<T>, {
     values: posts,
     readKey: post => post.id,
-    readAspectRatio: post => readAspectRatio(post) ?? SQUARE_ASPECT_RATIO,
+    readAspectRatios: props.readAspectRatios ??
+      ((currentPosts): Float64Array => Float64Array.from(currentPosts, post => readAspectRatio(post) ?? SQUARE_ASPECT_RATIO)),
     computeLayout: computed(() => POST_GRID_LAYOUT_COMPUTERS[layout.value]),
     originIndex: props.originIndex,
     columnCount,

@@ -1,0 +1,124 @@
+.fsg-FavoritesApp {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  block-size: 100%;
+  background: var(--fsg-app-background);
+}
+
+.fsg-FavoritesApp[data-native-header-visible] {
+  border-block-start: 1px solid var(--fsg-color-outline-variant);
+}
+
+.fsg-FavoritesApp-loadLine {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0;
+  inset-inline: 0;
+}
+
+.fsg-FavoritesApp[data-native-header-visible] .fsg-FavoritesApp-loadLine {
+  inset-block-start: -1px;
+}
+
+.fsg-FavoritesApp-panes {
+  display: flex;
+  min-block-size: 0;
+  padding: 4px;
+}
+
+.fsg-FavoritesApp-panes > * {
+  overflow: hidden;
+  border: 1px solid var(--fsg-color-outline-variant);
+  border-radius: var(--fsg-shape-corner-small);
+  background: var(--fsg-color-surface);
+  box-shadow: var(--fsg-pane-shadow);
+}
+
+.fsg-FavoritesApp-panes > :not(:last-child) {
+  border-inline-end: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.fsg-FavoritesApp-panes > :not(:first-child) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.fsg-FavoritesApp[data-zen] {
+  border-block-start: 0;
+}
+
+.fsg-FavoritesApp[data-zen] .fsg-FavoritesApp-panes {
+  gap: 4px;
+  padding: 0;
+}
+
+.fsg-FavoritesApp[data-zen] .fsg-FavoritesSearchPanel-body {
+  padding: 4px;
+  padding-inline-end: 18px;
+}
+
+.fsg-FavoritesApp[data-zen] .fsg-VirtualGrid[data-layout="flow"] {
+  margin: 9px 16px 26px 1px;
+}
+
+.fsg-FavoritesApp[data-zen] .fsg-FavoritesApp-panes > * {
+  border: 0;
+  border-radius: 0;
+}
+
+.fsg-FavoritesApp-workspace {
+  display: flex;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.fsg-FavoritesApp-tabs {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.fsg-FavoritesApp-panes .fsg-SidePanel-header {
+  min-block-size: 24px;
+}
+
+.fsg-FavoritesApp-zenHint {
+  --fsg-KeyCap-background: rgb(255 255 255 / 12%);
+  --fsg-KeyCap-border-color: rgb(255 255 255 / 35%);
+  --fsg-KeyCap-shadow-color: rgb(0 0 0 / 30%);
+  --fsg-KeyCap-color: inherit;
+
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 16px;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  padding: 6px 12px;
+  border-radius: var(--fsg-shape-corner-full);
+  background: rgb(50 50 50);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 28%), 0 2px 6px rgb(0 0 0 / 18%);
+  color: rgb(255 255 255);
+  font-size: var(--fsg-typescale-label-large-size);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: fsg-FavoritesApp-zenHint-fade 2.4s forwards;
+}
+
+@keyframes fsg-FavoritesApp-zenHint-fade {
+  0%,
+  75% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

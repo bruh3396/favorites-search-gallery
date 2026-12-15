@@ -26,8 +26,8 @@
 @import "./empty_state/empty_state.css" layer(components);
 @import "./slider/slider.css" layer(components);
 @import "./activity_bar/activity_bar.css" layer(components);
-@import "./view_pane/view_pane.css" layer(components);
-@import "./view_pane/view_pane_content.css" layer(components);
+@import "./side_panel/side_panel.css" layer(components);
+@import "./side_panel/side_panel_content.css" layer(components);
 @import "./count_badge/count_badge.css" layer(components);
 @import "./key_cap/key_cap.css" layer(components);
 @import "./key_hint_list/key_hint_list.css" layer(components);

@@ -1,6 +1,11 @@
 import { getNeighborhoodValues } from "@/core/utils/number/neighborhood";
 import { hashInt } from "@/core/utils/number/number_utilities";
 
+const DIGIT_BITS = 11;
+const DIGIT_COUNT = 1 << DIGIT_BITS;
+const DIGIT_MASK = DIGIT_COUNT - 1;
+const KEY_BITS = 32;
+
 export function isIndexInBounds<V>(array: readonly V[], index: number): boolean {
   return index >= 0 && index < array.length;
 }
@@ -52,10 +57,56 @@ export function getWrappedItemsAround<V>(array: readonly V[], startIndex: number
 }
 
 export function shuffleDeterministically<T>(list: readonly T[], seed: number, getKey: (item: T) => number): T[] {
-  return list
-    .map(item => ({ item, rank: hashInt(getKey(item), seed) }))
-    .sort((a, b) => a.rank - b.rank)
-    .map(({ item }) => item);
+  const indexBits = Math.max(1, Math.ceil(Math.log2(list.length + 1)));
+  const indexScale = 2 ** indexBits;
+  const rankScale = 2 ** Math.max(0, 32 + indexBits - 53);
+  const packed = new Float64Array(list.length);
+
+  for (let index = 0; index < list.length; index += 1) {
+    packed[index] = (Math.floor(hashInt(getKey(list[index]), seed) / rankScale) * indexScale) + index;
+  }
+  packed.sort();
+  const shuffled = new Array<T>(list.length);
+
+  for (let index = 0; index < packed.length; index += 1) {
+    shuffled[index] = list[packed[index] % indexScale];
+  }
+  return shuffled;
+}
+
+export function sortByUint32Key<T>(list: readonly T[], getKey: (item: T) => number, { isAscending }: { isAscending: boolean }): T[] {
+  let keys: Uint32Array = readOffsetKeys(list, getKey, { isAscending });
+  let order: Uint32Array = new Uint32Array(list.length);
+  let scratchKeys: Uint32Array = new Uint32Array(list.length);
+  let scratchOrder: Uint32Array = new Uint32Array(list.length);
+  const digitStarts = new Uint32Array(DIGIT_COUNT);
+  let range = 0;
+
+  for (let i = 0; i < keys.length; i += 1) {
+    order[i] = i;
+    range = Math.max(range, keys[i]);
+  }
+
+  for (let shift = 0; shift < KEY_BITS && (range >>> shift) !== 0; shift += DIGIT_BITS) {
+    countDigitStarts(keys, shift, digitStarts);
+
+    for (let i = 0; i < keys.length; i += 1) {
+      const digit = (keys[i] >>> shift) & DIGIT_MASK;
+      const destination = digitStarts[digit];
+
+      digitStarts[digit] = destination + 1;
+      scratchKeys[destination] = keys[i];
+      scratchOrder[destination] = order[i];
+    }
+    [keys, scratchKeys] = [scratchKeys, keys];
+    [order, scratchOrder] = [scratchOrder, order];
+  }
+  const sorted = new Array<T>(list.length);
+
+  for (let i = 0; i < order.length; i += 1) {
+    sorted[i] = list[order[i]];
+  }
+  return sorted;
 }
 
 export function intersectSortedNumbers(a: number[], b: number[]): number[] {
@@ -139,4 +190,42 @@ export function grow<T extends Uint8Array | Uint16Array | Uint32Array | Float32A
 
   next.set(array);
   return next;
+}
+
+function readOffsetKeys<T>(list: readonly T[], getKey: (item: T) => number, { isAscending }: { isAscending: boolean }): Uint32Array {
+  const keys = new Uint32Array(list.length);
+  let smallest = Number.POSITIVE_INFINITY;
+  let largest = 0;
+
+  for (let i = 0; i < list.length; i += 1) {
+    const key = getKey(list[i]);
+
+    if ((key >>> 0) !== key) {
+      throw new RangeError(`sortByUint32Key key must be an integer in [0, 2^32): ${key}`);
+    }
+    keys[i] = key;
+    smallest = Math.min(smallest, key);
+    largest = Math.max(largest, key);
+  }
+
+  for (let i = 0; i < keys.length; i += 1) {
+    keys[i] = isAscending ? keys[i] - smallest : largest - keys[i];
+  }
+  return keys;
+}
+
+function countDigitStarts(keys: Uint32Array, shift: number, digitStarts: Uint32Array): void {
+  digitStarts.fill(0);
+
+  for (const key of keys) {
+    digitStarts[(key >>> shift) & DIGIT_MASK] += 1;
+  }
+  let start = 0;
+
+  for (let digit = 0; digit < DIGIT_COUNT; digit += 1) {
+    const count = digitStarts[digit];
+
+    digitStarts[digit] = start;
+    start += count;
+  }
 }

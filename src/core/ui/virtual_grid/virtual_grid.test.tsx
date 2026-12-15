@@ -25,7 +25,7 @@ interface SetupOptions {
   readGap?: VirtualGridProps<string>["readGap"];
   scrollsWindow?: boolean;
   mountBudget?: number;
-  readAspectRatio?: VirtualGridProps<string>["readAspectRatio"];
+  readAspectRatios?: VirtualGridProps<string>["readAspectRatios"];
   hoverIntentDependencies?: VirtualGridProps<string>["hoverIntentDependencies"];
   listMenuItems?: VirtualGridProps<string>["listMenuItems"];
   readMenuHeading?: VirtualGridProps<string>["readMenuHeading"];
@@ -34,7 +34,8 @@ interface SetupOptions {
 const LONGER_THAN_HOVER_DELAYS = 1_000;
 
 function setup({
-  readGap = (): number => 10, scrollsWindow = false, mountBudget = 100, readAspectRatio = (): number => 1,
+  readGap = (): number => 10, scrollsWindow = false, mountBudget = 100,
+  readAspectRatios = (values: readonly string[]): Float64Array => new Float64Array(values.length).fill(1),
   hoverIntentDependencies, listMenuItems, readMenuHeading
 }: SetupOptions = {}): Setup {
   const columnCount = new Signal(2);
@@ -51,7 +52,7 @@ function setup({
     <VirtualGrid<string>
       values={new Signal(Array.from({ length: 20 }, (_, index) => String(index)))}
       readKey={value => value}
-      readAspectRatio={readAspectRatio}
+      readAspectRatios={readAspectRatios}
       computeLayout={new Signal(computeSquareLayout)}
       columnCount={columnCount}
       readGap={readGap}
@@ -162,7 +163,7 @@ describe("VirtualGrid", () => {
       <VirtualGrid<string>
         values={new Signal(Array.from({ length: 20 }, (_, index) => String(index)))}
         readKey={value => value}
-        readAspectRatio={() => 1}
+        readAspectRatios={values => new Float64Array(values.length).fill(1)}
         computeLayout={new Signal(computeSquareLayout)}
         columnCount={new Signal(2)}
         readGap={() => 10}
@@ -224,14 +225,14 @@ describe("VirtualGrid", () => {
     expect(readMountedKeys(element)).toEqual(mountedKeys);
   });
 
-  test("reads each value's aspect ratio once, not again when only the column count changes", () => {
-    const readAspectRatio = vi.fn((): number => 1);
-    const { columnCount } = setup({ readAspectRatio });
-    const callCounts = [readAspectRatio.mock.calls.length];
+  test("reads the aspect ratios once, not again when only the column count changes", () => {
+    const readAspectRatios = vi.fn((values: readonly string[]): Float64Array => new Float64Array(values.length).fill(1));
+    const { columnCount } = setup({ readAspectRatios });
+    const callCounts = [readAspectRatios.mock.calls.length];
 
     columnCount.value = 3;
-    callCounts.push(readAspectRatio.mock.calls.length);
-    expect(callCounts).toEqual([20, 20]);
+    callCounts.push(readAspectRatios.mock.calls.length);
+    expect(callCounts).toEqual([1, 1]);
   });
 
   test("reports the value of a cell the pointer rests on", () => {

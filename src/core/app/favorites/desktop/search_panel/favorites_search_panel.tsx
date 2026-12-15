@@ -1,0 +1,115 @@
+import { Child, h } from "@/core/ui/h/h";
+import { Readable, computed } from "@/core/utils/reactive/signal";
+import { Emitter } from "@/core/utils/reactive/emitter";
+import { EmptyState } from "@/core/ui/components/desktop/empty_state/empty_state";
+import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
+import { FavoritesService } from "@/core/features/favorites/favorites_service";
+import { SearchBox } from "@/core/ui/components/desktop/search_box/search_box";
+import { SearchBoxTextSpan } from "@/core/ui/components/shared/search_box/search_box_text_span";
+import { TextAssist } from "@/core/ui/components/shared/text_assist/text_assist";
+import { ToggledView } from "@/core/ui/components/shared/toggled_view/toggled_view";
+import { describeFavoritesResultsBody } from "@/core/app/favorites/favorites_results_body_describer";
+import { onCleanup } from "@/core/utils/reactive/scope";
+import { redirectScrollKeys } from "@/core/app/favorites/desktop/search_panel/scroll_key_redirector";
+
+export const FavoritesSearchPanelClass = {
+  root: "fsg-FavoritesSearchPanel",
+  header: "fsg-FavoritesSearchPanel-header",
+  search: "fsg-FavoritesSearchPanel-search",
+  fieldTrailing: "fsg-FavoritesSearchPanel-fieldTrailing",
+  count: "fsg-FavoritesSearchPanel-count",
+  stage: "fsg-FavoritesSearchPanel-stage",
+  body: "fsg-FavoritesSearchPanel-body"
+} as const;
+
+export interface FavoritesSearchPanelProps {
+  favoritesService: Pick<FavoritesService, "loadState" | "searchable" | "tagCategoryGroupable">;
+  favoritesSearch: Pick<FavoritesSearch, "query" | "isFiltered" | "matchedFavorites" | "searched" | "clearSearch">;
+  isGrouped: Readable<boolean>;
+  countDescription: Readable<string>;
+  submittedQueries: Readable<readonly string[]>;
+  submit: (query: string) => void;
+  focusSearch: Emitter<void>;
+  appendToSearch: Emitter<string>;
+  fieldTrailingChild: Child;
+  subheaderChild: Child;
+  scrubberChild: Child;
+  fieldPopupChild?: Child;
+  textAssist?: TextAssist;
+  activeDescendantElement?: Readable<HTMLElement | null>;
+  getSearchBoxTextSpans?: (query: string) => readonly SearchBoxTextSpan[];
+  createSkeleton: (scrollContainer: Element) => HTMLElement;
+  createGrid: (scrollContainer: Element) => Node;
+  searchElsewhere: (query: string) => void;
+}
+
+export function FavoritesSearchPanel({
+  favoritesService, favoritesSearch, isGrouped, countDescription, submittedQueries, submit, focusSearch, appendToSearch, fieldTrailingChild, subheaderChild,
+  scrubberChild, fieldPopupChild,
+  textAssist, activeDescendantElement, getSearchBoxTextSpans, createSkeleton, createGrid, searchElsewhere
+}: FavoritesSearchPanelProps): HTMLElement {
+  const resultsBody = computed(() => describeFavoritesResultsBody({
+    resultCount: favoritesSearch.matchedFavorites.value.length,
+    isSearchable: favoritesService.searchable.reached,
+    loadPhase: favoritesService.loadState.value.phase,
+    isFiltered: favoritesSearch.isFiltered.value,
+    isGrouped: isGrouped.value,
+    isGroupable: favoritesService.tagCategoryGroupable.reached
+  }));
+  const body: HTMLElement = (
+    <div className={FavoritesSearchPanelClass.body} tabIndex={-1}>
+      <div hidden={computed(() => resultsBody.value.kind !== "empty")}>
+        <EmptyState
+          message={computed(() => (resultsBody.value.kind === "empty" ? resultsBody.value.message : ""))}
+          action={computed(() => (resultsBody.value.kind === "empty" && resultsBody.value.offersClear ? {
+            label: "Clear Search",
+            onClick: (): void => {
+              favoritesSearch.clearSearch();
+              focusSearch.emit();
+            }
+          } : null))}
+        />
+      </div>
+    </div>
+  );
+
+  body.prepend(<ToggledView when={computed(() => resultsBody.value.kind === "skeleton")} render={() => createSkeleton(body)} />);
+  body.append(createGrid(body));
+
+  onCleanup(redirectScrollKeys(body));
+  onCleanup(favoritesSearch.searched.on(() => {
+    body.scrollTop = 0;
+  }));
+  return (
+    <section className={FavoritesSearchPanelClass.root}>
+      <header className={FavoritesSearchPanelClass.header} data-zen-hidden="">
+        <div className={FavoritesSearchPanelClass.search}>
+          <SearchBox
+            label="Search Favorites"
+            query={favoritesSearch.query}
+            submittedQueries={submittedQueries}
+            trailingChild={[
+              <span className={FavoritesSearchPanelClass.fieldTrailing}>{fieldTrailingChild}</span>,
+              <span className={FavoritesSearchPanelClass.count}>
+                {countDescription}
+              </span>
+            ]}
+            fieldPopupChild={fieldPopupChild}
+            focusRequests={focusSearch}
+            appendRequests={appendToSearch}
+            textAssist={textAssist}
+            activeDescendantElement={activeDescendantElement}
+            getTextSpans={getSearchBoxTextSpans}
+            onSearch={submit}
+            searchElsewhere={searchElsewhere}
+          />
+        </div>
+      </header>
+      <div data-zen-hidden="">{subheaderChild}</div>
+      <div className={FavoritesSearchPanelClass.stage}>
+        {body}
+        {scrubberChild}
+      </div>
+    </section>
+  );
+}

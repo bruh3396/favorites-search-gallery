@@ -1,5 +1,5 @@
 import { Child, currentDocument, h } from "@/core/ui/h/h";
-import { DEFAULT_LIGHTBOX_CLOSER_CONFIGURATION, LightboxCloser } from "@/core/features/lightbox/close_morph/lightbox_closer";
+import { DEFAULT_LIGHTBOX_CLOSER_CONFIGURATION, LightboxCloser } from "@/core/features/lightbox/closing/lightbox_closer";
 import { LIGHTBOX_COMMAND_DEFINITIONS, LightboxCommand } from "@/core/features/lightbox/desktop/commands/lightbox_command";
 import { LightboxOverlayDependencies, composeLightboxOverlay } from "@/core/features/lightbox/desktop/overlay/lightbox_overlay_composer";
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
@@ -14,13 +14,13 @@ import { LightboxDetailsPanel } from "@/core/features/lightbox/desktop/details/l
 import { LightboxDialog } from "@/core/features/lightbox/desktop/dialog/lightbox_dialog";
 import { LightboxFavorite } from "@/core/features/lightbox/lightbox_favorite";
 import { LightboxFrame } from "@/core/features/lightbox/desktop/dialog/lightbox_frame";
-import { LightboxGif } from "@/core/features/lightbox/desktop/media/lightbox_gif";
-import { LightboxImage } from "@/core/features/lightbox/desktop/media/lightbox_image";
+import { LightboxGif } from "@/core/features/lightbox/stage/gif/lightbox_gif";
+import { LightboxImage } from "@/core/features/lightbox/stage/image/lightbox_image";
 import { LightboxMinimap } from "@/core/features/lightbox/desktop/zoom/lightbox_minimap";
 import { LightboxOverlayVisibility } from "@/core/features/lightbox/desktop/overlay/lightbox_overlay_visibility";
-import { LightboxPlaceholder } from "@/core/features/lightbox/desktop/media/lightbox_placeholder";
+import { LightboxPlaceholder } from "@/core/features/lightbox/stage/lightbox_placeholder";
 import { LightboxPreferences } from "@/core/features/lightbox/lightbox_preferences";
-import { LightboxVideo } from "@/core/features/lightbox/desktop/media/lightbox_video";
+import { LightboxVideo } from "@/core/features/lightbox/stage/video/lightbox_video";
 import { LightboxViewport } from "@/core/features/lightbox/desktop/zoom/lightbox_viewport";
 import { LightboxZoom } from "@/core/features/lightbox/desktop/zoom/lightbox_zoom";
 import { LightboxZoomChip } from "@/core/features/lightbox/desktop/zoom/lightbox_zoom_chip";

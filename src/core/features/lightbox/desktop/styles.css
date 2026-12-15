@@ -1,9 +1,9 @@
 @import "./dialog/lightbox_dialog.css" layer(features);
 @import "./dialog/lightbox_frame.css" layer(features);
-@import "./media/lightbox_placeholder.css" layer(features);
-@import "./media/lightbox_image.css" layer(features);
-@import "./media/lightbox_gif.css" layer(features);
-@import "./media/lightbox_video.css" layer(features);
+@import "../stage/lightbox_placeholder.css" layer(features);
+@import "../stage/image/lightbox_image.css" layer(features);
+@import "../stage/gif/lightbox_gif.css" layer(features);
+@import "../stage/video/lightbox_video.css" layer(features);
 @import "./zoom/lightbox_viewport.css" layer(features);
 @import "./overlay/lightbox_overlay.css" layer(features);
 @import "./overlay/lightbox_button.css" layer(features);
@@ -11,5 +11,5 @@
 @import "./navigation/lightbox_position.css" layer(features);
 @import "./zoom/lightbox_zoom_chip.css" layer(features);
 @import "./zoom/lightbox_minimap.css" layer(features);
-@import "./autoplay/lightbox_autoplay_bar.css" layer(features);
+@import "../autoplay/lightbox_autoplay_bar.css" layer(features);
 @import "./details/lightbox_details_panel.css" layer(features);

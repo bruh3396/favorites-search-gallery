@@ -1,9 +1,9 @@
-import { LightboxStage, LightboxStageDependencies, createLightboxStage } from "@/core/features/lightbox/lightbox_stage";
+import { LightboxStage, LightboxStageDependencies, createLightboxStage } from "@/core/features/lightbox/stage/lightbox_stage";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { LightboxNavigation } from "@/core/features/lightbox/navigation/lightbox_navigation";
 import { LightboxPreferences } from "@/core/features/lightbox/lightbox_preferences";
-import { LightboxPrefetchList } from "@/core/features/lightbox/media/preloading/lightbox_prefetch_list";
-import { LightboxRetentionList } from "@/core/features/lightbox/media/preloading/lightbox_retention_list";
+import { LightboxPrefetchList } from "@/core/features/lightbox/preloading/lightbox_prefetch_list";
+import { LightboxRetentionList } from "@/core/features/lightbox/preloading/lightbox_retention_list";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { MediaSequence } from "@/core/features/lightbox/navigation/media_sequence";
 import { MediaSequencePosition } from "@/core/features/lightbox/navigation/media_sequence_position";

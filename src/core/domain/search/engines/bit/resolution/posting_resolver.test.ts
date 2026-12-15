@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { BitIndex } from "@/core/domain/search/engines/bit/indexes/bit_index";
+import { BitMetricIndex } from "@/core/domain/search/engines/bit/indexes/bit_metric_index";
 import { Metric } from "@/core/domain/search/metric";
-import { MetricBitIndex } from "@/core/domain/search/engines/bit/indexes/metric_bit_index";
 import { PostingResolver } from "@/core/domain/search/engines/bit/resolution/posting_resolver";
 import { StringInterner } from "@/core/utils/string/string_interner";
 import { WildcardPostingResolver } from "@/core/domain/search/engines/bit/resolution/wildcard_posting_resolver";
@@ -23,12 +23,12 @@ function getMetric(doc: Doc, metric: Metric): number {
 
 function setup(): (term: string) => number[] {
   const bitIndex = new BitIndex<Doc>({ getTerms: (doc): Iterable<string> => doc.tags, stringInterner: new StringInterner() });
-  const metricBitIndex = new MetricBitIndex<Doc>(getMetric);
+  const bitMetricIndex = new BitMetricIndex<Doc>(getMetric);
   const wildcardPostingResolver = new WildcardPostingResolver({ bitIndex, stringInterner: new StringInterner() });
-  const postingResolver = new PostingResolver(bitIndex, metricBitIndex, wildcardPostingResolver);
+  const postingResolver = new PostingResolver(bitIndex, bitMetricIndex, wildcardPostingResolver);
 
   bitIndex.build([apple, cherry, lemon]);
-  metricBitIndex.build(bitIndex.width, bitIndex.allDocs());
+  bitMetricIndex.build(bitIndex.width, bitIndex.allDocs());
   wildcardPostingResolver.index(bitIndex.indexedTerms());
   return term => bitIndex.docsFrom(bitIndex.bitSetFrom(postingResolver.resolve(parseSearchTerm(term)))).map(doc => doc.id);
 }

@@ -90,7 +90,7 @@ export class V1Storage {
       height: v1Post.height,
       score: v1Post.score,
       rating: RATING_BY_INITIAL[v1Post.rating.charAt(0).toLowerCase()] ?? "explicit",
-      changedAt: v1Post.change * 1_000,
+      changedAt: v1Post.change,
       media,
       tags: v1Post.tags,
       ...(v1Post.duration === undefined ? {} : { durationSeconds: v1Post.duration }),

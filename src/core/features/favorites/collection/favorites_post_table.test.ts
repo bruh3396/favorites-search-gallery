@@ -63,6 +63,28 @@ describe("FavoritesPostTable", () => {
     });
   });
 
+  describe("getAspectRatio", () => {
+    test.each([
+      ["it from the size", { width: 640, height: 480 }, 640 / 480],
+      ["the preview's without a size", { width: 0, height: 0, previewAspectRatio: 0.75 }, 0.75],
+      ["none without a size or a preview", { width: 0, height: 0 }, undefined]
+    ] as const)("reads %s", (_, size, expected) => {
+      const favoritesPostTable = new FavoritesPostTable();
+
+      favoritesPostTable.write(0, createPost({ id: "1", ...size }));
+      expect(favoritesPostTable.getAspectRatio(0)).toBe(expected);
+    });
+
+    test("keeps aspect ratios readable after growing and trimming", () => {
+      const favoritesPostTable = new FavoritesPostTable();
+
+      favoritesPostTable.write(0, createPost({ id: "1", width: 300, height: 600 }));
+      favoritesPostTable.write(4_999, createPost({ id: "2", width: 600, height: 300 }));
+      favoritesPostTable.trim(5_000);
+      expect([favoritesPostTable.getAspectRatio(0), favoritesPostTable.getAspectRatio(4_999)]).toEqual([0.5, 2]);
+    });
+  });
+
   describe("getRating", () => {
     test.each(RATINGS)("round-trips %s", rating => {
       const favoritesPostTable = new FavoritesPostTable();
