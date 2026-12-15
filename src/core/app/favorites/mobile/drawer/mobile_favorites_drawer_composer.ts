@@ -25,6 +25,7 @@ export interface MobileFavoritesDrawerDependencies {
   close: () => void;
   typeNewSearch: () => void;
   announce: (message: string) => void;
+  openBulkDownload: () => void;
   openHelp: () => void;
   openSettings: () => void;
 }
@@ -35,7 +36,8 @@ interface PressedSearch {
 }
 
 export function composeMobileFavoritesDrawer(configuration: MobileFavoritesDrawerConfiguration, dependencies: MobileFavoritesDrawerDependencies): HTMLElement {
-  const { open, favoritesWorkspace, searchHistory, remotePages, backStack, scheduler, close, typeNewSearch, announce, openHelp, openSettings } = dependencies;
+  const { open, favoritesWorkspace, searchHistory, remotePages, backStack, scheduler, close, typeNewSearch, announce } = dependencies;
+  const { openBulkDownload, openHelp, openSettings } = dependencies;
   const pressedSearch = new Signal<PressedSearch | null>(null);
   const listSearchMenuItems = (searchId: string): AnchoredMenuItem[] => {
     const duplicateAnchoredMenuItem: AnchoredMenuItem = {
@@ -67,6 +69,7 @@ export function composeMobileFavoritesDrawer(configuration: MobileFavoritesDrawe
       { label: "Forum", icon: "message", href: remotePages.forumUrl() }
     ],
     pages: [
+      { label: "Download", icon: "download", open: openBulkDownload },
       { label: "Help", icon: "help", open: openHelp },
       { label: "Settings", icon: "settings", open: openSettings }
     ],

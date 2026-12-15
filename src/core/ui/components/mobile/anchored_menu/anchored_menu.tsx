@@ -8,7 +8,9 @@ export const AnchoredMenuClass = {
   root: "fsg-AnchoredMenu",
   scrim: "fsg-AnchoredMenu-scrim",
   item: "fsg-AnchoredMenu-item",
-  icon: "fsg-AnchoredMenu-icon"
+  icon: "fsg-AnchoredMenu-icon",
+  label: "fsg-AnchoredMenu-label",
+  detail: "fsg-AnchoredMenu-detail"
 } as const;
 
 const ANCHOR_GAP = 6;
@@ -33,14 +35,18 @@ export function AnchoredMenu({ anchor, anchoredMenuItems, close }: AnchoredMenuP
         type="button"
         className={AnchoredMenuClass.item}
         role="menuitem"
+        disabled={anchoredMenuItem.disabled === true}
         data-destructive={anchoredMenuItem.destructive === true ? "" : null}
+        data-starts-group={anchoredMenuItem.startsGroup === true ? "" : null}
         onClick={() => {
           close();
           anchoredMenuItem.onChoose();
         }}
       >
         {anchoredMenuItem.icon !== undefined && createIcon(anchoredMenuItem.icon, AnchoredMenuClass.icon)}
-        {anchoredMenuItem.label}
+        <span className={AnchoredMenuClass.label}>{anchoredMenuItem.label}</span>
+        {anchoredMenuItem.status !== undefined && <span className={AnchoredMenuClass.detail}>{anchoredMenuItem.status}</span>}
+        {anchoredMenuItem.count !== undefined && <span className={AnchoredMenuClass.detail}>{anchoredMenuItem.count.toLocaleString()}</span>}
       </button>
     );
   }
@@ -53,12 +59,17 @@ export function AnchoredMenu({ anchor, anchoredMenuItems, close }: AnchoredMenuP
     scrim.showPopover();
     popup.showPopover();
     const anchorRect = anchorElement.getBoundingClientRect();
+    const { clientWidth, clientHeight } = popup.ownerDocument.documentElement;
     const below = anchorRect.bottom + ANCHOR_GAP;
-    const isBelow = below + popup.offsetHeight < popup.ownerDocument.documentElement.clientHeight - EDGE_MARGIN;
+    const isBelow = below + popup.offsetHeight < clientHeight - EDGE_MARGIN;
+    const startLeft = anchorRect.left + ANCHOR_INDENT;
+    const isStart = startLeft + popup.offsetWidth <= clientWidth - EDGE_MARGIN;
+    const left = isStart ? startLeft : anchorRect.right - ANCHOR_INDENT - popup.offsetWidth;
 
-    popup.style.left = `${anchorRect.left + ANCHOR_INDENT}px`;
+    popup.style.left = `${Math.max(EDGE_MARGIN, Math.min(left, clientWidth - EDGE_MARGIN - popup.offsetWidth))}px`;
     popup.style.top = `${isBelow ? below : anchorRect.top - ANCHOR_GAP - popup.offsetHeight}px`;
     popup.dataset.placement = isBelow ? "below" : "above";
+    popup.dataset.align = isStart ? "start" : "end";
   }
 
   function hide(): void {

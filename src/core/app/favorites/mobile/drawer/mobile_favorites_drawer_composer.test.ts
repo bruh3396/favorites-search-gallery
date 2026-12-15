@@ -22,6 +22,7 @@ interface Setup {
   close: ReturnType<typeof vi.fn<() => void>>;
   typeNewSearch: ReturnType<typeof vi.fn<() => void>>;
   announce: ReturnType<typeof vi.fn<(message: string) => void>>;
+  openBulkDownload: ReturnType<typeof vi.fn<() => void>>;
   openHelp: ReturnType<typeof vi.fn<() => void>>;
   openSettings: ReturnType<typeof vi.fn<() => void>>;
   history: MemoryHistory;
@@ -41,6 +42,7 @@ function setup(fakeTabs: readonly FakeTab[] = [createTab("1", ""), createTab("2"
   const close = vi.fn<() => void>();
   const typeNewSearch = vi.fn<() => void>();
   const announce = vi.fn<(message: string) => void>();
+  const openBulkDownload = vi.fn<() => void>();
   const openHelp = vi.fn<() => void>();
   const openSettings = vi.fn<() => void>();
   const history = new MemoryHistory();
@@ -59,7 +61,7 @@ function setup(fakeTabs: readonly FakeTab[] = [createTab("1", ""), createTab("2"
     favoritesWorkspace,
     searchHistory: new SearchHistory({ limit: 25 }, { submittedQueries }),
     remotePages: { accountUrl: () => "#account", postsUrl: () => "#posts", poolsUrl: () => "#pools", forumUrl: () => "#forum" },
-    backStack, scheduler, close, typeNewSearch, announce, openHelp, openSettings
+    backStack, scheduler, close, typeNewSearch, announce, openBulkDownload, openHelp, openSettings
   }));
 
   backStack.load();
@@ -69,7 +71,8 @@ function setup(fakeTabs: readonly FakeTab[] = [createTab("1", ""), createTab("2"
     drawer.remove();
   });
   return {
-    drawer, activeTabId, searchInNewTab, duplicateTab, closeTabs, submittedQueries, close, typeNewSearch, announce, openHelp, openSettings, history, scheduler
+    drawer, activeTabId, searchInNewTab, duplicateTab, closeTabs, submittedQueries, close, typeNewSearch, announce, openBulkDownload, openHelp, openSettings,
+    history, scheduler
   };
 }
 
@@ -99,13 +102,14 @@ describe("composeMobileFavoritesDrawer", () => {
       .toEqual([["Account", "#account"], ["Posts", "#posts"], ["Pools", "#pools"], ["Forum", "#forum"]]);
   });
 
-  test("opens Help and Settings from their rows", () => {
-    const { drawer, openHelp, openSettings } = setup();
+  test("opens Download, Help and Settings from their rows", () => {
+    const { drawer, openBulkDownload, openHelp, openSettings } = setup();
     const pageButtons = [...drawer.querySelectorAll<HTMLElement>(`button.${MobileFavoritesDrawerClass.link}`)];
 
     pageButtons.forEach(pageButton => pageButton.click());
-    expect([pageButtons.map(pageButton => pageButton.textContent), openHelp.mock.calls.length, openSettings.mock.calls.length])
-      .toEqual([["Help", "Settings"], 1, 1]);
+    const openCounts = [openBulkDownload, openHelp, openSettings].map(open => open.mock.calls.length);
+
+    expect([pageButtons.map(pageButton => pageButton.textContent), openCounts]).toEqual([["Download", "Help", "Settings"], [1, 1, 1]]);
   });
 
   test("lists the workspace's tabs as its searches", () => {

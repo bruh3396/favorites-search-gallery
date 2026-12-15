@@ -5,6 +5,7 @@ import { LightboxImageCache } from "@/core/features/lightbox/stage/image/lightbo
 import { LightboxMediaElement } from "@/core/features/lightbox/stage/lightbox_media_element";
 import { LightboxNavigation } from "@/core/features/lightbox/navigation/lightbox_navigation";
 import { LightboxPreferences } from "@/core/features/lightbox/lightbox_preferences";
+import { LightboxSlide } from "@/core/features/lightbox/stage/lightbox_slide";
 import { LightboxVideoPlayer } from "@/core/features/lightbox/stage/video/lightbox_video_player";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { MediaResolver } from "@/core/domain/media/media_resolver";
@@ -28,7 +29,7 @@ export interface LightboxStageDependencies<T extends MediaItem> {
   viewport: Pick<Viewport, "readDevicePixelRatio" | "readSize">;
   remoteMedia: Pick<RemoteMedia, "resolvePreviewUrl" | "resolveOriginalUrl" | "decodeImage" | "loadOriginal">;
   mediaResolver: Pick<MediaResolver, "resolve" | "readResolved" | "readMedia">;
-  lightboxNavigation: Pick<LightboxNavigation<T>, "currentItem">;
+  lightboxNavigation: Pick<LightboxNavigation<T>, "currentItem" | "neighbors">;
   lightboxPreferences: Pick<LightboxPreferences, "volume" | "muted">;
   retainedItems: Readable<readonly T[]>;
   prefetchedItems: Readable<readonly T[]>;
@@ -37,11 +38,10 @@ export interface LightboxStageDependencies<T extends MediaItem> {
 }
 
 export interface LightboxStage {
-  readonly image: Readable<HTMLCanvasElement | undefined>;
-  readonly gif: Readable<HTMLImageElement | undefined>;
-  readonly video: Readable<HTMLVideoElement | undefined>;
+  readonly previousSlide: LightboxSlide;
+  readonly currentSlide: LightboxSlide;
+  readonly nextSlide: LightboxSlide;
   readonly previewUrl: Readable<string | undefined>;
-  readonly shownPlaceholderUrl: Readable<string | undefined>;
   readonly shownMedia: Readable<LightboxMediaElement | undefined>;
   readonly mediaSize: Readable<Size | undefined>;
   togglePause(): void;
@@ -83,13 +83,36 @@ export function createLightboxStage<T extends MediaItem>(dependencies: LightboxS
     source: lightboxNavigation.currentItem,
     load: (item: T): Promise<string> => resolveDecodedUrl(ownerDocument, remoteMedia.resolvePreviewUrl(item.media))
   }).value;
+  const { neighbors } = lightboxNavigation;
+  const noVideo = computed((): HTMLVideoElement | undefined => undefined);
+  const createNeighborSlide = (neighbor: Readable<T | undefined>, hasMedia: Readable<boolean>): LightboxSlide => {
+    const neighborImage = computed(() => (neighbor.value === undefined || !hasMedia.value ? undefined : lightboxImageCache.readCanvas(neighbor.value.id)));
+    const neighborGif = computed(() => (neighbor.value === undefined || !hasMedia.value ? undefined : lightboxGifCache.readGif(neighbor.value.id)));
+    return {
+      image: neighborImage,
+      gif: neighborGif,
+      video: noVideo,
+      placeholderUrl: computed(() => {
+        const item = neighbor.value;
+        return item === undefined || neighborImage.value !== undefined || neighborGif.value !== undefined ? undefined : remoteMedia.resolvePreviewUrl(item.media);
+      })
+    };
+  };
   return {
-    image, gif, video, previewUrl,
-    shownPlaceholderUrl: computed(() => {
-      const isVideo = mediaResolver.readMedia(lightboxNavigation.currentItem.value?.id ?? "")?.kind === "video";
-      const isCovered = isVideo || image.value !== undefined || gif.value !== undefined;
-      return isCovered ? undefined : previewUrl.value;
-    }),
+    previousSlide: createNeighborSlide(
+      computed(() => neighbors.value.previous),
+      computed(() => neighbors.value.previous !== neighbors.value.next)
+    ),
+    currentSlide: {
+      image, gif, video,
+      placeholderUrl: computed(() => {
+        const isVideo = mediaResolver.readMedia(lightboxNavigation.currentItem.value?.id ?? "")?.kind === "video";
+        const isCovered = isVideo || image.value !== undefined || gif.value !== undefined;
+        return isCovered ? undefined : previewUrl.value;
+      })
+    },
+    nextSlide: createNeighborSlide(computed(() => neighbors.value.next), computed(() => true)),
+    previewUrl,
     shownMedia: computed(() => image.value ?? gif.value ?? video.value),
     mediaSize: computed(() => {
       const currentDecodedLightboxImage = decodedLightboxImage.value;

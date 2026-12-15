@@ -92,7 +92,7 @@ function setup(mode: LightboxMode = "full", { locateItem = (): undefined => unde
     handleClose: () => (): void => undefined,
     isMorphing,
     createStage: (frameSize: Readable<Size>): LightboxStage => createLightboxStage<Post>({
-      scheduler, viewport, remoteMedia, mediaResolver, lightboxNavigation: { currentItem }, lightboxPreferences, frameSize,
+      scheduler, viewport, remoteMedia, mediaResolver, lightboxNavigation: { currentItem, neighbors: new Signal({}) }, lightboxPreferences, frameSize,
       isPresent: computed(() => isOpen.value || isMorphing.value),
       retainedItems,
       prefetchedItems: new Signal<readonly Post[]>([])

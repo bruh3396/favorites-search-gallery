@@ -25,11 +25,7 @@ interface Setup {
   favoritesLoaded: Milestone;
   matchedFavorites: Signal<readonly Favorite[]>;
   bulkDownloadPreferences: FavoritesPreferences["bulkDownload"];
-  scheduler: MemoryScheduler;
   download: Mock<(taggedMediaItems: readonly TaggedMediaItem[]) => Promise<void>>;
-  retry: Mock<() => Promise<void>>;
-  cancel: Mock<() => void>;
-  reset: Mock<() => void>;
   searchInNewTab: Mock<(query: string) => string>;
 }
 
@@ -68,15 +64,11 @@ function setup(): Setup {
   const bulkDownloaderState = new Signal<BulkDownloaderState>({ phase: "idle" });
   const favoritesLoaded = new Milestone();
   const matchedFavorites = new Signal<readonly Favorite[]>([]);
-  const scheduler = new MemoryScheduler();
   const download = vi.fn<(taggedMediaItems: readonly TaggedMediaItem[]) => Promise<void>>(() => Promise.resolve());
-  const retry = vi.fn<() => Promise<void>>(() => Promise.resolve());
-  const cancel = vi.fn<() => void>();
-  const reset = vi.fn<() => void>();
   const searchInNewTab = vi.fn<(query: string) => string>(() => "tab");
   const { result: element, dispose } = render(document, () => composeFavoritesBulkDownload({
-    bulkDownloader: { state: bulkDownloaderState, download, retry, cancel, reset },
-    scheduler,
+    bulkDownloader: { state: bulkDownloaderState, download, retry: vi.fn(), cancel: vi.fn(), reset: vi.fn() },
+    scheduler: new MemoryScheduler(),
     favoritesLoaded,
     favoritesWorkspace: { matchedFavorites, searchInNewTab },
     bulkDownloadPreferences,
@@ -90,7 +82,7 @@ function setup(): Setup {
     element.remove();
   });
   return {
-    element, bulkDownloaderState, favoritesLoaded, matchedFavorites, bulkDownloadPreferences, scheduler, download, retry, cancel, reset, searchInNewTab
+    element, bulkDownloaderState, favoritesLoaded, matchedFavorites, bulkDownloadPreferences, download, searchInNewTab
   };
 }
 
@@ -141,78 +133,13 @@ describe("composeFavoritesBulkDownload", () => {
       .toEqual([500, ["character", "copyright"]]);
   });
 
-  test("shows a running download's progress, counting down its time left", () => {
-    const { element, favoritesLoaded, bulkDownloaderState, scheduler } = setup();
+  test("searches a finished download's failures in a new tab", () => {
+    const { element, favoritesLoaded, bulkDownloaderState, searchInNewTab } = setup();
+    const bulkDownloadFailures: BulkDownloadFailure[] = [{ taggedMediaItem: createTaggedMediaItem({ id: "7" }), reason: "network" }];
 
     favoritesLoaded.reach();
-    bulkDownloaderState.value = createBulkDownloadState("running", [{ phase: "zipped", zipNumber: 1 }, { phase: "queued" }]);
-    const started = element.textContent;
-
-    scheduler.advance(10_000);
-    expect([started.includes("50%"), started.includes("~1s"), element.textContent.includes("~10s")]).toEqual([true, true, true]);
-  });
-
-  test("says how many posts a mosaic cell stands for", () => {
-    const { element, favoritesLoaded, bulkDownloaderState, scheduler } = setup();
-
-    favoritesLoaded.reach();
-    bulkDownloaderState.value = createBulkDownloadState("running", Array.from({ length: 120 }, () => ({ phase: "queued" })));
-    scheduler.runFrame();
-    expect(element.textContent).toContain("1 cell = 2 posts");
-  });
-
-  test("offers a new download once the downloader clears its state", () => {
-    const { element, favoritesLoaded, bulkDownloaderState } = setup();
-
-    favoritesLoaded.reach();
-    bulkDownloaderState.value = createBulkDownloadState("running", [{ phase: "queued" }]);
-    bulkDownloaderState.value = { phase: "idle" };
-    expect(findButton(element, "Start")).toBeDefined();
-  });
-
-  test("cancels a running download on Cancel", () => {
-    const { element, favoritesLoaded, bulkDownloaderState, cancel } = setup();
-
-    favoritesLoaded.reach();
-    bulkDownloaderState.value = createBulkDownloadState("running", [{ phase: "queued" }]);
-    findButton(element, "Cancel").click();
-    expect(cancel).toHaveBeenCalledOnce();
-  });
-
-  test("reports a finished download, retrying or searching its failures", () => {
-    const { element, favoritesLoaded, bulkDownloaderState, retry, searchInNewTab } = setup();
-    const bulkDownloadFailures: BulkDownloadFailure[] = [
-      { taggedMediaItem: createTaggedMediaItem({ id: "7" }), reason: "network" },
-      { taggedMediaItem: createTaggedMediaItem({ id: "9" }), reason: "timeout" }
-    ];
-
-    favoritesLoaded.reach();
-    bulkDownloaderState.value = createBulkDownloadState("running", [{ phase: "queued" }, { phase: "fetching" }]);
-    bulkDownloaderState.value = createBulkDownloadState("completed", [{ phase: "failed" }, { phase: "failed" }], bulkDownloadFailures);
-    findButton(element, "Retry 2").click();
+    bulkDownloaderState.value = createBulkDownloadState("completed", [{ phase: "failed" }], bulkDownloadFailures);
     findButton(element, "Search Failures").click();
-    expect([element.textContent.includes("100%"), element.textContent.includes("Done"), retry.mock.calls.length, searchInNewTab.mock.calls])
-      .toEqual([true, true, 1, [[buildPostIdQuery(["7", "9"])]]]);
-  });
-
-  test("stops counting down once a download leaves running", () => {
-    const { favoritesLoaded, bulkDownloaderState, scheduler } = setup();
-    const now = vi.spyOn(scheduler, "now");
-
-    favoritesLoaded.reach();
-    bulkDownloaderState.value = createBulkDownloadState("running", [{ phase: "queued" }]);
-    bulkDownloaderState.value = createBulkDownloadState("cancelled", [{ phase: "queued" }]);
-    now.mockClear();
-    scheduler.advance(10_000);
-    expect(now).not.toHaveBeenCalled();
-  });
-
-  test("labels a cancelled download, restarting on Restart", () => {
-    const { element, favoritesLoaded, bulkDownloaderState, reset } = setup();
-
-    favoritesLoaded.reach();
-    bulkDownloaderState.value = createBulkDownloadState("cancelled", [{ phase: "queued" }]);
-    findButton(element, "Restart").click();
-    expect([element.textContent.includes("Cancelled"), reset.mock.calls.length]).toEqual([true, 1]);
+    expect(searchInNewTab).toHaveBeenCalledExactlyOnceWith(buildPostIdQuery(["7"]));
   });
 });

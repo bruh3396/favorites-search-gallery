@@ -19,6 +19,7 @@ export interface LightboxGifCacheDependencies {
 
 export class LightboxGifCache {
   public readonly gif: Readable<HTMLImageElement | undefined>;
+  private readonly mediaCache: LightboxMediaCache<HTMLImageElement>;
 
   constructor(configuration: LightboxGifCacheConfiguration, { remoteMedia, mediaResolver, currentItem, pinnedItems }: LightboxGifCacheDependencies) {
     const lightboxMediaCache = new LightboxMediaCache<HTMLImageElement>({ kind: "gif", capacity: configuration.capacity }, {
@@ -26,8 +27,13 @@ export class LightboxGifCache {
       release: (gif): void => gif.removeAttribute("src")
     });
 
+    this.mediaCache = lightboxMediaCache;
     this.gif = computed(() => lightboxMediaCache.loaded.value.get(currentItem.value?.id ?? ""));
     effect(() => lightboxMediaCache.pin(putCurrentFirst(mediaResolver.readResolved(pinnedItems.value), currentItem.value)));
     onCleanup(() => lightboxMediaCache.dispose());
+  }
+
+  public readGif(id: string): HTMLImageElement | undefined {
+    return this.mediaCache.loaded.value.get(id);
   }
 }

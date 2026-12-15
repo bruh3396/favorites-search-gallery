@@ -8,8 +8,8 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px;
-  border-radius: 8px;
-  background: var(--fsg-color-surface-container-high);
+  border-radius: var(--fsg-BulkDownload-panel-corner, 8px);
+  background: var(--fsg-BulkDownload-panel-background, var(--fsg-color-surface-container-high));
   color: var(--fsg-color-on-surface-variant);
 
   [data-reason="network"] {

@@ -7,17 +7,18 @@ export const LightboxVideoClass = {
 
 export interface LightboxVideoProps {
   element: Readable<HTMLVideoElement | undefined>;
-  onClick: () => void;
-  onFocusIn: () => void;
+  onClick?: () => void;
+  onFocusIn?: () => void;
 }
 
 export function LightboxVideo(props: LightboxVideoProps): HTMLElement {
+  const { onClick, onFocusIn } = props;
   const root = (
     <div
       className={LightboxVideoClass.root}
       hidden={computed(() => props.element.value === undefined)}
-      onClick={event => handleClick(event, props.onClick)}
-      onFocusin={props.onFocusIn}
+      onClick={onClick === undefined ? undefined : (event: MouseEvent): void => handleClick(event, onClick)}
+      onFocusin={onFocusIn}
     />
   ) as HTMLElement;
 

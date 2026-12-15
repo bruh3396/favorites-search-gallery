@@ -5,7 +5,7 @@ import { FavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { FloatingPill } from "@/core/ui/components/mobile/floating_pill/floating_pill";
 import { FloatingPillButton } from "@/core/ui/components/mobile/floating_pill_button/floating_pill_button";
-import { MobileFavoritesResultCount } from "@/core/app/favorites/mobile/screen/mobile_favorites_result_count";
+import { MobileFavoritesResultCount } from "@/core/app/favorites/mobile/screen/result_count/mobile_favorites_result_count";
 import { MobileFavoritesScreen } from "@/core/app/favorites/mobile/screen/mobile_favorites_screen";
 import { MobileProgressLine } from "@/core/ui/components/mobile/mobile_progress_line/mobile_progress_line";
 import { StatusPill } from "@/core/ui/components/mobile/status_pill/status_pill";
@@ -33,8 +33,10 @@ export interface MobileFavoritesScreenDependencies {
   newSearchRequests: MobileFavoritesSearchBarDependencies["newSearchRequests"];
   searchSyntaxOpen: MobileFavoritesSearchBarDependencies["searchSyntaxOpen"];
   openSearchSyntax: () => void;
+  openSettings: () => void;
   openSearchOptions: () => void;
   openDrawer: () => void;
+  openLightbox: MobileFavoritesSearchResultsDependencies["openLightbox"];
 }
 
 export function composeMobileFavoritesScreen(dependencies: MobileFavoritesScreenDependencies): HTMLElement {
@@ -43,12 +45,13 @@ export function composeMobileFavoritesScreen(dependencies: MobileFavoritesScreen
     thumbnailLoader, paused, remoteMedia, remotePages
   } = dependencies;
   const { tagCategoryLibrary, searchHistory, backStack, newSearchRequests, searchSyntaxOpen, openSearchSyntax, openSearchOptions, openDrawer } = dependencies;
+  const { openSettings, openLightbox } = dependencies;
   return h(MobileFavoritesScreen, {
     searchPanels: h(TabPanel<FavoritesTab>, {
       tabManager: favoritesWorkspace.tabManager,
       renderPanel: ({ value: favoritesTab }) => composeMobileFavoritesSearchResults(favoritesTab, {
         favoritesService, mobileFavoritesPreferences, favoriteAspectRatioRecorder, visibilityObserver, sizeObserver, scheduler, thumbnailLoader, paused,
-        remoteMedia, remotePages
+        remoteMedia, remotePages, openLightbox
       })
     }),
     progressChild: h(MobileProgressLine, {
@@ -67,6 +70,7 @@ export function composeMobileFavoritesScreen(dependencies: MobileFavoritesScreen
     bottomChild: composeMobileFavoritesSearchBar({
       favoritesWorkspace, favoritesService, tagCategoryLibrary, searchHistory, backStack, sizeObserver, newSearchRequests, searchSyntaxOpen, openSearchSyntax
     }),
-    openDrawer
+    openDrawer,
+    openSettings
   });
 }

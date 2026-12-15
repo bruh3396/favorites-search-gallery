@@ -9,6 +9,10 @@
     radial-gradient(120% 55% at 0% 0%, var(--fsg-material-glow), transparent 70%),
     linear-gradient(180deg, var(--fsg-material-lift), transparent),
     var(--fsg-theme-surface);
+  --fsg-BulkDownload-panel-corner: 16px;
+  --fsg-BulkDownload-panel-background: var(--fsg-material-card);
+  --fsg-BulkDownload-inset: 8px 0 0;
+  --fsg-Button-corner: var(--fsg-shape-corner-full);
 
   position: fixed;
   inset: 0;
@@ -19,6 +23,11 @@
   letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+.fsg-MobileFavoritesApp .fsg-TagCategoryPartitionView-group {
+  --fsg-MobileChip-color: var(--fsg-color-tag);
+  --fsg-MobileChip-padding-inline: 12px;
 }
 
 :where(.fsg-MobileFavoritesApp, .fsg-MobileFavoritesApp *) {

@@ -68,6 +68,54 @@ describe("AnchoredMenu", () => {
     expect(readItems(root).map(item => item.hasAttribute("data-destructive"))).toEqual([false, true]);
   });
 
+  test("shows an item's status and count, and disables it", () => {
+    const anchorElement = document.createElement("button");
+    const anchor = new Signal<HTMLElement | null>(anchorElement);
+    const anchoredMenuItems = new Signal<readonly AnchoredMenuItem[]>([
+      { label: "Search", count: 1200, status: "Current", disabled: true, onChoose: () => undefined },
+      { label: "Copy", startsGroup: true, onChoose: () => undefined }
+    ]);
+    const { result: root, dispose } = render(document, () => <AnchoredMenu anchor={anchor} anchoredMenuItems={anchoredMenuItems} close={() => undefined} />);
+
+    document.body.replaceChildren(anchorElement, root);
+    const items = readItems(root);
+
+    expect(items.map(item => [item.textContent, item.matches(":disabled")])).toEqual([["SearchCurrent1,200", true], ["Copy", false]]);
+    dispose();
+  });
+
+  test("marks an item that starts a group for its styles", () => {
+    const anchorElement = document.createElement("button");
+    const anchor = new Signal<HTMLElement | null>(anchorElement);
+    const anchoredMenuItems = new Signal<readonly AnchoredMenuItem[]>([
+      { label: "Search", onChoose: () => undefined },
+      { label: "Copy", startsGroup: true, onChoose: () => undefined }
+    ]);
+    const { result: root, dispose } = render(document, () => <AnchoredMenu anchor={anchor} anchoredMenuItems={anchoredMenuItems} close={() => undefined} />);
+
+    document.body.replaceChildren(anchorElement, root);
+    expect(readItems(root).map(item => item.hasAttribute("data-starts-group"))).toEqual([false, true]);
+    dispose();
+  });
+
+  test.each([
+    { anchorLeft: 20, anchorRight: 120, expectedLeft: "32px" },
+    { anchorLeft: 280, anchorRight: 380, expectedLeft: "168px" },
+    { anchorLeft: 0, anchorRight: 150, expectedLeft: "20px" }
+  ])("keeps the menu on screen for an anchor at $anchorLeft to $anchorRight", ({ anchorLeft, anchorRight, expectedLeft }) => {
+    const { root, anchor, anchorElement } = setup();
+
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(400);
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(800);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(200);
+    vi.spyOn(anchorElement, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ x: anchorLeft, y: 100, width: anchorRight - anchorLeft, height: 36 }));
+    anchor.value = anchorElement;
+    const popup = root.querySelector<HTMLElement>(`.${AnchoredMenuClass.root}`)!;
+
+    expect(popup.style.left).toBe(expectedLeft);
+    vi.restoreAllMocks();
+  });
+
   test("asks to close when tapped outside", () => {
     const { root, anchor, anchorElement, close } = setup();
 

@@ -1,6 +1,7 @@
 import { LightboxStage, LightboxStageDependencies, createLightboxStage } from "@/core/features/lightbox/stage/lightbox_stage";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { LightboxNavigation } from "@/core/features/lightbox/navigation/lightbox_navigation";
+import { LightboxNeighbors } from "@/core/features/lightbox/navigation/lightbox_neighbors";
 import { LightboxPreferences } from "@/core/features/lightbox/lightbox_preferences";
 import { LightboxPrefetchList } from "@/core/features/lightbox/preloading/lightbox_prefetch_list";
 import { LightboxRetentionList } from "@/core/features/lightbox/preloading/lightbox_retention_list";
@@ -29,6 +30,7 @@ export interface Lightbox<T extends MediaItem> {
   readonly currentItem: Readable<T | undefined>;
   readonly sequence: Readable<MediaSequence<T> | undefined>;
   readonly position: Readable<MediaSequencePosition | undefined>;
+  readonly neighbors: Readable<LightboxNeighbors<T>>;
   readonly settled: Occurrence<T>;
   readonly closed: Occurrence<T>;
   readonly isMorphing: Signal<boolean>;
@@ -60,6 +62,7 @@ export function createLightbox<T extends MediaItem>(dependencies: LightboxDepend
     currentItem: lightboxNavigation.currentItem,
     sequence: lightboxNavigation.sequence,
     position: lightboxNavigation.position,
+    neighbors: lightboxNavigation.neighbors,
     settled: lightboxNavigation.settled,
     closed: lightboxNavigation.closed,
     isMorphing,

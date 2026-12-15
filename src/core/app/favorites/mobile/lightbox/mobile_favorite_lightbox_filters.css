@@ -1,0 +1,73 @@
+.fsg-MobileFavoriteLightboxFilters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 10px;
+  overflow-x: auto;
+  font-size: 14px;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.fsg-MobileFavoriteLightboxFilters:empty {
+  display: none;
+}
+
+.fsg-MobileFavoriteLightboxFilters-anchor,
+.fsg-MobileFavoriteLightboxFilters-filter,
+.fsg-MobileFavoriteLightboxFilters-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  block-size: 34px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--fsg-theme-text) 14%, transparent);
+  border-radius: var(--fsg-shape-corner-full);
+  background: color-mix(in srgb, var(--fsg-theme-sunken) 58%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(115%);
+  backdrop-filter: blur(24px) saturate(115%);
+  color: var(--fsg-theme-text);
+  font: inherit;
+  white-space: nowrap;
+}
+
+.fsg-MobileFavoriteLightboxFilters-anchor {
+  color: var(--fsg-theme-muted);
+}
+
+.fsg-MobileFavoriteLightboxFilters-query {
+  max-inline-size: 160px;
+  overflow: hidden;
+  color: var(--fsg-theme-text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.fsg-MobileFavoriteLightboxFilters-filter {
+  padding-inline-end: 8px;
+  color: var(--fsg-color-tag, var(--fsg-theme-text));
+}
+
+.fsg-MobileFavoriteLightboxFilters-minus {
+  margin-inline-end: -6px;
+  color: oklch(0.72 0.16 25);
+  font-weight: 700;
+}
+
+.fsg-MobileFavoriteLightboxFilters-action {
+  color: var(--fsg-color-on-surface-variant);
+}
+
+.fsg-MobileFavoriteLightboxFilters-icon {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

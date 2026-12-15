@@ -1,0 +1,74 @@
+.fsg-MobileTileButton {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: 86px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--fsg-theme-text) 14%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--fsg-theme-text) 6%, transparent);
+  color: var(--fsg-theme-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.fsg-MobileTileButton:active {
+  background: color-mix(in srgb, var(--fsg-theme-text) 12%, transparent);
+}
+
+.fsg-MobileTileButton[data-lit] {
+  border-color: color-mix(in srgb, var(--fsg-color-primary) 50%, transparent);
+  background: color-mix(in srgb, var(--fsg-color-primary) 22%, transparent);
+}
+
+.fsg-MobileTileButton:focus-visible {
+  outline: 2px solid var(--fsg-color-primary);
+  outline-offset: 1px;
+}
+
+.fsg-MobileTileButton-icon {
+  inline-size: 20px;
+  block-size: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--fsg-theme-muted);
+}
+
+.fsg-MobileTileButton[data-lit] .fsg-MobileTileButton-icon {
+  color: var(--fsg-color-primary);
+}
+
+.fsg-MobileTileButton-label,
+.fsg-MobileTileButton-value {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fsg-MobileTileButton-label {
+  color: var(--fsg-theme-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.fsg-MobileTileButton-value {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fsg-MobileTileButton {
+    transition: none;
+  }
+}

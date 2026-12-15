@@ -2,9 +2,10 @@ import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
 import { h, render } from "@/core/ui/h/h";
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
 import { Favorite } from "@/core/features/favorites/favorite";
-import { FavoriteLightboxTags } from "@/core/app/favorites/desktop/lightbox/favorite_lightbox_tags";
-import { Signal } from "@/core/utils/reactive/signal";
+import { FavoriteLightboxTags } from "@/core/app/favorites/lightbox/favorite_lightbox_tags";
+import { Readable, Signal } from "@/core/utils/reactive/signal";
 import { TagCategory } from "@/core/domain/tag/tag_category";
+import { Token } from "@/core/ui/components/desktop/token/token";
 import { TagCategoryPartitionViewClass } from "@/core/ui/tag_category_partition_view/tag_category_partition_view";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
@@ -34,6 +35,7 @@ interface Setup {
   openWikiPage: Mock<(tag: string) => void>;
   clickTag: (tag: string) => void;
   readMenu: () => string[];
+  readSelected: () => string[];
   chooseItem: (label: string) => void;
 }
 
@@ -55,6 +57,7 @@ function setup(
   const copyTag: Mock<(tag: string) => void> = vi.fn();
   const openSearchPage: Mock<(query: string) => void> = vi.fn();
   const openWikiPage: Mock<(tag: string) => void> = vi.fn();
+  const isSelectedByTag = new Map<string, Readable<boolean>>();
   const { result: element, dispose } = render(document, () => (
     <FavoriteLightboxTags
       favorite={favorite}
@@ -70,6 +73,11 @@ function setup(
       copyTag={copyTag}
       openSearchPage={openSearchPage}
       openWikiPage={openWikiPage}
+      searchPageShortcut="Middle"
+      renderTag={(tag, isSelected, listMenuItems) => {
+        isSelectedByTag.set(tag, isSelected);
+        return h(Token, { label: tag, selected: isSelected, listItems: listMenuItems });
+      }}
     />
   ));
 
@@ -84,12 +92,13 @@ function setup(
     [...element.querySelectorAll("button")].find(button => button.textContent === tag)!.click();
   };
   const readMenu = (): string[] => [...element.querySelectorAll("[role=menu] [role^=menuitem]")].map(item => item.textContent ?? "");
+  const readSelected = (): string[] => [...isSelectedByTag].filter(([, isSelected]) => isSelected.value).map(([tag]) => tag);
   const chooseItem = (label: string): void => {
     [...element.querySelectorAll<HTMLElement>("[role^=menuitem]")].find(item => item.textContent?.startsWith(label) === true)!.click();
   };
   return {
     favorite, getMany, addFilter, search, searchInGrid, copyTag, openSearchPage, openWikiPage, readGroups, clickTag, readMenu,
-    chooseItem
+    readSelected, chooseItem
   };
 }
 
@@ -130,6 +139,14 @@ describe("FavoriteLightboxTags", () => {
 
     await flushMicrotasks();
     expect(readGroups()).toEqual([tags]);
+  });
+
+  test("marks a tag its filters hold as selected", async() => {
+    const filters = new Signal(new Map([["solo", new ExactSearchTerm({ value: "solo", isNegated: true })]]));
+    const { readSelected } = setup(createFavorite(["solo", "smile"]), new Map(), { filters });
+
+    await flushMicrotasks();
+    expect(readSelected()).toEqual(["solo"]);
   });
 
   test("counts a tag's favorites on the rows that search them", async() => {
@@ -252,15 +269,6 @@ describe("FavoriteLightboxTags", () => {
     tagsSetup.clickTag("solo");
     tagsSetup.chooseItem(label);
     expect(tagsSetup[handlerName].mock.calls).toEqual([["solo"]]);
-  });
-
-  test("searches Rule34 for a tag on a middle click", async() => {
-    const { openSearchPage } = setup(createFavorite(["solo"]));
-
-    await flushMicrotasks();
-    [...document.querySelectorAll("button")].find(button => button.textContent === "solo")!
-      .dispatchEvent(new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 }));
-    expect(openSearchPage.mock.calls).toEqual([["solo"]]);
   });
 
   test("shows a newer favorite's tags when an older lookup resolves late", async() => {

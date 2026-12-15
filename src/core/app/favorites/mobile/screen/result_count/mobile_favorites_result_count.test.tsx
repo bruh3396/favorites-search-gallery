@@ -1,7 +1,7 @@
-import { MobileFavoritesResultCount, MobileFavoritesResultCountClass } from "@/core/app/favorites/mobile/screen/mobile_favorites_result_count";
+import { MobileFavoritesResultCount, MobileFavoritesResultCountClass } from "@/core/app/favorites/mobile/screen/result_count/mobile_favorites_result_count";
 import { describe, expect, test } from "vitest";
 import { h, render } from "@/core/ui/h/h";
-import MOBILE_FAVORITES_RESULT_COUNT_CSS from "@/core/app/favorites/mobile/screen/mobile_favorites_result_count.css?inline";
+import MOBILE_FAVORITES_RESULT_COUNT_CSS from "@/core/app/favorites/mobile/screen/result_count/mobile_favorites_result_count.css?inline";
 import { Signal } from "@/core/utils/reactive/signal";
 import { expectClassesStyled } from "@/testing/css_utilities";
 

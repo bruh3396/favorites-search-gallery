@@ -2,7 +2,7 @@
 @import "./screen/mobile_favorites_screen.css" layer(app);
 @import "./drawer/mobile_favorites_drawer.css" layer(app);
 @import "./screen/search_results/mobile_favorites_search_results.css" layer(app);
-@import "./screen/mobile_favorites_result_count.css" layer(app);
+@import "./screen/result_count/mobile_favorites_result_count.css" layer(app);
 @import "./screen/search_editor/mobile_favorites_search_bar.css" layer(app);
 @import "./screen/search_editor/mobile_favorites_search_input.css" layer(app);
 @import "./screen/search_editor/search_syntax_keys.css" layer(app);
@@ -10,5 +10,7 @@
 @import "./search_options/mobile_favorites_search_options.css" layer(app);
 @import "./search_options/mobile_favorites_sort_chips.css" layer(app);
 @import "./help/search_syntax_guide.css" layer(app);
+@import "./bulk_download/mobile_favorites_bulk_download_ready_view.css" layer(app);
 @import "./screen/search_editor/recent_search_list.css" layer(app);
 @import "./screen/search_editor/mobile_suggestion_list.css" layer(app);
+@import "./lightbox/mobile_favorite_lightbox_filters.css" layer(app);

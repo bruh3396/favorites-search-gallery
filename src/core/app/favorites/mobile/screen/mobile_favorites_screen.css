@@ -30,6 +30,11 @@
   pointer-events: auto;
 }
 
+.fsg-MobileFavoritesScreen-topStart {
+  display: flex;
+  gap: 8px;
+}
+
 .fsg-MobileFavoritesScreen-topEnd {
   display: flex;
   flex-direction: column;

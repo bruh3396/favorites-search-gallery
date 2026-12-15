@@ -1,0 +1,122 @@
+.fsg-MobileLightboxDialog {
+  --fsg-MobileLightboxDialog-easing: cubic-bezier(0.2, 0, 0, 1);
+  --fsg-theme-text: #f2f2f2;
+  --fsg-theme-muted: #a3a3a3;
+  --fsg-theme-sunken: rgb(20 20 20);
+  --fsg-material-card: rgb(255 255 255 / 7%);
+  --fsg-material-edge: rgb(255 255 255 / 7%);
+  --fsg-color-on-surface: #f2f2f2;
+  --fsg-color-on-surface-variant: rgb(255 255 255 / 70%);
+
+  position: absolute;
+  inset: 0;
+  z-index: 22;
+  overflow: hidden;
+  background: rgb(0 0 0 / calc(1 - var(--fsg-MobileLightboxDialog-dismiss-progress, 0)));
+  color: var(--fsg-theme-text);
+  color-scheme: dark;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s var(--fsg-MobileLightboxDialog-easing);
+  touch-action: none;
+}
+
+.fsg-MobileLightboxDialog[data-open] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.fsg-MobileLightboxDialog-track {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.fsg-MobileLightboxDialog-page {
+  position: absolute;
+  inset: 0;
+  display: grid;
+}
+
+.fsg-MobileLightboxDialog-page > * {
+  grid-area: 1 / 1;
+}
+
+.fsg-MobileLightboxDialog-page[data-side="previous"] {
+  translate: calc(-100% - var(--fsg-MobileLightboxDialog-page-gap, 0px));
+}
+
+.fsg-MobileLightboxDialog-page[data-side="next"] {
+  translate: calc(100% + var(--fsg-MobileLightboxDialog-page-gap, 0px));
+}
+
+.fsg-MobileLightboxDialog-track[data-settling],
+.fsg-MobileLightboxDialog-track[data-settling] > .fsg-MobileLightboxDialog-page {
+  transition: transform 0.25s var(--fsg-MobileLightboxDialog-easing);
+}
+
+.fsg-MobileLightboxDialog-topEdge {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.fsg-MobileLightboxDialog-chrome {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 10px 0;
+  opacity: max(0, 1 - var(--fsg-MobileLightboxDialog-dismiss-progress, 0) * 4);
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.fsg-MobileLightboxDialog-topBar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.fsg-MobileLightboxDialog-topBar > * > *,
+.fsg-MobileLightboxDialog-topAccessory > * {
+  pointer-events: auto;
+}
+
+.fsg-MobileLightboxDialog-topAccessory {
+  margin-inline: -10px;
+}
+
+.fsg-MobileLightboxDialog[data-bare] .fsg-MobileLightboxDialog-chrome {
+  opacity: 0;
+}
+
+.fsg-MobileLightboxDialog[data-bare] .fsg-MobileLightboxDialog-topBar > * > *,
+.fsg-MobileLightboxDialog[data-bare] .fsg-MobileLightboxDialog-topAccessory > * {
+  pointer-events: none;
+}
+
+.fsg-MobileLightboxDialog-topCenter {
+  position: absolute;
+  inset-block-start: calc(env(safe-area-inset-top, 0px) + 10px);
+  inset-inline-start: 50%;
+  translate: -50%;
+}
+
+.fsg-MobileLightboxDialog-topStart,
+.fsg-MobileLightboxDialog-topEnd {
+  display: flex;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fsg-MobileLightboxDialog,
+  .fsg-MobileLightboxDialog-chrome,
+  .fsg-MobileLightboxDialog-track[data-settling],
+  .fsg-MobileLightboxDialog-track[data-settling] > .fsg-MobileLightboxDialog-page {
+    transition: none;
+  }
+}

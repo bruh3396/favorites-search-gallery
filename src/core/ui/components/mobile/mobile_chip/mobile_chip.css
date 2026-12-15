@@ -6,11 +6,11 @@
   block-size: 36px;
   box-sizing: border-box;
   margin: 0;
-  padding: 0 4px;
+  padding: 0 var(--fsg-MobileChip-padding-inline, 4px);
   border: 1px solid color-mix(in srgb, var(--fsg-theme-text) 14%, transparent);
   border-radius: var(--fsg-shape-corner-full);
   background: color-mix(in srgb, var(--fsg-theme-text) 6%, transparent);
-  color: var(--fsg-color-on-surface);
+  color: var(--fsg-MobileChip-color, var(--fsg-color-on-surface));
   font: inherit;
   font-size: 14px;
   line-height: 1;

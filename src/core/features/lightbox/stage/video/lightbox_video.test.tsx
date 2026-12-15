@@ -59,4 +59,12 @@ describe("LightboxVideo", () => {
     root.dispatchEvent(new FocusEvent("focusin"));
     expect(onFocusIn).toHaveBeenCalledOnce();
   });
+
+  test("leaves a click alone without an action", () => {
+    const { result: root } = render(document, () => <LightboxVideo element={new Signal<HTMLVideoElement | undefined>(undefined)} />);
+    const event = new MouseEvent("click", { cancelable: true });
+
+    root.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
 });

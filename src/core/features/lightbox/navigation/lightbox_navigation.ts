@@ -1,6 +1,7 @@
 import { DebouncedTask, createDebouncedTask } from "@/core/utils/async/debounced_task";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { Emitter } from "@/core/utils/reactive/emitter";
+import { LightboxNeighbors } from "@/core/features/lightbox/navigation/lightbox_neighbors";
 import { MediaItem } from "@/core/domain/media/media_item";
 import { MediaSequence } from "@/core/features/lightbox/navigation/media_sequence";
 import { MediaSequencePosition } from "@/core/features/lightbox/navigation/media_sequence_position";
@@ -28,6 +29,7 @@ export class LightboxNavigation<T extends MediaItem> {
     const state = this.state.value;
     return state?.mediaSequence.positionOf(state.current);
   });
+  readonly #neighbors = new Signal<LightboxNeighbors<T>>({});
 
   constructor(configuration: LightboxNavigationConfiguration, scheduler: Pick<Scheduler, "schedule">) {
     this.settle = createDebouncedTask({ delay: configuration.settleDelay, leading: false }, scheduler, (item: T) => this.settledEmitter.emit(item));
@@ -49,6 +51,10 @@ export class LightboxNavigation<T extends MediaItem> {
     return this.#position;
   }
 
+  public get neighbors(): Readable<LightboxNeighbors<T>> {
+    return this.#neighbors;
+  }
+
   public get settled(): Occurrence<T> {
     return this.settledEmitter;
   }
@@ -58,8 +64,7 @@ export class LightboxNavigation<T extends MediaItem> {
   }
 
   public open(mediaSequence: MediaSequence<T>, item: T): void {
-    this.state.value = { current: item, mediaSequence };
-    this.settle(item);
+    this.show({ current: item, mediaSequence });
   }
 
   public close(): void {
@@ -69,6 +74,7 @@ export class LightboxNavigation<T extends MediaItem> {
       return;
     }
     this.state.value = undefined;
+    this.#neighbors.value = {};
     this.settle.cancel();
     this.closedEmitter.emit(state.current);
   }
@@ -76,6 +82,7 @@ export class LightboxNavigation<T extends MediaItem> {
   public dispose(): void {
     this.settle.cancel();
     this.state.value = undefined;
+    this.#neighbors.value = {};
   }
 
   public goToNext(): Promise<void> {
@@ -95,8 +102,21 @@ export class LightboxNavigation<T extends MediaItem> {
     const neighbor = await find(currentState.mediaSequence, currentState.current);
 
     if (neighbor !== undefined && this.state.peek() === currentState) {
-      this.state.value = { ...currentState, current: neighbor };
-      this.settle(neighbor);
+      this.show({ ...currentState, current: neighbor });
     }
+  }
+
+  private show(state: State<T>): void {
+    this.state.value = state;
+    this.#neighbors.value = {};
+    this.settle(state.current);
+    Promise.all([state.mediaSequence.getPrevious(state.current), state.mediaSequence.getNext(state.current)]).then(([previous, next]) => {
+      if (this.state.peek() === state) {
+        this.#neighbors.value = {
+          previous: previous === state.current ? undefined : previous,
+          next: next === state.current ? undefined : next
+        };
+      }
+    }, console.error);
   }
 }

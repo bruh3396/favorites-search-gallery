@@ -1,5 +1,7 @@
 @import "./anchored_menu/anchored_menu.css" layer(components);
 @import "./mobile_chip/mobile_chip.css" layer(components);
+@import "./mobile_tile_button/mobile_tile_button.css" layer(components);
+@import "./tile_grid/tile_grid.css" layer(components);
 @import "./page/page.css" layer(components);
 @import "./card_section/card_section.css" layer(components);
 @import "./card_row/card_row.css" layer(components);

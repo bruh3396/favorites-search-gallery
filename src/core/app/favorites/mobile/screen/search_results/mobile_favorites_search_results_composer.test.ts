@@ -1,8 +1,9 @@
-import { describe, expect, onTestFinished, test } from "vitest";
+import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
 import { Emitter } from "@/core/utils/reactive/emitter";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
 import { FavoritesLoadState } from "@/core/features/favorites/load/favorites_load_state";
+import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { GridLayoutKind } from "@/core/ui/post_grid/grid_layout_kind";
 import { MOBILE_FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/mobile/mobile_favorites_app_storage_schema";
@@ -35,6 +36,9 @@ interface Setup {
   panel: HTMLElement;
   scrollContainers: (Element | null)[];
   loadState: Signal<FavoritesLoadState>;
+  favoritesActions: { add: Mock<(postId: string) => Promise<"added">>; remove: Mock<(postId: string) => Promise<boolean>> };
+  favoritesSearch: FavoritesSearch;
+  openLightbox: Mock<(favoritesSearch: Pick<FavoritesSearch, "matchedFavorites">, favorite: Favorite) => boolean>;
 }
 
 function setup(posts: Post[], layout?: GridLayoutKind): Setup {
@@ -62,8 +66,15 @@ function setup(posts: Post[], layout?: GridLayoutKind): Setup {
   favoritesSearch.start();
   const scheduler = new MemoryScheduler();
   const sizeObserver = new MemorySizeObserver();
+  const favoritesActions = {
+    add: vi.fn<(postId: string) => Promise<"added">>(() => Promise.resolve("added")),
+    remove: vi.fn<(postId: string) => Promise<boolean>>(() => Promise.resolve(true))
+  };
+  const openLightbox = vi.fn<(shownFavoritesSearch: Pick<FavoritesSearch, "matchedFavorites">, favorite: Favorite) => boolean>(() => true);
   const { result: panel, dispose } = render(document, () => composeMobileFavoritesSearchResults(createFavoritesTab({ pageSize: 50 }, favoritesSearch), {
-    favoritesService: { loadState, searchable: new Milestone(), hydrated: new Emitter<Favorite>() },
+    favoritesService: {
+      loadState, searchable: new Milestone(), hydrated: new Emitter<Favorite>(), isFavorited: () => true, actions: favoritesActions
+    },
     mobileFavoritesPreferences,
     favoriteAspectRatioRecorder: { aspectRatios: [1, 2 / 3] },
     visibilityObserver,
@@ -72,14 +83,15 @@ function setup(posts: Post[], layout?: GridLayoutKind): Setup {
     thumbnailLoader: { load: () => new Promise<undefined>(() => undefined), prefetch: doNothing },
     paused: new Signal(false),
     remoteMedia: new MemoryRemoteMedia(),
-    remotePages: new MemoryRemotePages(new MemoryClient([]))
+    remotePages: new MemoryRemotePages(new MemoryClient([])),
+    openLightbox
   }));
 
   for (const sized of [panel, ...panel.querySelectorAll(`.${VirtualGridClass.root}`)]) {
     sizeObserver.resize(sized, SHOWN_SIZE);
   }
   onTestFinished(dispose);
-  return { panel, scrollContainers, loadState };
+  return { panel, scrollContainers, loadState, favoritesActions, favoritesSearch, openLightbox };
 }
 
 function isSkeletonShown(panel: HTMLElement): boolean {
@@ -100,12 +112,31 @@ describe("composeMobileFavoritesSearchResults", () => {
     expect(readShownPostUrls(panel)).toEqual(["#post-1", "#post-2"]);
   });
 
-  test("leaves a plain click on a tile to its link", () => {
-    const { panel } = setup(createPosts("1"));
+  test("opens the lightbox on the tapped favorite among the tab's results", () => {
+    const { panel, favoritesSearch, openLightbox } = setup(createPosts("1"));
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
 
     panel.querySelector(`.${TileClass.link}`)!.dispatchEvent(click);
+    expect(openLightbox).toHaveBeenCalledWith(favoritesSearch, favoritesSearch.matchedFavorites.peek()[0]);
+    expect(click.defaultPrevented).toBe(true);
+  });
+
+  test("leaves a tap to the tile's link when the lightbox can't show the favorite", () => {
+    const { panel, openLightbox } = setup(createPosts("1"));
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+
+    openLightbox.mockReturnValue(false);
+    panel.querySelector(`.${TileClass.link}`)!.dispatchEvent(click);
     expect(click.defaultPrevented).toBe(false);
+  });
+
+  test("removes and re-adds a favorite as its tile's heart is tapped", () => {
+    const { panel, favoritesActions } = setup(createPosts("1"));
+    const heart = panel.querySelector<HTMLButtonElement>(`.${TileClass.root} button[aria-label="Favorite"]`)!;
+
+    heart.click();
+    heart.click();
+    expect([favoritesActions.remove.mock.calls, favoritesActions.add.mock.calls]).toEqual([[["1"]], [["1"]]]);
   });
 
   test("watches its tiles against the panel that scrolls them", () => {

@@ -1,0 +1,23 @@
+.fsg-MobileFavoritesBulkDownloadReadyView {
+  --fsg-Button-corner: var(--fsg-shape-corner-full);
+
+  display: flex;
+  flex-direction: column;
+}
+
+.fsg-MobileFavoritesBulkDownloadReadyView-start {
+  inline-size: 100%;
+  margin-block-start: 22px;
+}
+
+.fsg-MobileFavoritesBulkDownloadReadyView-filenamePreview {
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+  color: var(--fsg-theme-muted);
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+}
+
+.fsg-MobileFavoritesBulkDownloadReadyView-filenamePreview[hidden] {
+  display: none;
+}

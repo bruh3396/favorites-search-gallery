@@ -2,7 +2,7 @@ import { DEFAULT_FAVORITES_SEARCH_OPTIONS, FavoritesSearchOptions } from "@/core
 import { describe, expect, test } from "vitest";
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
 import { FavoritesCollection } from "@/core/features/favorites/collection/favorites_collection";
-import { FavoritesLightboxSearch } from "@/core/app/favorites/desktop/lightbox/favorites_lightbox_search";
+import { FavoritesLightboxSearch } from "@/core/app/favorites/lightbox/favorites_lightbox_search";
 import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites_search_index";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";

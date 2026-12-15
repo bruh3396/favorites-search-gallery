@@ -24,7 +24,7 @@ import { formatLightboxCommandTitle } from "@/core/features/lightbox/desktop/com
 export interface LightboxOverlayDependencies<T extends MediaItem> {
   visibility: Pick<LightboxOverlayVisibility, "hold" | "release">;
   lightbox: Pick<Lightbox<T>, "currentItem" | "position" | "sequence">;
-  lightboxStage: Pick<LightboxStage, "video">;
+  lightboxStage: Pick<LightboxStage, "currentSlide">;
   lightboxZoom: Pick<LightboxZoom, "isZoomed" | "canZoom">;
   lightboxAutoplay: Pick<LightboxAutoplay, "countdown" | "isPlaying">;
   fullscreenToggle: Pick<FullscreenToggle, "inFullscreen">;
@@ -70,7 +70,7 @@ export function composeLightboxOverlay<T extends MediaItem>(dependencies: Lightb
         label: "Fullscreen", pressed: fullscreenToggle.inFullscreen
       }),
       h(LightboxMoreMenu, {
-        handlers, lightboxKeyBindings, lightboxZoom, muted, canMute: computed(() => lightboxStage.video.value !== undefined),
+        handlers, lightboxKeyBindings, lightboxZoom, muted, canMute: computed(() => lightboxStage.currentSlide.video.value !== undefined),
         listExtraItems: (): readonly ContextMenuItem[] => {
           const currentItem = lightbox.currentItem.peek();
           return currentItem === undefined || listMoreMenuItems === undefined ? [] : listMoreMenuItems(currentItem);

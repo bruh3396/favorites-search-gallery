@@ -10,7 +10,6 @@ import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { TagCategoryPartition } from "@/core/domain/tag/tag_category_partition";
 import { TagCategoryPartitionView } from "@/core/ui/tag_category_partition_view/tag_category_partition_view";
-import { Token } from "@/core/ui/components/desktop/token/token";
 import { h } from "@/core/ui/h/h";
 import { partitionTagsByCategory } from "@/core/domain/tag/tag_category_partitioner";
 
@@ -33,11 +32,13 @@ export interface FavoriteLightboxTagsProps<T extends Pick<Favorite, "tags">> {
   copyTag: (tag: string) => void;
   openSearchPage: (query: string) => void;
   openWikiPage: (tag: string) => void;
+  searchPageShortcut?: string;
+  renderTag: (tag: string, isSelected: Readable<boolean>, listMenuItems: () => readonly ContextMenuItem[]) => HTMLElement;
 }
 
 export function FavoriteLightboxTags<T extends Pick<Favorite, "tags">>({
   favorite, filters, tagCategoryLibrary, countFavoritesWithTag, countMatchedFavorites, countFilteredFavorites, isPlainSearch, addFilter, search, searchInGrid,
-  copyTag, openSearchPage, openWikiPage
+  copyTag, openSearchPage, openWikiPage, searchPageShortcut, renderTag
 }: FavoriteLightboxTagsProps<T>): HTMLElement {
   const shownTags = new Signal<ShownTags<T> | null>(null);
 
@@ -60,11 +61,7 @@ export function FavoriteLightboxTags<T extends Pick<Favorite, "tags">>({
   });
   const renderTags = (currentShownTags: ShownTags<T>): HTMLElement => h(TagCategoryPartitionView, {
     tagCategoryPartition: currentShownTags.tagCategoryPartition,
-    renderTag: tag => h(Token, {
-      label: tag,
-      selected: computed(() => filters.value.has(tag)),
-      onMiddleClick: () => openSearchPage(tag),
-      listItems: (): readonly ContextMenuItem[] => {
+    renderTag: tag => renderTag(tag, computed(() => filters.value.has(tag)), (): readonly ContextMenuItem[] => {
         const favoriteCount = countFavoritesWithTag(tag);
         const appliedExactSearchTerm = filters.peek().get(tag);
         const matchedFavoriteCount = countMatchedFavorites();
@@ -91,10 +88,9 @@ export function FavoriteLightboxTags<T extends Pick<Favorite, "tags">>({
           createFilterItem("Exclude", "subtract", new ExactSearchTerm({ value: tag, isNegated: true })),
           { label: "Search in Grid", icon: "layoutGrid", count: favoriteCount, startsGroup: true, onChoose: () => searchInGrid(tag) },
           { label: "Copy", icon: "copy", onChoose: () => copyTag(tag) },
-          { label: "Search Rule34", icon: "search", shortcut: "Middle", startsGroup: true, onChoose: () => openSearchPage(tag) },
+          { label: "Search Rule34", icon: "search", shortcut: searchPageShortcut, startsGroup: true, onChoose: () => openSearchPage(tag) },
           { label: "Rule34 Wiki", icon: "fileText", onChoose: () => openWikiPage(tag) }
         ];
-      }
     })
   });
   return <SwitchedView<ShownTags<T>> value={shownTags} render={renderTags} />;

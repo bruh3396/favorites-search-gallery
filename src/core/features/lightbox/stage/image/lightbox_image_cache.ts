@@ -32,6 +32,7 @@ interface DecodedLightboxImage {
 
 export class LightboxImageCache {
   public readonly decodedLightboxImage: Readable<DecodedLightboxImage | undefined>;
+  private readonly mediaCache: LightboxMediaCache<DecodedLightboxImage>;
 
   constructor(configuration: LightboxImageCacheConfiguration, dependencies: LightboxImageCacheDependencies) {
     const { decodeSize, remoteMedia, mediaResolver, currentItem, pinnedItems } = dependencies;
@@ -55,6 +56,7 @@ export class LightboxImageCache {
       measureCost: ({ canvas }): number => canvas.width * canvas.height * BYTES_PER_PIXEL
     });
 
+    this.mediaCache = lightboxMediaCache;
     this.decodedLightboxImage = computed(() => lightboxMediaCache.loaded.value.get(currentItem.value?.id ?? ""));
     effect(() => lightboxMediaCache.pin(putCurrentFirst(mediaResolver.readResolved(pinnedItems.value), currentItem.value)));
     let previousDecodeSize = decodeSize.peek();
@@ -80,6 +82,10 @@ export class LightboxImageCache {
       });
     });
     onCleanup(() => lightboxMediaCache.dispose());
+  }
+
+  public readCanvas(id: string): HTMLCanvasElement | undefined {
+    return this.mediaCache.loaded.value.get(id)?.canvas;
   }
 }
 

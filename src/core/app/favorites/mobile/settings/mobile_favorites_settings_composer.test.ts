@@ -12,16 +12,23 @@ import { render } from "@/core/ui/h/h";
 
 interface Setup {
   root: HTMLElement;
+  sharedPreferences: MobileFavoritesSettingsDependencies["sharedPreferences"];
   mobileFavoritesPreferences: MobileFavoritesSettingsDependencies["mobileFavoritesPreferences"];
   backStack: MobileFavoritesSettingsDependencies["backStack"];
 }
 
 function setup(): Setup {
+  const localKeyedValues = new MemoryLocalKeyedValues();
+
+  localKeyedValues.set("mobileFavorites", { grid: { layout: "column", columnCount: 3, thumbnailQuality: "medium", tileHeartVisibility: "off" } });
   const { mobileFavorites: mobileFavoritesPreferences } = createStoredTree(
     MOBILE_FAVORITES_APP_STORAGE_SCHEMA.preferences,
-    new MemoryLocalKeyedValues(),
+    localKeyedValues,
     ["mobileFavorites"]
   );
+  const sharedPreferences = {
+    postListEnabled: createStoredValue(false), theme: createStoredValue<Theme>("native"), colorScheme: createStoredValue<ColorScheme>("dark")
+  };
   const backStack: MobileFavoritesSettingsDependencies["backStack"] = {
     openLayer: vi.fn((open: Signal<boolean>) => {
       open.value = true;
@@ -29,53 +36,57 @@ function setup(): Setup {
     back: vi.fn()
   };
   const { result: root } = render(document, () => composeMobileFavoritesSettings({
-    sharedPreferences: {
-      postListEnabled: createStoredValue(false), theme: createStoredValue<Theme>("native"), colorScheme: createStoredValue<ColorScheme>("dark")
-    },
-    mobileFavoritesPreferences,
-    open: new Signal(true),
-    backStack,
-    scheduler: new MemoryScheduler()
+    sharedPreferences, mobileFavoritesPreferences, open: new Signal(true), backStack, scheduler: new MemoryScheduler()
   }));
-  return { root, mobileFavoritesPreferences, backStack };
+  return { root, sharedPreferences, mobileFavoritesPreferences, backStack };
 }
 
-function openChoicePicker(root: HTMLElement, label: string): HTMLElement {
-  [...root.querySelectorAll("button")].find(button => button.textContent!.startsWith(label))!.click();
-  return root.querySelector<HTMLElement>(`[role='radiogroup'][aria-label='${label}']`)!;
+function readTileLabels(root: HTMLElement): (string | null)[] {
+  return [...root.querySelectorAll("section[aria-label='Settings'] button")].map(button => button.getAttribute("aria-label"));
 }
 
-function readChoiceLabels(choicePicker: HTMLElement): string[] {
-  return [...choicePicker.querySelectorAll("[role='radio']")].map(choice => choice.textContent);
+function tapTile(root: HTMLElement, label: string): void {
+  root.querySelector<HTMLElement>(`section[aria-label='Settings'] button[aria-label^='${label}:']`)!.click();
 }
 
 describe("composeMobileFavoritesSettings", () => {
-  test("groups its settings as desktop does, each choice showing its current value", () => {
+  test("shows every setting as a tile with its current value", () => {
     const { root } = setup();
-    const settings = root.querySelector<HTMLElement>("section[aria-label='Settings']")!;
 
-    expect([...settings.querySelectorAll("section")].map(section => section.textContent)).toEqual([
-      "GeneralEnhanced Posts Page",
-      "AppearanceThemeRule34Color SchemeDark",
-      "TilesLayoutColumnTile SizeMediumQualityMedium"
-    ]);
+    const tileLabels = ["Layout: Column", "Tile Size: Medium", "Quality: Medium", "Heart: Off", "Theme: Rule34", "Color Scheme: Dark", "Posts Page: Site"];
+
+    expect(readTileLabels(root)).toEqual(tileLabels);
   });
 
-  test("opens a choice's picker as a layer, offering the mobile layouts only", () => {
-    const { root, backStack } = setup();
+  test("cycles a setting to its next value when its tile is tapped", () => {
+    const { root, mobileFavoritesPreferences } = setup();
 
-    expect([readChoiceLabels(openChoicePicker(root, "Layout")), vi.mocked(backStack.openLayer).mock.calls.length])
-      .toEqual([["Row", "Square", "Column"], 1]);
+    tapTile(root, "Layout");
+    tapTile(root, "Heart");
+    expect([mobileFavoritesPreferences.grid.layout.value, mobileFavoritesPreferences.grid.tileHeartVisibility.value]).toEqual(["square", "always"]);
   });
 
-  test.each([
-    { tileSizeLabel: "Small", columnCount: 4 },
-    { tileSizeLabel: "Large", columnCount: 2 }
-  ])("stores Tile Size $tileSizeLabel as $columnCount columns, closing the picker", ({ tileSizeLabel, columnCount }) => {
-    const { root, mobileFavoritesPreferences, backStack } = setup();
-    const choicePicker = openChoicePicker(root, "Tile Size");
+  test("stores the next Tile Size as its column count", () => {
+    const { root, mobileFavoritesPreferences } = setup();
 
-    [...choicePicker.querySelectorAll<HTMLElement>("[role='radio']")].find(choice => choice.textContent === tileSizeLabel)!.click();
-    expect([mobileFavoritesPreferences.grid.columnCount.value, vi.mocked(backStack.back).mock.calls.length]).toEqual([columnCount, 1]);
+    tapTile(root, "Tile Size");
+    expect(mobileFavoritesPreferences.grid.columnCount.value).toBe(2);
+  });
+
+  test("cycles the shared Color Scheme and Posts Page", () => {
+    const { root, sharedPreferences } = setup();
+
+    tapTile(root, "Color Scheme");
+    tapTile(root, "Posts Page");
+    expect([sharedPreferences.colorScheme.value, sharedPreferences.postListEnabled.value]).toEqual(["light", true]);
+  });
+
+  test("picks a theme from a list opened over the sheet, closing the list", () => {
+    const { root, sharedPreferences, backStack } = setup();
+
+    tapTile(root, "Theme");
+    [...root.querySelectorAll<HTMLElement>("[role='radiogroup'][aria-label='Theme'] [role='radio']")].find(choice => choice.textContent === "Frost")!.click();
+    expect([sharedPreferences.theme.value, vi.mocked(backStack.openLayer).mock.calls.length, vi.mocked(backStack.back).mock.calls.length])
+      .toEqual(["frost", 1, 1]);
   });
 });

@@ -85,11 +85,11 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
   const lightboxZoomMotion = new LightboxZoomMotion({ settleDelay: ZOOM_SETTLE_DELAY }, { scheduler, lightboxZoom });
   const lightboxZoomableImage = new LightboxZoomableImage({
     remoteMedia, mediaResolver, currentItem: lightbox.currentItem,
-    canLoad: computed(() => lightboxStage.image.value !== undefined), shown: lightboxZoomMotion.hasSettledSinceZoom
+    canLoad: computed(() => lightboxStage.currentSlide.image.value !== undefined), shown: lightboxZoomMotion.hasSettledSinceZoom
   });
   const isMoreMenuOpen = new Signal(false);
   const lightboxAutoplay = new LightboxAutoplay({ interval: AUTOPLAY_INTERVAL }, {
-    scheduler, lightbox, video: lightboxStage.video,
+    scheduler, lightbox, video: lightboxStage.currentSlide.video,
     canCountDown: computed(() => lightboxStage.mediaSize.value !== undefined && !lightboxZoom.isZoomed.value && !isMoreMenuOpen.value)
   });
   const lightboxCloser = new LightboxCloser<T>(DEFAULT_LIGHTBOX_CLOSER_CONFIGURATION, {
@@ -129,12 +129,12 @@ export function composeLightboxDialog<T extends MediaItem>(dependencies: Lightbo
       contentChild: [
         h(LightboxViewport, {
           zoom: lightboxZoom, sizeObserver, handlers, isMoving: lightboxZoomMotion.isMoving,
-          closesOnPress: computed(() => simple.value && lightboxStage.video.value === undefined),
+          closesOnPress: computed(() => simple.value && lightboxStage.currentSlide.video.value === undefined),
           contentChild: [
-            h(LightboxPlaceholder, { src: lightboxStage.shownPlaceholderUrl }),
-            h(LightboxImage, { element: computed(() => lightboxZoomableImage.element.value ?? lightboxStage.image.value) }),
-            h(LightboxGif, { element: lightboxStage.gif }),
-            h(LightboxVideo, { element: lightboxStage.video, onClick: handlers.togglePause, onFocusIn: onMediaFocus })
+            h(LightboxPlaceholder, { src: lightboxStage.currentSlide.placeholderUrl }),
+            h(LightboxImage, { element: computed(() => lightboxZoomableImage.element.value ?? lightboxStage.currentSlide.image.value) }),
+            h(LightboxGif, { element: lightboxStage.currentSlide.gif }),
+            h(LightboxVideo, { element: lightboxStage.currentSlide.video, onClick: handlers.togglePause, onFocusIn: onMediaFocus })
           ]
         }),
         composeLightboxOverlay({

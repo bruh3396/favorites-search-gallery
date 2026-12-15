@@ -2,12 +2,15 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { createPost, createPosts } from "@/testing/post";
 import { AppRootClass } from "@/core/ui/app_root/app_root";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
+import { MemoryClipboard } from "@/adapters/memory/ports/clipboard/memory_clipboard";
+import { MemoryFileSaver } from "@/adapters/memory/ports/file_saver/memory_file_saver";
 import { MemoryHistory } from "@/adapters/memory/ports/history/memory_history";
 import { MemoryHostPage } from "@/adapters/memory/ports/host_page/memory_host_page";
 import { MemoryLocalFavorites } from "@/adapters/memory/ports/local_favorites/memory_local_favorites";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
 import { MemoryLocalPosts } from "@/adapters/memory/ports/local_posts/memory_local_posts";
 import { MemoryLocalTagCategories } from "@/adapters/memory/ports/local_tag_categories/memory_local_tag_categories";
+import { MemoryNavigator } from "@/adapters/memory/ports/navigator/memory_navigator";
 import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";
 import { MemoryRemoteFavorites } from "@/adapters/memory/ports/remote_favorites/memory_remote_favorites";
 import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_remote_media";
@@ -18,7 +21,7 @@ import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_schedu
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { MobileFavoritesDrawerClass } from "@/core/app/favorites/mobile/drawer/mobile_favorites_drawer";
-import { MobileFavoritesResultCountClass } from "@/core/app/favorites/mobile/screen/mobile_favorites_result_count";
+import { MobileFavoritesResultCountClass } from "@/core/app/favorites/mobile/screen/result_count/mobile_favorites_result_count";
 import { MobileFavoritesSearchBarClass } from "@/core/app/favorites/mobile/screen/search_editor/mobile_favorites_search_bar";
 import { MobileFavoritesSearchResultsClass } from "@/core/app/favorites/mobile/screen/search_results/mobile_favorites_search_results";
 import { MobileProgressLineClass } from "@/core/ui/components/mobile/mobile_progress_line/mobile_progress_line";
@@ -68,7 +71,10 @@ function mount(posts: Post[] = [], remoteTagDictionary = new MemoryRemoteTagDict
     randomSource: new MemoryRandomSource(),
     storedValueStorage: localKeyedValues,
     hostPage,
-    history
+    history,
+    navigator: new MemoryNavigator(),
+    fileSaver: new MemoryFileSaver(),
+    clipboard: new MemoryClipboard()
   }).mount(container);
   const root = container.firstElementChild!.shadowRoot!;
 
@@ -187,29 +193,39 @@ describe("composeMobileFavoritesApp", () => {
 
     root.querySelector<HTMLElement>("button[aria-label='Menu']")!.click();
     [...drawer.querySelectorAll("button")].find(button => button.textContent === "Settings")!.click();
-    const opened = [drawer.inert, isShown(settings), [...history.depths]];
+    const opened = [drawer.inert, settings.inert, [...history.depths]];
 
     history.back(1);
-    expect([opened, isShown(settings), drawer.inert]).toEqual([[false, true, [0, 1, 2]], false, false]);
+    expect([opened, settings.inert, drawer.inert]).toEqual([[false, false, [0, 1, 2]], true, false]);
   });
 
-  test("opens a setting's choice picker over Settings, storing the picked choice and closing back to Settings", () => {
+  test("opens Settings from its button beside the menu, cycling a tile's setting into storage", () => {
     const localKeyedValues = new MemoryLocalKeyedValues();
     const { root, history } = mount([], new MemoryRemoteTagDictionary(), localKeyedValues);
     const settings = root.querySelector<HTMLElement>("section[aria-label='Settings']")!;
 
-    root.querySelector<HTMLElement>("button[aria-label='Menu']")!.click();
-    [...root.querySelectorAll<HTMLElement>(`.${PushDrawerClass.drawer} button`)].find(button => button.textContent === "Settings")!.click();
-    [...settings.querySelectorAll("button")].find(button => button.textContent!.startsWith("Layout"))!.click();
-    const picker = root.querySelector<HTMLElement>("[role='radiogroup'][aria-label='Layout']")!;
-    const checked = [...picker.querySelectorAll("[role='radio']")].map(choice => choice.getAttribute("aria-checked"));
-    const opened = [picker.closest("section")!.inert, checked, [...history.depths]];
-
-    [...picker.querySelectorAll<HTMLElement>("[role='radio']")].find(choice => choice.textContent === "Square")!.click();
+    root.querySelector<HTMLElement>(".fsg-MobileFavoritesScreen-top button[aria-label='Settings']")!.click();
+    settings.querySelector<HTMLElement>("button[aria-label^='Layout:']")!.click();
     const storedLayout = buildAppStoredValues(localKeyedValues).preferences.mobileFavorites.grid.layout.value;
 
-    expect([opened, storedLayout, picker.closest("section")!.inert, isShown(settings), history.depths])
-      .toEqual([[false, ["false", "false", "true"], [0, 1, 2, 3]], "square", true, true, [0, 1, 2]]);
+    expect([settings.inert, [...history.depths], storedLayout]).toEqual([false, [0, 1], "square"]);
+  });
+
+  test("opens the Theme list over Settings, storing the picked theme and closing back to Settings", () => {
+    const localKeyedValues = new MemoryLocalKeyedValues();
+    const { root, history } = mount([], new MemoryRemoteTagDictionary(), localKeyedValues);
+    const settings = root.querySelector<HTMLElement>("section[aria-label='Settings']")!;
+
+    root.querySelector<HTMLElement>(".fsg-MobileFavoritesScreen-top button[aria-label='Settings']")!.click();
+    settings.querySelector<HTMLElement>("button[aria-label^='Theme:']")!.click();
+    const picker = root.querySelector<HTMLElement>("[role='radiogroup'][aria-label='Theme']")!;
+    const opened = [picker.closest("section")!.inert, [...history.depths]];
+
+    [...picker.querySelectorAll<HTMLElement>("[role='radio']")].find(choice => choice.textContent === "Frost")!.click();
+    const storedTheme = buildAppStoredValues(localKeyedValues).preferences.shared.theme.value;
+
+    expect([opened, storedTheme, picker.closest("section")!.inert, settings.inert, history.depths])
+      .toEqual([[false, [0, 1, 2]], "frost", true, false, [0, 1]]);
   });
 
   test("closes the drawer from its scrim or by activating a search, as Back would", () => {

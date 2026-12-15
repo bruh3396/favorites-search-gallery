@@ -1,0 +1,8 @@
+@import "./dialog/mobile_lightbox_dialog.css" layer(features);
+@import "./navigation/mobile_lightbox_position.css" layer(features);
+@import "./overlay/mobile_lightbox_more_menu.css" layer(features);
+@import "../stage/lightbox_placeholder.css" layer(features);
+@import "../stage/image/lightbox_image.css" layer(features);
+@import "../stage/gif/lightbox_gif.css" layer(features);
+@import "../stage/video/lightbox_video.css" layer(features);
+@import "../autoplay/lightbox_autoplay_bar.css" layer(features);

@@ -4,6 +4,7 @@ import { LightboxNavigation } from "@/core/features/lightbox/navigation/lightbox
 import { MediaSequence } from "@/core/features/lightbox/navigation/media_sequence";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { Post } from "@/core/domain/post/post";
+import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 const SETTLE_DELAY = 75;
 const POSTS = createPosts("1", "2", "3");
@@ -210,6 +211,58 @@ describe("LightboxNavigation", () => {
       lightboxNavigation.open(SEQUENCE, POSTS[1]);
       lightboxNavigation.close();
       expect(lightboxNavigation.position.value).toBeUndefined();
+    });
+  });
+
+  describe("neighbors", () => {
+    test("publishes the items on either side of the item shown", async() => {
+      const { lightboxNavigation } = setup();
+
+      lightboxNavigation.open(SEQUENCE, POSTS[1]);
+      await flushMicrotasks();
+      expect(lightboxNavigation.neighbors.value).toEqual({ previous: POSTS[0], next: POSTS[2] });
+    });
+
+    test("follows the item shown", async() => {
+      const { lightboxNavigation } = setup();
+
+      lightboxNavigation.open(SEQUENCE, POSTS[0]);
+      await lightboxNavigation.goToNext();
+      await flushMicrotasks();
+      expect(lightboxNavigation.neighbors.value).toEqual({ previous: POSTS[0], next: POSTS[2] });
+    });
+
+    test("drops neighbors resolved for an item no longer shown", async() => {
+      const { lightboxNavigation } = setup();
+
+      lightboxNavigation.open(SEQUENCE, POSTS[0]);
+      lightboxNavigation.open(SEQUENCE, POSTS[2]);
+      await flushMicrotasks();
+      expect(lightboxNavigation.neighbors.value).toEqual({ previous: POSTS[1], next: undefined });
+    });
+
+    test("leaves out the item shown as its own neighbor", async() => {
+      const { lightboxNavigation } = setup();
+      const onlyPost = POSTS[0];
+      const mediaSequence: MediaSequence<Post> = {
+        getNext: () => Promise.resolve(onlyPost),
+        getPrevious: () => Promise.resolve(onlyPost),
+        getNeighbors: () => Promise.resolve([]),
+        positionOf: () => ({ index: 0, total: 1 })
+      };
+
+      lightboxNavigation.open(mediaSequence, onlyPost);
+      await flushMicrotasks();
+      expect(lightboxNavigation.neighbors.value).toEqual({ previous: undefined, next: undefined });
+    });
+
+    test("clears while closed", async() => {
+      const { lightboxNavigation } = setup();
+
+      lightboxNavigation.open(SEQUENCE, POSTS[1]);
+      await flushMicrotasks();
+      lightboxNavigation.close();
+      expect(lightboxNavigation.neighbors.value).toEqual({});
     });
   });
 

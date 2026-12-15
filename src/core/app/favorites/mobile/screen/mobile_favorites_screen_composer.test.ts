@@ -13,7 +13,7 @@ import { MemoryRemotePages } from "@/adapters/memory/ports/remote_pages/memory_r
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { Milestone } from "@/core/utils/reactive/milestone";
-import { MobileFavoritesResultCountClass } from "@/core/app/favorites/mobile/screen/mobile_favorites_result_count";
+import { MobileFavoritesResultCountClass } from "@/core/app/favorites/mobile/screen/result_count/mobile_favorites_result_count";
 import { MobileFavoritesSearchBarClass } from "@/core/app/favorites/mobile/screen/search_editor/mobile_favorites_search_bar";
 import { MobileFavoritesSearchResultsClass } from "@/core/app/favorites/mobile/screen/search_results/mobile_favorites_search_results";
 import { MobileProgressLineClass } from "@/core/ui/components/mobile/mobile_progress_line/mobile_progress_line";
@@ -37,6 +37,7 @@ interface Setup {
   screen: HTMLElement;
   loadState: Signal<FavoritesLoadState>;
   loadStatus: Signal<string>;
+  openSettings: () => void;
   openSearchOptions: () => void;
   openDrawer: () => void;
 }
@@ -51,12 +52,14 @@ function setup(posts: Post[] = []): Setup {
   const sizeObserver = new MemorySizeObserver();
   const backStack = new BackStack({ history: new MemoryHistory() });
   const searchSyntaxOpen = new Signal(false);
+  const openSettings = vi.fn();
   const openSearchOptions = vi.fn();
   const openDrawer = vi.fn();
   const { result: screen, dispose } = render(document, () => composeMobileFavoritesScreen({
     favoritesWorkspace,
     favoritesService: {
-      loadState, loadStatus, searchable: new Milestone(), hydrated: new Emitter<Favorite>(), getTagsStartingWith: () => [], countFavoritesWithTag: () => 0
+      loadState, loadStatus, searchable: new Milestone(), hydrated: new Emitter<Favorite>(), getTagsStartingWith: () => [], countFavoritesWithTag: () => 0,
+      isFavorited: () => true, actions: { add: () => Promise.resolve("added"), remove: () => Promise.resolve(true) }
     },
     mobileFavoritesPreferences: createStoredTree(
       MOBILE_FAVORITES_APP_STORAGE_SCHEMA.preferences,
@@ -77,14 +80,16 @@ function setup(posts: Post[] = []): Setup {
     newSearchRequests: new Emitter<void>(),
     searchSyntaxOpen,
     openSearchSyntax: () => backStack.openLayer(searchSyntaxOpen),
+    openSettings,
     openSearchOptions,
-    openDrawer
+    openDrawer,
+    openLightbox: () => false
   }));
 
   backStack.load();
   onTestFinished(dispose);
   resizeResults(screen, sizeObserver);
-  return { screen, loadState, loadStatus, openSearchOptions, openDrawer };
+  return { screen, loadState, loadStatus, openSettings, openSearchOptions, openDrawer };
 }
 
 function resizeResults(screen: HTMLElement, sizeObserver: MemorySizeObserver): void {
@@ -129,11 +134,12 @@ describe("composeMobileFavoritesScreen", () => {
     expect([loading, progressLine.hidden]).toEqual([[false, "Fetching"], true]);
   });
 
-  test("opens Search Options and the drawer from their buttons", () => {
-    const { screen, openSearchOptions, openDrawer } = setup();
+  test("opens Search Options, Settings and the drawer from their buttons", () => {
+    const { screen, openSettings, openSearchOptions, openDrawer } = setup();
 
     screen.querySelector<HTMLElement>("button[aria-label='Search Options']")!.click();
+    screen.querySelector<HTMLElement>("button[aria-label='Settings']")!.click();
     screen.querySelector<HTMLElement>("button[aria-label='Menu']")!.click();
-    expect([vi.mocked(openSearchOptions).mock.calls.length, vi.mocked(openDrawer).mock.calls.length]).toEqual([1, 1]);
+    expect([openSearchOptions, openSettings, openDrawer].map(open => vi.mocked(open).mock.calls.length)).toEqual([1, 1, 1]);
   });
 });

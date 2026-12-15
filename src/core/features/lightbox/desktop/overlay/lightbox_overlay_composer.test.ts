@@ -39,7 +39,7 @@ function setup({ lightboxDetails, lightboxFavorite }: SetupOptions = {}): {
   const { result: lightboxOverlay } = render(document, () => composeLightboxOverlay<Post>({
     visibility: lightboxOverlayVisibility,
     lightbox: { currentItem, position: new Signal(undefined), sequence: new Signal(undefined) },
-    lightboxStage: { video },
+    lightboxStage: { currentSlide: { video, image: new Signal(undefined), gif: new Signal(undefined), placeholderUrl: new Signal(undefined) } },
     lightboxZoom: { isZoomed: new Signal(false), canZoom: new Signal(false) },
     lightboxAutoplay: { countdown: new Signal(undefined), isPlaying },
     fullscreenToggle: { inFullscreen },

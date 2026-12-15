@@ -2,8 +2,8 @@
   display: flex;
   justify-content: space-between;
   padding: 10px;
-  border-radius: 8px;
-  background: var(--fsg-color-surface-container-high);
+  border-radius: var(--fsg-BulkDownload-panel-corner, 8px);
+  background: var(--fsg-BulkDownload-panel-background, var(--fsg-color-surface-container-high));
   font-size: 34px;
   font-weight: 700;
   line-height: 1;

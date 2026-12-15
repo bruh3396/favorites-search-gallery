@@ -344,6 +344,16 @@ describe("composeFavoritesLightbox", () => {
     expect(open.mock.calls).toEqual([["search/solo"], ["wiki/solo"]]);
   });
 
+  test("searches Rule34 for a tag on a middle click", async() => {
+    const { view, open, openAt } = setup(["solo"]);
+
+    openAt(0);
+    await flushMicrotasks();
+    [...view.querySelectorAll("button")].find(button => button.textContent === "solo")!
+      .dispatchEvent(new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 }));
+    expect(open.mock.calls).toEqual([["search/solo"]]);
+  });
+
   test("starts a fresh search each time it opens, so the next filter opens a new tab", async() => {
     const { favoritesLightbox, favoritesWorkspace, scheduler, view, openAt } = setup(["smile solo", "smile", "solo"]);
 

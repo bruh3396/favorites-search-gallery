@@ -10,6 +10,7 @@ const DOM_TESTS = [
   "src/core/features/**/*.test.tsx",
   "src/core/features/*/{commands,input,ui}/**/*.test.ts",
   "src/core/features/lightbox/**/*.test.ts",
+  "src/core/features/bulk_download/view/*.test.ts",
   "src/core/features/autocomplete/tag_suggester.test.ts",
   "src/core/features/favorites/workspace/favorites_workspace.test.ts",
   "src/adapters/browser/document/body_content_claimer.test.ts",

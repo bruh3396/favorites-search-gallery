@@ -7,6 +7,7 @@ export const MobileFavoritesScreenClass = {
   panels: "fsg-MobileFavoritesScreen-panels",
   progress: "fsg-MobileFavoritesScreen-progress",
   top: "fsg-MobileFavoritesScreen-top",
+  topStart: "fsg-MobileFavoritesScreen-topStart",
   topEnd: "fsg-MobileFavoritesScreen-topEnd",
   status: "fsg-MobileFavoritesScreen-status"
 } as const;
@@ -18,19 +19,25 @@ export interface MobileFavoritesScreenProps {
   statusChild: Child;
   bottomChild: Child;
   openDrawer: () => void;
+  openSettings: () => void;
 }
 
 export function MobileFavoritesScreen({
-  searchPanels, progressChild, topEndChild, statusChild, bottomChild, openDrawer
+  searchPanels, progressChild, topEndChild, statusChild, bottomChild, openDrawer, openSettings
 }: MobileFavoritesScreenProps): HTMLElement {
   return (
     <div className={MobileFavoritesScreenClass.root}>
       <div className={MobileFavoritesScreenClass.panels}>{searchPanels}</div>
       <div className={MobileFavoritesScreenClass.progress}>{progressChild}</div>
       <div className={MobileFavoritesScreenClass.top}>
-        <FloatingPill>
-          <CircleButton icon="menu" label="Menu" look="plain" onClick={openDrawer} />
-        </FloatingPill>
+        <div className={MobileFavoritesScreenClass.topStart}>
+          <FloatingPill>
+            <CircleButton icon="menu" label="Menu" look="plain" onClick={openDrawer} />
+          </FloatingPill>
+          <FloatingPill>
+            <CircleButton icon="settings" label="Settings" look="plain" onClick={openSettings} />
+          </FloatingPill>
+        </div>
         <div className={MobileFavoritesScreenClass.topEnd}>
           {topEndChild}
           <div className={MobileFavoritesScreenClass.status}>{statusChild}</div>
