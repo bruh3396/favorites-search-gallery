@@ -1,0 +1,87 @@
+.fsg-MobileSearchInput {
+  --fsg-MobileSearchInput-glass-border: color-mix(in srgb, var(--fsg-theme-text) 14%, transparent);
+  --fsg-MobileSearchInput-glass-background: color-mix(in srgb, var(--fsg-theme-sunken) 58%, transparent);
+  --fsg-MobileSearchInput-glass-filter: blur(24px) saturate(115%);
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-block-size: 0;
+  color: var(--fsg-theme-text);
+}
+
+.fsg-MobileSearchInput > [hidden],
+.fsg-MobileSearchInput-field > [hidden] {
+  display: none;
+}
+
+.fsg-MobileSearchInput-field {
+  --fsg-IconButton-corner: var(--fsg-shape-corner-full);
+
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.fsg-MobileSearchInput-input {
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.fsg-MobileSearchInput-panel {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 20px;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+
+.fsg-MobileSearchInput-panel[hidden],
+.fsg-MobileSearchInput-panel:has(> [hidden]) {
+  display: none;
+}
+
+.fsg-MobileSearchInput-panel::-webkit-scrollbar {
+  display: none;
+}
+
+.fsg-MobileSearchInput[data-placement="bar"] {
+  --fsg-SearchBox-height: 44px;
+  --fsg-SearchBox-line-height: 22px;
+  --fsg-typescale-label-large-size: 16px;
+  --fsg-AccessoryKey-background: var(--fsg-MobileSearchInput-glass-background);
+  --fsg-AccessoryKey-filter: var(--fsg-MobileSearchInput-glass-filter);
+}
+
+.fsg-MobileSearchInput[data-placement="bar"] :is(.fsg-MobileSearchInput-field, .fsg-MobileSearchInput-panel) {
+  border: 1px solid var(--fsg-MobileSearchInput-glass-border);
+  background: var(--fsg-MobileSearchInput-glass-background);
+  -webkit-backdrop-filter: var(--fsg-MobileSearchInput-glass-filter);
+  backdrop-filter: var(--fsg-MobileSearchInput-glass-filter);
+}
+
+.fsg-MobileSearchInput[data-placement="bar"] .fsg-MobileSearchInput-field {
+  min-block-size: 50px;
+  box-sizing: border-box;
+  padding: 2px 5px 2px 18px;
+  border-radius: 26px;
+}
+
+.fsg-MobileSearchInput[data-placement="page"] {
+  --fsg-SearchBox-height: 37px;
+  --fsg-SearchBox-line-height: 27px;
+  --fsg-typescale-label-large-size: 18px;
+
+  flex: 1;
+  gap: 12px;
+}
+
+.fsg-MobileSearchInput[data-placement="page"] .fsg-MobileSearchInput-panel {
+  border: 1px solid color-mix(in srgb, var(--fsg-theme-text) 10%, transparent);
+  background: var(--fsg-theme-surface);
+}

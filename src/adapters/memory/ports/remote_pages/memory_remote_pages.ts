@@ -28,6 +28,10 @@ export class MemoryRemotePages implements RemotePages {
     return "#posts";
   }
 
+  public favoritesUrl(userId: string): string {
+    return `#favorites-${userId}`;
+  }
+
   public poolsUrl(): string {
     return "#pools";
   }

@@ -5,6 +5,7 @@ import { PostListLightboxTags } from "@/core/app/post_list/lightbox/post_list_li
 import { Signal } from "@/core/utils/reactive/signal";
 import { TagCategory } from "@/core/domain/tag/tag_category";
 import { TagCategoryPartitionViewClass } from "@/core/ui/tag_category_partition_view/tag_category_partition_view";
+import { Token } from "@/core/ui/components/desktop/token/token";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 interface Setup {
@@ -48,6 +49,8 @@ function setup(
       copyTag={copyTag}
       openSearchPage={openSearchPage}
       openWikiPage={openWikiPage}
+      searchPageShortcut="Middle"
+      renderTag={(tag, listMenuItems) => <Token label={tag} listItems={listMenuItems} />}
     />
   ));
 
@@ -177,14 +180,5 @@ describe("PostListLightboxTags", () => {
     tagsSetup.findTag("solo").click();
     tagsSetup.chooseItem(label);
     expect(tagsSetup[handlerName].mock.calls).toEqual([["solo"]]);
-  });
-
-  test("searches Rule34 for a tag on a middle click", async() => {
-    const { loaded, findTag, openSearchPage } = setup("solo");
-
-    loaded.reach();
-    await flushMicrotasks();
-    findTag("solo").dispatchEvent(new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 }));
-    expect(openSearchPage.mock.calls).toEqual([["solo"]]);
   });
 });

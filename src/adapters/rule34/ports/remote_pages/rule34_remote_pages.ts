@@ -9,7 +9,7 @@ import { createExponentialBackoff } from "@/core/utils/async/exponential_backoff
 export interface Rule34RemotePagesDependencies {
   rule34Client: Pick<
     Rule34Client,
-    "postUrl" | "postListUrl" | "wikiUrl" | "accountOptionsUrl" | "accountUrl" | "poolListUrl" | "forumUrl" | "fetchApiCredentials" | "fetchPostPage"
+    "postUrl" | "postListUrl" | "wikiUrl" | "accountOptionsUrl" | "accountUrl" | "poolListUrl" | "forumUrl" | "favoritesUrl" | "fetchApiCredentials" | "fetchPostPage"
   >;
   scheduler: Scheduler;
   randomSource: RandomSource;
@@ -51,6 +51,10 @@ export class Rule34RemotePages implements RemotePages {
 
   public postsUrl(): string {
     return this.dependencies.rule34Client.postListUrl("");
+  }
+
+  public favoritesUrl(userId: string): string {
+    return this.dependencies.rule34Client.favoritesUrl(userId);
   }
 
   public poolsUrl(): string {

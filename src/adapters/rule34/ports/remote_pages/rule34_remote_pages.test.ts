@@ -21,6 +21,7 @@ function createRemotePages(fetchPostPage: FetchPostPage = () => Promise.resolve(
       accountUrl: (): string => "account",
       poolListUrl: (): string => "pools",
       forumUrl: (): string => "forum",
+      favoritesUrl: (userId: string): string => `favorites:${userId}`,
       fetchApiCredentials: (): Promise<string | undefined> => Promise.resolve("&api_key=abc123&user_id=7"),
       fetchPostPage
     },
@@ -49,7 +50,8 @@ describe("Rule34RemotePages", () => {
   test("gives the site's account, posts, pools, and forum pages", () => {
     const remotePages = createRemotePages();
 
-    expect([remotePages.accountUrl(), remotePages.postsUrl(), remotePages.poolsUrl(), remotePages.forumUrl()]).toEqual(["account", "list:", "pools", "forum"]);
+    expect([remotePages.accountUrl(), remotePages.postsUrl(), remotePages.favoritesUrl("9"), remotePages.poolsUrl(), remotePages.forumUrl()])
+      .toEqual(["account", "list:", "favorites:9", "pools", "forum"]);
   });
 
   test("fetches the API credentials from the account options page", async() => {

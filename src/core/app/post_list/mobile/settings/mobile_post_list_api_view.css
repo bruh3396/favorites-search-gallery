@@ -1,0 +1,83 @@
+.fsg-MobilePostListApiView {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 16px 16px;
+}
+
+.fsg-MobilePostListApiView-connected,
+.fsg-MobilePostListApiView-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fsg-MobilePostListApiView-connected {
+  align-items: stretch;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.fsg-MobilePostListApiView-connected[hidden],
+.fsg-MobilePostListApiView-form[hidden],
+.fsg-MobilePostListApiView-steps[hidden],
+.fsg-MobilePostListApiView-status[hidden] {
+  display: none;
+}
+
+.fsg-MobilePostListApiView-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: fsg-MobilePostListApiView-step;
+}
+
+.fsg-MobilePostListApiView-steps > li {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  color: color-mix(in srgb, currentColor 80%, transparent);
+  counter-increment: fsg-MobilePostListApiView-step;
+}
+
+.fsg-MobilePostListApiView-steps > li::before {
+  content: counter(fsg-MobilePostListApiView-step) ". ";
+  font-weight: 600;
+}
+
+.fsg-MobilePostListApiView-steps a {
+  color: var(--fsg-color-primary);
+}
+
+.fsg-MobilePostListApiView-field {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 48px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 24px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  color: inherit;
+  font: 16px ui-monospace, Consolas, monospace;
+}
+
+.fsg-MobilePostListApiView-field[aria-invalid="true"] {
+  border-color: var(--fsg-color-error);
+}
+
+.fsg-MobilePostListApiView-field:disabled {
+  opacity: 0.5;
+}
+
+.fsg-MobilePostListApiView-status {
+  text-align: center;
+  font-size: 14px;
+}
+
+.fsg-MobilePostListApiView-status[data-tone="failed"] {
+  color: var(--fsg-color-error);
+}

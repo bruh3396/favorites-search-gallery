@@ -23,10 +23,10 @@ import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory
 import { MemoryViewport } from "@/adapters/memory/ports/viewport/memory_viewport";
 import { MobileFavoritesDrawerClass } from "@/core/app/favorites/mobile/drawer/mobile_favorites_drawer";
 import { MobileFavoritesResultCountClass } from "@/core/app/favorites/mobile/screen/result_count/mobile_favorites_result_count";
-import { MobileFavoritesSearchBarClass } from "@/core/app/favorites/mobile/screen/search_editor/mobile_favorites_search_bar";
 import { MobileFavoritesSearchResultsClass } from "@/core/app/favorites/mobile/screen/search_results/mobile_favorites_search_results";
 import { MobileProgressLineClass } from "@/core/ui/components/mobile/mobile_progress_line/mobile_progress_line";
-import { MobileSuggestionListClass } from "@/core/app/favorites/mobile/screen/search_editor/mobile_suggestion_list";
+import { MobileSearchBarClass } from "@/core/app/shared/search_editor/mobile_search_bar";
+import { MobileSuggestionListClass } from "@/core/app/shared/search_editor/mobile_suggestion_list";
 import { Post } from "@/core/domain/post/post";
 import { PushDrawerClass } from "@/core/ui/components/mobile/push_drawer/push_drawer";
 import { StatusPillClass } from "@/core/ui/components/mobile/status_pill/status_pill";
@@ -130,7 +130,7 @@ describe("composeMobileFavoritesApp", () => {
     const { root, history } = mount(createPosts("1", "2", "3"));
 
     await flushMicrotasks();
-    root.querySelector<HTMLElement>(`.${MobileFavoritesSearchBarClass.query}`)!.click();
+    root.querySelector<HTMLElement>(`.${MobileSearchBarClass.query}`)!.click();
     const textarea = root.querySelector("textarea")!;
     const typingDepths = [...history.depths];
 
@@ -254,7 +254,7 @@ describe("composeMobileFavoritesApp", () => {
     };
 
     Object.defineProperty(drawer, "offsetWidth", { value: 300 });
-    root.querySelector<HTMLElement>(`.${MobileFavoritesSearchBarClass.query}`)!.click();
+    root.querySelector<HTMLElement>(`.${MobileSearchBarClass.query}`)!.click();
     swipeRight();
     const wasInertWhileTyping = drawer.inert;
 
@@ -286,7 +286,7 @@ describe("composeMobileFavoritesApp", () => {
     const { root } = mount([createPost({ id: "1", tags: "fox_mccloud" })], new MemoryRemoteTagDictionary(new Map([["fox_mccloud", "character"]])));
 
     await flushMicrotasks();
-    root.querySelector<HTMLElement>(`.${MobileFavoritesSearchBarClass.query}`)!.click();
+    root.querySelector<HTMLElement>(`.${MobileSearchBarClass.query}`)!.click();
     const textarea = root.querySelector("textarea")!;
 
     textarea.value = "fox";
@@ -301,7 +301,7 @@ describe("composeMobileFavoritesApp", () => {
     const { root } = mount([createPost({ id: "1", tags: "fox_mccloud" })], remoteTagDictionary);
 
     await flushMicrotasks();
-    root.querySelector<HTMLElement>(`.${MobileFavoritesSearchBarClass.query}`)!.click();
+    root.querySelector<HTMLElement>(`.${MobileSearchBarClass.query}`)!.click();
     const textarea = root.querySelector("textarea")!;
 
     textarea.value = "fox";

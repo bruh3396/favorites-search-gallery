@@ -16,3 +16,4 @@
 @import "./circle_button/circle_button.css" layer(components);
 @import "./find_field/find_field.css" layer(components);
 @import "./mobile_toast/mobile_toast.css" layer(components);
+@import "./accessory_key/accessory_key.css" layer(components);

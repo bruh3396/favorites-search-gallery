@@ -23,8 +23,8 @@ describe("MemoryRemotePages", () => {
   test("gives the site's account, posts, pools, and forum pages as in-page anchors", () => {
     const remotePages = createRemotePages();
 
-    expect([remotePages.accountUrl(), remotePages.postsUrl(), remotePages.poolsUrl(), remotePages.forumUrl()])
-      .toEqual(["#account", "#posts", "#pools", "#forum"]);
+    expect([remotePages.accountUrl(), remotePages.postsUrl(), remotePages.favoritesUrl("9"), remotePages.poolsUrl(), remotePages.forumUrl()])
+      .toEqual(["#account", "#posts", "#favorites-9", "#pools", "#forum"]);
   });
 
   test("finds no API credentials", async() => {

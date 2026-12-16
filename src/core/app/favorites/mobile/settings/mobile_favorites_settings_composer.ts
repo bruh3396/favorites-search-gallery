@@ -3,7 +3,7 @@ import { GRID_LAYOUT_KIND_DEFINITIONS, GridLayoutKind } from "@/core/ui/post_gri
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { THEMES, THEME_DEFINITIONS, Theme } from "@/core/ui/theme/theme";
 import { THUMBNAIL_QUALITIES, THUMBNAIL_QUALITY_DEFINITIONS, ThumbnailQuality } from "@/core/features/thumbnails/thumbnail_quality";
-import { TILE_SIZES, TILE_SIZE_DEFINITIONS, TileSize, readTileSize } from "@/core/app/favorites/mobile/settings/tile_size";
+import { TILE_SIZES, TILE_SIZE_DEFINITIONS, TileSize, readTileSize } from "@/core/app/shared/tile_size";
 import { BackStack } from "@/core/ui/back_stack/back_stack";
 import { BottomSheet } from "@/core/ui/components/mobile/bottom_sheet/bottom_sheet";
 import { COLOR_SCHEME_DEFINITIONS } from "@/core/ui/theme/color_scheme_definitions";

@@ -2,6 +2,7 @@ import { BrowserVisibilityObserver, DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGUR
 import { DEFAULT_FROZEN_COBALT_REMOTE_TAG_DICTIONARY_CONFIGURATION, FrozenCobaltRemoteTagDictionary } from "@/adapters/frozen_cobalt/ports/remote_tag_dictionary/frozen_cobalt_remote_tag_dictionary";
 import { DEFAULT_WORKER_IMAGE_DECODER_CONFIGURATION, WorkerImageDecoder } from "@/adapters/browser/image/worker_image_decoder";
 import { APP_DATABASE_CONFIGURATION } from "@/adapters/browser/indexed_db/app_database_configuration";
+import { AppDatabaseStoreName } from "@/adapters/browser/indexed_db/app_database_store_name";
 import { AppMode } from "@/core/boundary/environment/app_mode";
 import { BrowserClipboard } from "@/adapters/browser/ports/clipboard/browser_clipboard";
 import { BrowserConfirmer } from "@/adapters/browser/ports/confirmer/browser_confirmer";
@@ -32,6 +33,7 @@ import { Media } from "@/core/domain/media/media";
 import { MediaMinter } from "@/core/domain/media/media_minter";
 import { RULE34_PAGE_SIZE } from "@/adapters/rule34/client/rule34_page_size";
 import { RandomSource } from "@/core/utils/random/random_source";
+import { RemotePostList } from "@/core/boundary/ports/remote_post_list/remote_post_list";
 import { RemotePosts } from "@/core/boundary/ports/remote_posts/remote_posts";
 import { Rule34ApiClient } from "@/adapters/rule34_api/client/rule34_api_client";
 import { Rule34ApiRemoteApiAccess } from "@/adapters/rule34_api/ports/remote_api_access/rule34_api_remote_api_access";
@@ -51,13 +53,15 @@ import { Rule34RemoteTagCategories } from "@/adapters/rule34/ports/remote_tag_ca
 import { Rule34RemoteTagSuggestions } from "@/adapters/rule34/ports/remote_tag_suggestions/rule34_remote_tag_suggestions";
 import { SHARED_STORAGE_SCHEMA } from "@/core/app/shared/storage/shared_storage_schema";
 import { Scheduler } from "@/core/utils/time/scheduler";
+import { StoredValue } from "@/core/utils/storage/stored_value";
 import { UnavailableRemotePosts } from "@/core/boundary/ports/remote_posts/unavailable_remote_posts";
 import { V1Storage } from "@/adapters/browser/v1_storage/v1_storage";
 import { V1StorageMigration } from "@/adapters/browser/v1_storage/v1_storage_migration";
 import { claimBodyContent } from "@/adapters/browser/document/body_content_claimer";
 import { composeFavoritesApp } from "@/core/app/favorites/desktop/favorites_app_composer";
 import { composeMobileFavoritesApp } from "@/core/app/favorites/mobile/mobile_favorites_app_composer";
-import { composePostListApp } from "@/core/app/post_list/post_list_app_composer";
+import { composeMobilePostListApp } from "@/core/app/post_list/mobile/mobile_post_list_app_composer";
+import { composePostListApp } from "@/core/app/post_list/desktop/post_list_app_composer";
 import { createAppStorage } from "@/core/app/shared/storage/app_storage";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { decodeBitmap } from "@/adapters/browser/image/bitmap_decoder";
@@ -89,7 +93,7 @@ type StartApp = (environment: Environment, rule34Dependencies: Rule34Dependencie
 
 const APPS: Record<AppMode, Record<Device, StartApp>> = {
   favorites: { desktop: startFavoritesApp, mobile: startMobileFavoritesApp },
-  postList: { desktop: startPostListApp, mobile: leaveNativePage }
+  postList: { desktop: startPostListApp, mobile: startMobilePostListApp }
 };
 
 const MODES: Record<Rule34PageName, AppMode> = {
@@ -260,11 +264,17 @@ function startMobileFavoritesApp(environment: Environment, rule34Dependencies: R
   }).mount(hostPage.claimContent());
 }
 
-function leaveNativePage(): void { }
+interface PostListPorts {
+  apiCredentials: StoredValue<string>;
+  rule34ApiClient: Rule34ApiClient;
+  remotePostList: RemotePostList;
+  hostPostList: Rule34HostPostList;
+  indexedDbClient: IndexedDbClient<AppDatabaseStoreName>;
+}
 
-function startPostListApp(environment: Environment, {
-  fetch, mintMedia, hostPage, rule34Client, rule34CdnClient, rule34Document, randomSource, localKeyedValues, scheduler, v1Storage
-}: Rule34Dependencies, userId: string): void {
+function startPostListPorts(environment: Environment, {
+  fetch, mintMedia, rule34Client, rule34Document, localKeyedValues, scheduler, v1Storage
+}: Rule34Dependencies): PostListPorts | undefined {
   const { shared: sharedPreferences } = createStoredTree(SHARED_STORAGE_SCHEMA.preferences, createAppStorage(localKeyedValues).preferences, ["shared"]);
   const { postListEnabled } = sharedPreferences;
 
@@ -278,7 +288,7 @@ function startPostListApp(environment: Environment, {
   });
 
   if (!postListEnabled.peek()) {
-    return;
+    return undefined;
   }
   const { apiCredentials } = sharedPreferences;
   const rule34ApiClient = new Rule34ApiClient({ fetch, mintMedia });
@@ -299,8 +309,23 @@ function startPostListApp(environment: Environment, {
     }),
     fallbackRemotePostList: new Rule34RemotePostList({ rule34Client, scheduler })
   });
-  const hostPostList = new Rule34HostPostList({ rule34Client, rule34Document });
-  const indexedDbClient = new IndexedDbClient(APP_DATABASE_CONFIGURATION, new V1StorageMigration(v1Storage));
+  return {
+    apiCredentials,
+    rule34ApiClient,
+    remotePostList,
+    hostPostList: new Rule34HostPostList({ rule34Client, rule34Document }),
+    indexedDbClient: new IndexedDbClient(APP_DATABASE_CONFIGURATION, new V1StorageMigration(v1Storage))
+  };
+}
+
+function startPostListApp(environment: Environment, rule34Dependencies: Rule34Dependencies, userId: string): void {
+  const postListPorts = startPostListPorts(environment, rule34Dependencies);
+
+  if (postListPorts === undefined) {
+    return;
+  }
+  const { fetch, hostPage, rule34Client, rule34CdnClient, rule34Document, randomSource, localKeyedValues, scheduler } = rule34Dependencies;
+  const { apiCredentials, rule34ApiClient, remotePostList, hostPostList, indexedDbClient } = postListPorts;
 
   composePostListApp({
     colorScheme: environment.colorScheme, userLoggedIn: userId !== "", favoritesOwnerId: environment.favoritesOwnerId, scriptVersion: environment.version
@@ -328,6 +353,43 @@ function startPostListApp(environment: Environment, {
     remoteTagCategories: new Rule34RemoteTagCategories({ fetch }),
     remoteTagSuggestions: new Rule34RemoteTagSuggestions({ fetch }),
     remoteTagDictionary: new FrozenCobaltRemoteTagDictionary(DEFAULT_FROZEN_COBALT_REMOTE_TAG_DICTIONARY_CONFIGURATION, { scheduler, fetch })
+  }).mount(hostPage.claimContent());
+}
+
+function startMobilePostListApp(environment: Environment, rule34Dependencies: Rule34Dependencies, userId: string): void {
+  const postListPorts = startPostListPorts(environment, rule34Dependencies);
+
+  if (postListPorts === undefined) {
+    return;
+  }
+  const { fetch, hostPage, rule34Client, rule34CdnClient, rule34Document, randomSource, localKeyedValues, scheduler } = rule34Dependencies;
+  const { apiCredentials, rule34ApiClient, remotePostList, hostPostList, indexedDbClient } = postListPorts;
+
+  composeMobilePostListApp({
+    colorScheme: environment.colorScheme, userLoggedIn: userId !== "", favoritesOwnerId: environment.favoritesOwnerId, scriptVersion: environment.version
+  }, {
+    remoteFavorites: new Rule34RemoteFavorites({ rule34Client, rule34Document, fetch, scheduler, randomSource }),
+    localFavorites: new IndexedDbLocalFavorites({ ownerId: environment.favoritesOwnerId }, indexedDbClient),
+    visibilityObserver: new BrowserVisibilityObserver(DEFAULT_BROWSER_VISIBILITY_OBSERVER_CONFIGURATION),
+    sizeObserver: new BrowserSizeObserver(),
+    viewport: new BrowserViewport(),
+    scheduler,
+    remoteMedia: new Rule34CdnRemoteMedia(rule34CdnClient),
+    remotePages: new Rule34RemotePages({ rule34Client, scheduler, randomSource }),
+    remotePostList,
+    remoteApiAccess: new Rule34ApiRemoteApiAccess({ rule34ApiClient }),
+    remoteTagSuggestions: new Rule34RemoteTagSuggestions({ fetch }),
+    apiCredentials,
+    hostPostList,
+    hostPage,
+    storedValueStorage: localKeyedValues,
+    history: new BrowserHistory(),
+    navigator: new BrowserNavigator(),
+    fileSaver: new BrowserFileSaver(document),
+    clipboard: new BrowserClipboard(navigator.clipboard),
+    localTagCategories: new IndexedDbLocalTagCategories(indexedDbClient),
+    remoteTagDictionary: new FrozenCobaltRemoteTagDictionary(DEFAULT_FROZEN_COBALT_REMOTE_TAG_DICTIONARY_CONFIGURATION, { scheduler, fetch }),
+    remoteTagCategories: new Rule34RemoteTagCategories({ fetch })
   }).mount(hostPage.claimContent());
 }
 

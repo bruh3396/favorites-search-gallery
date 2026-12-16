@@ -1,0 +1,24 @@
+.fsg-MobilePostListScreen {
+  display: contents;
+}
+
+.fsg-MobilePostListScreen-top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 10px 0;
+  pointer-events: none;
+}
+
+.fsg-MobilePostListScreen-top > * {
+  pointer-events: auto;
+}
+
+.fsg-MobilePostListScreen-topStart {
+  display: flex;
+  gap: 8px;
+}

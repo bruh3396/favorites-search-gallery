@@ -1,0 +1,22 @@
+.fsg-AccessoryKey {
+  flex: 1;
+  block-size: 40px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--fsg-theme-text) 14%, transparent);
+  border-radius: 12px;
+  background: var(--fsg-AccessoryKey-background, var(--fsg-color-surface-container));
+  color: var(--fsg-theme-text);
+  font: 500 18px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  cursor: pointer;
+  -webkit-backdrop-filter: var(--fsg-AccessoryKey-filter, none);
+  backdrop-filter: var(--fsg-AccessoryKey-filter, none);
+  transition: background 0.1s;
+}
+
+.fsg-AccessoryKey[data-tone="muted"] {
+  color: var(--fsg-theme-muted);
+}
+
+.fsg-AccessoryKey:active {
+  background: color-mix(in srgb, var(--fsg-theme-text) 11%, transparent);
+}

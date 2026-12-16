@@ -1,0 +1,88 @@
+.fsg-MobilePostListDrawer {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  background: var(--fsg-material-solid);
+  overscroll-behavior: contain;
+}
+
+.fsg-MobilePostListDrawer-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  block-size: 24px;
+  padding: 0 8px;
+  color: var(--fsg-color-on-surface-variant);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.fsg-MobilePostListDrawer-logo {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  fill: none;
+  stroke: var(--fsg-color-primary);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fsg-MobilePostListDrawer-version {
+  margin-inline-start: auto;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.fsg-MobilePostListDrawer-card {
+  flex: none;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--fsg-material-card);
+  box-shadow: inset 0 1px 0 var(--fsg-material-edge);
+}
+
+.fsg-MobilePostListDrawer-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  inline-size: 100%;
+  block-size: 54px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--fsg-color-on-surface);
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.fsg-MobilePostListDrawer-link + .fsg-MobilePostListDrawer-link {
+  border-block-start: 1px solid color-mix(in srgb, var(--fsg-theme-text) 10%, transparent);
+}
+
+.fsg-MobilePostListDrawer-link:active {
+  background: color-mix(in srgb, var(--fsg-theme-text) 7%, transparent);
+}
+
+.fsg-MobilePostListDrawer-linkIcon {
+  flex: none;
+  inline-size: 22px;
+  block-size: 22px;
+  fill: none;
+  stroke: var(--fsg-color-primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

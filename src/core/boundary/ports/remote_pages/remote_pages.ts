@@ -5,6 +5,7 @@ export interface RemotePages {
   accountOptionsUrl: () => string;
   accountUrl: () => string;
   postsUrl: () => string;
+  favoritesUrl: (userId: string) => string;
   poolsUrl: () => string;
   forumUrl: () => string;
   fetchApiCredentials: () => Promise<string | undefined>;

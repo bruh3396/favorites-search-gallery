@@ -3,8 +3,10 @@ import { APP_STORAGE_SCHEMA } from "@/core/app/app_storage_schema";
 import { FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/desktop/favorites_app_storage_schema";
 import { FAVORITES_STORAGE_SCHEMA } from "@/core/app/favorites/favorites_storage_schema";
 import { MOBILE_FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/mobile/mobile_favorites_app_storage_schema";
+import { MOBILE_POST_LIST_APP_STORAGE_SCHEMA } from "@/core/app/post_list/mobile/mobile_post_list_app_storage_schema";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
-import { POST_LIST_APP_STORAGE_SCHEMA } from "@/core/app/post_list/post_list_app_storage_schema";
+import { POST_LIST_APP_STORAGE_SCHEMA } from "@/core/app/post_list/desktop/post_list_app_storage_schema";
+import { POST_LIST_STORAGE_SCHEMA } from "@/core/app/post_list/post_list_storage_schema";
 import { SHARED_STORAGE_SCHEMA } from "@/core/app/shared/storage/shared_storage_schema";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 
@@ -13,7 +15,9 @@ const SLICES: readonly { preferences?: object; state?: object }[] = [
   FAVORITES_STORAGE_SCHEMA,
   FAVORITES_APP_STORAGE_SCHEMA,
   MOBILE_FAVORITES_APP_STORAGE_SCHEMA,
-  POST_LIST_APP_STORAGE_SCHEMA
+  POST_LIST_STORAGE_SCHEMA,
+  POST_LIST_APP_STORAGE_SCHEMA,
+  MOBILE_POST_LIST_APP_STORAGE_SCHEMA
 ];
 
 function countSliceKeys(half: "preferences" | "state"): number {

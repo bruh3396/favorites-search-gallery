@@ -113,6 +113,17 @@ describe("AnchoredMenu", () => {
     expect(root.querySelector<HTMLElement>(`.${AnchoredMenuClass.root}`)!.style.left).toBe(expectedLeft);
   });
 
+  test("shrinks a menu too tall for either side into the roomier one", () => {
+    const { root, anchor, anchorElement } = setup();
+    const popup = root.querySelector<HTMLElement>(`.${AnchoredMenuClass.root}`)!;
+
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(390);
+    vi.spyOn(popup, "offsetHeight", "get").mockImplementation(() => Math.min(300, Number.parseFloat(popup.style.maxHeight) || 300));
+    vi.spyOn(anchorElement, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ x: 20, y: 250, width: 100, height: 36 }));
+    anchor.value = anchorElement;
+    expect([popup.style.top, popup.style.maxHeight]).toEqual(["20px", "224px"]);
+  });
+
   test("asks to close when tapped outside", () => {
     const { root, anchor, anchorElement, close } = setup();
 

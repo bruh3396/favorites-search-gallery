@@ -14,6 +14,9 @@
   min-inline-size: 200px;
   margin: 0;
   padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
   border: 1px solid color-mix(in srgb, var(--fsg-theme-text) 14%, transparent);
   border-radius: 16px;
   background: color-mix(in srgb, var(--fsg-theme-sunken) 58%, transparent);

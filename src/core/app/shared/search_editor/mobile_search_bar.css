@@ -1,0 +1,89 @@
+.fsg-MobileSearchBar {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.fsg-MobileSearchBar[data-typing] {
+  z-index: 4;
+}
+
+.fsg-MobileSearchBar-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 50%);
+  opacity: 0;
+  transition: opacity 0.25s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.fsg-MobileSearchBar[data-typing] .fsg-MobileSearchBar-scrim {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.fsg-MobileSearchBar-dock {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 10px calc(env(safe-area-inset-bottom, 0px) + 10px);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--fsg-theme-sunken) 88%, transparent));
+}
+
+.fsg-MobileSearchBar-dock > * {
+  pointer-events: auto;
+}
+
+.fsg-MobileSearchBar[data-typing] .fsg-MobileSearchBar-dock {
+  inset: calc(env(safe-area-inset-top, 0px) + 8px) 0 auto;
+  max-block-size: calc(100% - env(safe-area-inset-top, 0px) - var(--fsg-keyboard-height, 0px) - 16px);
+  padding: 0 10px;
+  background: none;
+}
+
+.fsg-MobileSearchBar-query {
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 22px;
+  white-space: nowrap;
+  cursor: text;
+}
+
+.fsg-MobileSearchBar-query > * {
+  flex: none;
+}
+
+.fsg-MobileSearchBar-query[data-overflowing] {
+  justify-content: flex-end;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 34px);
+  mask-image: linear-gradient(to right, transparent, #000 34px);
+}
+
+.fsg-MobileSearchBar-placeholder {
+  color: var(--fsg-color-on-surface-variant);
+}
+
+.fsg-MobileSearchBar-expand {
+  --fsg-IconButton-size: 34px;
+  --fsg-IconButton-color: var(--fsg-color-on-surface-variant);
+
+  align-self: flex-start;
+  margin-block-start: 6px;
+}
+
+.fsg-MobileSearchBar-clear {
+  --fsg-IconButton-size: 34px;
+
+  align-self: flex-end;
+  margin-block-end: 6px;
+}
+
+.fsg-MobileSearchBar-action {
+  align-self: flex-end;
+  margin-block-end: 3px;
+}

@@ -203,3 +203,36 @@
 .fsg-MobileFavoritesDrawer-newSearch {
   flex: none;
 }
+
+@media (max-height: 500px) {
+  .fsg-MobileFavoritesDrawer {
+    overflow-y: auto;
+    padding-block-end: 0;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .fsg-MobileFavoritesDrawer::-webkit-scrollbar {
+    display: none;
+  }
+
+  .fsg-MobileFavoritesDrawer,
+  .fsg-MobileFavoritesDrawer * {
+    touch-action: pan-y;
+  }
+
+  .fsg-MobileFavoritesDrawer-searchList {
+    flex: none;
+    overflow-y: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .fsg-MobileFavoritesDrawer-foot {
+    position: sticky;
+    inset-block-end: 0;
+    margin-block-start: auto;
+    padding-block-end: max(10px, calc(env(safe-area-inset-bottom, 0px) + 12px - var(--fsg-keyboard-height, 0px)));
+    background: var(--fsg-material-grain) 0 0 / 180px 180px, var(--fsg-theme-surface);
+  }
+}

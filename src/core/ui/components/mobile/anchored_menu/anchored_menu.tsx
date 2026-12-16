@@ -57,17 +57,23 @@ export function AnchoredMenu({ anchoredMenuAnchor, close }: AnchoredMenuProps): 
     disposeItemElements = dispose;
     popup.replaceChildren(...itemElements);
     scrim.showPopover();
+    popup.style.maxHeight = "";
     popup.showPopover();
     const anchorRect = anchorElement.getBoundingClientRect();
     const { clientWidth, clientHeight } = popup.ownerDocument.documentElement;
     const below = anchorRect.bottom + ANCHOR_GAP;
-    const isBelow = below + popup.offsetHeight < clientHeight - EDGE_MARGIN;
+    const above = anchorRect.top - ANCHOR_GAP;
+    const roomBelow = clientHeight - EDGE_MARGIN - below;
+    const roomAbove = above - EDGE_MARGIN;
+    const isBelow = popup.offsetHeight <= roomBelow || roomBelow >= roomAbove;
+
+    popup.style.maxHeight = `${Math.max(0, isBelow ? roomBelow : roomAbove)}px`;
     const startLeft = anchorRect.left + ANCHOR_INDENT;
     const isStart = startLeft + popup.offsetWidth <= clientWidth - EDGE_MARGIN;
     const left = isStart ? startLeft : anchorRect.right - ANCHOR_INDENT - popup.offsetWidth;
 
     popup.style.left = `${Math.max(EDGE_MARGIN, Math.min(left, clientWidth - EDGE_MARGIN - popup.offsetWidth))}px`;
-    popup.style.top = `${isBelow ? below : anchorRect.top - ANCHOR_GAP - popup.offsetHeight}px`;
+    popup.style.top = `${isBelow ? below : above - popup.offsetHeight}px`;
     popup.dataset.placement = isBelow ? "below" : "above";
     popup.dataset.align = isStart ? "start" : "end";
   }

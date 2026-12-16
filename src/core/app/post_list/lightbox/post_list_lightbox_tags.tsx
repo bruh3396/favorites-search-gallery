@@ -1,9 +1,9 @@
 import { Readable, Signal, effect } from "@/core/utils/reactive/signal";
+import { ContextMenuItem } from "@/core/ui/components/shared/context_menu/context_menu_item";
 import { SwitchedView } from "@/core/ui/components/shared/switched_view/switched_view";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
 import { TagCategoryPartition } from "@/core/domain/tag/tag_category_partition";
 import { TagCategoryPartitionView } from "@/core/ui/tag_category_partition_view/tag_category_partition_view";
-import { Token } from "@/core/ui/components/desktop/token/token";
 import { h } from "@/core/ui/h/h";
 import { partitionTagsByCategory } from "@/core/domain/tag/tag_category_partitioner";
 import { repairScrapedTags } from "@/core/domain/tag/scraped_tag_repairer";
@@ -14,9 +14,13 @@ export interface PostListLightboxTagsProps {
   copyTag: (tag: string) => void;
   openSearchPage: (query: string) => void;
   openWikiPage: (tag: string) => void;
+  searchPageShortcut?: string;
+  renderTag: (tag: string, listMenuItems: () => readonly ContextMenuItem[]) => HTMLElement;
 }
 
-export function PostListLightboxTags({ tags, tagCategoryLibrary, copyTag, openSearchPage, openWikiPage }: PostListLightboxTagsProps): HTMLElement {
+export function PostListLightboxTags({
+  tags, tagCategoryLibrary, copyTag, openSearchPage, openWikiPage, searchPageShortcut, renderTag
+}: PostListLightboxTagsProps): HTMLElement {
   const tagCategoryPartition = new Signal<TagCategoryPartition | null>(null);
 
   effect(() => {
@@ -49,15 +53,11 @@ export function PostListLightboxTags({ tags, tagCategoryLibrary, copyTag, openSe
   });
   const renderTags = (currentTagCategoryPartition: TagCategoryPartition): HTMLElement => h(TagCategoryPartitionView, {
     tagCategoryPartition: currentTagCategoryPartition,
-    renderTag: tag => h(Token, {
-      label: tag,
-      onMiddleClick: () => openSearchPage(tag),
-      listItems: () => [
-        { label: "Search Rule34", icon: "search", shortcut: "Middle", onChoose: () => openSearchPage(tag) },
-        { label: "Copy", icon: "copy", onChoose: () => copyTag(tag) },
-        { label: "Rule34 Wiki", icon: "fileText", onChoose: () => openWikiPage(tag) }
-      ]
-    })
+    renderTag: tag => renderTag(tag, (): readonly ContextMenuItem[] => [
+      { label: "Search Rule34", icon: "search", shortcut: searchPageShortcut, onChoose: () => openSearchPage(tag) },
+      { label: "Copy", icon: "copy", onChoose: () => copyTag(tag) },
+      { label: "Rule34 Wiki", icon: "fileText", onChoose: () => openWikiPage(tag) }
+    ])
   });
   return <SwitchedView<TagCategoryPartition> value={tagCategoryPartition} render={renderTags} />;
 }

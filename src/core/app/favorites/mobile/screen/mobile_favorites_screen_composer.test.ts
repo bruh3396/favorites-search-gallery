@@ -14,9 +14,9 @@ import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_schedu
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
 import { Milestone } from "@/core/utils/reactive/milestone";
 import { MobileFavoritesResultCountClass } from "@/core/app/favorites/mobile/screen/result_count/mobile_favorites_result_count";
-import { MobileFavoritesSearchBarClass } from "@/core/app/favorites/mobile/screen/search_editor/mobile_favorites_search_bar";
 import { MobileFavoritesSearchResultsClass } from "@/core/app/favorites/mobile/screen/search_results/mobile_favorites_search_results";
 import { MobileProgressLineClass } from "@/core/ui/components/mobile/mobile_progress_line/mobile_progress_line";
+import { MobileSearchBarClass } from "@/core/app/shared/search_editor/mobile_search_bar";
 import { Post } from "@/core/domain/post/post";
 import { SearchHistory } from "@/core/utils/collection/search_history";
 import { Signal } from "@/core/utils/reactive/signal";
@@ -112,7 +112,7 @@ describe("composeMobileFavoritesScreen", () => {
   test("searches the active tab from the search bar, narrowing the grid and its count", () => {
     const { screen } = setup(createPosts("1", "2", "3"));
 
-    screen.querySelector<HTMLElement>(`.${MobileFavoritesSearchBarClass.query}`)!.click();
+    screen.querySelector<HTMLElement>(`.${MobileSearchBarClass.query}`)!.click();
     const textarea = screen.querySelector("textarea")!;
 
     textarea.value = "id:2";

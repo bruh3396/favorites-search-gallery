@@ -4,10 +4,10 @@ import { Emitter } from "@/core/utils/reactive/emitter";
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { MemoryHistory } from "@/adapters/memory/ports/history/memory_history";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
-import { MobileFavoritesSearchBarClass } from "@/core/app/favorites/mobile/screen/search_editor/mobile_favorites_search_bar";
-import { MobileFavoritesSearchPageClass } from "@/core/app/favorites/mobile/screen/search_editor/mobile_favorites_search_page";
-import { MobileSuggestionListClass } from "@/core/app/favorites/mobile/screen/search_editor/mobile_suggestion_list";
-import { RecentSearchListClass } from "@/core/app/favorites/mobile/screen/search_editor/recent_search_list";
+import { MobileSearchBarClass } from "@/core/app/shared/search_editor/mobile_search_bar";
+import { MobileSearchPageClass } from "@/core/app/shared/search_editor/mobile_search_page";
+import { MobileSuggestionListClass } from "@/core/app/shared/search_editor/mobile_suggestion_list";
+import { RecentSearchListClass } from "@/core/app/shared/search_editor/recent_search_list";
 import { SearchHistory } from "@/core/utils/collection/search_history";
 import { Signal } from "@/core/utils/reactive/signal";
 import { composeMobileFavoritesSearchBar } from "@/core/app/favorites/mobile/screen/search_editor/mobile_favorites_search_bar_composer";
@@ -64,7 +64,7 @@ function setup(recentQueries: readonly string[] = RECENT_QUERIES): Setup {
 }
 
 function startTyping(bar: HTMLElement): void {
-  bar.querySelector<HTMLElement>(`.${MobileFavoritesSearchBarClass.query}`)!.click();
+  bar.querySelector<HTMLElement>(`.${MobileSearchBarClass.query}`)!.click();
 }
 
 function type(textarea: HTMLTextAreaElement, value: string): void {
@@ -82,7 +82,7 @@ function openSearchPage(bar: HTMLElement): void {
 }
 
 function getPageTextarea(bar: HTMLElement): HTMLTextAreaElement {
-  return bar.querySelector(`.${MobileFavoritesSearchPageClass.root} textarea`)!;
+  return bar.querySelector(`.${MobileSearchPageClass.root} textarea`)!;
 }
 
 function isTyping(bar: HTMLElement): boolean {
@@ -90,7 +90,7 @@ function isTyping(bar: HTMLElement): boolean {
 }
 
 function getDock(bar: HTMLElement): HTMLElement {
-  return bar.querySelector(`.${MobileFavoritesSearchBarClass.dock}`)!;
+  return bar.querySelector(`.${MobileSearchBarClass.dock}`)!;
 }
 
 function showsAnyRow(bar: HTMLElement): boolean {
@@ -106,7 +106,7 @@ describe("composeMobileFavoritesSearchBar", () => {
   test("shows the active search collapsed", () => {
     const { bar } = setup();
 
-    expect(bar.querySelector(`.${MobileFavoritesSearchBarClass.query}`)!.getAttribute("aria-description")).toBe("cat");
+    expect(bar.querySelector(`.${MobileSearchBarClass.query}`)!.getAttribute("aria-description")).toBe("cat");
   });
 
   test("starts typing from the active search, as a layer Back closes", () => {
@@ -141,7 +141,7 @@ describe("composeMobileFavoritesSearchBar", () => {
     const { bar, history } = setup();
 
     startTyping(bar);
-    bar.querySelector<HTMLElement>(`.${MobileFavoritesSearchBarClass.scrim}`)!.click();
+    bar.querySelector<HTMLElement>(`.${MobileSearchBarClass.scrim}`)!.click();
     expect([isTyping(bar), history.depths]).toEqual([false, [0]]);
   });
 
@@ -219,7 +219,7 @@ describe("composeMobileFavoritesSearchBar", () => {
 
   test("searches from the search page's Search button and closes it from its Back button", () => {
     const { bar, query, history } = setup();
-    const page = bar.querySelector<HTMLElement>(`.${MobileFavoritesSearchPageClass.root}`)!;
+    const page = bar.querySelector<HTMLElement>(`.${MobileSearchPageClass.root}`)!;
 
     startTyping(bar);
     openSearchPage(bar);

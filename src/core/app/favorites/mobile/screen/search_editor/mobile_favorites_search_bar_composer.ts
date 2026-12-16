@@ -1,16 +1,17 @@
 import { Autocomplete, DEFAULT_AUTOCOMPLETE_CONFIGURATION } from "@/core/features/autocomplete/autocomplete";
 import { DEFAULT_TAG_SUGGESTER_CONFIGURATION, TagSuggester } from "@/core/features/autocomplete/tag_suggester";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
+import { AccessoryKey } from "@/core/ui/components/mobile/accessory_key/accessory_key";
 import { BackStack } from "@/core/ui/back_stack/back_stack";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { MetatagSuggester } from "@/core/features/autocomplete/metatag_suggester";
-import { MobileFavoritesSearchBar } from "@/core/app/favorites/mobile/screen/search_editor/mobile_favorites_search_bar";
-import { MobileFavoritesSearchInput } from "@/core/app/favorites/mobile/screen/search_editor/mobile_favorites_search_input";
-import { MobileFavoritesSearchPage } from "@/core/app/favorites/mobile/screen/search_editor/mobile_favorites_search_page";
-import { MobileSuggestionList } from "@/core/app/favorites/mobile/screen/search_editor/mobile_suggestion_list";
+import { MobileSearchBar } from "@/core/app/shared/search_editor/mobile_search_bar";
+import { MobileSearchInput } from "@/core/app/shared/search_editor/mobile_search_input";
+import { MobileSearchPage } from "@/core/app/shared/search_editor/mobile_search_page";
+import { MobileSuggestionList } from "@/core/app/shared/search_editor/mobile_suggestion_list";
 import { Occurrence } from "@/core/utils/reactive/occurrence";
-import { RecentSearchList } from "@/core/app/favorites/mobile/screen/search_editor/recent_search_list";
+import { RecentSearchList } from "@/core/app/shared/search_editor/recent_search_list";
 import { SearchHistory } from "@/core/utils/collection/search_history";
 import { SizeObserver } from "@/core/boundary/ports/size_observer/size_observer";
 import { TagCategory } from "@/core/domain/tag/tag_category";
@@ -19,6 +20,7 @@ import { h } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";
 import { scanSearchBoxTextSpans } from "@/core/app/shared/search_box_text_span_scanner";
 
+const LABEL = "Search Favorites";
 const RECENT_SEARCH_COUNT = 8;
 const BAR_MAX_LINE_COUNT = 4;
 
@@ -55,6 +57,15 @@ export function composeMobileFavoritesSearchBar(dependencies: MobileFavoritesSea
   });
   const barAutocomplete = createAutocomplete();
   const pageAutocomplete = createAutocomplete();
+  const renderSyntaxKeysEndChild = (keepTextSelection: () => void): HTMLElement => h(AccessoryKey, {
+    glyph: "?",
+    label: "Search Syntax",
+    tone: "muted",
+    onClick: () => {
+      keepTextSelection();
+      openSearchSyntax();
+    }
+  });
   const createSearch = (layerCount: number) => (query: string): void => {
     if (isComposingNewSearch) {
       favoritesWorkspace.searchInNewTab(query);
@@ -96,13 +107,15 @@ export function composeMobileFavoritesSearchBar(dependencies: MobileFavoritesSea
     typing.value = true;
     backStack.replace(stopTyping);
   }));
-  return h(MobileFavoritesSearchBar, {
+  return h(MobileSearchBar, {
+    label: LABEL,
     query: computed(() => favoritesWorkspace.activeFavoritesSearch.value.query.value),
     text,
     typing,
-    searchPage: h(MobileFavoritesSearchPage, {
+    searchPage: h(MobileSearchPage, {
       open: searchPageOpen,
-      searchInput: h(MobileFavoritesSearchInput, {
+      searchInput: h(MobileSearchInput, {
+        label: LABEL,
         placement: "page",
         editing: computed(() => searchPageOpen.value && !searchSyntaxOpen.value),
         text,
@@ -111,12 +124,13 @@ export function composeMobileFavoritesSearchBar(dependencies: MobileFavoritesSea
         maxLineCount: Infinity,
         getTextSpans: scanSearchBoxTextSpans,
         search: pageSearch,
-        openSearchSyntax
+        renderSyntaxKeysEndChild
       }),
       search: () => pageSearch(text.peek()),
       close: () => backStack.back()
     }),
-    renderSearchInput: ({ fieldStartChild, fieldEndChild, onOverflowChange }) => h(MobileFavoritesSearchInput, {
+    renderSearchInput: ({ fieldStartChild, fieldEndChild, onOverflowChange }) => h(MobileSearchInput, {
+      label: LABEL,
       placement: "bar",
       editing,
       text,
@@ -128,7 +142,7 @@ export function composeMobileFavoritesSearchBar(dependencies: MobileFavoritesSea
       fieldEndChild,
       onOverflowChange,
       search: barSearch,
-      openSearchSyntax
+      renderSyntaxKeysEndChild
     }),
     textAssist: barAutocomplete,
     sizeObserver,

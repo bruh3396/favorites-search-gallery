@@ -54,8 +54,8 @@ import { ToastNotice } from "@/core/ui/components/shared/toast_notice/toast_noti
 import UI_CSS from "@/core/ui/styles.css?inline";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { VisibilityObserver } from "@/core/boundary/ports/visibility_observer/visibility_observer";
-import { bindKeyboardInsets } from "@/core/app/favorites/mobile/keyboard_insets_binder";
-import { bindMobileAppearance } from "@/core/app/favorites/mobile/mobile_appearance_binder";
+import { bindKeyboardInsets } from "@/core/app/shared/keyboard_insets_binder";
+import { bindMobileAppearance } from "@/core/app/shared/mobile_appearance_binder";
 import { bindTouchPanGuard } from "@/core/ui/gestures/touch_pan_guard_binder";
 import { composeMobileFavoritesBulkDownload } from "@/core/app/favorites/mobile/bulk_download/mobile_favorites_bulk_download_composer";
 import { composeMobileFavoritesDrawer } from "@/core/app/favorites/mobile/drawer/mobile_favorites_drawer_composer";

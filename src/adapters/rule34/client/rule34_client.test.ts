@@ -147,6 +147,12 @@ describe("Rule34Client", () => {
     });
   });
 
+  describe("favoritesUrl", () => {
+    test("links the user's first favorites page", () => {
+      expect(setup().rule34Client.favoritesUrl("9")).toBe(RULE34_URLS.favoritesPage("9", 0));
+    });
+  });
+
   describe("fetchFavoritesPage", () => {
     test("fetches a page of an owner's favorites and reads its posts", async() => {
       const { rule34Client, fetch } = setup(() => Promise.resolve(new Response(createThumb("7"))));
