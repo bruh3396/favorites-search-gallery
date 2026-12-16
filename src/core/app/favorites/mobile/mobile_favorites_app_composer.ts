@@ -1,6 +1,5 @@
 import { DEFAULT_FAVORITE_ASPECT_RATIO_RECORDER_CONFIGURATION, FavoriteAspectRatioRecorder } from "@/core/features/favorites/favorite_aspect_ratio_recorder";
 import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
-import { DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { FavoritesServiceConfiguration, FavoritesServiceDependencies, createFavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesTab, createFavoritesTab } from "@/core/app/favorites/workspace/favorites_tab";
 import { h, render } from "@/core/ui/h/h";
@@ -27,6 +26,7 @@ import MOBILE_CSS from "@/core/ui/components/mobile/styles.css?inline";
 import { MOBILE_FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/mobile/mobile_favorites_app_storage_schema";
 import MOBILE_FAVORITES_CSS from "@/core/app/favorites/mobile/styles.css?inline";
 import MOBILE_LIGHTBOX_CSS from "@/core/features/lightbox/mobile/styles.css?inline";
+import { MOBILE_THUMBNAIL_LOADER_CONFIGURATION } from "@/core/features/thumbnails/mobile_thumbnail_loader_configuration";
 import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { MobileFavoritesApp } from "@/core/app/favorites/mobile/mobile_favorites_app";
 import { MobileFavoritesHelp } from "@/core/app/favorites/mobile/help/mobile_favorites_help";
@@ -50,6 +50,7 @@ import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
 import { SwitchedView } from "@/core/ui/components/shared/switched_view/switched_view";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
+import { ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { ToastNotice } from "@/core/ui/components/shared/toast_notice/toast_notice";
 import UI_CSS from "@/core/ui/styles.css?inline";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
@@ -63,6 +64,7 @@ import { composeMobileFavoritesLightbox } from "@/core/app/favorites/mobile/ligh
 import { composeMobileFavoritesScreen } from "@/core/app/favorites/mobile/screen/mobile_favorites_screen_composer";
 import { composeMobileFavoritesSearchOptions } from "@/core/app/favorites/mobile/search_options/mobile_favorites_search_options_composer";
 import { composeMobileFavoritesSettings } from "@/core/app/favorites/mobile/settings/mobile_favorites_settings_composer";
+import { composeMobileFavoritesWelcome } from "@/core/app/favorites/mobile/welcome/mobile_favorites_welcome_composer";
 import { createAppStorage } from "@/core/app/shared/storage/app_storage";
 import { createBulkDownloadService } from "@/core/features/bulk_download/bulk_download_service";
 import { createSharedPreferences } from "@/core/app/shared/storage/shared_preferences";
@@ -115,6 +117,7 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
     ["favorites", "favoritesSearchHistory"]
   );
   const { newFavorites } = createStoredTree(SHARED_STORAGE_SCHEMA.state, appStorage.state, ["newFavorites"]);
+  const { mobileFavoritesWelcomeSeen } = createStoredTree(MOBILE_FAVORITES_APP_STORAGE_SCHEMA.state, appStorage.state, ["mobileFavoritesWelcomeSeen"]);
   const ownerState = favoritesState.get(favoritesOwnerId);
   const searchHistory = new SearchHistory(DEFAULT_SEARCH_HISTORY_CONFIGURATION, { submittedQueries: favoritesSearchHistory });
   const tagCategoryLibrary = new TagCategoryLibrary({ localTagCategories, remoteTagDictionary });
@@ -154,6 +157,7 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
   const helpOpen = new Signal(false);
   const settingsOpen = new Signal(false);
   const searchSyntaxOpen = new Signal(false);
+  const welcomeOpen = new Signal(false);
   const openSearchSyntax = (): void => backStack.openLayer(searchSyntaxOpen);
   const openSettings = (): void => backStack.openLayer(settingsOpen);
   const toastNotice = new Signal<ToastNotice | undefined>(undefined);
@@ -171,7 +175,7 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
     lightboxActions: new PostActions({ remoteMedia, remotePages, navigator, fileSaver, clipboard, announce })
   });
   const paused = mobileFavoritesLightbox.lightbox.isPresent;
-  const thumbnailLoader = new ThumbnailLoader(DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, {
+  const thumbnailLoader = new ThumbnailLoader(MOBILE_THUMBNAIL_LOADER_CONFIGURATION, {
     remoteMedia, viewport, paused, thumbnailEvents: SILENT_THUMBNAIL_EVENTS
   });
   return {
@@ -225,11 +229,15 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
             bulkDownloader, scheduler, viewport, favoritesLoaded: favoritesService.loaded, favoritesWorkspace, bulkDownloadPreferences,
             tagCategoryLookup: tagCategoryLibrary.get, open: bulkDownloadOpen, backStack
           }),
-          h(Page, { title: "Help", open: helpOpen, close: () => backStack.back() }, h(MobileFavoritesHelp, { openSearchSyntax })),
+          h(Page, { title: "Help", open: helpOpen, close: () => backStack.back() }, h(MobileFavoritesHelp, {
+            openWelcome: () => backStack.openLayer(welcomeOpen),
+            openSearchSyntax
+          })),
           composeMobileFavoritesSettings({ sharedPreferences, mobileFavoritesPreferences, open: settingsOpen, backStack, scheduler }),
           h(Page, { title: HELP_LINKS.searchSyntax.label, open: searchSyntaxOpen, close: () => backStack.back() }, h(SearchSyntaxGuide, {
             getTextSpans: scanSearchBoxTextSpans
           })),
+          composeMobileFavoritesWelcome({ welcomeOpen, welcomeSeen: mobileFavoritesWelcomeSeen, backStack, navigator, scheduler }),
           h(MobileToast, { toastNotice, scheduler, shownDuration: TOAST_SHOWN_DURATION })
         ]);
       }).result);
@@ -239,6 +247,11 @@ export function composeMobileFavoritesApp(configuration: MobileFavoritesAppConfi
       backStack.load();
       tagCategoryLibrary.fetchRemote().catch(console.error);
       favoritesService.restored.wait().then(() => tagCategoryLibrary.loadStored().catch(console.error), console.error);
+      favoritesService.loaded.wait().then(() => {
+        if (!mobileFavoritesWelcomeSeen.value && backStack.layerCount === 0) {
+          backStack.openLayer(welcomeOpen);
+        }
+      }, console.error);
       favoritesService.load().catch(console.error);
     }
   };

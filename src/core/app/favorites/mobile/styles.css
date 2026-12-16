@@ -14,3 +14,4 @@
 @import "../../shared/search_editor/recent_search_list.css" layer(app);
 @import "../../shared/search_editor/mobile_suggestion_list.css" layer(app);
 @import "./lightbox/mobile_favorite_lightbox_filters.css" layer(app);
+@import "../../shared/welcome/mobile_welcome.css" layer(app);

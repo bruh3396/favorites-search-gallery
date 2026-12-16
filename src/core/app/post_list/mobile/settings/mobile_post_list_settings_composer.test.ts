@@ -98,6 +98,20 @@ describe("composeMobilePostListSettings", () => {
     expect(apiConnection.connectAutomatically).toHaveBeenCalledOnce();
   });
 
+  test("connects with pasted credentials and disconnects from the API view", () => {
+    const { root, apiStatus, apiConnection } = setup();
+    const apiSheet = root.querySelector<HTMLElement>("section[aria-label='API']")!;
+    const paste = new Event("paste", { bubbles: true, cancelable: true });
+
+    tapTile(root, "API");
+    Object.assign(paste, { clipboardData: { getData: (): string => "&api_key=a&user_id=7" } });
+    apiSheet.querySelector("input")!.dispatchEvent(paste);
+    apiStatus.value = { kind: "on" };
+    [...apiSheet.querySelectorAll("button")].find(button => button.textContent === "Disconnect")!.click();
+    expect(apiConnection.connect).toHaveBeenCalledExactlyOnceWith("&api_key=a&user_id=7");
+    expect(apiConnection.disconnect).toHaveBeenCalledOnce();
+  });
+
   test.each(["Settings", "API"])("closes the %s sheet from its scrim", label => {
     const { root, backStack } = setup();
 

@@ -1,5 +1,5 @@
+import { DEFAULT_LIGHTBOX_STAGE_CONFIGURATION, LightboxStage, createLightboxStage } from "@/core/features/lightbox/stage/lightbox_stage";
 import { Icon, createIcon } from "@/core/ui/components/shared/icon/icon";
-import { LightboxStage, createLightboxStage } from "@/core/features/lightbox/stage/lightbox_stage";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { KeyBindings } from "@/core/ui/key_bindings/key_bindings";
@@ -91,7 +91,7 @@ function setup(mode: LightboxMode = "full", { locateItem = (): undefined => unde
     closeNow: close,
     handleClose: () => (): void => undefined,
     isMorphing,
-    createStage: (frameSize: Readable<Size>): LightboxStage => createLightboxStage<Post>({
+    createStage: (frameSize: Readable<Size>): LightboxStage => createLightboxStage<Post>(DEFAULT_LIGHTBOX_STAGE_CONFIGURATION, {
       scheduler, viewport, remoteMedia, mediaResolver, lightboxNavigation: { currentItem, neighbors: new Signal({}) }, lightboxPreferences, frameSize,
       isPresent: computed(() => isOpen.value || isMorphing.value),
       retainedItems,

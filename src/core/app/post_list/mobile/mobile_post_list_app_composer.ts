@@ -1,5 +1,4 @@
 import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
-import { DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
 import AUTOCOMPLETE_CSS from "@/core/features/autocomplete/styles.css?inline";
@@ -19,6 +18,7 @@ import MOBILE_CSS from "@/core/ui/components/mobile/styles.css?inline";
 import MOBILE_LIGHTBOX_CSS from "@/core/features/lightbox/mobile/styles.css?inline";
 import { MOBILE_POST_LIST_APP_STORAGE_SCHEMA } from "@/core/app/post_list/mobile/mobile_post_list_app_storage_schema";
 import MOBILE_POST_LIST_CSS from "@/core/app/post_list/mobile/styles.css?inline";
+import { MOBILE_THUMBNAIL_LOADER_CONFIGURATION } from "@/core/features/thumbnails/mobile_thumbnail_loader_configuration";
 import { MediaResolver } from "@/core/domain/media/media_resolver";
 import { MobilePostListApp } from "@/core/app/post_list/mobile/mobile_post_list_app";
 import { MobilePostListDrawer } from "@/core/app/post_list/mobile/drawer/mobile_post_list_drawer";
@@ -48,6 +48,7 @@ import { StoredValue } from "@/core/utils/storage/stored_value";
 import { StoredValueStorage } from "@/core/utils/storage/stored_value_storage";
 import { THEME_DEFINITIONS } from "@/core/ui/theme/theme";
 import { TagCategoryLibrary } from "@/core/features/tag_categories/tag_category_library";
+import { ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { ToastNotice } from "@/core/ui/components/shared/toast_notice/toast_notice";
 import UI_CSS from "@/core/ui/styles.css?inline";
 import { Viewport } from "@/core/boundary/ports/viewport/viewport";
@@ -101,9 +102,10 @@ export interface MobilePostListAppDependencies {
 }
 
 export function composeMobilePostListApp(configuration: MobilePostListAppConfiguration, dependencies: MobilePostListAppDependencies): MountableApp {
-  const { colorScheme, userLoggedIn, favoritesOwnerId, scriptVersion } = configuration;
+  const { colorScheme, favoritesOwnerId, scriptVersion } = configuration;
   const { remoteFavorites, localFavorites, remoteMedia, remotePages, remotePostList, remoteApiAccess, remoteTagSuggestions, apiCredentials } = dependencies;
-  const { visibilityObserver, sizeObserver, viewport, scheduler, hostPostList, hostPage, storedValueStorage, history, navigator, fileSaver, clipboard } = dependencies;
+  const { visibilityObserver, sizeObserver, viewport, scheduler, hostPostList, hostPage, storedValueStorage, history } = dependencies;
+  const { navigator, fileSaver, clipboard } = dependencies;
   const { localTagCategories, remoteTagDictionary, remoteTagCategories } = dependencies;
   const appStorage = createAppStorage(storedValueStorage);
   const sharedPreferences = createSharedPreferences(appStorage.preferences, colorScheme, hostPage);
@@ -129,7 +131,7 @@ export function composeMobilePostListApp(configuration: MobilePostListAppConfigu
     toastNotice.value = { message };
   };
   const mediaResolver = new MediaResolver(media => remoteMedia.resolveMedia(media));
-  const favoritesActions = new FavoritesActions({ favoritedByDefault: false, userLoggedIn }, {
+  const favoritesActions = new FavoritesActions({ favoritedByDefault: false, userLoggedIn: configuration.userLoggedIn }, {
     remoteFavorites, localFavorites,
     acceptsChanges: (): boolean => true
   });
@@ -146,7 +148,7 @@ export function composeMobilePostListApp(configuration: MobilePostListAppConfigu
   });
   const { lightbox } = mobilePostListLightbox;
   const paused = lightbox.isPresent;
-  const thumbnailLoader = new ThumbnailLoader(DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, {
+  const thumbnailLoader = new ThumbnailLoader(MOBILE_THUMBNAIL_LOADER_CONFIGURATION, {
     remoteMedia, viewport, paused, thumbnailEvents: SILENT_THUMBNAIL_EVENTS
   });
   const pinnedPostIds = computed((): ReadonlySet<string> => {
@@ -179,13 +181,13 @@ export function composeMobilePostListApp(configuration: MobilePostListAppConfigu
           drawer: h(MobilePostListDrawer, {
             version: scriptVersion,
             siteLinks: [
-              ...(userLoggedIn ? [{ label: "Favorites", icon: "heart" as const, href: remotePages.favoritesUrl(favoritesOwnerId) }] : []),
+              ...(configuration.userLoggedIn ? [{ label: "Favorites", icon: "heart" as const, href: remotePages.favoritesUrl(favoritesOwnerId) }] : []),
               { label: "Account", icon: "user", href: remotePages.accountUrl() },
               { label: "Pools", icon: "layers", href: remotePages.poolsUrl() },
               { label: "Forum", icon: "message", href: remotePages.forumUrl() }
             ],
             pages: [
-              { label: "Help", icon: "help", open: () => backStack.openLayer(helpOpen) },
+              { label: "Help", icon: "help", open: (): void => backStack.openLayer(helpOpen) },
               { label: "Settings", icon: "settings", open: openSettings }
             ]
           }),

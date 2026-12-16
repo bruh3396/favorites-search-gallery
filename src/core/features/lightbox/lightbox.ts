@@ -1,4 +1,4 @@
-import { LightboxStage, LightboxStageDependencies, createLightboxStage } from "@/core/features/lightbox/stage/lightbox_stage";
+import { DEFAULT_LIGHTBOX_STAGE_CONFIGURATION, LightboxStage, LightboxStageConfiguration, LightboxStageDependencies, createLightboxStage } from "@/core/features/lightbox/stage/lightbox_stage";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { LightboxNavigation } from "@/core/features/lightbox/navigation/lightbox_navigation";
 import { LightboxNeighbors } from "@/core/features/lightbox/navigation/lightbox_neighbors";
@@ -13,8 +13,17 @@ import { Size } from "@/core/utils/geometry/size";
 import { hasMedia } from "@/core/domain/media/media";
 
 const SETTLE_DELAY = 75;
-const RETENTION_CAPACITY = 12;
 const PREFETCH_CAPACITY = 3;
+
+export interface LightboxConfiguration {
+  readonly retentionCapacity: number;
+  readonly stageConfiguration: LightboxStageConfiguration;
+}
+
+export const DEFAULT_LIGHTBOX_CONFIGURATION: LightboxConfiguration = {
+  retentionCapacity: 12,
+  stageConfiguration: DEFAULT_LIGHTBOX_STAGE_CONFIGURATION
+};
 
 export interface LightboxDependencies<T extends MediaItem> {
   scheduler: LightboxStageDependencies<T>["scheduler"];
@@ -46,10 +55,10 @@ export interface Lightbox<T extends MediaItem> {
   dispose(): void;
 }
 
-export function createLightbox<T extends MediaItem>(dependencies: LightboxDependencies<T>): Lightbox<T> {
+export function createLightbox<T extends MediaItem>(configuration: LightboxConfiguration, dependencies: LightboxDependencies<T>): Lightbox<T> {
   const { scheduler, viewport, remoteMedia, mediaResolver, preferences: lightboxPreferences } = dependencies;
   const lightboxNavigation = new LightboxNavigation<T>({ settleDelay: SETTLE_DELAY }, scheduler);
-  const lightboxRetentionList = new LightboxRetentionList<T>({ capacity: RETENTION_CAPACITY }, lightboxNavigation);
+  const lightboxRetentionList = new LightboxRetentionList<T>({ capacity: configuration.retentionCapacity }, lightboxNavigation);
   const lightboxPrefetchList = new LightboxPrefetchList<T>({ capacity: PREFETCH_CAPACITY });
   const isMorphing = new Signal(false);
   const canShow = (item: T): boolean => hasMedia(item.media) && lightboxPreferences.mode.peek() !== "off";
@@ -97,7 +106,7 @@ export function createLightbox<T extends MediaItem>(dependencies: LightboxDepend
         }
       };
     },
-    createStage: (frameSize): LightboxStage => createLightboxStage<T>({
+    createStage: (frameSize): LightboxStage => createLightboxStage<T>(configuration.stageConfiguration, {
       scheduler, viewport, remoteMedia, mediaResolver, lightboxNavigation, lightboxPreferences, isPresent, frameSize,
       retainedItems: lightboxRetentionList.items,
       prefetchedItems: lightboxPrefetchList.items

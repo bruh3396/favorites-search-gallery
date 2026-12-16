@@ -9,7 +9,8 @@ import { createExponentialBackoff } from "@/core/utils/async/exponential_backoff
 export interface Rule34RemotePagesDependencies {
   rule34Client: Pick<
     Rule34Client,
-    "postUrl" | "postListUrl" | "wikiUrl" | "accountOptionsUrl" | "accountUrl" | "poolListUrl" | "forumUrl" | "favoritesUrl" | "fetchApiCredentials" | "fetchPostPage"
+    | "postUrl" | "postListUrl" | "wikiUrl" | "accountOptionsUrl" | "accountUrl" | "poolListUrl" | "forumUrl" | "favoritesUrl"
+    | "fetchApiCredentials" | "fetchPostPage"
   >;
   scheduler: Scheduler;
   randomSource: RandomSource;

@@ -1,6 +1,6 @@
 import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
 import { Scheduler } from "@/core/utils/time/scheduler";
-import { ScrubGesture } from "@/core/ui/components/desktop/scroll_scrubber/scrub_gesture";
+import { ScrubGesture } from "@/core/ui/components/shared/scroll_scrubber/scrub_gesture";
 import { clamp } from "@/core/utils/number/number_utilities";
 import { h } from "@/core/ui/h/h";
 import { onCleanup } from "@/core/utils/reactive/scope";

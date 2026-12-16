@@ -1,0 +1,83 @@
+.fsg-MobileScrollScrubber {
+  --fsg-MobileScrollScrubber-handle-size: 48px;
+
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fsg-MobileScrollScrubber-handle {
+  position: absolute;
+  inset-block-start: calc(var(--fsg-MobileScrollScrubber-fraction, 0) * (100% - var(--fsg-MobileScrollScrubber-handle-size)));
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center end;
+  inline-size: 48px;
+  block-size: var(--fsg-MobileScrollScrubber-handle-size);
+  touch-action: none;
+  transform: translateX(110%);
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.fsg-MobileScrollScrubber[data-visible] .fsg-MobileScrollScrubber-handle {
+  pointer-events: auto;
+  transform: none;
+}
+
+.fsg-MobileScrollScrubber-grip {
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 44px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--fsg-theme-text) 14%, transparent);
+  border-inline-end: none;
+  border-radius: 22px 0 0 22px;
+  background: color-mix(in srgb, var(--fsg-theme-sunken) 58%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(115%);
+  backdrop-filter: blur(24px) saturate(115%);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 35%);
+  color: var(--fsg-theme-text);
+  transition:
+    inline-size 0.15s cubic-bezier(0.2, 0, 0, 1),
+    background-color 0.15s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.fsg-MobileScrollScrubber[data-scrubbing] .fsg-MobileScrollScrubber-grip {
+  inline-size: 36px;
+  border-color: transparent;
+  background: var(--fsg-color-primary);
+  color: var(--fsg-color-on-primary);
+}
+
+.fsg-MobileScrollScrubber-icon {
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fsg-MobileScrollScrubber-bubble {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 52px;
+  padding: 8px 14px;
+  border-radius: var(--fsg-shape-corner-full);
+  background: var(--fsg-color-primary);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 45%);
+  color: var(--fsg-color-on-primary);
+  font-family: var(--fsg-font-family-numeric);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.fsg-MobileScrollScrubber-bubble[hidden] {
+  display: none;
+}

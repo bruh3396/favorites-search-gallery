@@ -5,6 +5,7 @@ import { FloatingPill } from "@/core/ui/components/mobile/floating_pill/floating
 export const MobileFavoritesScreenClass = {
   root: "fsg-MobileFavoritesScreen",
   panels: "fsg-MobileFavoritesScreen-panels",
+  scrubber: "fsg-MobileFavoritesScreen-scrubber",
   progress: "fsg-MobileFavoritesScreen-progress",
   top: "fsg-MobileFavoritesScreen-top",
   topStart: "fsg-MobileFavoritesScreen-topStart",
@@ -14,6 +15,7 @@ export const MobileFavoritesScreenClass = {
 
 export interface MobileFavoritesScreenProps {
   searchPanels: Node;
+  scrubberChild: Child;
   progressChild: Child;
   topEndChild: Child;
   statusChild: Child;
@@ -23,11 +25,12 @@ export interface MobileFavoritesScreenProps {
 }
 
 export function MobileFavoritesScreen({
-  searchPanels, progressChild, topEndChild, statusChild, bottomChild, openDrawer, openSettings
+  searchPanels, scrubberChild, progressChild, topEndChild, statusChild, bottomChild, openDrawer, openSettings
 }: MobileFavoritesScreenProps): HTMLElement {
   return (
     <div className={MobileFavoritesScreenClass.root}>
       <div className={MobileFavoritesScreenClass.panels}>{searchPanels}</div>
+      <div className={MobileFavoritesScreenClass.scrubber}>{scrubberChild}</div>
       <div className={MobileFavoritesScreenClass.progress}>{progressChild}</div>
       <div className={MobileFavoritesScreenClass.top}>
         <div className={MobileFavoritesScreenClass.topStart}>

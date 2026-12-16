@@ -17,3 +17,4 @@
 @import "./find_field/find_field.css" layer(components);
 @import "./mobile_toast/mobile_toast.css" layer(components);
 @import "./accessory_key/accessory_key.css" layer(components);
+@import "./mobile_scroll_scrubber/mobile_scroll_scrubber.css" layer(components);

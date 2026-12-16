@@ -21,6 +21,8 @@
   -webkit-font-smoothing: antialiased;
   text-align: start;
   -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .fsg-MobilePostListApp .fsg-TagCategoryPartitionView-group {

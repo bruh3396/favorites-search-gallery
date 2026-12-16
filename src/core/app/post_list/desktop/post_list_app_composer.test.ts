@@ -73,9 +73,13 @@ function createPendingRemotePostList(): RemotePostList {
   return { fetchPage: () => new Promise(() => { }) };
 }
 
+function isShown(element: Element): boolean {
+  return element.closest("[hidden]") === null;
+}
+
 function readFeedEdgeLoading(root: ShadowRoot): boolean[] {
   return [...root.querySelectorAll<HTMLElement>(`.${PostListFeedEdgeClass.root}`)]
-    .map(feedEdge => !feedEdge.parentElement!.hidden && feedEdge.querySelector("[role=progressbar]") !== null);
+    .map(feedEdge => isShown(feedEdge) && feedEdge.querySelector("[role=progressbar]") !== null);
 }
 
 async function mount(localKeyedValues = new MemoryLocalKeyedValues(), posts: Post[] = [], mountOverrides: MountOverrides = {}): Promise<ShadowRoot> {
@@ -235,7 +239,7 @@ describe("composePostListApp", () => {
       remotePostList: createPendingRemotePostList(), hostPostList: createHostPostList(2, [createPost({ id: "1" })], 1)
     });
 
-    expect([...root.querySelectorAll<HTMLElement>(`.${PostListFeedEdgeClass.root}`)].map(feedEdge => feedEdge.parentElement!.hidden)).toEqual([true, true]);
+    expect([...root.querySelectorAll<HTMLElement>(`.${PostListFeedEdgeClass.root}`)].map(isShown)).toEqual([false, false]);
   });
 
   test("shows more posts loading below, and above only past the first page, while scrolling infinitely", async() => {
@@ -253,7 +257,7 @@ describe("composePostListApp", () => {
     const root = await mount(createLocalKeyedValues(true), [createPost({ id: "1" })]);
     const feedEnd = root.querySelectorAll<HTMLElement>(`.${PostListFeedEdgeClass.root}`)[1];
 
-    expect([feedEnd.parentElement!.hidden, feedEnd.querySelector<HTMLElement>(`.${PostListFeedEdgeClass.end}`)!.hidden]).toEqual([false, false]);
+    expect([isShown(feedEnd), isShown(feedEnd.querySelector<HTMLElement>(`.${PostListFeedEdgeClass.end}`)!)]).toEqual([true, true]);
   });
 
   test("extends the feed toward the end only while scrolling infinitely", async() => {

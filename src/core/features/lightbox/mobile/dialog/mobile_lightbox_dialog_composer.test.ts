@@ -1,4 +1,4 @@
-import { LightboxStage, createLightboxStage } from "@/core/features/lightbox/stage/lightbox_stage";
+import { DEFAULT_LIGHTBOX_STAGE_CONFIGURATION, LightboxStage, createLightboxStage } from "@/core/features/lightbox/stage/lightbox_stage";
 import { Mock, describe, expect, test, vi } from "vitest";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { BackStack } from "@/core/ui/back_stack/back_stack";
@@ -96,7 +96,7 @@ function setup({ lightboxFavorite, mode = "full", retainedPosts = [], hasDetails
       close = registeredClose;
       return () => undefined;
     },
-    createStage: (frameSize: Readable<Size>): LightboxStage => createLightboxStage<Post>({
+    createStage: (frameSize: Readable<Size>): LightboxStage => createLightboxStage<Post>(DEFAULT_LIGHTBOX_STAGE_CONFIGURATION, {
       scheduler, viewport, remoteMedia, mediaResolver, lightboxNavigation: { currentItem, neighbors }, lightboxPreferences, frameSize,
       isPresent: computed(() => isOpen.value || isMorphing.value),
       retainedItems: new Signal<readonly Post[]>(retainedPosts),

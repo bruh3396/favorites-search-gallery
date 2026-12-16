@@ -64,7 +64,6 @@ import { composePostListOverlay } from "@/core/app/post_list/desktop/overlay/pos
 import { composePostListPostGrid } from "@/core/app/post_list/desktop/post_list_post_grid_composer";
 import { createApiConnection } from "@/core/features/api_connection/api_connection";
 import { createAppStorage } from "@/core/app/shared/storage/app_storage";
-import { createCompletedFlag } from "@/core/app/shared/storage/completed_flag";
 import { createPostListService } from "@/core/features/post_list/post_list_service";
 import { createSharedPreferences } from "@/core/app/shared/storage/shared_preferences";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
@@ -118,10 +117,10 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
     ["postListDockCollapsed", "postListPageStripVisible"]
   );
   const { postListSearchHistory } = createStoredTree(POST_LIST_STORAGE_SCHEMA.state, appStorage.state, ["postListSearchHistory"]);
-  const { newFavorites, completedOneTimeActions } = createStoredTree(
+  const { newFavorites, sampleSnippetsSeeded } = createStoredTree(
     SHARED_STORAGE_SCHEMA.state,
     appStorage.state,
-    ["newFavorites", "completedOneTimeActions"]
+    ["newFavorites", "sampleSnippetsSeeded"]
   );
   const searchHistory = new SearchHistory(DEFAULT_SEARCH_HISTORY_CONFIGURATION, { submittedQueries: postListSearchHistory });
   const { postIds: newFavoritePostIds } = newFavorites.get(configuration.favoritesOwnerId);
@@ -159,7 +158,7 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
   });
   const tagCategoryLibrary = new TagCategoryLibrary({ localTagCategories, remoteTagDictionary, remoteTagCategories });
   const snippetLibrary = new SnippetLibrary({ sampleSnippets: SAMPLE_SNIPPETS }, {
-    localSnippets, scheduler, sampleSnippetsSeeded: createCompletedFlag(completedOneTimeActions, "sampleSnippets")
+    localSnippets, scheduler, sampleSnippetsSeeded
   });
   const copyText = (text: string, message: string): void => {
     clipboard.write(text).then(() => announce(message), console.error);

@@ -1,0 +1,138 @@
+.fsg-MobileWelcome {
+  --fsg-MobileWelcome-star-color: #e9c46a;
+  --fsg-Button-corner: var(--fsg-shape-corner-full);
+
+  padding-block-start: 14px;
+  text-align: center;
+  user-select: none;
+}
+
+.fsg-MobileWelcome-edge {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 1.5px 1.5px 0;
+  border-radius: 28px 28px 0 0;
+  pointer-events: none;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.fsg-MobileWelcome-sweep {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: 170%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(transparent 0 60%, var(--fsg-color-primary) 95%, #fff 100%);
+  opacity: 0;
+}
+
+.fsg-MobileWelcome-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.fsg-MobileWelcome-version {
+  display: block;
+  margin-block-start: 4px;
+  background: linear-gradient(135deg, var(--fsg-color-primary), color-mix(in oklab, var(--fsg-color-primary) 70%, var(--fsg-color-on-surface)));
+  background-clip: text;
+  color: transparent;
+  font-size: 80px;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+}
+
+.fsg-MobileWelcome-features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px 8px;
+  margin: 30px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fsg-MobileWelcome-feature {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.fsg-MobileWelcome-icon {
+  inline-size: 26px;
+  block-size: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fsg-MobileWelcome-label {
+  color: var(--fsg-color-on-surface-variant);
+  font-size: 12.5px;
+}
+
+.fsg-MobileWelcome-feature[data-main] .fsg-MobileWelcome-icon {
+  color: var(--fsg-color-primary);
+}
+
+.fsg-MobileWelcome-feature[data-main] .fsg-MobileWelcome-label {
+  color: var(--fsg-color-on-surface);
+  font-weight: 600;
+}
+
+.fsg-MobileWelcome-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.fsg-MobileWelcome-gotIt {
+  grid-column: 1 / -1;
+}
+
+.fsg-MobileWelcome-star {
+  --fsg-Button-hover-accent: var(--fsg-MobileWelcome-star-color);
+}
+
+@keyframes fsg-MobileWelcome-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes fsg-MobileWelcome-lap {
+  from { rotate: 0deg; }
+  to { rotate: 360deg; }
+}
+
+@keyframes fsg-MobileWelcome-settle {
+  0%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fsg-MobileWelcome[data-open] .fsg-MobileWelcome-sweep {
+    animation:
+      fsg-MobileWelcome-lap 1.6s cubic-bezier(0.4, 0, 0.2, 1) 200ms forwards,
+      fsg-MobileWelcome-settle 2.2s 200ms forwards;
+  }
+
+  .fsg-MobileWelcome[data-open] .fsg-MobileWelcome-feature {
+    animation: fsg-MobileWelcome-rise 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .fsg-MobileWelcome[data-open] .fsg-MobileWelcome-feature:nth-child(1) { animation-delay: 200ms; }
+  .fsg-MobileWelcome[data-open] .fsg-MobileWelcome-feature:nth-child(2) { animation-delay: 260ms; }
+  .fsg-MobileWelcome[data-open] .fsg-MobileWelcome-feature:nth-child(3) { animation-delay: 320ms; }
+  .fsg-MobileWelcome[data-open] .fsg-MobileWelcome-feature:nth-child(4) { animation-delay: 380ms; }
+  .fsg-MobileWelcome[data-open] .fsg-MobileWelcome-feature:nth-child(5) { animation-delay: 440ms; }
+  .fsg-MobileWelcome[data-open] .fsg-MobileWelcome-feature:nth-child(6) { animation-delay: 500ms; }
+}

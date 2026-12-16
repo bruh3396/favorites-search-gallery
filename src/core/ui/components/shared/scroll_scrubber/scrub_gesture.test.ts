@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
-import { ScrubGesture } from "@/core/ui/components/desktop/scroll_scrubber/scrub_gesture";
+import { ScrubGesture } from "@/core/ui/components/shared/scroll_scrubber/scrub_gesture";
 
 interface Setup {
   scrubGesture: ScrubGesture;

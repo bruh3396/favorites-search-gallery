@@ -5,6 +5,7 @@ import { AnchoredMenu } from "@/core/ui/components/mobile/anchored_menu/anchored
 import { AnchoredMenuAnchor } from "@/core/ui/components/mobile/anchored_menu/anchored_menu_anchor";
 import { BackStack } from "@/core/ui/back_stack/back_stack";
 import { FavoritesActions } from "@/core/features/favorites/actions/favorites_actions";
+import { MOBILE_LIGHTBOX_CONFIGURATION } from "@/core/features/lightbox/mobile/mobile_lightbox_configuration";
 import { MediaSequence } from "@/core/features/lightbox/navigation/media_sequence";
 import { MobileChip } from "@/core/ui/components/mobile/mobile_chip/mobile_chip";
 import { MobilePostListPreferences } from "@/core/app/post_list/mobile/mobile_post_list_preferences";
@@ -45,7 +46,7 @@ export function composeMobilePostListLightbox(dependencies: MobilePostListLightb
     mediaSequence, tagCategoryLibrary, navigator, remotePages, copyText, announce
   } = dependencies;
   const lightboxPreferences = mobilePostListPreferences.lightbox;
-  const lightbox = createLightbox<Post>({ scheduler, viewport, remoteMedia, mediaResolver, preferences: lightboxPreferences });
+  const lightbox = createLightbox<Post>(MOBILE_LIGHTBOX_CONFIGURATION, { scheduler, viewport, remoteMedia, mediaResolver, preferences: lightboxPreferences });
   const anchoredMenuAnchor = new Signal<AnchoredMenuAnchor | null>(null);
   return {
     lightbox,

@@ -78,6 +78,12 @@ describe("composeMobilePostListLightbox", () => {
     expect([opened, lightbox.isOpen.peek()]).toEqual([[true, "2", [0, 1]], false]);
   });
 
+  test("stays closed on a post without media, leaving history alone", () => {
+    const { mobilePostListLightbox, history } = setup();
+
+    expect([mobilePostListLightbox.open(createPost({ id: "3" })), history.depths]).toEqual([false, [0]]);
+  });
+
   test("adds the shown post to favorites from its heart", async() => {
     const { mobilePostListLightbox, posts, favoritesActions, view } = setup();
 

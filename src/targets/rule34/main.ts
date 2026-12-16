@@ -265,11 +265,11 @@ function startMobileFavoritesApp(environment: Environment, rule34Dependencies: R
 }
 
 interface PostListPorts {
-  apiCredentials: StoredValue<string>;
-  rule34ApiClient: Rule34ApiClient;
-  remotePostList: RemotePostList;
-  hostPostList: Rule34HostPostList;
-  indexedDbClient: IndexedDbClient<AppDatabaseStoreName>;
+  readonly apiCredentials: StoredValue<string>;
+  readonly rule34ApiClient: Rule34ApiClient;
+  readonly remotePostList: RemotePostList;
+  readonly hostPostList: Rule34HostPostList;
+  readonly indexedDbClient: IndexedDbClient<AppDatabaseStoreName>;
 }
 
 function startPostListPorts(environment: Environment, {

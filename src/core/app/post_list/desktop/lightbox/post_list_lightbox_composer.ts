@@ -1,4 +1,4 @@
-import { Lightbox, LightboxDependencies, createLightbox } from "@/core/features/lightbox/lightbox";
+import { DEFAULT_LIGHTBOX_CONFIGURATION, Lightbox, LightboxDependencies, createLightbox } from "@/core/features/lightbox/lightbox";
 import { LightboxDialogDependencies, composeLightboxDialog } from "@/core/features/lightbox/desktop/dialog/lightbox_dialog_composer";
 import { FavoritesActions } from "@/core/features/favorites/actions/favorites_actions";
 import { Navigator } from "@/core/boundary/ports/navigator/navigator";
@@ -35,7 +35,9 @@ export function composePostListLightbox(dependencies: PostListLightboxDependenci
     scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions, lightboxKeyBindings, locateItem, postListPreferences, favoritesActions,
     tagCategoryLibrary, navigator, remotePages, copyText, announce
   } = dependencies;
-  const lightbox = createLightbox<Post>({ scheduler, viewport, remoteMedia, mediaResolver, preferences: postListPreferences.lightbox });
+  const lightbox = createLightbox<Post>(DEFAULT_LIGHTBOX_CONFIGURATION, {
+    scheduler, viewport, remoteMedia, mediaResolver, preferences: postListPreferences.lightbox
+  });
   return {
     lightbox,
     createView: (): HTMLElement => composeLightboxDialog<Post>({

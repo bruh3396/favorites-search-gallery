@@ -11,6 +11,7 @@ import { MemoryRemoteMedia } from "@/adapters/memory/ports/remote_media/memory_r
 import { MemoryRemotePages } from "@/adapters/memory/ports/remote_pages/memory_remote_pages";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { MemorySizeObserver } from "@/adapters/memory/ports/size_observer/memory_size_observer";
+import { MobilePostListPreferences } from "@/core/app/post_list/mobile/mobile_post_list_preferences";
 import { Post } from "@/core/domain/post/post";
 import { TileClass } from "@/core/ui/post_grid/tile/tile";
 import { VirtualGridClass } from "@/core/ui/virtual_grid/virtual_grid";
@@ -20,6 +21,7 @@ import { composeMobilePostListResults } from "@/core/app/post_list/mobile/screen
 import { createPosts } from "@/testing/post";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 import { doNothing } from "@/core/utils/function/function_utilities";
+import { flushMicrotasks } from "@/testing/microtask_utilities";
 import { render } from "@/core/ui/h/h";
 
 const SHOWN_SIZE = { width: 1_000, height: 1_000 };
@@ -28,6 +30,8 @@ interface Setup {
   root: HTMLElement;
   posts: Signal<readonly Post[]>;
   reachedEnd: Signal<boolean>;
+  hasPagesBefore: Signal<boolean>;
+  mobilePostListPreferences: MobilePostListPreferences;
   scrollContainers: (Element | null)[];
   favoritesActions: FavoritesActions;
   openLightbox: Mock<(post: Post) => boolean>;
@@ -41,6 +45,7 @@ function setup(shownPosts: readonly Post[]): Setup {
   );
   const posts = new Signal<readonly Post[]>(shownPosts);
   const reachedEnd = new Signal(false);
+  const hasPagesBefore = new Signal(false);
   const scrollContainers: (Element | null)[] = [];
   const visibilityObserver: VisibilityObserver = {
     observe: (_element, scrollContainer) => {
@@ -58,7 +63,7 @@ function setup(shownPosts: readonly Post[]): Setup {
 
   mobilePostListPreferences.grid.tileHeartVisibility.set("always");
   const { result: root, dispose } = render(document, () => composeMobilePostListResults({
-    postListFeed: { posts, originIndex: new Signal(0), hasPagesBefore: new Signal(false), reachedEnd: computed(() => reachedEnd.value) },
+    postListFeed: { posts, originIndex: new Signal(0), hasPagesBefore, reachedEnd: computed(() => reachedEnd.value) },
     mobilePostListPreferences,
     pinnedPostIds: new Signal<ReadonlySet<string>>(new Set()),
     mediaResolver: { corrected: new Emitter<MediaItem>(), readMedia: () => undefined },
@@ -78,7 +83,7 @@ function setup(shownPosts: readonly Post[]): Setup {
     sizeObserver.resize(sized, SHOWN_SIZE);
   }
   onTestFinished(dispose);
-  return { root, posts, reachedEnd, scrollContainers, favoritesActions, openLightbox };
+  return { root, posts, reachedEnd, hasPagesBefore, mobilePostListPreferences, scrollContainers, favoritesActions, openLightbox };
 }
 
 function readShownPostUrls(root: HTMLElement): string[] {
@@ -110,6 +115,35 @@ describe("composeMobilePostListResults", () => {
 
     root.querySelector<HTMLButtonElement>(`.${TileClass.root} button[aria-label="Favorite"]`)!.click();
     expect(favoritesActions.isFavorited("1")).toBe(true);
+  });
+
+  test("removes the favorite as its tile's heart is tapped again", async() => {
+    const { root, favoritesActions } = setup(createPosts("1"));
+    const heart = root.querySelector<HTMLButtonElement>(`.${TileClass.root} button[aria-label="Favorite"]`)!;
+
+    heart.click();
+    await flushMicrotasks();
+    heart.click();
+    await flushMicrotasks();
+    expect(favoritesActions.isFavorited("1")).toBe(false);
+  });
+
+  test("dims a favorited post's tile only under the dimmed indicator", () => {
+    const { root, favoritesActions, mobilePostListPreferences } = setup(createPosts("1", "2"));
+    const readDimmed = (): Array<string | undefined> => [...root.querySelectorAll<HTMLElement>(`.${TileClass.root}`)].map(tile => tile.dataset.dimmed);
+
+    favoritesActions.markFavorited(["1"]);
+    const dimmedWhileMarked = readDimmed();
+
+    mobilePostListPreferences.grid.favoriteIndicator.set("dimmed");
+    expect([dimmedWhileMarked, readDimmed()]).toEqual([["false", "false"], ["true", "false"]]);
+  });
+
+  test("shows loading above the grid while earlier pages remain", () => {
+    const { root, hasPagesBefore } = setup(createPosts("1"));
+
+    hasPagesBefore.value = true;
+    expect(readShownTexts(root)).toEqual(["Loading…", "Loading…"]);
   });
 
   test("watches its tiles against itself, the container that scrolls them", () => {

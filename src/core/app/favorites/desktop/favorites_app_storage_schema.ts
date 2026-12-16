@@ -35,6 +35,7 @@ export const FAVORITES_APP_STORAGE_SCHEMA = {
   },
   state: {
     favoritesTabStripVisible: createStoredValueDefinition(true),
-    favoritesSearchOptionsVisible: createStoredValueDefinition(true)
+    favoritesSearchOptionsVisible: createStoredValueDefinition(true),
+    favoritesWelcomeSeen: createStoredValueDefinition(false)
   }
 };

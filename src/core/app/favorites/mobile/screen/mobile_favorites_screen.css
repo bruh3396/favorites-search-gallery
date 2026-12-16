@@ -7,6 +7,13 @@
   inset: 0;
 }
 
+.fsg-MobileFavoritesScreen-scrubber {
+  position: absolute;
+  inset: calc(env(safe-area-inset-top, 0px) + 112px) 0 calc(env(safe-area-inset-bottom, 0px) + 84px);
+  z-index: 2;
+  pointer-events: none;
+}
+
 .fsg-MobileFavoritesScreen-progress {
   position: absolute;
   inset: 0 0 auto;

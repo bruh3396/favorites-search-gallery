@@ -8,6 +8,7 @@ function renderScreen({ openDrawer = vi.fn(), openSettings = vi.fn() } = {}): HT
   return render(document, () => (
     <MobileFavoritesScreen
       searchPanels={<div>Panels</div>}
+      scrubberChild={<div>Scrubber</div>}
       progressChild={<i>Progress</i>}
       topEndChild={<span>Count</span>}
       statusChild={<span>Status</span>}
@@ -23,8 +24,8 @@ describe("MobileFavoritesScreen", () => {
     expectClassesStyled(MobileFavoritesScreenClass, MOBILE_FAVORITES_SCREEN_CSS);
   });
 
-  test("shows the search panels with the progress, top bar's, status and bottom's children over them", () => {
-    expect(renderScreen().textContent).toBe("PanelsProgressCountStatusSearch");
+  test("shows the search panels with the scrubber, progress, top bar's, status and bottom's children over them", () => {
+    expect(renderScreen().textContent).toBe("PanelsScrubberProgressCountStatusSearch");
   });
 
   test("opens the drawer from its button", () => {

@@ -46,7 +46,14 @@ interface Setup {
   sizeObserver: MemorySizeObserver;
 }
 
-function mount(posts: Post[] = [], remoteTagDictionary = new MemoryRemoteTagDictionary(), localKeyedValues = new MemoryLocalKeyedValues()): Setup {
+function createWelcomedLocalKeyedValues(): MemoryLocalKeyedValues {
+  const localKeyedValues = new MemoryLocalKeyedValues();
+
+  buildAppStoredValues(localKeyedValues).state.mobileFavoritesWelcomeSeen.set(true);
+  return localKeyedValues;
+}
+
+function mount(posts: Post[] = [], remoteTagDictionary = new MemoryRemoteTagDictionary(), localKeyedValues = createWelcomedLocalKeyedValues()): Setup {
   const container = document.createElement("div");
   const memoryClient = new MemoryClient(posts);
   const hostPage = new MemoryHostPage(true);
@@ -377,6 +384,38 @@ describe("composeMobileFavoritesApp", () => {
     [...help.querySelectorAll("button")].find(button => button.textContent === "Search Syntax")!.click();
     searchSyntax.querySelector<HTMLElement>("button[aria-label='Back']")!.click();
     expect([isShown(searchSyntax), isShown(help), history.depths]).toEqual([false, true, [0, 1, 2]]);
+  });
+
+  test("opens the welcome once favorites load, as a layer Back closes, and not again on the next visit", async() => {
+    const localKeyedValues = new MemoryLocalKeyedValues();
+    const { root, history } = mount([], new MemoryRemoteTagDictionary(), localKeyedValues);
+    const welcome = root.querySelector<HTMLElement>("section[aria-label='Welcome']")!;
+    const wasInert = welcome.inert;
+
+    await flushMicrotasks();
+    const opened = [welcome.inert, [...history.depths]];
+
+    history.back(1);
+    const wasInertOnceClosed = welcome.inert;
+    const { root: revisitedRoot, history: revisitedHistory } = mount([], new MemoryRemoteTagDictionary(), localKeyedValues);
+
+    await flushMicrotasks();
+    expect([wasInert, opened, wasInertOnceClosed, revisitedRoot.querySelector<HTMLElement>("section[aria-label='Welcome']")!.inert, revisitedHistory.depths])
+      .toEqual([true, [false, [0, 1]], true, true, [0]]);
+  });
+
+  test("reopens the welcome over Help, Back returning to Help", () => {
+    const { root, history } = mount();
+    const help = root.querySelector<HTMLElement>("section[aria-label='Help']")!;
+    const welcome = root.querySelector<HTMLElement>("section[aria-label='Welcome']")!;
+
+    root.querySelector<HTMLElement>("button[aria-label='Menu']")!.click();
+    [...root.querySelectorAll<HTMLElement>(`.${PushDrawerClass.drawer} button`)].find(button => button.textContent === "Help")!.click();
+    [...help.querySelectorAll("button")].find(button => button.textContent === "Welcome")!.click();
+    const opened = [welcome.inert, [...history.depths]];
+
+    history.back(1);
+    expect([opened, welcome.inert, isShown(help)]).toEqual([[false, [0, 1, 2, 3]], true, true]);
   });
 
   test("shows the loaded favorites in the grid and counts them", async() => {

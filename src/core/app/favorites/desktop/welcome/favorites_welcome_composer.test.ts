@@ -23,7 +23,6 @@ function setup(): Setup {
   const dialog = result as HTMLDialogElement;
 
   document.body.append(dialog);
-  welcomeOpen.value = true;
   return {
     dialog,
     welcomeOpen,
@@ -38,16 +37,26 @@ describe("composeFavoritesWelcome", () => {
     document.body.replaceChildren();
   });
 
-  test("closes and remembers it was seen once dismissed", () => {
-    const { dialog, welcomeOpen, welcomeSeen, findButton } = setup();
+  test("remembers it was seen once it opens", () => {
+    const { welcomeOpen, welcomeSeen } = setup();
+    const wasSeenBeforeOpening = welcomeSeen.peek();
 
+    welcomeOpen.value = true;
+    expect([wasSeenBeforeOpening, welcomeSeen.peek()]).toEqual([false, true]);
+  });
+
+  test("closes once dismissed", () => {
+    const { dialog, welcomeOpen, findButton } = setup();
+
+    welcomeOpen.value = true;
     findButton("Got It").click();
-    expect([dialog.open, welcomeOpen.peek(), welcomeSeen.peek()]).toEqual([false, false, true]);
+    expect([dialog.open, welcomeOpen.peek()]).toEqual([false, false]);
   });
 
   test("opens the demos and the repository", () => {
-    const { navigator, findButton } = setup();
+    const { welcomeOpen, navigator, findButton } = setup();
 
+    welcomeOpen.value = true;
     findButton("Demos").click();
     findButton("Star").click();
     expect(navigator.opened).toEqual([HELP_LINKS.demos.url, HELP_LINKS.repository.url]);

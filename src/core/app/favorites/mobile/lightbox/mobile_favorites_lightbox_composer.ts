@@ -10,6 +10,7 @@ import { FavoritesLightboxSession } from "@/core/app/favorites/lightbox/favorite
 import { FavoritesSearch } from "@/core/features/favorites/search/favorites_search";
 import { FavoritesService } from "@/core/features/favorites/favorites_service";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
+import { MOBILE_LIGHTBOX_CONFIGURATION } from "@/core/features/lightbox/mobile/mobile_lightbox_configuration";
 import { MobileChip } from "@/core/ui/components/mobile/mobile_chip/mobile_chip";
 import { MobileFavoriteLightboxFilters } from "@/core/app/favorites/mobile/lightbox/mobile_favorite_lightbox_filters";
 import { MobileFavoritesPreferences } from "@/core/app/favorites/mobile/mobile_favorites_preferences";
@@ -49,7 +50,9 @@ export function composeMobileFavoritesLightbox(dependencies: MobileFavoritesLigh
     tagCategoryLibrary, navigator, remotePages, backStack, copyText, announce
   } = dependencies;
   const lightboxPreferences = mobileFavoritesPreferences.lightbox;
-  const lightbox = createLightbox<Favorite>({ scheduler, viewport, remoteMedia, mediaResolver, preferences: lightboxPreferences });
+  const lightbox = createLightbox<Favorite>(MOBILE_LIGHTBOX_CONFIGURATION, {
+    scheduler, viewport, remoteMedia, mediaResolver, preferences: lightboxPreferences
+  });
   let lightboxLayerCount = 0;
   const favoritesLightboxSession = new FavoritesLightboxSession({
     lightbox, favoritesWorkspace, tagCategoryLibrary,

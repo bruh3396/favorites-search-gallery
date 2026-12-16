@@ -17,12 +17,22 @@ import { Viewport } from "@/core/boundary/ports/viewport/viewport";
 import { currentDocument } from "@/core/ui/h/h";
 import { listPinnedItems } from "@/core/features/lightbox/stage/pinned_items_lister";
 
-const IMAGE_CAPACITY = 16;
-const IMAGE_BYTE_LIMIT = 200 * 1_024 * 1_024;
 const IMAGE_RESIZE_QUALITY: ResizeQuality = "low";
 const FRAME_SIZE_SETTLE_DELAY = 150;
-const GIF_CAPACITY = 3;
-const VIDEO_CAPACITY = 5;
+
+export interface LightboxStageConfiguration {
+  readonly imageCapacity: number;
+  readonly imageByteLimit: number;
+  readonly gifCapacity: number;
+  readonly videoCapacity: number;
+}
+
+export const DEFAULT_LIGHTBOX_STAGE_CONFIGURATION: LightboxStageConfiguration = {
+  imageCapacity: 16,
+  imageByteLimit: 200 * 1_024 * 1_024,
+  gifCapacity: 3,
+  videoCapacity: 5
+};
 
 export interface LightboxStageDependencies<T extends MediaItem> {
   scheduler: Pick<Scheduler, "schedule">;
@@ -48,7 +58,10 @@ export interface LightboxStage {
   toggleMute(): void;
 }
 
-export function createLightboxStage<T extends MediaItem>(dependencies: LightboxStageDependencies<T>): LightboxStage {
+export function createLightboxStage<T extends MediaItem>(
+  configuration: LightboxStageConfiguration,
+  dependencies: LightboxStageDependencies<T>
+): LightboxStage {
   const { scheduler, viewport, remoteMedia, mediaResolver, lightboxNavigation, lightboxPreferences } = dependencies;
   const { retainedItems, prefetchedItems, isPresent, frameSize } = dependencies;
   const ownerDocument = currentDocument();
@@ -61,15 +74,15 @@ export function createLightboxStage<T extends MediaItem>(dependencies: LightboxS
   });
   const lightboxDecodeSize = new LightboxDecodeSize({ settleDelay: FRAME_SIZE_SETTLE_DELAY }, { scheduler, viewport, frameSize });
   const lightboxImageCache = new LightboxImageCache(
-    { capacity: IMAGE_CAPACITY, byteLimit: IMAGE_BYTE_LIMIT, resizeQuality: IMAGE_RESIZE_QUALITY },
+    { capacity: configuration.imageCapacity, byteLimit: configuration.imageByteLimit, resizeQuality: IMAGE_RESIZE_QUALITY },
     { decodeSize: lightboxDecodeSize.size, remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem, pinnedItems }
   );
   const lightboxGifCache = new LightboxGifCache(
-    { capacity: GIF_CAPACITY },
+    { capacity: configuration.gifCapacity },
     { remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem, pinnedItems }
   );
   const lightboxVideoPlayer = new LightboxVideoPlayer(
-    { capacity: VIDEO_CAPACITY },
+    { capacity: configuration.videoCapacity },
     {
       remoteMedia, mediaResolver, currentItem: lightboxNavigation.currentItem, pinnedItems,
       volume: lightboxPreferences.volume, muted: lightboxPreferences.muted

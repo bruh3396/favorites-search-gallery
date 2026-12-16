@@ -76,7 +76,6 @@ import { composeFavoritesTabStrip } from "@/core/app/favorites/desktop/tabs/favo
 import { composeFavoritesWelcome } from "@/core/app/favorites/desktop/welcome/favorites_welcome_composer";
 import { createAppStorage } from "@/core/app/shared/storage/app_storage";
 import { createBulkDownloadService } from "@/core/features/bulk_download/bulk_download_service";
-import { createCompletedFlag } from "@/core/app/shared/storage/completed_flag";
 import { createFavoritesSettingDescriptors } from "@/core/app/favorites/desktop/side_panels/settings/favorites_setting_descriptors";
 import { createFocusedFavoritesGridPreferences } from "@/core/app/favorites/desktop/side_panels/settings/focused_favorites_grid_preferences";
 import { createSharedPreferences } from "@/core/app/shared/storage/shared_preferences";
@@ -125,15 +124,15 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
     appStorage.state,
     ["favorites", "favoritesSearchHistory"]
   );
-  const { favoritesTabStripVisible, favoritesSearchOptionsVisible } = createStoredTree(
+  const { favoritesTabStripVisible, favoritesSearchOptionsVisible, favoritesWelcomeSeen } = createStoredTree(
     FAVORITES_APP_STORAGE_SCHEMA.state,
     appStorage.state,
-    ["favoritesTabStripVisible", "favoritesSearchOptionsVisible"]
+    ["favoritesTabStripVisible", "favoritesSearchOptionsVisible", "favoritesWelcomeSeen"]
   );
-  const { newFavorites, completedOneTimeActions } = createStoredTree(
+  const { newFavorites, sampleSnippetsSeeded } = createStoredTree(
     SHARED_STORAGE_SCHEMA.state,
     appStorage.state,
-    ["newFavorites", "completedOneTimeActions"]
+    ["newFavorites", "sampleSnippetsSeeded"]
   );
   const ownerState = favoritesState.get(favoritesOwnerId);
   const searchHistory = new SearchHistory(DEFAULT_SEARCH_HISTORY_CONFIGURATION, { submittedQueries: favoritesSearchHistory });
@@ -168,7 +167,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
     results: favoritesWorkspace.matchedFavorites
   });
   const snippetLibrary = new SnippetLibrary({ sampleSnippets: SAMPLE_SNIPPETS }, {
-    localSnippets, scheduler, sampleSnippetsSeeded: createCompletedFlag(completedOneTimeActions, "sampleSnippets")
+    localSnippets, scheduler, sampleSnippetsSeeded
   });
   const queryExpansion = new QueryExpansion<Favorite>({
     matchDocs: (query): readonly Favorite[] => {
@@ -205,7 +204,6 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
     remoteMedia, viewport, paused, thumbnailEvents: SILENT_THUMBNAIL_EVENTS
   });
 
-  const welcomeSeen = createCompletedFlag(completedOneTimeActions, "welcome");
   const welcomeOpen = new Signal(false);
   const zenEnabled = new Signal(false);
   const keyBindings = computed(() => applyKeyBindingOverrides(DEFAULT_FAVORITES_KEY_BINDINGS, favoritesPreferences.keyBindingOverrides.value));
@@ -317,7 +315,9 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         renderPanel,
         onTabsFocus: () => favoritesWorkspace.blurSplitViewTab()
       })).result, render(container.ownerDocument, () => h(Toast, { toastNotice, scheduler, shownDuration: 3_000 })).result);
-      appRoot.element.append(render(container.ownerDocument, () => composeFavoritesWelcome({ welcomeOpen, welcomeSeen, navigator })).result);
+      appRoot.element.append(render(container.ownerDocument, () => composeFavoritesWelcome({
+        welcomeOpen, welcomeSeen: favoritesWelcomeSeen, navigator
+      })).result);
       const windowFill = fillWindow(appRoot.element, sizeObserver);
 
       bindHostAppearance(appRoot.element, { sharedPreferences, hostPage, previewedTheme });
@@ -342,7 +342,7 @@ export function composeFavoritesApp(configuration: FavoritesAppConfiguration, de
         snippetLibrary.load().catch(console.error);
       }, console.error);
       favoritesService.loaded.wait().then(() => {
-        welcomeOpen.value = !welcomeSeen.value;
+        welcomeOpen.value = !favoritesWelcomeSeen.value;
       }, console.error);
       favoritesService.load().catch(console.error);
     }

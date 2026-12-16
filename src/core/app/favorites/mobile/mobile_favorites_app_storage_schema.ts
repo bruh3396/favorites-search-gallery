@@ -17,5 +17,8 @@ export const MOBILE_FAVORITES_APP_STORAGE_SCHEMA = {
       lightbox: LIGHTBOX_PREFERENCES_SCHEMA,
       bulkDownload: BULK_DOWNLOAD_PREFERENCES_SCHEMA
     }
+  },
+  state: {
+    mobileFavoritesWelcomeSeen: createStoredValueDefinition(false)
   }
 };

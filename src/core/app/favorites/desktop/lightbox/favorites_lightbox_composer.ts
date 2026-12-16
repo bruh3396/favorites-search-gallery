@@ -1,4 +1,4 @@
-import { Lightbox, LightboxDependencies, createLightbox } from "@/core/features/lightbox/lightbox";
+import { DEFAULT_LIGHTBOX_CONFIGURATION, Lightbox, LightboxDependencies, createLightbox } from "@/core/features/lightbox/lightbox";
 import { LightboxDialogDependencies, composeLightboxDialog } from "@/core/features/lightbox/desktop/dialog/lightbox_dialog_composer";
 import { DEFAULT_FAVORITES_SEARCH_OPTIONS } from "@/core/features/favorites/search/favorites_search_options";
 import { Favorite } from "@/core/features/favorites/favorite";
@@ -48,7 +48,9 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
     scheduler, sizeObserver, viewport, remoteMedia, mediaResolver, lightboxActions, lightboxKeyBindings, favoritesPreferences, favoritesWorkspace,
     favoritesService, tagCategoryLibrary, navigator, remotePages, copyText, announce
   } = dependencies;
-  const lightbox = createLightbox<Favorite>({ scheduler, viewport, remoteMedia, mediaResolver, preferences: favoritesPreferences.lightbox });
+  const lightbox = createLightbox<Favorite>(DEFAULT_LIGHTBOX_CONFIGURATION, {
+    scheduler, viewport, remoteMedia, mediaResolver, preferences: favoritesPreferences.lightbox
+  });
   const favoritesLightboxSession = new FavoritesLightboxSession({ lightbox, favoritesWorkspace, tagCategoryLibrary, close: (): void => lightbox.close() });
   const { filters, anchorQuery, undoCount } = favoritesLightboxSession;
   const createView = (): HTMLElement => {

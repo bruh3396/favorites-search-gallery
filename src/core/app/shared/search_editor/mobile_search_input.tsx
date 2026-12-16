@@ -38,7 +38,8 @@ interface TextSelection {
 }
 
 export function MobileSearchInput({
-  label, placement, editing, text, panel, textAssist, maxLineCount, getTextSpans, fieldStartChild, fieldEndChild, onOverflowChange, search, renderSyntaxKeysEndChild
+  label, placement, editing, text, panel, textAssist, maxLineCount, getTextSpans, fieldStartChild, fieldEndChild, onOverflowChange, search,
+  renderSyntaxKeysEndChild
 }: MobileSearchInputProps): HTMLElement {
   const { root: input, textarea } = createSearchBoxInput({ label, text, getTextSpans });
   const hidden = computed(() => !editing.value);

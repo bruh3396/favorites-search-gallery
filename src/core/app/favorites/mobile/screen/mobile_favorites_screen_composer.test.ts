@@ -16,6 +16,7 @@ import { Milestone } from "@/core/utils/reactive/milestone";
 import { MobileFavoritesResultCountClass } from "@/core/app/favorites/mobile/screen/result_count/mobile_favorites_result_count";
 import { MobileFavoritesSearchResultsClass } from "@/core/app/favorites/mobile/screen/search_results/mobile_favorites_search_results";
 import { MobileProgressLineClass } from "@/core/ui/components/mobile/mobile_progress_line/mobile_progress_line";
+import { MobileScrollScrubberClass } from "@/core/ui/components/mobile/mobile_scroll_scrubber/mobile_scroll_scrubber";
 import { MobileSearchBarClass } from "@/core/app/shared/search_editor/mobile_search_bar";
 import { Post } from "@/core/domain/post/post";
 import { SearchHistory } from "@/core/utils/collection/search_history";
@@ -35,6 +36,7 @@ import { render } from "@/core/ui/h/h";
 
 interface Setup {
   screen: HTMLElement;
+  scheduler: MemoryScheduler;
   loadState: Signal<FavoritesLoadState>;
   loadStatus: Signal<string>;
   openSettings: () => void;
@@ -55,6 +57,7 @@ function setup(posts: Post[] = []): Setup {
   const openSettings = vi.fn();
   const openSearchOptions = vi.fn();
   const openDrawer = vi.fn();
+  const scheduler = new MemoryScheduler();
   const { result: screen, dispose } = render(document, () => composeMobileFavoritesScreen({
     favoritesWorkspace,
     favoritesService: {
@@ -69,7 +72,7 @@ function setup(posts: Post[] = []): Setup {
     favoriteAspectRatioRecorder: { aspectRatios: [1] },
     visibilityObserver: { observe: () => doNothing },
     sizeObserver,
-    scheduler: new MemoryScheduler(),
+    scheduler,
     thumbnailLoader: { load: () => new Promise<undefined>(() => undefined), prefetch: doNothing },
     paused: new Signal(false),
     remoteMedia: new MemoryRemoteMedia(),
@@ -89,7 +92,7 @@ function setup(posts: Post[] = []): Setup {
   backStack.load();
   onTestFinished(dispose);
   resizeResults(screen, sizeObserver);
-  return { screen, loadState, loadStatus, openSettings, openSearchOptions, openDrawer };
+  return { screen, scheduler, loadState, loadStatus, openSettings, openSearchOptions, openDrawer };
 }
 
 function resizeResults(screen: HTMLElement, sizeObserver: MemorySizeObserver): void {
@@ -100,6 +103,10 @@ function resizeResults(screen: HTMLElement, sizeObserver: MemorySizeObserver): v
 
 function readShownCount(screen: HTMLElement): [number, string | null] {
   return [screen.querySelectorAll(`.${TileClass.link}`).length, screen.querySelector(`.${MobileFavoritesResultCountClass.root}`)!.textContent];
+}
+
+function isShown(element: Element): boolean {
+  return element.closest("[hidden]") === null;
 }
 
 describe("composeMobileFavoritesScreen", () => {
@@ -119,6 +126,40 @@ describe("composeMobileFavoritesScreen", () => {
     textarea.dispatchEvent(new Event("input", { bubbles: true }));
     textarea.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     expect(readShownCount(screen)).toEqual([1, "1Result"]);
+  });
+
+  test.each([
+    { postCount: 3, isScrubberShown: false },
+    { postCount: 2_000, isScrubberShown: true }
+  ])("shows the scroll scrubber only for a grid several screens long ($postCount posts)", ({ postCount, isScrubberShown }) => {
+    const { screen } = setup(createPosts(...Array.from({ length: postCount }, (_, index) => String(index + 1))));
+    const scrubber = screen.querySelector<HTMLElement>("[role='scrollbar']")!;
+
+    expect(isShown(scrubber)).toBe(isScrubberShown);
+  });
+
+  test("scrolls the grid by dragging the scrubber, labeling the page reached", () => {
+    const { screen, scheduler } = setup(createPosts(...Array.from({ length: 2_000 }, (_, index) => String(index + 1))));
+    const scroller = screen.querySelector<HTMLElement>(`.${MobileFavoritesSearchResultsClass.root}`)!;
+    const handle = screen.querySelector<HTMLElement>(`.${MobileScrollScrubberClass.handle}`)!;
+    let scrollTop = 0;
+
+    Object.defineProperty(scroller, "scrollTop", {
+      configurable: true,
+      get: () => scrollTop,
+      set: (top: number) => {
+        scrollTop = top;
+      }
+    });
+    screen.querySelector<HTMLElement>(`.${VirtualGridClass.root}`)!.getBoundingClientRect = (): DOMRect => ({ top: -scrollTop, left: 0 }) as DOMRect;
+    handle.setPointerCapture = doNothing;
+    scrollTop = 10;
+    scroller.dispatchEvent(new Event("scroll"));
+    scheduler.runFrame();
+    handle.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, button: 0, clientY: 0, bubbles: true, cancelable: true }));
+    handle.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, button: 0, clientY: 1, bubbles: true, cancelable: true }));
+    scheduler.runFrame();
+    expect([scrollTop > 10, screen.querySelector(`.${MobileScrollScrubberClass.bubble}`)!.textContent]).toEqual([true, "Page 40"]);
   });
 
   test("shows the load's progress and status until loading finishes", () => {

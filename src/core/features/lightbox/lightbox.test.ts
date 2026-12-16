@@ -1,4 +1,4 @@
-import { Lightbox, createLightbox } from "@/core/features/lightbox/lightbox";
+import { DEFAULT_LIGHTBOX_CONFIGURATION, Lightbox, createLightbox } from "@/core/features/lightbox/lightbox";
 import { Mock, afterEach, describe, expect, test, vi } from "vitest";
 import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
 import { LightboxMode } from "@/core/features/lightbox/lightbox_mode";
@@ -36,7 +36,7 @@ function setup(mode: LightboxMode = "full"): {
     getNeighbors,
     positionOf: () => undefined
   };
-  const lightbox = createLightbox<Post>({
+  const lightbox = createLightbox<Post>(DEFAULT_LIGHTBOX_CONFIGURATION, {
     scheduler,
     viewport: new MemoryViewport(),
     remoteMedia,

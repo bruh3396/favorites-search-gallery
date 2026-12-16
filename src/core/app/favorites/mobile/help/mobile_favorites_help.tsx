@@ -4,13 +4,15 @@ import { HELP_LINKS } from "@/core/app/shared/help_links";
 import { h } from "@/core/ui/h/h";
 
 export interface MobileFavoritesHelpProps {
+  openWelcome: () => void;
   openSearchSyntax: () => void;
 }
 
-export function MobileFavoritesHelp({ openSearchSyntax }: MobileFavoritesHelpProps): HTMLElement {
+export function MobileFavoritesHelp({ openWelcome, openSearchSyntax }: MobileFavoritesHelpProps): HTMLElement {
   return (
     <div>
       <CardSection title="Reference">
+        <CardRow label="Welcome" icon="info" onClick={openWelcome} />
         <CardRow label={HELP_LINKS.searchSyntax.label} icon="search" chevron onClick={openSearchSyntax} />
       </CardSection>
       <CardSection title="Development">

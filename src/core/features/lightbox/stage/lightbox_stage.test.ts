@@ -1,4 +1,4 @@
-import { LightboxStage, createLightboxStage } from "@/core/features/lightbox/stage/lightbox_stage";
+import { DEFAULT_LIGHTBOX_STAGE_CONFIGURATION, LightboxStage, createLightboxStage } from "@/core/features/lightbox/stage/lightbox_stage";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { DecodedImage } from "@/core/boundary/ports/remote_media/decoded_image";
 import { LightboxNeighbors } from "@/core/features/lightbox/navigation/lightbox_neighbors";
@@ -60,7 +60,7 @@ function setup(
 } {
   const heldRemoteMedia = new HeldRemoteMedia();
   const muted = createStoredValue(false);
-  const { result: lightboxStage } = render(document, () => createLightboxStage<Post>({
+  const { result: lightboxStage } = render(document, () => createLightboxStage<Post>(DEFAULT_LIGHTBOX_STAGE_CONFIGURATION, {
     scheduler: new MemoryScheduler(),
     viewport: new MemoryViewport(),
     remoteMedia: heldRemoteMedia,

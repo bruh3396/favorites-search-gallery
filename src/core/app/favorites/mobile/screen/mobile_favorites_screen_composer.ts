@@ -8,14 +8,19 @@ import { FloatingPillButton } from "@/core/ui/components/mobile/floating_pill_bu
 import { MobileFavoritesResultCount } from "@/core/app/favorites/mobile/screen/result_count/mobile_favorites_result_count";
 import { MobileFavoritesScreen } from "@/core/app/favorites/mobile/screen/mobile_favorites_screen";
 import { MobileProgressLine } from "@/core/ui/components/mobile/mobile_progress_line/mobile_progress_line";
+import { MobileScrollScrubber } from "@/core/ui/components/mobile/mobile_scroll_scrubber/mobile_scroll_scrubber";
 import { StatusPill } from "@/core/ui/components/mobile/status_pill/status_pill";
+import { SwitchedView } from "@/core/ui/components/shared/switched_view/switched_view";
 import { TabPanel } from "@/core/ui/components/shared/tabs/tab_panel";
 import { computed } from "@/core/utils/reactive/signal";
 import { h } from "@/core/ui/h/h";
 import { measureFavoritesLoadProgress } from "@/core/features/favorites/load/favorites_load_progress_measurer";
 
+const MIN_SCRUBBED_SCROLL_SCREENS = 3;
+
 export interface MobileFavoritesScreenDependencies {
-  favoritesWorkspace: MobileFavoritesSearchBarDependencies["favoritesWorkspace"] & Pick<FavoritesWorkspace, "tabManager" | "matchedFavorites">;
+  favoritesWorkspace: MobileFavoritesSearchBarDependencies["favoritesWorkspace"]
+    & Pick<FavoritesWorkspace, "tabManager" | "matchedFavorites" | "activeFavoritesTab">;
   favoritesService: MobileFavoritesSearchResultsDependencies["favoritesService"] & MobileFavoritesSearchBarDependencies["favoritesService"]
     & Pick<FavoritesService, "loadStatus">;
   mobileFavoritesPreferences: MobileFavoritesSearchResultsDependencies["mobileFavoritesPreferences"];
@@ -54,6 +59,7 @@ export function composeMobileFavoritesScreen(dependencies: MobileFavoritesScreen
         remoteMedia, remotePages, openLightbox
       })
     }),
+    scrubberChild: h(SwitchedView<FavoritesTab>, { value: favoritesWorkspace.activeFavoritesTab, render: createScrubber }),
     progressChild: h(MobileProgressLine, {
       label: "Loading Favorites", progress: computed(() => measureFavoritesLoadProgress(favoritesService.loadState.value))
     }),
@@ -73,4 +79,20 @@ export function composeMobileFavoritesScreen(dependencies: MobileFavoritesScreen
     openDrawer,
     openSettings
   });
+
+  function createScrubber({ virtualGridHandle, virtualGridPager }: FavoritesTab): HTMLElement {
+    const isLongEnough = computed(() => virtualGridHandle.isScrollable.value &&
+      virtualGridHandle.screensToStart.value + virtualGridHandle.screensToEnd.value >= MIN_SCRUBBED_SCROLL_SCREENS);
+    return h(
+      "div",
+      { hidden: computed(() => !isLongEnough.value) },
+      h(MobileScrollScrubber, {
+        label: "Scroll Position",
+        scrollFraction: virtualGridHandle.scrollFraction,
+        readLabel: scrollFraction => `Page ${virtualGridPager.readPageNumber(virtualGridHandle.findIndexAtFraction(scrollFraction)).toLocaleString()}`,
+        scrollToFraction: scrollFraction => virtualGridHandle.scrollToFraction(scrollFraction),
+        scheduler
+      })
+    );
+  }
 }

@@ -59,6 +59,13 @@ describe("MobilePostListApiView", () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
+  test("connects with nothing when a paste carries no clipboard", () => {
+    const { field, connect } = setup();
+
+    field.dispatchEvent(new Event("paste", { bubbles: true, cancelable: true }));
+    expect(connect).toHaveBeenCalledExactlyOnceWith("");
+  });
+
   test("connects with typed text on Enter, not while composing", () => {
     const { field, connect } = setup();
 

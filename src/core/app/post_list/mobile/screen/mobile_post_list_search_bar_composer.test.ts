@@ -105,7 +105,7 @@ describe("composeMobilePostListSearchBar", () => {
     expect(navigator.navigated).toEqual(["#search-wolf"]);
   });
 
-  test("suggests the site's tags for the word being typed", async () => {
+  test("suggests the site's tags for the word being typed", async() => {
     const { bar, textarea, scheduler } = setup();
 
     startTyping(bar);
@@ -125,6 +125,38 @@ describe("composeMobilePostListSearchBar", () => {
     type(pageTextarea, "wolf");
     pressEnter(pageTextarea);
     expect(navigator.navigated).toEqual(["#search-wolf"]);
+  });
+
+  test("stops typing on a tap outside the box", () => {
+    const { bar, history } = setup();
+
+    startTyping(bar);
+    bar.querySelector<HTMLElement>(`.${MobileSearchBarClass.scrim}`)!.click();
+    expect([isTyping(bar), history.depths]).toEqual([false, [0]]);
+  });
+
+  test("fills a recent search in for editing, ready for the next word", () => {
+    const { bar, textarea } = setup(["wolf"]);
+
+    startTyping(bar);
+    type(textarea, "");
+    bar.querySelector<HTMLElement>("[aria-label='Edit Before Searching']")!.click();
+    expect([textarea.value, isTyping(bar)]).toEqual(["wolf ", true]);
+  });
+
+  test("closes the search page from its Back button and searches from its Search button", () => {
+    const { bar, history, navigator } = setup();
+    const page = bar.querySelector<HTMLElement>(`.${MobileSearchPageClass.root}`)!;
+
+    startTyping(bar);
+    bar.querySelector<HTMLElement>("[aria-label='Expand']")!.click();
+    page.querySelector<HTMLElement>("[aria-label='Back']")!.click();
+    const closedDepths = [...history.depths];
+
+    bar.querySelector<HTMLElement>("[aria-label='Expand']")!.click();
+    type(page.querySelector("textarea")!, "wolf");
+    [...page.querySelectorAll<HTMLElement>("button")].find(button => button.textContent === "Search")!.click();
+    expect([closedDepths, navigator.navigated]).toEqual([[0, 1], ["#search-wolf"]]);
   });
 
   test("offers the syntax keys but no syntax guide", () => {
