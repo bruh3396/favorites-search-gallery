@@ -1,5 +1,6 @@
 import { MobileFavoritesBulkDownloadDependencies, composeMobileFavoritesBulkDownload } from "@/core/app/favorites/mobile/bulk_download/mobile_favorites_bulk_download_composer";
 import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
+import { BottomSheetClass } from "@/core/ui/components/mobile/bottom_sheet/bottom_sheet";
 import { BulkDownloaderState } from "@/core/features/bulk_download/bulk_downloader_state";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { MOBILE_FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/mobile/mobile_favorites_app_storage_schema";
@@ -119,6 +120,14 @@ describe("composeMobileFavoritesBulkDownload", () => {
       choices.map(choice => choice.textContent), bulkDownloadPreferences.zipCapacityFiles.value,
       vi.mocked(backStack.openLayer).mock.calls.length, vi.mocked(backStack.back).mock.calls.length
     ]).toEqual([["100", "250", "500"], 500, 1, 1]);
+  });
+
+  test("closes the page from its Back button and the picker from its scrim", () => {
+    const { root, backStack } = setup();
+
+    root.querySelector<HTMLElement>("section[aria-label='Download'] button[aria-label='Back']")!.click();
+    root.querySelector<HTMLElement>("section[aria-label='Files per Zip']")!.parentElement!.querySelector<HTMLElement>(`.${BottomSheetClass.scrim}`)!.click();
+    expect(backStack.back).toHaveBeenCalledTimes(2);
   });
 
   test("stores the filename categories toggled", () => {

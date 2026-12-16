@@ -2,6 +2,7 @@ import { LightboxStage, createLightboxStage } from "@/core/features/lightbox/sta
 import { Mock, describe, expect, test, vi } from "vitest";
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { BackStack } from "@/core/ui/back_stack/back_stack";
+import { BottomSheetClass } from "@/core/ui/components/mobile/bottom_sheet/bottom_sheet";
 import { DEFAULT_LIGHTBOX_SWIPE_CONFIGURATION } from "@/core/features/lightbox/mobile/swipe/lightbox_swipe";
 import { KeyedStoredValue } from "@/core/utils/storage/keyed_stored_value";
 import { LightboxFavorite } from "@/core/features/lightbox/lightbox_favorite";
@@ -26,6 +27,7 @@ const PREVIOUS = createPost({ id: "1", media: { kind: "image", locator: "previou
 const SHOWN = createPost({ id: "2", media: { kind: "image", locator: "shown.jpg" } });
 const NEXT = createPost({ id: "3", media: { kind: "image", locator: "next.jpg" } });
 const { settleDuration } = DEFAULT_LIGHTBOX_SWIPE_CONFIGURATION;
+const AUTOPLAY_INTERVAL = 3_000;
 
 interface Setup {
   root: HTMLElement;
@@ -40,9 +42,27 @@ interface Setup {
   closeNow: () => void;
   close: () => void;
   download: Mock<(post: Post) => void>;
+  openOriginal: Mock<(post: Post) => void>;
+  openPostPage: Mock<(post: Post) => void>;
+  goToPrevious: Mock<() => Promise<void>>;
+  isMorphing: Signal<boolean>;
 }
 
-function setup({ lightboxFavorite }: { lightboxFavorite?: LightboxFavorite<Post> } = {}): Setup {
+interface SetupOptions {
+  lightboxFavorite?: LightboxFavorite<Post>;
+  mode?: LightboxMode;
+  retainedPosts?: readonly Post[];
+  hasDetails?: boolean;
+}
+
+async function setupLoaded(setupOptions: SetupOptions = {}): Promise<Setup> {
+  const loadedSetup = setup({ retainedPosts: [SHOWN], ...setupOptions });
+
+  await flushMicrotasks();
+  return loadedSetup;
+}
+
+function setup({ lightboxFavorite, mode = "full", retainedPosts = [], hasDetails = false }: SetupOptions = {}): Setup {
   const isOpen = new Signal(true);
   const currentItem = new Signal<Post | undefined>(SHOWN);
   const neighbors = new Signal<LightboxNeighbors<Post>>({ previous: PREVIOUS, next: NEXT });
@@ -53,7 +73,7 @@ function setup({ lightboxFavorite }: { lightboxFavorite?: LightboxFavorite<Post>
   const mediaResolver = new MediaResolver(media => remoteMedia.resolveMedia(media));
   const localKeyedValues = new MemoryLocalKeyedValues();
   const lightboxPreferences = {
-    mode: new Signal<LightboxMode>("full"),
+    mode: new Signal<LightboxMode>(mode),
     volume: new KeyedStoredValue({ key: "volume", defaultValue: 1 }, { storedValueStorage: localKeyedValues }),
     muted: new KeyedStoredValue({ key: "muted", defaultValue: false }, { storedValueStorage: localKeyedValues })
   };
@@ -62,13 +82,16 @@ function setup({ lightboxFavorite }: { lightboxFavorite?: LightboxFavorite<Post>
   const goToNext = vi.fn(() => Promise.resolve());
   const closeNow = vi.fn();
   const download = vi.fn<(post: Post) => void>();
+  const openOriginal = vi.fn<(post: Post) => void>();
+  const openPostPage = vi.fn<(post: Post) => void>();
+  const goToPrevious = vi.fn(() => Promise.resolve());
   const isMorphing = new Signal(false);
   let close: () => void = () => undefined;
   const lightbox = {
     isOpen, currentItem, neighbors, goToNext, closeNow, isMorphing,
     position: new Signal({ index: 1, total: 3 }),
     sequence: new Signal(undefined),
-    goToPrevious: vi.fn(() => Promise.resolve()),
+    goToPrevious,
     handleClose: (registeredClose: () => void): (() => void) => {
       close = registeredClose;
       return () => undefined;
@@ -76,14 +99,15 @@ function setup({ lightboxFavorite }: { lightboxFavorite?: LightboxFavorite<Post>
     createStage: (frameSize: Readable<Size>): LightboxStage => createLightboxStage<Post>({
       scheduler, viewport, remoteMedia, mediaResolver, lightboxNavigation: { currentItem, neighbors }, lightboxPreferences, frameSize,
       isPresent: computed(() => isOpen.value || isMorphing.value),
-      retainedItems: new Signal<readonly Post[]>([]),
+      retainedItems: new Signal<readonly Post[]>(retainedPosts),
       prefetchedItems: new Signal<readonly Post[]>([])
     })
   };
   const { result: root } = render(document, () => composeMobileLightboxDialog<Post>({
     scheduler, sizeObserver, viewport, lightbox, lightboxPreferences, backStack, lightboxFavorite,
-    lightboxActions: { download, openOriginal: vi.fn(), openPostPage: vi.fn() },
-    locateItem: () => undefined
+    lightboxActions: { download, openOriginal, openPostPage },
+    locateItem: () => undefined,
+    lightboxDetails: hasDetails ? { createChild: (): HTMLElement => document.createElement("div") } : undefined
   }));
   const track = root.querySelector<HTMLElement>(`.${MobileLightboxDialogClass.track}`)!;
   const stage = [...track.children].find(page => !page.hasAttribute("data-side"))!;
@@ -93,26 +117,30 @@ function setup({ lightboxFavorite }: { lightboxFavorite?: LightboxFavorite<Post>
   backStack.load();
   backStack.push(closeLayer);
   document.body.replaceChildren(root);
-  return { root, track, isOpen, currentItem, neighbors, scheduler, backStack, closeLayer, goToNext, closeNow, close: () => close(), download };
+  return {
+    root, track, isOpen, currentItem, neighbors, scheduler, backStack, closeLayer, goToNext, closeNow, download, openOriginal, openPostPage, goToPrevious,
+    isMorphing,
+    close: () => close()
+  };
 }
 
 function findButton(root: HTMLElement, label: string): HTMLButtonElement {
   return [...root.querySelectorAll("button")].find(button => button.getAttribute("aria-label") === label || button.textContent === label)!;
 }
 
-function swipe(track: HTMLElement, scheduler: MemoryScheduler, deltaX: number, deltaY: number): void {
+function swipe(track: HTMLElement, scheduler: MemoryScheduler, delta: { x: number; y: number }): void {
   const pointer = (type: string, clientX: number, clientY: number): PointerEvent => (
     new PointerEvent(type, { pointerId: 1, isPrimary: true, clientX, clientY, bubbles: true })
   );
 
   track.dispatchEvent(pointer("pointerdown", 200, 400));
   scheduler.advance(1_000);
-  track.dispatchEvent(pointer("pointermove", 200 + deltaX, 400 + deltaY));
-  track.dispatchEvent(pointer("pointerup", 200 + deltaX, 400 + deltaY));
+  track.dispatchEvent(pointer("pointermove", 200 + delta.x, 400 + delta.y));
+  track.dispatchEvent(pointer("pointerup", 200 + delta.x, 400 + delta.y));
 }
 
 function tap(track: HTMLElement, scheduler: MemoryScheduler): void {
-  swipe(track, scheduler, 0, 0);
+  swipe(track, scheduler, { x: 0, y: 0 });
 }
 
 function isMenuOpen(root: HTMLElement): boolean {
@@ -137,7 +165,7 @@ describe("composeMobileLightboxDialog", () => {
   test("turns to the next item on a swipe", async() => {
     const { track, scheduler, goToNext } = setup();
 
-    swipe(track, scheduler, -200, 0);
+    swipe(track, scheduler, { x: -200, y: 0 });
     scheduler.advance(settleDuration);
     await flushMicrotasks();
     expect(goToNext).toHaveBeenCalledOnce();
@@ -146,7 +174,7 @@ describe("composeMobileLightboxDialog", () => {
   test("closes on a swipe down", () => {
     const { track, scheduler, closeLayer } = setup();
 
-    swipe(track, scheduler, 0, 300);
+    swipe(track, scheduler, { x: 0, y: 300 });
     expect(closeLayer).toHaveBeenCalledOnce();
   });
 
@@ -154,7 +182,7 @@ describe("composeMobileLightboxDialog", () => {
     const { track, scheduler, neighbors, goToNext } = setup();
 
     neighbors.value = { previous: PREVIOUS };
-    swipe(track, scheduler, -200, 0);
+    swipe(track, scheduler, { x: -200, y: 0 });
     scheduler.advance(settleDuration);
     expect(goToNext).not.toHaveBeenCalled();
   });
@@ -222,5 +250,92 @@ describe("composeMobileLightboxDialog", () => {
     const { root } = setup();
 
     expect(findButton(root, "Add Favorite")).toBeUndefined();
+  });
+
+  test("closes its menu without acting while no item is shown", () => {
+    const { root, currentItem, download } = setup();
+
+    currentItem.value = undefined;
+    findButton(root, "More").click();
+    findButton(root, "Download").click();
+    expect([isMenuOpen(root), download.mock.calls.length]).toEqual([false, 0]);
+  });
+
+  test("favorites nothing while no item is shown", () => {
+    const add = vi.fn<(post: Post) => void>();
+    const { root, currentItem } = setup({ lightboxFavorite: { isFavorited: () => false, add } });
+
+    currentItem.value = undefined;
+    findButton(root, "Add Favorite").click();
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  test("keeps a playing slideshow going when started again", async() => {
+    const { root, scheduler, goToNext } = await setupLoaded();
+
+    findButton(root, "More").click();
+    findButton(root, "Start Slideshow").click();
+    findButton(root, "More").click();
+    findButton(root, "Start Slideshow").click();
+    scheduler.advance(AUTOPLAY_INTERVAL);
+    expect(goToNext).toHaveBeenCalledOnce();
+  });
+
+  test("turns to the previous item on a swipe the other way", async() => {
+    const { track, scheduler, goToPrevious } = setup();
+
+    swipe(track, scheduler, { x: 200, y: 0 });
+    scheduler.advance(settleDuration);
+    await flushMicrotasks();
+    expect(goToPrevious).toHaveBeenCalledOnce();
+  });
+
+  test("opens the item shown's original and post page from its menu", () => {
+    const { root, openOriginal, openPostPage } = setup();
+
+    findButton(root, "More").click();
+    findButton(root, "Original").click();
+    findButton(root, "More").click();
+    findButton(root, "Post Page").click();
+    expect([openOriginal.mock.calls, openPostPage.mock.calls]).toEqual([[[SHOWN]], [[SHOWN]]]);
+  });
+
+  test.each(["More", "Details"])("closes its %s sheet from the sheet's scrim", label => {
+    const { root } = setup({ hasDetails: true });
+    const sheet = root.querySelector<HTMLElement>(`section[aria-label='${label}']`)!;
+
+    findButton(root, label).click();
+    const wasOpen = !sheet.inert;
+
+    sheet.parentElement!.querySelector<HTMLElement>(`.${BottomSheetClass.scrim}`)!.click();
+    expect([wasOpen, sheet.inert]).toEqual([true, true]);
+  });
+
+  test("closes at once in simple mode, and morphs out in full mode", async() => {
+    const simpleSetup = await setupLoaded({ mode: "simple" });
+    const fullSetup = await setupLoaded();
+
+    simpleSetup.close();
+    fullSetup.close();
+    expect([vi.mocked(simpleSetup.closeNow).mock.calls.length, fullSetup.isMorphing.value]).toEqual([1, true]);
+  });
+
+  test("turns to the next item once the slideshow's interval passes over loaded media", async() => {
+    const { root, scheduler, goToNext } = await setupLoaded();
+
+    findButton(root, "More").click();
+    findButton(root, "Start Slideshow").click();
+    scheduler.advance(AUTOPLAY_INTERVAL);
+    expect(goToNext).toHaveBeenCalledOnce();
+  });
+
+  test.each(["More", "Details"])("holds the slideshow while its %s sheet is open", async label => {
+    const { root, scheduler, goToNext } = await setupLoaded({ hasDetails: true });
+
+    findButton(root, "More").click();
+    findButton(root, "Start Slideshow").click();
+    findButton(root, label).click();
+    scheduler.advance(AUTOPLAY_INTERVAL);
+    expect(goToNext).not.toHaveBeenCalled();
   });
 });

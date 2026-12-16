@@ -11,8 +11,8 @@ export interface PostListSequenceConfiguration {
 }
 
 export interface PostListSequenceDependencies {
-  postListService: Pick<PostListService, "readPosts" | "isPastEnd">;
-  postListPager: Pick<PostListPager, "shownIndex" | "goTo">;
+  postListService: Pick<PostListService, "readPosts" | "isPastEnd" | "request">;
+  postListPager: Pick<PostListPager, "shownIndex" | "findNearbyPageIndex">;
 }
 
 export class PostListSequence implements MediaSequence<Post> {
@@ -22,11 +22,11 @@ export class PostListSequence implements MediaSequence<Post> {
   ) { }
 
   public getNext(post: Post): Promise<Post | undefined> {
-    return this.step(post, 1, posts => posts[0]);
+    return this.findNeighbor(post, 1);
   }
 
   public getPrevious(post: Post): Promise<Post | undefined> {
-    return this.step(post, -1, posts => posts.at(-1));
+    return this.findNeighbor(post, -1);
   }
 
   public getNeighbors(post: Post, count: number): Promise<readonly Post[]> {
@@ -38,31 +38,34 @@ export class PostListSequence implements MediaSequence<Post> {
 
   public positionOf(post: Post): MediaSequencePosition | undefined {
     const { postListService, postListPager } = this.dependencies;
-    const shownIndex = postListPager.shownIndex.value;
-    const index = findPostIndex(postListService.readPosts(shownIndex)!, post.id);
-    return index === -1 ? undefined : { index: (shownIndex * this.configuration.pageSize) + index, total: undefined };
-  }
+    const pageIndex = postListPager.findNearbyPageIndex(post.id);
 
-  private async step(post: Post, offset: 1 | -1, pickEdge: (posts: readonly Post[]) => Post | undefined): Promise<Post | undefined> {
-    const { postListService, postListPager } = this.dependencies;
-    const shownIndex = postListPager.shownIndex.peek();
-    const posts = untracked(() => postListService.readPosts(shownIndex))!;
-    const index = findPostIndex(posts, post.id);
-    const targetIndex = shownIndex + offset;
-
-    if (index === -1) {
+    if (pageIndex === undefined) {
       return undefined;
     }
+    return { index: (pageIndex * this.configuration.pageSize) + findPostIndex(postListService.readPosts(pageIndex)!, post.id), total: undefined };
+  }
 
-    if (posts[index + offset] !== undefined) {
-      return posts[index + offset];
+  private async findNeighbor(post: Post, offset: 1 | -1): Promise<Post | undefined> {
+    const { postListService, postListPager } = this.dependencies;
+    const pageIndex = untracked(() => postListPager.findNearbyPageIndex(post.id));
+
+    if (pageIndex === undefined) {
+      return undefined;
+    }
+    const posts = untracked(() => postListService.readPosts(pageIndex))!;
+    const neighborPost = posts[findPostIndex(posts, post.id) + offset];
+    const targetIndex = pageIndex + offset;
+
+    if (neighborPost !== undefined) {
+      return neighborPost;
     }
 
     if (postListService.isPastEnd(targetIndex)) {
       return undefined;
     }
-    await postListPager.goTo(targetIndex);
-    return postListPager.shownIndex.peek() === targetIndex ? pickEdge(untracked(() => postListService.readPosts(targetIndex))!) : undefined;
+    await postListService.request(targetIndex);
+    return untracked(() => postListService.readPosts(targetIndex))?.at(offset === 1 ? 0 : -1);
   }
 }
 

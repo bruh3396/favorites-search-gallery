@@ -1,5 +1,6 @@
-import { Readable, effect } from "@/core/utils/reactive/signal";
+import { Readable, effect, untracked } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
+import { AnchoredMenuAnchor } from "@/core/ui/components/mobile/anchored_menu/anchored_menu_anchor";
 import { AnchoredMenuItem } from "@/core/ui/components/mobile/anchored_menu/anchored_menu_item";
 import { createIcon } from "@/core/ui/components/shared/icon/icon";
 import { onCleanup } from "@/core/utils/reactive/scope";
@@ -18,12 +19,11 @@ const ANCHOR_INDENT = 12;
 const EDGE_MARGIN = 20;
 
 export interface AnchoredMenuProps {
-  anchor: Readable<HTMLElement | null>;
-  anchoredMenuItems: Readable<readonly AnchoredMenuItem[]>;
+  anchoredMenuAnchor: Readable<AnchoredMenuAnchor | null>;
   close: () => void;
 }
 
-export function AnchoredMenu({ anchor, anchoredMenuItems, close }: AnchoredMenuProps): HTMLElement {
+export function AnchoredMenu({ anchoredMenuAnchor, close }: AnchoredMenuProps): HTMLElement {
   const scrim: HTMLElement = <div className={AnchoredMenuClass.scrim} onClick={close} />;
   const popup: HTMLElement = <div className={AnchoredMenuClass.root} role="menu" />;
   const root: HTMLElement = <div>{scrim}{popup}</div>;
@@ -51,8 +51,8 @@ export function AnchoredMenu({ anchor, anchoredMenuItems, close }: AnchoredMenuP
     );
   }
 
-  function show(anchorElement: HTMLElement): void {
-    const { result: itemElements, dispose } = render(anchorElement.ownerDocument, () => anchoredMenuItems.peek().map(renderItem));
+  function show({ element: anchorElement, listItems }: AnchoredMenuAnchor): void {
+    const { result: itemElements, dispose } = render(anchorElement.ownerDocument, () => listItems().map(renderItem));
 
     disposeItemElements = dispose;
     popup.replaceChildren(...itemElements);
@@ -86,12 +86,12 @@ export function AnchoredMenu({ anchor, anchoredMenuItems, close }: AnchoredMenuP
   scrim.popover = "manual";
   popup.popover = "manual";
   effect(() => {
-    const anchorElement = anchor.value;
+    const currentAnchoredMenuAnchor = anchoredMenuAnchor.value;
 
     hide();
 
-    if (anchorElement !== null) {
-      show(anchorElement);
+    if (currentAnchoredMenuAnchor !== null) {
+      untracked(() => show(currentAnchoredMenuAnchor));
     }
   });
   onCleanup(hide);

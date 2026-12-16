@@ -1,5 +1,6 @@
 import { Readable, Signal, computed } from "@/core/utils/reactive/signal";
 import { AnchoredMenu } from "@/core/ui/components/mobile/anchored_menu/anchored_menu";
+import { AnchoredMenuAnchor } from "@/core/ui/components/mobile/anchored_menu/anchored_menu_anchor";
 import { AnchoredMenuItem } from "@/core/ui/components/mobile/anchored_menu/anchored_menu_item";
 import { BackStack } from "@/core/ui/back_stack/back_stack";
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
@@ -30,15 +31,10 @@ export interface MobileFavoritesDrawerDependencies {
   openSettings: () => void;
 }
 
-interface PressedSearch {
-  readonly searchId: string;
-  readonly anchor: HTMLElement;
-}
-
 export function composeMobileFavoritesDrawer(configuration: MobileFavoritesDrawerConfiguration, dependencies: MobileFavoritesDrawerDependencies): HTMLElement {
   const { open, favoritesWorkspace, searchHistory, remotePages, backStack, scheduler, close, typeNewSearch, announce } = dependencies;
   const { openBulkDownload, openHelp, openSettings } = dependencies;
-  const pressedSearch = new Signal<PressedSearch | null>(null);
+  const anchoredMenuAnchor = new Signal<AnchoredMenuAnchor | null>(null);
   const listSearchMenuItems = (searchId: string): AnchoredMenuItem[] => {
     const duplicateAnchoredMenuItem: AnchoredMenuItem = {
       label: "Duplicate",
@@ -76,11 +72,7 @@ export function composeMobileFavoritesDrawer(configuration: MobileFavoritesDrawe
     searches: computed(() => favoritesWorkspace.tabManager.tabs.value.map(tab => ({ id: tab.id, query: tab.value.search.query.value }))),
     activeSearchId: favoritesWorkspace.activeTabId,
     getTextSpans: scanSearchBoxTextSpans,
-    searchMenuChild: h(AnchoredMenu, {
-      anchor: computed(() => pressedSearch.value?.anchor ?? null),
-      anchoredMenuItems: computed(() => (pressedSearch.value === null ? [] : listSearchMenuItems(pressedSearch.value.searchId))),
-      close: () => backStack.back()
-    }),
+    searchMenuChild: h(AnchoredMenu, { anchoredMenuAnchor, close: () => backStack.back() }),
     scheduler,
     activate: searchId => {
       favoritesWorkspace.activateTab(searchId);
@@ -95,9 +87,9 @@ export function composeMobileFavoritesDrawer(configuration: MobileFavoritesDrawe
     },
     typeNewSearch,
     openSearchMenu: (searchId, anchor) => {
-      pressedSearch.value = { searchId, anchor };
+      anchoredMenuAnchor.value = { element: anchor, listItems: (): AnchoredMenuItem[] => listSearchMenuItems(searchId) };
       backStack.push(() => {
-        pressedSearch.value = null;
+        anchoredMenuAnchor.value = null;
       });
     }
   });

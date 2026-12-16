@@ -49,7 +49,7 @@ export function composeFavoritesLightbox(dependencies: FavoritesLightboxDependen
     favoritesService, tagCategoryLibrary, navigator, remotePages, copyText, announce
   } = dependencies;
   const lightbox = createLightbox<Favorite>({ scheduler, viewport, remoteMedia, mediaResolver, preferences: favoritesPreferences.lightbox });
-  const favoritesLightboxSession = new FavoritesLightboxSession({ lightbox, favoritesWorkspace, tagCategoryLibrary, close: () => lightbox.close() });
+  const favoritesLightboxSession = new FavoritesLightboxSession({ lightbox, favoritesWorkspace, tagCategoryLibrary, close: (): void => lightbox.close() });
   const { filters, anchorQuery, undoCount } = favoritesLightboxSession;
   const createView = (): HTMLElement => {
     const focusView = (): void => view.focus({ preventScroll: true });

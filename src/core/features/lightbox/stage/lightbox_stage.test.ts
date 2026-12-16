@@ -49,7 +49,11 @@ function resolveAsGiven(media: Media): Promise<Media> {
   return Promise.resolve(media);
 }
 
-function setup(currentPost: Post | undefined, resolveMedia: (media: Media) => Promise<Media> = resolveAsGiven, lightboxNeighbors: LightboxNeighbors<Post> = {}): {
+function setup(
+  currentPost: Post | undefined,
+  resolveMedia: (media: Media) => Promise<Media> = resolveAsGiven,
+  lightboxNeighbors: LightboxNeighbors<Post> = {}
+): {
   lightboxStage: LightboxStage;
   heldRemoteMedia: HeldRemoteMedia;
   muted: StoredValue<boolean>;
@@ -161,6 +165,7 @@ describe("createLightboxStage", () => {
   describe("nextSlide", () => {
     test("shows the neighbor's preview until it decodes, then its decoded image", async() => {
       const { lightboxStage, heldRemoteMedia } = setup(IMAGE, resolveAsGiven, { next: OTHER_IMAGE });
+
       await flushMicrotasks();
       const beforeLoad = [lightboxStage.nextSlide.placeholderUrl.value, lightboxStage.nextSlide.image.value];
 

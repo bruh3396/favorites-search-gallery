@@ -1,12 +1,12 @@
 import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
+import { Readable, Signal } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
 import { ExactSearchTerm } from "@/core/domain/search/terms/exact_search_term";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoriteLightboxTags } from "@/core/app/favorites/lightbox/favorite_lightbox_tags";
-import { Readable, Signal } from "@/core/utils/reactive/signal";
 import { TagCategory } from "@/core/domain/tag/tag_category";
-import { Token } from "@/core/ui/components/desktop/token/token";
 import { TagCategoryPartitionViewClass } from "@/core/ui/tag_category_partition_view/tag_category_partition_view";
+import { Token } from "@/core/ui/components/desktop/token/token";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 type ShownFavorite = Pick<Favorite, "tags">;

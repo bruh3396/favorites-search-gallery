@@ -94,7 +94,8 @@ export function createLightboxStage<T extends MediaItem>(dependencies: LightboxS
       video: noVideo,
       placeholderUrl: computed(() => {
         const item = neighbor.value;
-        return item === undefined || neighborImage.value !== undefined || neighborGif.value !== undefined ? undefined : remoteMedia.resolvePreviewUrl(item.media);
+        const isDecoded = neighborImage.value !== undefined || neighborGif.value !== undefined;
+        return item === undefined || isDecoded ? undefined : remoteMedia.resolvePreviewUrl(item.media);
       })
     };
   };

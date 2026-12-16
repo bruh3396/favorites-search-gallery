@@ -1,9 +1,9 @@
 import { Lightbox, LightboxDependencies, createLightbox } from "@/core/features/lightbox/lightbox";
 import { MobileLightboxDialogDependencies, composeMobileLightboxDialog } from "@/core/features/lightbox/mobile/dialog/mobile_lightbox_dialog_composer";
-import { Readable, Signal, computed, effect } from "@/core/utils/reactive/signal";
+import { Readable, Signal, effect } from "@/core/utils/reactive/signal";
 import { AnchoredMenu } from "@/core/ui/components/mobile/anchored_menu/anchored_menu";
+import { AnchoredMenuAnchor } from "@/core/ui/components/mobile/anchored_menu/anchored_menu_anchor";
 import { BackStack } from "@/core/ui/back_stack/back_stack";
-import { ContextMenuItem } from "@/core/ui/components/shared/context_menu/context_menu_item";
 import { Favorite } from "@/core/features/favorites/favorite";
 import { FavoriteLightboxTags } from "@/core/app/favorites/lightbox/favorite_lightbox_tags";
 import { FavoritesLightboxSession } from "@/core/app/favorites/lightbox/favorites_lightbox_session";
@@ -20,11 +20,6 @@ import { announceFavoriteAdd } from "@/core/features/favorites/actions/favorite_
 import { h } from "@/core/ui/h/h";
 
 const GLOW_COLOR_PROPERTY = "--fsg-MobileLightboxPosition-glow-color";
-
-interface PressedTag {
-  readonly anchor: HTMLElement;
-  readonly listMenuItems: () => readonly ContextMenuItem[];
-}
 
 export interface MobileFavoritesLightboxDependencies {
   scheduler: LightboxDependencies<Favorite>["scheduler"] & MobileLightboxDialogDependencies<Favorite>["scheduler"];
@@ -58,10 +53,10 @@ export function composeMobileFavoritesLightbox(dependencies: MobileFavoritesLigh
   let lightboxLayerCount = 0;
   const favoritesLightboxSession = new FavoritesLightboxSession({
     lightbox, favoritesWorkspace, tagCategoryLibrary,
-    close: () => backStack.back(backStack.layerCount - lightboxLayerCount + 1)
+    close: (): void => backStack.back(backStack.layerCount - lightboxLayerCount + 1)
   });
   const { filters, anchorQuery, undoCount } = favoritesLightboxSession;
-  const pressedTag = new Signal<PressedTag | null>(null);
+  const anchoredMenuAnchor = new Signal<AnchoredMenuAnchor | null>(null);
   const createDetailsChild = (favorite: Readable<Favorite | undefined>): HTMLElement[] => [
     h(FavoriteLightboxTags<Favorite>, {
       favorite, filters, tagCategoryLibrary,
@@ -85,17 +80,16 @@ export function composeMobileFavoritesLightbox(dependencies: MobileFavoritesLigh
         const chip = h(MobileChip, {
           label: tag, pressed: isSelected,
           onClick: (): void => {
-            pressedTag.value = { anchor: chip, listMenuItems };
+            anchoredMenuAnchor.value = { element: chip, listItems: listMenuItems };
           }
         });
         return chip;
       }
     }),
     h(AnchoredMenu, {
-      anchor: computed(() => pressedTag.value?.anchor ?? null),
-      anchoredMenuItems: computed(() => pressedTag.value?.listMenuItems() ?? []),
+      anchoredMenuAnchor,
       close: (): void => {
-        pressedTag.value = null;
+        anchoredMenuAnchor.value = null;
       }
     })
   ];

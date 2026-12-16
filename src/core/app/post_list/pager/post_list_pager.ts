@@ -39,6 +39,11 @@ export class PostListPager {
     return this.#requestedIndex;
   }
 
+  public findNearbyPageIndex(postId: string): number | undefined {
+    const shownIndex = this.#shownIndex.value;
+    return [shownIndex, shownIndex - 1, shownIndex + 1].find(index => this.dependencies.postListService.readPosts(index)?.some(post => post.id === postId));
+  }
+
   public load(): void {
     this.preloadAround(this.#shownIndex.peek());
   }

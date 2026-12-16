@@ -8,7 +8,13 @@ import { POST_LIST_APP_STORAGE_SCHEMA } from "@/core/app/post_list/post_list_app
 import { SHARED_STORAGE_SCHEMA } from "@/core/app/shared/storage/shared_storage_schema";
 import { createStoredTree } from "@/core/utils/storage/stored_tree";
 
-const SLICES: readonly { preferences?: object; state?: object }[] = [SHARED_STORAGE_SCHEMA, FAVORITES_STORAGE_SCHEMA, FAVORITES_APP_STORAGE_SCHEMA, MOBILE_FAVORITES_APP_STORAGE_SCHEMA, POST_LIST_APP_STORAGE_SCHEMA];
+const SLICES: readonly { preferences?: object; state?: object }[] = [
+  SHARED_STORAGE_SCHEMA,
+  FAVORITES_STORAGE_SCHEMA,
+  FAVORITES_APP_STORAGE_SCHEMA,
+  MOBILE_FAVORITES_APP_STORAGE_SCHEMA,
+  POST_LIST_APP_STORAGE_SCHEMA
+];
 
 function countSliceKeys(half: "preferences" | "state"): number {
   return SLICES.reduce((keyCount, slice) => keyCount + Object.keys(slice[half] ?? {}).length, 0);

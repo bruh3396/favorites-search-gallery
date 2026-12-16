@@ -67,13 +67,20 @@ describe("PostListSequence", () => {
       expect(await postListSequence.getNext(A)).toBe(B);
     });
 
-    test("steps past the shown page's last post into the next page once it loads", async() => {
+    test("finds the next page's first post once it loads, leaving the shown page alone", async() => {
       const { postListPager, postListSequence, resolvePage } = await setup({ index: 0, posts: [A, B] });
       const next = postListSequence.getNext(B);
 
       await resolvePage(1, [C, D]);
-      expect(await next).toBe(C);
-      expect(postListPager.shownIndex.value).toBe(1);
+      expect([await next, postListPager.shownIndex.value]).toEqual([C, 0]);
+    });
+
+    test("steps on from a post on a loaded page beside the shown one", async() => {
+      const { postListPager, postListSequence, resolvePage } = await setup({ index: 0, posts: [A, B] });
+
+      postListPager.load();
+      await resolvePage(1, [C, D]);
+      expect(await postListSequence.getNext(C)).toBe(D);
     });
 
     test("steps into a preloaded next page at once", async() => {
@@ -97,20 +104,11 @@ describe("PostListSequence", () => {
       expect(await postListSequence.getNext(A)).toMatchObject({ id: "b", previewAspectRatio: 0.75 });
     });
 
-    test("gives nothing for a post off the shown page", async() => {
+    test("gives nothing for a post on no loaded page", async() => {
       const { postListSequence, readFetchedIndexes } = await setup({ index: 0, posts: [A, B] });
 
       expect(await postListSequence.getNext(C)).toBeUndefined();
       expect(readFetchedIndexes()).toEqual([]);
-    });
-
-    test("gives nothing when a later page request wins", async() => {
-      const { postListPager, postListSequence, resolvePage } = await setup({ index: 3, posts: [A, B] });
-      const next = postListSequence.getNext(B);
-
-      postListPager.goTo(2);
-      await resolvePage(4, [C, D]);
-      expect(await next).toBeUndefined();
     });
   });
 
@@ -167,7 +165,15 @@ describe("PostListSequence", () => {
       expect(postListSequence.positionOf(B)).toEqual({ index: 7, total: undefined });
     });
 
-    test("gives no position to a post off the shown page", async() => {
+    test("places a post on a loaded page beside the shown one", async() => {
+      const { postListPager, postListSequence, resolvePage } = await setup({ index: 3, posts: [A, B] });
+
+      postListPager.load();
+      await resolvePage(4, [C, D]);
+      expect(postListSequence.positionOf(D)).toEqual({ index: 9, total: undefined });
+    });
+
+    test("gives no position to a post on no loaded page", async() => {
       expect((await setup({ index: 0, posts: [A, B] })).postListSequence.positionOf(C)).toBeUndefined();
     });
   });

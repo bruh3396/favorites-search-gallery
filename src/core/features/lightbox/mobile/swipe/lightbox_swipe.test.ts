@@ -5,6 +5,7 @@ import { MediaItem } from "@/core/domain/media/media_item";
 import { MemoryScheduler } from "@/adapters/memory/ports/scheduler/memory_scheduler";
 import { Signal } from "@/core/utils/reactive/signal";
 import { createPosts } from "@/testing/post";
+import { createScope } from "@/core/utils/reactive/scope";
 import { flushMicrotasks } from "@/testing/microtask_utilities";
 
 const [PREVIOUS, NEXT] = createPosts("1", "2");
@@ -32,10 +33,10 @@ function setup(lightboxNeighbors: LightboxNeighbors<MediaItem> = { previous: PRE
   return { lightboxSwipe, scheduler, goToNext, goToPrevious, close, onTap };
 }
 
-function drag(lightboxSwipe: LightboxSwipe, scheduler: MemoryScheduler, deltaX: number, deltaY: number, duration = SLOW): void {
+function drag(lightboxSwipe: LightboxSwipe, scheduler: MemoryScheduler, { x, y, duration = SLOW }: { x: number; y: number; duration?: number }): void {
   lightboxSwipe.press({ x: 200, y: 400 });
   scheduler.advance(duration);
-  lightboxSwipe.move({ x: 200 + deltaX, y: 400 + deltaY });
+  lightboxSwipe.move({ x: 200 + x, y: 400 + y });
 }
 
 describe("LightboxSwipe", () => {
@@ -43,7 +44,7 @@ describe("LightboxSwipe", () => {
     test("follows the finger along the axis it locked to", () => {
       const { lightboxSwipe, scheduler } = setup();
 
-      drag(lightboxSwipe, scheduler, -60, 20);
+      drag(lightboxSwipe, scheduler, { x: -60, y: 20 });
       expect(lightboxSwipe.offset.value).toEqual({ x: -60, y: 0 });
       lightboxSwipe.move({ x: 140, y: 500 });
       expect(lightboxSwipe.offset.value).toEqual({ x: -60, y: 0 });
@@ -52,21 +53,21 @@ describe("LightboxSwipe", () => {
     test("stays put until the finger travels far enough to pick an axis", () => {
       const { lightboxSwipe, scheduler } = setup();
 
-      drag(lightboxSwipe, scheduler, 4, 4);
+      drag(lightboxSwipe, scheduler, { x: 4, y: 4 });
       expect(lightboxSwipe.offset.value).toEqual({ x: 0, y: 0 });
     });
 
     test("resists toward a side with no neighbor", () => {
       const { lightboxSwipe, scheduler } = setup({ previous: PREVIOUS });
 
-      drag(lightboxSwipe, scheduler, -100, 0);
+      drag(lightboxSwipe, scheduler, { x: -100, y: 0 });
       expect(lightboxSwipe.offset.value.x).toBe(-100 * resistance);
     });
 
     test("resists an upward drag", () => {
       const { lightboxSwipe, scheduler } = setup();
 
-      drag(lightboxSwipe, scheduler, 0, -100);
+      drag(lightboxSwipe, scheduler, { x: 0, y: -100 });
       expect(lightboxSwipe.offset.value.y).toBe(-100 * resistance);
     });
 
@@ -82,7 +83,7 @@ describe("LightboxSwipe", () => {
     test("reports a tap when the finger barely moved", () => {
       const { lightboxSwipe, scheduler, onTap } = setup();
 
-      drag(lightboxSwipe, scheduler, 3, 0);
+      drag(lightboxSwipe, scheduler, { x: 3, y: 0 });
       lightboxSwipe.release({ x: 203, y: 400 });
       expect(onTap).toHaveBeenCalledOnce();
     });
@@ -90,7 +91,7 @@ describe("LightboxSwipe", () => {
     test("turns to the next item past a quarter of the width, then recenters", async() => {
       const { lightboxSwipe, scheduler, goToNext } = setup();
 
-      drag(lightboxSwipe, scheduler, -150, 0);
+      drag(lightboxSwipe, scheduler, { x: -150, y: 0 });
       lightboxSwipe.release({ x: 50, y: 400 });
       expect([lightboxSwipe.offset.value, lightboxSwipe.isSettling.value]).toEqual([{ x: -(WIDTH + pageGap), y: 0 }, true]);
       expect(goToNext).not.toHaveBeenCalled();
@@ -103,7 +104,7 @@ describe("LightboxSwipe", () => {
     test("turns to the previous item on a drag the other way", () => {
       const { lightboxSwipe, scheduler, goToPrevious } = setup();
 
-      drag(lightboxSwipe, scheduler, 150, 0);
+      drag(lightboxSwipe, scheduler, { x: 150, y: 0 });
       lightboxSwipe.release({ x: 350, y: 400 });
       scheduler.advance(settleDuration);
       expect(goToPrevious).toHaveBeenCalledOnce();
@@ -112,7 +113,7 @@ describe("LightboxSwipe", () => {
     test("turns on a short fast flick", () => {
       const { lightboxSwipe, scheduler, goToNext } = setup();
 
-      drag(lightboxSwipe, scheduler, -40, 0, 50);
+      drag(lightboxSwipe, scheduler, { x: -40, y: 0, duration: 50 });
       lightboxSwipe.release({ x: 160, y: 400 });
       scheduler.advance(settleDuration);
       expect(goToNext).toHaveBeenCalledOnce();
@@ -121,7 +122,7 @@ describe("LightboxSwipe", () => {
     test("springs back from a short slow drag", () => {
       const { lightboxSwipe, scheduler, goToNext } = setup();
 
-      drag(lightboxSwipe, scheduler, -40, 0);
+      drag(lightboxSwipe, scheduler, { x: -40, y: 0 });
       lightboxSwipe.release({ x: 160, y: 400 });
       expect([lightboxSwipe.offset.value, lightboxSwipe.isSettling.value]).toEqual([{ x: 0, y: 0 }, true]);
       scheduler.advance(settleDuration);
@@ -132,7 +133,7 @@ describe("LightboxSwipe", () => {
     test("springs back toward a side with no neighbor", () => {
       const { lightboxSwipe, scheduler, goToNext } = setup({});
 
-      drag(lightboxSwipe, scheduler, -300, 0);
+      drag(lightboxSwipe, scheduler, { x: -300, y: 0 });
       lightboxSwipe.release({ x: -100, y: 400 });
       scheduler.advance(settleDuration);
       expect(goToNext).not.toHaveBeenCalled();
@@ -142,7 +143,7 @@ describe("LightboxSwipe", () => {
     test("closes on a long drag down, staying where it was let go", () => {
       const { lightboxSwipe, scheduler, close } = setup();
 
-      drag(lightboxSwipe, scheduler, 0, 200);
+      drag(lightboxSwipe, scheduler, { x: 0, y: 200 });
       lightboxSwipe.release({ x: 200, y: 600 });
       expect(close).toHaveBeenCalledOnce();
       expect(lightboxSwipe.offset.value).toEqual({ x: 0, y: 200 });
@@ -151,7 +152,7 @@ describe("LightboxSwipe", () => {
     test("closes on a short fast flick down", () => {
       const { lightboxSwipe, scheduler, close } = setup();
 
-      drag(lightboxSwipe, scheduler, 0, 40, 50);
+      drag(lightboxSwipe, scheduler, { x: 0, y: 40, duration: 50 });
       lightboxSwipe.release({ x: 200, y: 440 });
       expect(close).toHaveBeenCalledOnce();
     });
@@ -159,10 +160,17 @@ describe("LightboxSwipe", () => {
     test("springs back from a short slow drag down", () => {
       const { lightboxSwipe, scheduler, close } = setup();
 
-      drag(lightboxSwipe, scheduler, 0, 40);
+      drag(lightboxSwipe, scheduler, { x: 0, y: 40 });
       lightboxSwipe.release({ x: 200, y: 440 });
       expect(close).not.toHaveBeenCalled();
       expect(lightboxSwipe.offset.value).toEqual({ x: 0, y: 0 });
+    });
+
+    test("ignores a release with no press", () => {
+      const { lightboxSwipe, onTap } = setup();
+
+      lightboxSwipe.release({ x: 200, y: 400 });
+      expect(onTap).not.toHaveBeenCalled();
     });
   });
 
@@ -170,7 +178,7 @@ describe("LightboxSwipe", () => {
     test("finishes a turn still settling so the next drag starts from the new item", () => {
       const { lightboxSwipe, scheduler, goToNext } = setup();
 
-      drag(lightboxSwipe, scheduler, -150, 0);
+      drag(lightboxSwipe, scheduler, { x: -150, y: 0 });
       lightboxSwipe.release({ x: 50, y: 400 });
       lightboxSwipe.press({ x: 200, y: 400 });
       expect(goToNext).toHaveBeenCalledOnce();
@@ -184,17 +192,39 @@ describe("LightboxSwipe", () => {
     test("springs back", () => {
       const { lightboxSwipe, scheduler } = setup();
 
-      drag(lightboxSwipe, scheduler, -150, 0);
+      drag(lightboxSwipe, scheduler, { x: -150, y: 0 });
       lightboxSwipe.cancel();
       expect(lightboxSwipe.offset.value).toEqual({ x: 0, y: 0 });
     });
+
+    test("does nothing with no press", () => {
+      const { lightboxSwipe } = setup();
+
+      lightboxSwipe.cancel();
+      expect(lightboxSwipe.isSettling.value).toBe(false);
+    });
+  });
+
+  test("stops a settle once its scope is disposed", () => {
+    const scheduler = new MemoryScheduler();
+    const goToNext = vi.fn(() => Promise.resolve());
+    const { result: lightboxSwipe, dispose } = createScope(() => new LightboxSwipe(DEFAULT_LIGHTBOX_SWIPE_CONFIGURATION, {
+      scheduler, frameSize: new Signal({ width: WIDTH, height: HEIGHT }), neighbors: new Signal({ previous: PREVIOUS, next: NEXT }),
+      goToNext, goToPrevious: vi.fn(), close: vi.fn(), onTap: vi.fn()
+    }));
+
+    drag(lightboxSwipe, scheduler, { x: -150, y: 0 });
+    lightboxSwipe.release({ x: 50, y: 400 });
+    dispose();
+    scheduler.advance(settleDuration);
+    expect(goToNext).not.toHaveBeenCalled();
   });
 
   describe("reset", () => {
     test("recenters without settling", () => {
       const { lightboxSwipe, scheduler, close } = setup();
 
-      drag(lightboxSwipe, scheduler, 0, 200);
+      drag(lightboxSwipe, scheduler, { x: 0, y: 200 });
       lightboxSwipe.release({ x: 200, y: 600 });
       lightboxSwipe.reset();
       expect(close).toHaveBeenCalledOnce();
@@ -206,7 +236,7 @@ describe("LightboxSwipe", () => {
     test("measures a drag down as a share of the frame height", () => {
       const { lightboxSwipe, scheduler } = setup();
 
-      drag(lightboxSwipe, scheduler, 0, 200);
+      drag(lightboxSwipe, scheduler, { x: 0, y: 200 });
       expect(lightboxSwipe.dismissProgress.value).toBe(200 / HEIGHT);
       lightboxSwipe.move({ x: 200, y: 300 });
       expect(lightboxSwipe.dismissProgress.value).toBe(0);

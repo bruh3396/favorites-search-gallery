@@ -13,13 +13,15 @@ interface Setup {
   root: HTMLElement;
   favoritesSearch: FakeFavoritesSearch;
   favoritesSearchOptions: Signal<FavoritesSearchOptions>;
+  changedSearchOptionCount: Signal<number>;
 }
 
 function setup(userOwnsFavorites = true): Setup {
   const favoritesSearchOptions = new Signal(buildFavoritesSearchOptions());
+  const changedSearchOptionCount = new Signal(0);
   const favoritesSearch: FakeFavoritesSearch = {
     options: favoritesSearchOptions,
-    changedSearchOptionCount: new Signal(0),
+    changedSearchOptionCount,
     shuffle: vi.fn(),
     invert: vi.fn(),
     toggleBlacklist: vi.fn(),
@@ -33,7 +35,7 @@ function setup(userOwnsFavorites = true): Setup {
     dispose();
     root.remove();
   });
-  return { root, favoritesSearch, favoritesSearchOptions };
+  return { root, favoritesSearch, favoritesSearchOptions, changedSearchOptionCount };
 }
 
 function queryButton(root: HTMLElement, label: string): HTMLButtonElement | undefined {
@@ -82,6 +84,14 @@ describe("composeMobileFavoritesSearchOptions", () => {
     const { shuffle, invert, toggleBlacklist } = favoritesSearch;
 
     expect([shuffle, invert, toggleBlacklist].map(action => vi.mocked(action).mock.calls.length)).toEqual([1, 1, 1]);
+  });
+
+  test("resets the options once one has changed", () => {
+    const { root, favoritesSearch, changedSearchOptionCount } = setup();
+
+    changedSearchOptionCount.value = 1;
+    queryButton(root, "Reset")!.click();
+    expect(favoritesSearch.resetOptions).toHaveBeenCalledOnce();
   });
 
   test("leaves Blacklist out on someone else's favorites", () => {

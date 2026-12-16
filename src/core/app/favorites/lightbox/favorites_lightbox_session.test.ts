@@ -8,8 +8,8 @@ import { FavoritesSearchIndex } from "@/core/features/favorites/search/favorites
 import { FavoritesWorkspace } from "@/core/app/favorites/workspace/favorites_workspace";
 import { MediaSequence } from "@/core/features/lightbox/navigation/media_sequence";
 import { MemoryRandomSource } from "@/adapters/memory/ports/random_source/memory_random_source";
-import { TagCategory } from "@/core/domain/tag/tag_category";
 import { StringInterner } from "@/core/utils/string/string_interner";
+import { TagCategory } from "@/core/domain/tag/tag_category";
 import { buildFavoritesWorkspace } from "@/core/app/favorites/testing/favorites_workspace_builder";
 import { createPost } from "@/testing/post";
 
@@ -73,8 +73,12 @@ describe("FavoritesLightboxSession", () => {
 
       favoritesLightboxSession.open(favoritesWorkspace.activeFavoritesSearch.peek(), favorites[0]!);
       favoritesLightboxSession.addFilter(exclude("solo"), favorites[0]!);
-      expect([readMatchedIds(favoritesWorkspace), readShownId(), [...favoritesLightboxSession.filters.value.keys()], favoritesLightboxSession.searchedTagCategory.value])
-        .toEqual([["2"], "2", ["solo"], "character"]);
+      expect([
+        readMatchedIds(favoritesWorkspace),
+        readShownId(),
+        [...favoritesLightboxSession.filters.value.keys()],
+        favoritesLightboxSession.searchedTagCategory.value
+      ]).toEqual([["2"], "2", ["solo"], "character"]);
     });
   });
 

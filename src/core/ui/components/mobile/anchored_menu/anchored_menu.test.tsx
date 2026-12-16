@@ -1,9 +1,10 @@
 import { AnchoredMenu, AnchoredMenuClass } from "@/core/ui/components/mobile/anchored_menu/anchored_menu";
-import { Mock, describe, expect, test, vi } from "vitest";
+import { Mock, describe, expect, onTestFinished, test, vi } from "vitest";
+import { Signal, computed } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
 import ANCHORED_MENU_CSS from "@/core/ui/components/mobile/anchored_menu/anchored_menu.css?inline";
+import { AnchoredMenuAnchor } from "@/core/ui/components/mobile/anchored_menu/anchored_menu_anchor";
 import { AnchoredMenuItem } from "@/core/ui/components/mobile/anchored_menu/anchored_menu_item";
-import { Signal } from "@/core/utils/reactive/signal";
 import { expectClassesStyled } from "@/testing/css_utilities";
 
 interface Setup {
@@ -15,20 +16,29 @@ interface Setup {
   dispose: () => void;
 }
 
-function setup(): Setup {
+function setup(anchoredMenuItems?: readonly AnchoredMenuItem[]): Setup {
   const anchorElement = document.createElement("button");
   const anchor = new Signal<HTMLElement | null>(null);
   const close = vi.fn(() => {
     anchor.value = null;
   });
   const chosen: string[] = [];
-  const anchoredMenuItems = new Signal<readonly AnchoredMenuItem[]>([
+  const shownAnchoredMenuItems = anchoredMenuItems ?? [
     { label: "Duplicate", icon: "copy", onChoose: (): number => chosen.push("Duplicate") },
     { label: "Delete", icon: "trash", destructive: true, onChoose: (): number => chosen.push("Delete") }
-  ]);
-  const { result: root, dispose } = render(document, () => <AnchoredMenu anchor={anchor} anchoredMenuItems={anchoredMenuItems} close={close} />);
+  ];
+  const anchoredMenuAnchor = computed((): AnchoredMenuAnchor | null => (
+    anchor.value === null ? null : { element: anchor.value, listItems: () => shownAnchoredMenuItems }
+  ));
+  const { result: root, dispose } = render(document, () => <AnchoredMenu anchoredMenuAnchor={anchoredMenuAnchor} close={close} />);
 
   document.body.replaceChildren(anchorElement, root);
+  onTestFinished(() => {
+    dispose();
+    anchorElement.remove();
+    root.remove();
+    vi.restoreAllMocks();
+  });
   return { root, anchor, anchorElement, close, chosen, dispose };
 }
 
@@ -69,33 +79,23 @@ describe("AnchoredMenu", () => {
   });
 
   test("shows an item's status and count, and disables it", () => {
-    const anchorElement = document.createElement("button");
-    const anchor = new Signal<HTMLElement | null>(anchorElement);
-    const anchoredMenuItems = new Signal<readonly AnchoredMenuItem[]>([
-      { label: "Search", count: 1200, status: "Current", disabled: true, onChoose: () => undefined },
-      { label: "Copy", startsGroup: true, onChoose: () => undefined }
+    const { root, anchor, anchorElement } = setup([
+      { label: "Search", count: 1_200, status: "Current", disabled: true, onChoose: (): void => undefined },
+      { label: "Copy", startsGroup: true, onChoose: (): void => undefined }
     ]);
-    const { result: root, dispose } = render(document, () => <AnchoredMenu anchor={anchor} anchoredMenuItems={anchoredMenuItems} close={() => undefined} />);
 
-    document.body.replaceChildren(anchorElement, root);
-    const items = readItems(root);
-
-    expect(items.map(item => [item.textContent, item.matches(":disabled")])).toEqual([["SearchCurrent1,200", true], ["Copy", false]]);
-    dispose();
+    anchor.value = anchorElement;
+    expect(readItems(root).map(item => [item.textContent, item.matches(":disabled")])).toEqual([["SearchCurrent1,200", true], ["Copy", false]]);
   });
 
   test("marks an item that starts a group for its styles", () => {
-    const anchorElement = document.createElement("button");
-    const anchor = new Signal<HTMLElement | null>(anchorElement);
-    const anchoredMenuItems = new Signal<readonly AnchoredMenuItem[]>([
-      { label: "Search", onChoose: () => undefined },
-      { label: "Copy", startsGroup: true, onChoose: () => undefined }
+    const { root, anchor, anchorElement } = setup([
+      { label: "Search", onChoose: (): void => undefined },
+      { label: "Copy", startsGroup: true, onChoose: (): void => undefined }
     ]);
-    const { result: root, dispose } = render(document, () => <AnchoredMenu anchor={anchor} anchoredMenuItems={anchoredMenuItems} close={() => undefined} />);
 
-    document.body.replaceChildren(anchorElement, root);
+    anchor.value = anchorElement;
     expect(readItems(root).map(item => item.hasAttribute("data-starts-group"))).toEqual([false, true]);
-    dispose();
   });
 
   test.each([
@@ -110,10 +110,7 @@ describe("AnchoredMenu", () => {
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(200);
     vi.spyOn(anchorElement, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ x: anchorLeft, y: 100, width: anchorRight - anchorLeft, height: 36 }));
     anchor.value = anchorElement;
-    const popup = root.querySelector<HTMLElement>(`.${AnchoredMenuClass.root}`)!;
-
-    expect(popup.style.left).toBe(expectedLeft);
-    vi.restoreAllMocks();
+    expect(root.querySelector<HTMLElement>(`.${AnchoredMenuClass.root}`)!.style.left).toBe(expectedLeft);
   });
 
   test("asks to close when tapped outside", () => {

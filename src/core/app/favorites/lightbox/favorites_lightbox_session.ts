@@ -15,7 +15,8 @@ export interface FavoritesLightboxSessionDependencies {
   lightbox: Pick<Lightbox<Favorite>, "open" | "closed">;
   close: () => void;
   tagCategoryLibrary: Pick<TagCategoryLibrary, "get">;
-  favoritesWorkspace: FavoritesLightboxSearchDependencies["favoritesWorkspace"] & Pick<FavoritesWorkspace, "activeFavoritesSearch" | "matchedFavorites" | "reveal">;
+  favoritesWorkspace: FavoritesLightboxSearchDependencies["favoritesWorkspace"]
+    & Pick<FavoritesWorkspace, "activeFavoritesSearch" | "matchedFavorites" | "reveal">;
 }
 
 export class FavoritesLightboxSession {

@@ -69,6 +69,7 @@ import { startBlobWorker } from "@/adapters/browser/worker/worker_utilities";
 
 declare const SCRIPT_VERSION: string;
 declare const USE_LOCAL_SERVER: boolean;
+// eslint-disable-next-line @typescript-eslint/naming-convention -- Tampermonkey's global
 declare const GM_xmlhttpRequest: unknown;
 
 interface Rule34Dependencies {

@@ -73,7 +73,7 @@ export function composeMobileFavoritesBulkDownload(dependencies: MobileFavorites
       controlChoices: BULK_DOWNLOAD_ZIP_CAPACITIES.map(zipCapacity => ({ value: `${zipCapacity}` as const, label: String(zipCapacity) })),
       value: computed((): ZipCapacityChoice => `${zipCapacityFiles.value}`),
       onValueChange: zipCapacityChoice => {
-        zipCapacityFiles.set(BULK_DOWNLOAD_ZIP_CAPACITIES.find(zipCapacity => `${zipCapacity}` === zipCapacityChoice) ?? zipCapacityFiles.peek());
+        zipCapacityFiles.set(Number(zipCapacityChoice) as BulkDownloadZipCapacity);
         backStack.back();
       }
     }))

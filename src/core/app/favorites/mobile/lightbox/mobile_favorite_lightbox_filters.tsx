@@ -33,7 +33,7 @@ export interface MobileFavoriteLightboxFiltersProps {
 export function MobileFavoriteLightboxFilters({
   anchorQuery, filters, tagCategoryLibrary, removeFilter, clearFilters, undoCount, undo, undoAll
 }: MobileFavoriteLightboxFiltersProps): HTMLElement {
-  const root: HTMLElement = <div className={MobileFavoriteLightboxFiltersClass.root} />;
+  const root: HTMLElement = <div className={MobileFavoriteLightboxFiltersClass.root} onTouchmove={(event: TouchEvent) => event.stopPropagation()} />;
   const createFiltersScope = captureScope();
   let shown: Scoped<HTMLElement[]> | undefined;
 
@@ -75,7 +75,9 @@ export function MobileFavoriteLightboxFilters({
         return filterElement;
       }),
       ...(exactSearchTerms.length < CLEARABLE_FILTER_COUNT ? [] : [
-        <button type="button" className={MobileFavoriteLightboxFiltersClass.action} onClick={clearFilters}>Clear</button> as HTMLElement
+        <button type="button" className={MobileFavoriteLightboxFiltersClass.action} onClick={clearFilters}>
+          Clear
+        </button> as HTMLElement
       ]),
       ...(currentUndoCount === 0 ? [] : [
         <button type="button" className={MobileFavoriteLightboxFiltersClass.action} onClick={undo}>
@@ -84,7 +86,9 @@ export function MobileFavoriteLightboxFilters({
         </button> as HTMLElement
       ]),
       ...(currentUndoCount < UNDOABLE_ALL_COUNT ? [] : [
-        <button type="button" className={MobileFavoriteLightboxFiltersClass.action} onClick={undoAll}>Undo All</button> as HTMLElement
+        <button type="button" className={MobileFavoriteLightboxFiltersClass.action} onClick={undoAll}>
+          Undo All
+        </button> as HTMLElement
       ])
     ]);
     root.replaceChildren(...shown.result);

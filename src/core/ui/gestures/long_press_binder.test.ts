@@ -57,6 +57,17 @@ describe("bindLongPress", () => {
     expect(onLongPress).not.toHaveBeenCalled();
   });
 
+  test.each([
+    { name: "a second finger", init: { isPrimary: false, button: 0 } },
+    { name: "a button other than the main one", init: { isPrimary: true, button: 2 } }
+  ])("ignores a press by $name", ({ init }) => {
+    const { target, scheduler, onLongPress } = setup();
+
+    target.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, bubbles: true, ...init }));
+    scheduler.advance(450);
+    expect([onLongPress.mock.calls.length, target.hasAttribute("data-pressing")]).toEqual([0, false]);
+  });
+
   test("keeps the press through a move within the tolerance", () => {
     const { target, scheduler, onLongPress } = setup();
 

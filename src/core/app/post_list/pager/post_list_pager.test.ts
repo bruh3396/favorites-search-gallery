@@ -139,6 +139,24 @@ describe("PostListPager", () => {
     expect([pendingWhileLoading, [postListPager.previousPending.value, postListPager.nextPending.value]]).toEqual([[true, false], [false, false]]);
   });
 
+  describe("findNearbyPageIndex", () => {
+    test("finds a post on the shown page or a loaded page beside it", async() => {
+      const { postListPager, resolvePage } = await setup({ index: 1, posts: [C, D] });
+
+      postListPager.load();
+      await resolvePage(2, [E, F]);
+      await resolvePage(0, [A, B]);
+      expect([A, D, F].map(post => postListPager.findNearbyPageIndex(post.id))).toEqual([0, 1, 2]);
+    });
+
+    test("finds no post on a page still loading", async() => {
+      const { postListPager } = await setup({ index: 1, posts: [C, D] });
+
+      postListPager.load();
+      expect(postListPager.findNearbyPageIndex(E.id)).toBeUndefined();
+    });
+  });
+
   describe("load", () => {
     test("requests the next page, then the previous one", async() => {
       const { postListPager, readFetchedIndexes } = await setup({ index: 3, posts: [A, B] });

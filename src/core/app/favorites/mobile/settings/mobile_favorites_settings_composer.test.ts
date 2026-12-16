@@ -1,5 +1,6 @@
 import { MobileFavoritesSettingsDependencies, composeMobileFavoritesSettings } from "@/core/app/favorites/mobile/settings/mobile_favorites_settings_composer";
 import { describe, expect, test, vi } from "vitest";
+import { BottomSheetClass } from "@/core/ui/components/mobile/bottom_sheet/bottom_sheet";
 import { ColorScheme } from "@/core/boundary/environment/color_scheme";
 import { MOBILE_FAVORITES_APP_STORAGE_SCHEMA } from "@/core/app/favorites/mobile/mobile_favorites_app_storage_schema";
 import { MemoryLocalKeyedValues } from "@/adapters/memory/ports/local_keyed_values/memory_local_keyed_values";
@@ -79,6 +80,20 @@ describe("composeMobileFavoritesSettings", () => {
     tapTile(root, "Color Scheme");
     tapTile(root, "Posts Page");
     expect([sharedPreferences.colorScheme.value, sharedPreferences.postListEnabled.value]).toEqual(["light", true]);
+  });
+
+  test("cycles Quality to its next value", () => {
+    const { root, mobileFavoritesPreferences } = setup();
+
+    tapTile(root, "Quality");
+    expect(mobileFavoritesPreferences.grid.thumbnailQuality.value).toBe("high");
+  });
+
+  test.each(["Settings", "Theme"])("closes the %s sheet from its scrim", label => {
+    const { root, backStack } = setup();
+
+    root.querySelector<HTMLElement>(`section[aria-label='${label}']`)!.parentElement!.querySelector<HTMLElement>(`.${BottomSheetClass.scrim}`)!.click();
+    expect(backStack.back).toHaveBeenCalledOnce();
   });
 
   test("picks a theme from a list opened over the sheet, closing the list", () => {

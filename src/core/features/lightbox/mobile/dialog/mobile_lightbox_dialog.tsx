@@ -104,7 +104,7 @@ export function MobileLightboxDialog(props: MobileLightboxDialogProps): HTMLElem
     const dismissProgress = lightboxSwipe.dismissProgress.value;
 
     track.style.transform = `translate3d(${x}px, 0, 0)`;
-    stage.style.transform = `translate3d(0, ${y}px, 0) scale(${1 - dismissProgress * DISMISS_SHRINK})`;
+    stage.style.transform = `translate3d(0, ${y}px, 0) scale(${1 - (dismissProgress * DISMISS_SHRINK)})`;
     root.style.setProperty("--fsg-MobileLightboxDialog-dismiss-progress", String(dismissProgress));
   });
   onCleanup(sizeObserver.observe(stage, observedSize => onFrameResize(observedSize)));

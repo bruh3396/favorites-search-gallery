@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createPost, createPosts } from "@/testing/post";
 import { AppRootClass } from "@/core/ui/app_root/app_root";
+import { BottomSheetClass } from "@/core/ui/components/mobile/bottom_sheet/bottom_sheet";
 import { MemoryClient } from "@/adapters/memory/client/memory_client";
 import { MemoryClipboard } from "@/adapters/memory/ports/clipboard/memory_clipboard";
 import { MemoryFileSaver } from "@/adapters/memory/ports/file_saver/memory_file_saver";
@@ -330,6 +331,52 @@ describe("composeMobileFavoritesApp", () => {
 
     await flushMicrotasks();
     expect([loadingShown, progressLine.hidden, isLoadStatusShown()]).toEqual([[false, true, "Starting"], true, false]);
+  });
+
+  test("opens a tapped favorite in the lightbox, and copying a tag from its details says so", async() => {
+    const { root } = mount([createPost({ id: "1", tags: "solo", media: { kind: "image", locator: "images/1" } })]);
+
+    await flushMicrotasks();
+    root.querySelector<HTMLElement>(`.${TileClass.link}`)!.click();
+    root.querySelector<HTMLElement>("button[aria-label='Details']")!.click();
+    await flushMicrotasks();
+    [...root.querySelectorAll<HTMLElement>("button")].find(button => button.textContent === "solo")!.click();
+    [...root.querySelectorAll<HTMLElement>("[role=menuitem]")].find(item => item.textContent?.startsWith("Copy") === true)!.click();
+    await flushMicrotasks();
+    expect(root.textContent).toContain("Copied solo");
+  });
+
+  test("closes Search Options from its scrim as Back would", () => {
+    const { root, history } = mount();
+    const searchOptions = root.querySelector<HTMLElement>("section[aria-label='Search Options']")!;
+
+    root.querySelector<HTMLElement>("button[aria-label='Search Options']")!.click();
+    searchOptions.parentElement!.querySelector<HTMLElement>(`.${BottomSheetClass.scrim}`)!.click();
+    expect([searchOptions.inert, history.depths]).toEqual([true, [0]]);
+  });
+
+  test.each(["Download", "Help"])("closes %s from its Back button, returning to the drawer", label => {
+    const { root, history } = mount();
+    const page = root.querySelector<HTMLElement>(`section[aria-label='${label}']`)!;
+
+    root.querySelector<HTMLElement>("button[aria-label='Menu']")!.click();
+    [...root.querySelectorAll<HTMLElement>(`.${PushDrawerClass.drawer} button`)].find(button => button.textContent === label)!.click();
+    const wasShown = isShown(page);
+
+    page.querySelector<HTMLElement>("button[aria-label='Back']")!.click();
+    expect([wasShown, isShown(page), history.depths]).toEqual([true, false, [0, 1]]);
+  });
+
+  test("closes Search Syntax from its Back button, returning to Help", () => {
+    const { root, history } = mount();
+    const help = root.querySelector<HTMLElement>("section[aria-label='Help']")!;
+    const searchSyntax = root.querySelector<HTMLElement>("section[aria-label='Search Syntax']")!;
+
+    root.querySelector<HTMLElement>("button[aria-label='Menu']")!.click();
+    [...root.querySelectorAll<HTMLElement>(`.${PushDrawerClass.drawer} button`)].find(button => button.textContent === "Help")!.click();
+    [...help.querySelectorAll("button")].find(button => button.textContent === "Search Syntax")!.click();
+    searchSyntax.querySelector<HTMLElement>("button[aria-label='Back']")!.click();
+    expect([isShown(searchSyntax), isShown(help), history.depths]).toEqual([false, true, [0, 1, 2]]);
   });
 
   test("shows the loaded favorites in the grid and counts them", async() => {

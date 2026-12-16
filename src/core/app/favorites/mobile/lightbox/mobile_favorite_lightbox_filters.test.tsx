@@ -137,6 +137,16 @@ describe("MobileFavoriteLightboxFilters", () => {
     expect(undoAll).toHaveBeenCalledOnce();
   });
 
+  test("keeps a pan on its row from the app around it, which would cancel its sideways scroll", () => {
+    setup(["solo"]);
+    const onAppTouchmove = vi.fn();
+
+    document.body.addEventListener("touchmove", onAppTouchmove);
+    onTestFinished(() => document.body.removeEventListener("touchmove", onAppTouchmove));
+    document.querySelector(`.${MobileFavoriteLightboxFiltersClass.filter}`)!.dispatchEvent(new Event("touchmove", { bubbles: true }));
+    expect(onAppTouchmove).not.toHaveBeenCalled();
+  });
+
   test("clears the filters", () => {
     const { clearFilters, clickButton } = setup(["solo", "-smile"]);
 

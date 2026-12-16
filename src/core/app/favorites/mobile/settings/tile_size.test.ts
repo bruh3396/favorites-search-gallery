@@ -10,6 +10,10 @@ describe("readTileSize", () => {
   ])("reads $columnCount columns as $tileSize", ({ columnCount, tileSize }) => {
     expect(readTileSize(columnCount)).toBe(tileSize);
   });
+
+  test("reads a column count no size has as medium", () => {
+    expect(readTileSize(7)).toBe("medium");
+  });
 });
 
 describe("TILE_SIZE_DEFINITIONS", () => {

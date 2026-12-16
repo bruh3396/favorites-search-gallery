@@ -289,6 +289,14 @@ describe("CellMounter", () => {
       expect(scrolledTops).toEqual([]);
     });
 
+    test("keeps the scroll position when the values after an unchanged first one change", () => {
+      const { values, top, scrolledTops } = setup();
+
+      top.value = 385;
+      values.value = [values.peek()[0], ...values.peek().slice(1).reverse()];
+      expect(scrolledTops).toEqual([]);
+    });
+
     test("applies the viewport's pending scroll on its first measured mount", () => {
       const { width, scrolledTops, holdScroll } = setup({ width: 0 });
 

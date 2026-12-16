@@ -45,6 +45,13 @@ describe("createAppStorage", () => {
         state: { favoritesSearchHistory: ["cat"] }
       });
     });
+
+    test("writes nothing while no preferences are stored", () => {
+      const localKeyedValues = new MemoryLocalKeyedValues();
+
+      createAppStorage(localKeyedValues).retainPreferences({ shared: {} });
+      expect(localKeyedValues.get("favorites-search-gallery")).toBeUndefined();
+    });
   });
 
   test("keeps a sibling preference another tab wrote", () => {

@@ -24,10 +24,9 @@ export interface BottomSheetProps {
   children?: Child;
 }
 
-interface MutableDrag {
+interface Drag {
   readonly pointerId: number;
   readonly startY: number;
-  deltaY: number;
 }
 
 export function BottomSheet({ label, title, material, open, close, scheduler, children }: BottomSheetProps): HTMLElement {
@@ -45,7 +44,8 @@ export function BottomSheet({ label, title, material, open, close, scheduler, ch
       {sheet}
     </div>
   );
-  let mutableDrag: MutableDrag | null = null;
+  let drag: Drag | null = null;
+  let dragDistance = 0;
   let cancelFrame: (() => void) | null = null;
 
   function begin(event: PointerEvent): void {
@@ -53,37 +53,33 @@ export function BottomSheet({ label, title, material, open, close, scheduler, ch
       return;
     }
     sheet.setPointerCapture(event.pointerId);
-    mutableDrag = { pointerId: event.pointerId, startY: event.clientY, deltaY: 0 };
+    drag = { pointerId: event.pointerId, startY: event.clientY };
+    dragDistance = 0;
     root.setAttribute("data-dragging", "");
   }
 
   function move(event: PointerEvent): void {
-    if (mutableDrag?.pointerId !== event.pointerId) {
+    if (drag?.pointerId !== event.pointerId) {
       return;
     }
-    mutableDrag.deltaY = Math.max(0, event.clientY - mutableDrag.startY);
+    dragDistance = Math.max(0, event.clientY - drag.startY);
     cancelFrame ??= scheduler.requestFrame(() => {
       cancelFrame = null;
-
-      if (mutableDrag !== null) {
-        sheet.style.transform = `translateY(${mutableDrag.deltaY}px)`;
-      }
+      sheet.style.transform = `translateY(${dragDistance}px)`;
     });
   }
 
   function release(event: PointerEvent): void {
-    const currentMutableDrag = mutableDrag;
-
-    if (currentMutableDrag?.pointerId !== event.pointerId) {
+    if (drag?.pointerId !== event.pointerId) {
       return;
     }
-    mutableDrag = null;
+    drag = null;
     cancelFrame?.();
     cancelFrame = null;
     root.removeAttribute("data-dragging");
     sheet.style.removeProperty("transform");
 
-    if (currentMutableDrag.deltaY > Math.min(CLOSE_DISTANCE, sheet.offsetHeight / 3)) {
+    if (dragDistance > Math.min(CLOSE_DISTANCE, sheet.offsetHeight / 3)) {
       close();
     }
   }

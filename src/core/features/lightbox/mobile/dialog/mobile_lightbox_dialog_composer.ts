@@ -9,8 +9,8 @@ import { FloatingPill } from "@/core/ui/components/mobile/floating_pill/floating
 import { Lightbox } from "@/core/features/lightbox/lightbox";
 import { LightboxActions } from "@/core/features/lightbox/lightbox_actions";
 import { LightboxAutoplay } from "@/core/features/lightbox/autoplay/lightbox_autoplay";
-import { LightboxDetails } from "@/core/features/lightbox/details/lightbox_details";
 import { LightboxAutoplayBar } from "@/core/features/lightbox/autoplay/lightbox_autoplay_bar";
+import { LightboxDetails } from "@/core/features/lightbox/details/lightbox_details";
 import { LightboxFavorite } from "@/core/features/lightbox/lightbox_favorite";
 import { LightboxGif } from "@/core/features/lightbox/stage/gif/lightbox_gif";
 import { LightboxImage } from "@/core/features/lightbox/stage/image/lightbox_image";
@@ -50,7 +50,8 @@ export interface MobileLightboxDialogDependencies<T extends MediaItem> {
 
 export function composeMobileLightboxDialog<T extends MediaItem>(dependencies: MobileLightboxDialogDependencies<T>): HTMLElement {
   const {
-    scheduler, sizeObserver, viewport, lightbox, lightboxActions, lightboxPreferences, backStack, locateItem, lightboxFavorite, lightboxDetails, createTopAccessoryChild
+    scheduler, sizeObserver, viewport, lightbox, lightboxActions, lightboxPreferences, backStack, locateItem, lightboxFavorite, lightboxDetails,
+    createTopAccessoryChild
   } = dependencies;
   const frameSize = new Signal<Size>({ width: 0, height: 0 });
   const lightboxStage = lightbox.createStage(frameSize);
@@ -70,9 +71,9 @@ export function composeMobileLightboxDialog<T extends MediaItem>(dependencies: M
   const lightboxSwipe = new LightboxSwipe(DEFAULT_LIGHTBOX_SWIPE_CONFIGURATION, {
     scheduler, frameSize,
     neighbors: lightbox.neighbors,
-    goToNext: () => lightbox.goToNext(),
-    goToPrevious: () => lightbox.goToPrevious(),
-    close: () => backStack.back(),
+    goToNext: (): Promise<void> => lightbox.goToNext(),
+    goToPrevious: (): Promise<void> => lightbox.goToPrevious(),
+    close: (): void => backStack.back(),
     onTap: (): void => {
       if (lightboxAutoplay.isPlaying.peek()) {
         lightboxAutoplay.toggle();

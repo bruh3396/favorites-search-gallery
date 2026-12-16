@@ -1,7 +1,7 @@
 import { DEFAULT_SEARCH_HISTORY_CONFIGURATION, SearchHistory } from "@/core/utils/collection/search_history";
 import { DEFAULT_THUMBNAIL_LOADER_CONFIGURATION, ThumbnailLoader } from "@/core/features/thumbnails/thumbnail_loader";
 import { PostListFeedEdge, PostListFeedEdgeProps } from "@/core/app/post_list/feed/post_list_feed_edge";
-import { Signal, computed, effect } from "@/core/utils/reactive/signal";
+import { Signal, computed, effect, untracked } from "@/core/utils/reactive/signal";
 import { h, render } from "@/core/ui/h/h";
 import AUTOCOMPLETE_CSS from "@/core/features/autocomplete/styles.css?inline";
 import { AppRoot } from "@/core/ui/app_root/app_root";
@@ -111,7 +111,11 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
   const appStorage = createAppStorage(storedValueStorage);
   const sharedPreferences = createSharedPreferences(appStorage.preferences, configuration.colorScheme, hostPage);
   const { postList: postListPreferences } = createStoredTree(POST_LIST_APP_STORAGE_SCHEMA.preferences, appStorage.preferences, ["postList"]);
-  const { postListDockCollapsed, postListPageStripVisible, postListSearchHistory } = createStoredTree(POST_LIST_APP_STORAGE_SCHEMA.state, appStorage.state, ["postListDockCollapsed", "postListPageStripVisible", "postListSearchHistory"]);
+  const { postListDockCollapsed, postListPageStripVisible, postListSearchHistory } = createStoredTree(
+    POST_LIST_APP_STORAGE_SCHEMA.state,
+    appStorage.state,
+    ["postListDockCollapsed", "postListPageStripVisible", "postListSearchHistory"]
+  );
   const { newFavorites, completedOneTimeActions } = createStoredTree(
     SHARED_STORAGE_SCHEMA.state,
     appStorage.state,
@@ -217,6 +221,18 @@ export function composePostListApp(configuration: PostListAppConfiguration, depe
       );
       bindHostAppearance(appRoot.element, { sharedPreferences, hostPage });
       effect(() => hostPostList.reflectPage(postListPager.shownIndex.value));
+      effect(() => {
+        const currentPost = lightbox.currentItem.value;
+
+        if (currentPost === undefined || infiniteScrollEnabled.peek()) {
+          return;
+        }
+        const pageIndex = untracked(() => postListPager.findNearbyPageIndex(currentPost.id));
+
+        if (pageIndex !== undefined && pageIndex !== postListPager.shownIndex.peek()) {
+          postListPager.goTo(pageIndex).catch(console.error);
+        }
+      });
       effect(() => {
         if (lightbox.isPresent.value) {
           viewport.lockScroll();

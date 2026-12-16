@@ -65,7 +65,7 @@ function setup(): {
   return { root, track, stage, isOpen, isBare, fakeLightboxSwipe, sizeObserver, onFrameResize };
 }
 
-function pointer(type: string, clientX: number, clientY: number, { pointerId = 1, isPrimary = true } = {}): PointerEvent {
+function pointer(type: string, { clientX, clientY, pointerId = 1, isPrimary = true }: PointerEventInit): PointerEvent {
   return new PointerEvent(type, { pointerId, isPrimary, clientX, clientY, bubbles: true });
 }
 
@@ -83,7 +83,8 @@ describe("MobileLightboxDialog", () => {
   test("names itself and keeps its controls out of reach while closed", () => {
     const { root, isOpen } = setup();
 
-    expect([root.getAttribute("role"), root.getAttribute("aria-label"), root.inert, root.hasAttribute("data-open")]).toEqual(["dialog", "Gallery", false, true]);
+    expect([root.getAttribute("role"), root.getAttribute("aria-label"), root.inert, root.hasAttribute("data-open")])
+      .toEqual(["dialog", "Gallery", false, true]);
     isOpen.value = false;
     expect([root.inert, root.getAttribute("aria-hidden"), root.hasAttribute("data-open")]).toEqual([true, "true", false]);
   });
@@ -98,27 +99,38 @@ describe("MobileLightboxDialog", () => {
   test("passes a primary pointer's press, moves and release to the swipe", () => {
     const { track, fakeLightboxSwipe } = setup();
 
-    track.dispatchEvent(pointer("pointerdown", 10, 20));
-    track.dispatchEvent(pointer("pointermove", 30, 20));
-    track.dispatchEvent(pointer("pointermove", 50, 20, { pointerId: 2, isPrimary: false }));
-    track.dispatchEvent(pointer("pointerup", 40, 20));
-    expect([vi.mocked(fakeLightboxSwipe.press).mock.calls, vi.mocked(fakeLightboxSwipe.move).mock.calls, vi.mocked(fakeLightboxSwipe.release).mock.calls]).toEqual([
-      [[{ x: 10, y: 20 }]], [[{ x: 30, y: 20 }]], [[{ x: 40, y: 20 }]]
-    ]);
+    track.dispatchEvent(pointer("pointerdown", { clientX: 10, clientY: 20 }));
+    track.dispatchEvent(pointer("pointermove", { clientX: 30, clientY: 20 }));
+    track.dispatchEvent(pointer("pointermove", { clientX: 50, clientY: 20, pointerId: 2, isPrimary: false }));
+    track.dispatchEvent(pointer("pointerup", { clientX: 40, clientY: 20 }));
+    expect([
+      vi.mocked(fakeLightboxSwipe.press).mock.calls,
+      vi.mocked(fakeLightboxSwipe.move).mock.calls,
+      vi.mocked(fakeLightboxSwipe.release).mock.calls
+    ]).toEqual([[[{ x: 10, y: 20 }]], [[{ x: 30, y: 20 }]], [[{ x: 40, y: 20 }]]]);
   });
 
   test("ignores a second finger", () => {
     const { track, fakeLightboxSwipe } = setup();
 
-    track.dispatchEvent(pointer("pointerdown", 10, 20, { pointerId: 2, isPrimary: false }));
+    track.dispatchEvent(pointer("pointerdown", { clientX: 10, clientY: 20, pointerId: 2, isPrimary: false }));
     expect(fakeLightboxSwipe.press).not.toHaveBeenCalled();
+  });
+
+  test("ignores a second finger lifting or cancelling during a swipe", () => {
+    const { track, fakeLightboxSwipe } = setup();
+
+    track.dispatchEvent(pointer("pointerdown", { clientX: 10, clientY: 20 }));
+    track.dispatchEvent(pointer("pointerup", { clientX: 10, clientY: 20, pointerId: 2, isPrimary: false }));
+    track.dispatchEvent(pointer("pointercancel", { clientX: 10, clientY: 20, pointerId: 2, isPrimary: false }));
+    expect([vi.mocked(fakeLightboxSwipe.release).mock.calls.length, vi.mocked(fakeLightboxSwipe.cancel).mock.calls.length]).toEqual([0, 0]);
   });
 
   test("cancels the swipe when the browser takes the pointer", () => {
     const { track, fakeLightboxSwipe } = setup();
 
-    track.dispatchEvent(pointer("pointerdown", 10, 20));
-    track.dispatchEvent(pointer("pointercancel", 10, 20));
+    track.dispatchEvent(pointer("pointerdown", { clientX: 10, clientY: 20 }));
+    track.dispatchEvent(pointer("pointercancel", { clientX: 10, clientY: 20 }));
     expect(fakeLightboxSwipe.cancel).toHaveBeenCalledOnce();
   });
 
